@@ -93,7 +93,7 @@ export function grassMat() {
       transformed += (off * mat3(M)) / dot(M[0].xyz, M[0].xyz); vH = aL.x + aL.y * 4.0; vTW = wp; }`,
     fp: 'varying float vH; varying vec3 vTW; uniform vec3 uSunDirW, uSunColW; uniform float uNightW;',
     normal: 'normal = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));',
-    light: `{ vec3 vd = normalize(vTW - cameraPosition); float back = pow(clamp(dot(vd, uSunDirW) , 0.0, 1.0), 3.0) * (1.0 - uNightW), tip = fract(vH * 0.2499) * 4.0; outgoingLight *= 0.78 + 0.30 * tip; outgoingLight += diffuseColor.rgb * uSunColW * back * tip * 0.55; }`,
+    light: `{ vec3 vd = normalize(vTW - cameraPosition); float back = pow(clamp(dot(vd, uSunDirW) , 0.0, 1.0), 3.0) * (1.0 - uNightW), tip = fract(vH * 0.2499) * 4.0; outgoingLight *= (0.93 + 0.36 * tip) * vec3(1.07, 1.0, 0.90); outgoingLight += diffuseColor.rgb * uSunColW * back * tip * 0.55; }`,
   });
 }
 
