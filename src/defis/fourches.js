@@ -66,7 +66,7 @@ export const defi = {
   async run(g) {
     const ride = g.ride, { forks, pays, dark } = g.plan, P = []; ride.go = true; ride.shotTo(null, 1.4); g.sfx('go'); let storm = false;
     // one line under the cart: the payments that wait for a lock, or a short piece of news
-    const flat = innerWidth / innerHeight > 1.95, chip = g.tag(ride.car, '', { cls: 'num', dy: flat ? 0 : g.portrait ? -1.5 : -0.9 }); chip.show(false); let news = 0; const at = w => { if (flat) chip.dx = w; }; /* beside the cart when there is no room under it */ const tell = () => { if (news > 0) return; const n = ride.bank.length; chip.show(n > 0); chip.cls('num'); at(108); if (n) chip.set(`**${n}** ${g.t('load')}`); }, say = (k, cls, s = 2.6, vars) => { news = s; chip.show(true); chip.cls(cls); at(k === 'seal' ? 108 : 190); chip.set(g.t(k, vars)); };
+    const flat = innerWidth / innerHeight > 1.95, chip = g.tag(ride.car, '', { cls: 'num', dy: flat ? 0 : g.portrait ? -1.5 : -0.9 }); chip.show(false); ride.chip = chip; let news = 0; const at = w => { if (flat) chip.dx = w; }; /* beside the cart when there is no room under it */ const tell = () => { if (news > 0) return; const n = ride.bank.length; chip.show(n > 0); chip.cls('num'); at(108); if (n) chip.set(`**${n}** ${g.t('load')}`); }, say = (k, cls, s = 2.6, vars) => { news = s; chip.show(true); chip.cls(cls); at(k === 'seal' ? 108 : 190); chip.set(g.t(k, vars)); };
     // what is won is won on the cart, not left behind on the line
     const mul = { [PAL.lamp]: 1.5 }; g.burst = (at, c, n) => { if (at?.isObject3D) ride.puff(c, n, at.side || 0, mul[c] || 1); }; g.ring = () => {};
     Object.assign(ride.on, {
@@ -87,7 +87,10 @@ export const defi = {
     await g.until(() => !g.live); ride.tip = 0;
   },
   async end(g) {
-    const ride = g.ride; ride.storm(false); ride.relit = 9; ride.shotTo({ a: 2.05, d: 6.2, h: 2.1, la: 0.9, lh: 1.7, side: 0, fov: 44 }, 1.5); const f = ride.forks[ride.fi]; ride.o.speed = r => Math.min(9, f && !f.state ? Math.max(0, (f.s - 15 - r.s) * 0.8) : 9); ride.nova.look('camera'); ride.nova.emote('joy'); await g.wait(0.7); ride.puff(PAL.lock, 40, 0, 2); g.app.fx.confetti?.(g.world(ride.car), 60); await g.wait(1.5);
+    const ride = g.ride; ride.storm(false); ride.relit = 9; ride.chip?.show(false); ride.done = true;
+    // the last picture is taken from the side where no post stands between the camera and the cart
+    const near = ride.pays.filter(p => p.s > ride.s - 3 && p.s < ride.s + 34), side = near.reduce((a, p) => a + p.side * (p.s < ride.s + 20 ? 2 : 1), 0) > 0 ? -1 : 1;
+    ride.shotTo({ a: 2.05 * side, d: 6.2, h: 2.1, la: 0.9, lh: 1.7, side: 0, fov: 44 }, 1.5); const f = ride.forks[ride.fi]; ride.o.speed = r => Math.min(9, f && !f.state ? Math.max(0, (f.s - 15 - r.s) * 0.8) : 9); ride.nova.look('camera'); ride.nova.emote('joy'); await g.wait(0.7); ride.puff(PAL.lock, 40, 0, 2); g.app.fx.confetti?.(g.world(ride.car), 60); await g.wait(1.5);
   },
 };
 
