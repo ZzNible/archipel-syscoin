@@ -9,9 +9,11 @@ import { Book } from './ui_book.js';
 import { Chart } from './ui_chart.js';
 import { Play } from './ui_play.js';
 import { Defi } from './ui_defi.js';
+import { Board } from './ui_board.js';
+import { Field } from './ui_field.js';
 export { rich };
 const CODEX = CX.CODEX;
-/** how many objectives each chapter gives, to show the way already covered */
+/** how many objectives each chapter gives, to show the way already covered: `steps` of the level, else this table */
 const STEPS = { forge: 8, phares: 9, ancre: 7, fourches: 8, jumeaux: 9, genesis: 12, pali: 12, observatoire: 8 };
 const GESTURE = h => !h ? 'flag' : h.wait ? 'eye' : h.drag || h.move ? 'drag' : h.hold ? 'hold' : h.dom ? 'pick' : 'tap';
 const later = (f, ms) => setTimeout(f, ms);
@@ -48,11 +50,18 @@ export class Interface {
   /** runs before the game reads the keyboard; what is used here goes no further */
   key(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const A = this.app, k = e.key, low = k.toLowerCase(), field = e.target.matches?.('input,textarea'), card = this.$('#card'), eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (k === 'Escape') { eat(); if (e.repeat) return; if (this.popEl) this.popover(null); else if (card) { const x = card.querySelector('[data-close],[data-back]'); if (x) x.click(); } else if (A.flight?.panel?.yard) A.flight.panel.closeYard?.(); else if (['level', 'fly', 'cut', 'play'].includes(A.mode) && !this.el.classList.contains('cine')) this.pause(); return; }
+    if (k === 'Escape') { eat(); if (e.repeat) return; if (this.popEl) this.popover(null); else if (card) { const x = card.querySelector('[data-close],[data-back],[data-esc]'); if (x) x.click(); } else if (A.flight?.panel?.yard) A.flight.panel.closeYard?.(); else if (['level', 'fly', 'cut', 'play'].includes(A.mode) && !this.el.classList.contains('cine')) this.pause(); return; }
     const scope = card || this.$('#title:not(.off)'); if (field && !(k === 'ArrowDown' && e.target.type === 'search')) return;
+    if (scope && /^Arrow/.test(k) && this.steer(scope, k)) { eat(); return; }
     if (scope && (k === 'ArrowDown' || k === 'ArrowUp')) { const F = [...scope.querySelectorAll('button:not([disabled]),a[href],input')].filter(x => x.offsetParent), i = F.indexOf(document.activeElement), n = i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : -1) + F.length) % F.length; F[n]?.focus(); A.audio?.play('hover'); eat(); return; }
     if (card && /^[1-4]$/.test(k)) { const q = card.querySelector(`.quiz button:nth-child(${k}):not([disabled])`); if (q) { eat(); q.click(); return; } }
-    if (e.repeat || card || A.flight?.panel?.yard || !['fly', 'level'].includes(A.mode)) return; if (low === 'm') { eat(); this.map(); } else if (low === 'c') { eat(); this.codex(); } else if (low === 'l' && A.mode === 'level') { eat(); this.log(); }
+    if (e.repeat || card || A.flight?.panel?.yard || !['fly', 'level'].includes(A.mode)) return; if (low === 'm' && !A.embed) { eat(); this.map(); } else if (low === 'k' || low === 'c' && A.mode === 'level') { eat(); this.codex(); } else if (low === 'l' && A.mode === 'level') { eat(); this.log(); }
+  }
+  /** the arrows go to the nearest button on that side: the board of medals is walked through like a shelf */
+  steer(scope, k) {
+    const at = document.activeElement, F = [...scope.querySelectorAll('button:not([disabled]),a[href],input')].filter(x => x.offsetParent && x !== at); if (!scope.contains(at) || at === scope) return false; const v = k === 'ArrowUp' || k === 'ArrowDown', s = k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1, a = at.getBoundingClientRect(); let best = null, low = 1e9;
+    for (const x of F) { const b = x.getBoundingClientRect(), far = v ? (s > 0 ? b.top - a.bottom : a.top - b.bottom) : s > 0 ? b.left - a.right : a.left - b.right; if (far < -6) continue; const off = v ? Math.max(0, b.left - a.right, a.left - b.right) * 2 + Math.abs(b.left - a.left) * 0.2 : Math.max(0, b.top - a.bottom, a.top - b.bottom) * 4 + Math.abs(b.top + b.height / 2 - a.top - a.height / 2) * 0.3, d = Math.max(0, far) + off; if (d < low) { low = d; best = x; } }
+    if (!best) return false; best.focus(); this.app.audio?.play('hover'); return true;
   }
   /** a tap on the empty scene also turns the page */
   advance() { const d = this.$('#dlg'); if (!d || !this.dlg || this.$('#card') || performance.now() - this.dlg.at < 260) return; if (this.dlg.typing()) this.dlg.all(); else if (this.dlg.done) d.click(); }
@@ -98,7 +107,7 @@ export class Interface {
   /** what to do now. o: { icon, n, of } are found by themselves when left out */
   objective(t, o = {}) {
     const e = this.$('#obj'); clearTimeout(this._ot); if (!t) { this._og = null; if (e.hidden || e.classList.contains('ok')) { e.hidden = true; e.classList.remove('ok'); return; } if (this.calm || !this.app.ctx || this.app.ctx.dead) { e.hidden = true; return; } e.classList.add('ok'); e.querySelector('.gi').innerHTML = icon('check'); this._ot = later(() => { e.hidden = true; e.classList.remove('ok'); }, 620); return; }
-    const id = this.app.level?.id, S = this._seen?.id === id && this._seen.ctx === this.app.ctx ? this._seen : this._seen = { id, ctx: this.app.ctx, set: new Set() }, sig = plain(t).replace(/[\d\s\u00a0]+/g, ''); S.set.add(sig); const of = o.of || STEPS[id] || 0, n = o.n ?? Math.min(S.set.size, of);
+    const id = this.app.level?.id, S = this._seen?.id === id && this._seen.ctx === this.app.ctx ? this._seen : this._seen = { id, ctx: this.app.ctx, set: new Set() }, sig = plain(t).replace(/[\d\s\u00a0]+/g, ''); S.set.add(sig); const of = o.of || this.app.level?.steps || (this.app.ctx?.defi ? 0 : STEPS[id]) || 0, n = o.n ?? Math.min(S.set.size, of);
     this._og = o.icon || null; this._ok = ''; e.hidden = false; e.classList.remove('ok'); e.innerHTML = `<span class="gi"></span><span class="ot">${rich(t)}</span>${of > 1 ? `<span class="pips" role="img" aria-label="${fill(this.L.step, { n, of })}">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'on' : i === n - 1 ? 'cur' : ''}"></i>`).join('')}</span>` : ''}`; this.hug(e.querySelector('.ot')); this.gesture(true); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
   }
   /** the little hand in front of the objective shows the gesture expected right now */
@@ -147,10 +156,12 @@ export class Interface {
     const id = this.app.level?.id, c = this.card(`<div class="seal">${id ? medallion(id) : ''}</div><h3 class="kick">${L.quizTitle}</h3><h2 class="q">${rich(q)}</h2><div class="quiz">${a.map((t, i) => `<button data-i="${i}" data-snd="" style="--i:${i}"><i>${'ABCD'[i]}</i><span>${rich(t)}</span></button>`).join('')}</div><div class="end"></div>`, { close: false, cls: 'q' });
     const bs = [...c.querySelectorAll('.quiz button')]; c.querySelector('.quiz').onclick = e => { const b = e.target.closest('[data-i]'); if (!b || b.disabled) return; const right = +b.dataset.i === ok; bs.forEach((x, i) => { x.disabled = true; if (i === ok) { x.classList.add('ok'); x.firstChild.innerHTML = icon('check'); } }); if (!right) { b.classList.add('ko'); b.firstChild.innerHTML = icon('x'); } c.classList.add('done'); this.app.audio?.play(right ? 'good' : 'bad'); if (right) this.sparkle(b); c.querySelector('.end').innerHTML = `<div class="why ${right ? 'yes' : ''}"><b>${right ? L.right : L.wrong}.</b> ${rich(why)}</div><div class="foot"><button class="btn" data-snd="page">${L.cont}${icon('next')}</button></div>`; const n = c.querySelector('.end .btn'); n.onclick = () => { this.closeCard(); done(right); }; n.focus({ preventScroll: true }); this.fitCard(); const sh = c.querySelector('.sheet'); sh.scrollTo({ top: sh.scrollHeight, behavior: this.calm ? 'auto' : 'smooth' }); };
   }
-  /** end of a chapter: the lanterns light up one after the other */
-  recap({ title, points, where, stars }, done) {
-    const L = this.L, id = this.app.level?.id, c = this.card(`<div class="rays"></div><div class="seal xl">${id ? medallion(id) : ''}</div><p class="kick">${L.wellDone}</p><h2>${rich(title)}</h2><div class="stars" role="img" aria-label="${stars} ${L.of} 3 ${L.stars}">${[1, 2, 3].map(() => lantern(false)).join('')}</div><div class="cols"><section><h3>${L.learned}</h3><ul class="pts">${points.map((p, i) => `<li style="--i:${i}"><i>${icon('check')}</i><span>${rich(p)}</span></li>`).join('')}</ul></section><section class="badges"><h3>${L.where}</h3>${where.map(([s, t]) => `<div><i class="st-${s}">${icon(s)}</i><span><b>${L['st_' + s]}.</b> ${rich(t)}</span></div>`).join('')}</section></div><div class="foot"><button class="btn" data-snd="page">${L.cont}${icon('next')}</button></div>`, { close: false, wide: true, cls: 'recap quiet' });
-    const S = [...c.querySelectorAll('.stars svg')], light = i => { S[i].classList.add('on', 'pop'); if (!this.calm) { this.app.audio?.play('lamp', { pitch: i }); this.sparkle(S[i], 7); } }; for (let i = 0; i < stars; i++) if (this.calm) light(i); else later(() => { if (c.isConnected) light(i); }, 620 + i * 430); c.querySelector('.foot .btn').onclick = () => { this.closeCard(); done(); };
+  /** end of a chapter: the lanterns light up one after the other, then what it leads to. done('defi'): the challenge of the island is wanted right away */
+  recap(R, done, again = false) {
+    const { title, points, where, stars } = R;
+    const L = this.L, id = this.app.level?.id, c = this.card(`<div class="rays"></div><div class="rk"><div class="seal xl">${id ? medallion(id) : ''}</div><p class="kick">${L.wellDone}</p></div><h2>${rich(title)}</h2><div class="stars" role="img" aria-label="${stars} ${L.of} 3 ${L.stars}">${[1, 2, 3].map(() => lantern(false)).join('')}</div><div class="cols"><section><h3>${L.learned}</h3><ul class="pts">${points.map((p, i) => `<li style="--i:${i}"><i>${icon('check')}</i><span>${rich(p)}</span></li>`).join('')}</ul></section><section class="badges"><h3>${L.where}</h3>${where.map(([s, t]) => `<div><i class="st-${s}">${icon(s)}</i><span><b>${L['st_' + s]}.</b> ${rich(t)}</span></div>`).join('')}</section></div>${id && this.app.levels[id] ? this.further(id) : ''}<div class="foot"><button class="btn" data-snd="page">${L.cont}${icon('next')}</button>${this.defiText(id) ? `<button class="btn ghost mini" data-id="defi" data-snd="page">${icon('medal')}${L.defiHere}</button>` : ''}</div>`, { close: false, wide: true, cls: `recap quiet ${again ? 'still' : ''}` });
+    const S = [...c.querySelectorAll('.stars svg')], light = i => { S[i].classList.add('on', 'pop'); if (!this.calm) { this.app.audio?.play('lamp', { pitch: i }); this.sparkle(S[i], 7); } }; if (again) S.forEach((x, i) => x.classList.toggle('on', i < stars)); else for (let i = 0; i < stars; i++) if (this.calm) light(i); else later(() => { if (c.isConnected) light(i); }, 620 + i * 430); c.querySelector('.foot .btn').onclick = () => { this.closeCard(); done(); };
+    c.addEventListener('click', e => { const b = e.target.closest('[data-id=defi],[data-field]'); if (!b) return; if (b.dataset.field) return this.codex('field:' + b.dataset.field, () => this.recap(R, done, true), true); this.closeCard(); done('defi'); });
   }
   /** a few sparks around an element of the interface */
   sparkle(el, n = 14) { if (this.calm) return; const r = el.getBoundingClientRect(), w = document.createElement('div'); w.className = 'sparks'; w.style.left = r.left + r.width / 2 + 'px'; w.style.top = r.top + r.height / 2 + 'px'; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.5, d = 0.6 + Math.random() * 0.7; w.innerHTML += `<i style="--x:${(Math.cos(a) * (r.width * 0.5 + 34) * d).toFixed(0)}px;--y:${(Math.sin(a) * (r.height * 0.5 + 40) * d).toFixed(0)}px;--d:${(Math.random() * 90).toFixed(0)}ms"></i>`; } this.el.append(w); later(() => w.remove(), 900); }
@@ -184,4 +195,4 @@ export class Interface {
     }
   }
 }
-Object.assign(Interface.prototype, Menus, Book, Chart, Play, Defi);
+Object.assign(Interface.prototype, Menus, Book, Chart, Play, Defi, Board, Field);
