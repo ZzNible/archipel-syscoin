@@ -57,7 +57,7 @@ export const defi = {
     g.fg = forger(g, B, { taken: (n, sl) => g.miss('fake', { at: B.at(sl), vars: { n } }), gone: b => { if (g.live) g.hit('good', { at: b, base: BASE, word: 'seen' }); } }); g.fy = ferry(g, B);
     const m = g.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex(), color: '#fff1c4', transparent: true, opacity: 0, depthWrite: false, depthTest: false })); m.renderOrder = 7; g.add(m);
     for (const i of [0, 1]) B.prover(i, 1.1); g.app.post?.focus?.(g.world([0, 1.5, 1]), { range: 26, blur: 0.7 }); g.offs.push(() => g.app.post?.focus?.(null));
-    const box = port ? { at: [0, 1.5, 1.3], w: 9.7, h: 17.5, pitch: 0.96, fov: 38 } : L === LAYOUT.short ? /* the scene leans to the left: the messages have the right side for themselves */ { at: [2.7, 3.05, 1.7], w: 20, h: 10.8, pitch: 0.48, fov: 36 } : { at: [0, 1.75, 1.35], w: 18, h: 11.9, pitch: 0.48, fov: 38 }; await g.cam.frame(box, 1.6);
+    const box = port ? { at: [0, 1.5, 1.3], w: 9.7, h: 17.5, pitch: 0.96, fov: 38 } : L === LAYOUT.short ? /* the scene leans to the left: the messages have the right side for themselves */ { at: [2.7, 3.05, 1.7], w: 20, h: 10.8, pitch: 0.48, fov: 36 } : { at: [0, 2.05, 1.35], w: 18, h: 11.9, pitch: 0.48, fov: 38 }; await g.cam.frame(box, 1.6);
   },
   async run(g) {
     const { B, D } = g; let i = 0, wait = 0.05, full = 0, idle = { id: null, t: 0 }, acts = 0; const F = [...D.forgers], Y2 = [...D.ferries], port = B.L === LAYOUT.port;
