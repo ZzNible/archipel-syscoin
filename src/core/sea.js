@@ -80,7 +80,7 @@ export class Sea {
           vec2 b = p - V.xz/max(V.y+0.25,0.35)*depth*0.62 + N.xz*depth*0.9; float bh = deep(b), bd = clamp(-bh, 0.0, 10.0); vec4 n0 = texture2D(tNoise, b*0.019), n1 = texture2D(tNoise, b*0.11);
           vec3 sand = mix(vec3(0.80,0.66,0.47), vec3(0.93,0.82,0.60), n1.r) * (0.86+0.14*sin(dot(b,vec2(1.9,1.1))*1.7+n1.g*7.0)); float weed = smoothstep(0.50,0.62,n0.g*0.7+n1.g*0.35)*smoothstep(0.9,2.6,bd); sand = mix(sand, vec3(0.10,0.24,0.20)*(0.7+0.9*n1.g), weed*0.82);
           float c1 = texture2D(tNoise, b*0.075+vec2(t*0.010,t*0.006)+N.xz*0.05).a, c2 = texture2D(tNoise, b*0.092-vec2(t*0.008,-t*0.011)).a; float ca = min(c1,c2)*2.6 + c1*c2*1.1; ca *= smoothstep(0.05,1.1,bd)*exp(-bd*0.24)*shade;
-          vec3 floorC = sand*(li + key*ca*2.1*(1.0+uNight*0.6)); body = mix(veil, floorC, T*exp(-path*0.045)) ;
+          vec3 floorC = sand*(li + key*ca*2.1*(1.0+uNight*0.6)); body = mix(veil, floorC, T*exp(-path*0.045)*(1.0-smoothstep(4.5,8.8,depth))); // the bed is lost in the blue before it ends
         }
         // light going through the crests, towards the sun
         float into = max(dot(-V, normalize(uKeyDir*vec3(1.0,0.35,1.0))), 0.0); body += uShal*uKeyCol*0.10*shade*clamp(vSw.y*1.5+0.12+(r1.x+r2.y)*0.3,0.0,1.0)*into*into*(1.0-0.5*uNight);
@@ -95,7 +95,7 @@ export class Sea {
         float lace = texture2D(tRip, p*0.105 + N.xz*0.05 + vec2(t*0.004,-t*0.003)).a, fine = texture2D(tRip, p*0.31 - vec2(t*0.006,t*0.004)).a, broad = texture2D(tNoise, p*0.021).r; float net = lace*0.62+fine*0.45;
         float cov = smoothstep(0.34-0.16*uStorm, 0.98, vSw.y*0.95 + gust*0.36 + (broad-0.5)*0.9 + uStorm*0.2), crest = smoothstep(1.0-0.72*cov, 1.22-0.55*cov, net)*smoothstep(0.10,0.45,cov);
         float foam = crest*0.72*(1.0-smoothstep(140.0,300.0,dist));
-        if (depth < 7.5) { float sh = 0.0, n = (broad-0.5)*2.4; for (int i=0;i<3;i++){ float ph = fract(t*0.075 + float(i)/3.0 + broad*0.9), at = mix(6.4, -0.12, 1.0-(1.0-ph)*(1.0-ph)) + n*0.28*ph, w = mix(0.75,0.34,ph), x = depth-at; float line = smoothstep(-0.10,0.05,x)*smoothstep(w*2.6,0.0,x), life = smoothstep(0.0,0.30,ph)*(1.0-smoothstep(0.86,1.0,ph)); sh = max(sh, line*life*smoothstep(0.62-0.55*ph,0.92-0.45*ph,net+0.22*smoothstep(w*0.6,0.0,x))); }
+        if (depth < 7.5) { float sh = 0.0, n = (broad-0.5)*2.4; for (int i=0;i<3;i++){ float ph = fract(t*0.075 + float(i)/3.0 + broad*0.9), at = mix(6.4, -0.12, 1.0-(1.0-ph)*(1.0-ph)) + n*0.28*ph, w = mix(0.75,0.34,ph), x = depth-at; float line = smoothstep(-0.10,0.05,x)*smoothstep(w*2.6,0.0,x), life = smoothstep(0.0,0.30,ph)*(1.0-smoothstep(0.86,1.0,ph)); sh = max(sh, line*life*(0.16+0.84*smoothstep(4.6,0.9,at))*smoothstep(0.62-0.55*ph,0.92-0.45*ph,net+0.22*smoothstep(w*0.6,0.0,x))); }
           float swash = 0.34+0.30*sin(t*0.47+broad*9.0), edge = smoothstep(swash, 0.0, depth); sh = max(sh, edge*smoothstep(0.30,0.62,net+edge*0.55)); foam = max(foam, sh*step(ht,0.6)); }
         foam = max(foam, clamp(wakeF*1.25,0.0,1.0)*smoothstep(0.62-0.55*clamp(wakeF,0.0,1.0),1.0-0.45*clamp(wakeF,0.0,1.0),net+0.12));
         // the light version draws its wake without simulation
