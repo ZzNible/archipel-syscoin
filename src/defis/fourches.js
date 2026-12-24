@@ -75,7 +75,7 @@ export const defi = {
       right(f) { const e = ride.spot(ride.g.position); e.side = 0; const r = f.touched ? f.at - f.born : 9, q = r < f.read * 0.42 ? 'perfect' : r < f.read * 0.72 ? 'great' : 'good'; g.hit(q, { at: e, base: 60 }); ride.pump = 1; g.cam.shake(0.1); },
       wrong(f) { const l = f.lanes[f.took], w = f.lanes[f.win], key = !f.touched ? 'late' : l.blocks.some(b => b.bad) ? 'bad' : w.blocks.some(b => b.lock) ? 'lock' : l.blocks.length > w.blocks.length ? 'long' : 'light'; g.miss(key, { at: ride.spot(ride.g.position), cost: 3 }); tell(); },
       gate(f, c, j) { if (!c.b.lock) g.sfx('tick', { pitch: j }); },
-      lock(n) { if (n) { const e = ride.spot(ride.g.position); e.side = 0; g.hit('great', { at: e, base: 12 * n, quiet: true }); say('seal', 'num lock', 1.8, { n }); } ride.puff(PAL.lock, 30, 0, 1.8); g.app.post?.pulse?.(g.app.reduced ? 0.3 : 0.9); },
+      lock(n) { if (n) { const e = ride.spot(ride.g.position); e.side = 0; g.hit('great', { at: e, base: 12 * n, quiet: true }); say('seal', 'num btc', 1.8, { n }); } ride.puff(PAL.lock, 30, 0, 1.8); g.app.post?.pulse?.(g.app.reduced ? 0.3 : 0.9); },
     });
     g.gesture(d => { if (d === 'left' || d === 'right') ride.press(d === 'left' ? -1 : 1); }, { sides: true });
     g.on(dt => {
