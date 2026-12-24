@@ -33,10 +33,14 @@ function starMap() {
   });
 }
 
-/** seen from the plaza, the water never shows this island: it is left out of the reflection as long as the camera stays above it */
+/** the largest parts of a group that hold no lamp: a pass that sees one lamp less would rebuild every material, and the picture would freeze */
+export function unlit(o, out = []) { let lamp = false; o.traverse(c => { if (c.isLight) lamp = true; }); if (!lamp) out.push(o); else if (!o.isLight) o.children.forEach(c => unlit(c, out)); return out; }
+/** leaves some objects out of the sea reflection; the returned function brings them back */
+export function noMirror(ctx, list) { const M = ctx.app.noMirror; if (!M) return () => {}; M.push(...list); return () => list.splice(0).forEach(o => { const i = M.lastIndexOf(o); if (i >= 0) M.splice(i, 1); }); }
+/** seen from the plaza, the water never shows this island: it is left out of the reflection while the camera is closer than ctx.quiet.at metres */
 function quietSea(ctx) {
-  const M = ctx.app.noMirror, I = ctx.isle, c = ctx.app.camera; if (!M || !I?.group || !c) return; let on = false; const put = v => { if (v === on) return; on = v; const i = M.indexOf(I.group); if (v) M.push(I.group); else if (i >= 0) M.splice(i, 1); };
-  ctx.on(() => put(Math.hypot(c.position.x - I.pos.x, c.position.z - I.pos.z) < 30)); ctx.offs.push(() => put(false));
+  const I = ctx.isle, c = ctx.app.camera; if (!I?.group || !c) return; ctx.quiet = { at: 30 }; let back = null;
+  ctx.on(() => { const v = Math.hypot(c.position.x - I.pos.x, c.position.z - I.pos.z) < ctx.quiet.at; if (v && !back) back = noMirror(ctx, unlit(I.group)); else if (!v && back) { back(); back = null; } }); ctx.offs.push(() => back?.());
 }
 
 export function makeConsole(ctx, { bare = false } = {}) {

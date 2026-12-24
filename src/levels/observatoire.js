@@ -3,7 +3,7 @@ import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, block, villager, glo
 import { damp, lerp, smooth } from '../core/noise.js';
 import { crystal, emitter } from './_props.js';
 import { landmark, DOME, LAMP_COL, LAMP_ORDER, lampPos } from './observatoire_monument.js';
-import { makeConsole, coin, payment, shield, wheel, eyepiece, CZ } from './observatoire_console.js';
+import { makeConsole, coin, payment, shield, wheel, eyepiece, unlit, noMirror, CZ } from './observatoire_console.js';
 import { crown, cueLine } from './observatoire_orrery.js';
 import { GROUPS } from './observatoire_posts.js';
 import { ride } from './observatoire_ride.js';
@@ -60,6 +60,12 @@ const text = {
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
+/** the last picture shows the whole archipelago: from that far, the people and the tools of the plaza are smaller than a pixel, and the water shows almost nothing of the other islands */
+function farAway(ctx) {
+  const { app, isle: I } = ctx, c = app.camera, W = app.world.isles; ctx.offs.push(noMirror(ctx, Object.values(W).filter(o => o !== I).map(o => o.group).concat(app.ambient?.g || []).flatMap(o => unlit(o))));
+  ctx.on(() => { ctx.root.visible = Math.hypot(c.position.x - I.pos.x, c.position.z - I.pos.z) < 105; }); ctx.offs.push(() => { ctx.root.visible = true; });
+}
+
 async function play(ctx) {
   const { cam, app } = ctx, lm = ctx.isle.landmark, port = ctx.portrait, low = !port && innerHeight < 480, rig = cam.rig; // low: a phone held sideways
   // free camera: one shot for wide screens, one for phones
@@ -73,7 +79,7 @@ async function play(ctx) {
   const VIEW = { at: [0, 2.35, CZ - 0.1], w: 12.4, h: 6, pitch: 0.24, fov: 44, portrait: { at: [0, 3.3, CZ - 0.6], w: 8.6, h: 8.2, pitch: 0.42, fov: 50 } };
 
   // ---------- opening ----------
-  const lamp = ctx.light('#ffd2a0', 0, port ? [-2.4, 3.2, 1.6] : [-5.6, 3.2, 3.4], 8); // on Astra's face, for the introductions
+  const lamp = ctx.light('#ffd2a0', 0, port ? [-2.4, 3.2, 1.6] : [-5.6, 3.2, 3.4], 8); ctx.stage.add(lamp); ctx.offs.push(() => lamp.removeFromParent()); // on Astra's face, for the introductions; outside the group that comes and goes
   if (rig.pos.y < 4) cam.set([34, 19, 60], [0, 10, -10], 50); let intro = true; shot([[24, 15, 47], [0, 14, -10], 50], [[14, 13, 56], [0, 14, -10], 62], 2.4).then(() => intro && shot([[11, 7.5, 33], [0, 11.5, -10], 50], [[6, 8, 42], [0, 13, -10], 62], 11, 'sine'), () => {}); await ctx.say('n1'); intro = false;
   shot([[-4.7, 2.4, 7.4], [-5.9, 2.5, -1.2], 46], [[-1.5, 2.7, 8.4], [-3.1, 2.9, -2], 50], 2); ctx.tween(1.4, k => { lamp.intensity = 26 * k; }).catch(() => {}); await ctx.say('a1', { who: 'astra' });
 
@@ -186,7 +192,7 @@ async function play(ctx) {
     await ctx._p(ok => { go2 = ok; }); off(); clean(); ctx.hint = null; cue.hide(); }
   await ctx.wait(2.2); await ctx.say('n4'); ctx.ui.veil(true); await ctx.wait(0.6);
   // ---------- out to the whole archipelago ----------
-  mask.remove(); rig.follow = null; rig.sway = sway; hide(true); lm.comet.field.visible = false; ey.visible = false; trail?.show(1); Object.assign(st, port ? { az: -0.04, el: 0.3, ang: 1.95, s: 0.6, k: 1 } : { az: -0.5, el: 0.19, ang: 2.72, s: 0.75, k: 1 }); const W0 = port ? [[8, 26, 84], [0, 24, -19], 70] : [[16, 22, 66], [-7, 20, -19], 58], W1 = port ? [[0, 250, 560], [0, 131, 0], 74] : [[44, 84, 232], [14, 56, 38], 60]; cam.set(W0[0], W0[1], W0[2]); rig.fitK = 0; ctx.ui.veil(false); ctx.audio.setMood(2); skyLanterns(ctx, 10); if (port) ctx.tween(11, k => { st.el = lerp(0.3, 0.09, k); }, 'sine').catch(() => {}); cam._go(V3(...W1[0]), V3(...W1[1]), W1[2], 0, 11, 'sine', null).catch(() => {}); ctx.sfx('star'); await ctx.wait(3.2); await ctx.say('n5'); ctx.sfx('star'); await ctx.wait(1.8);
+  mask.remove(); rig.follow = null; rig.sway = sway; hide(true); lm.comet.field.visible = false; ey.visible = false; trail?.show(1); Object.assign(st, port ? { az: -0.04, el: 0.3, ang: 1.95, s: 0.6, k: 1 } : { az: -0.5, el: 0.19, ang: 2.72, s: 0.75, k: 1 }); const W0 = port ? [[8, 26, 84], [0, 24, -19], 70] : [[16, 22, 66], [-7, 20, -19], 58], W1 = port ? [[0, 250, 560], [0, 131, 0], 74] : [[44, 84, 232], [14, 56, 38], 60]; cam.set(W0[0], W0[1], W0[2]); rig.fitK = 0; ctx.ui.veil(false); ctx.audio.setMood(2); skyLanterns(ctx, 10); farAway(ctx); if (port) ctx.tween(11, k => { st.el = lerp(0.3, 0.09, k); }, 'sine').catch(() => {}); cam._go(V3(...W1[0]), V3(...W1[1]), W1[2], 0, 11, 'sine', null).catch(() => {}); ctx.sfx('star'); await ctx.wait(3.2); await ctx.say('n5'); ctx.sfx('star'); await ctx.wait(1.8);
 }
 
 export const level = { id: 'observatoire', steps: 8, dock: [19.5, 1.6, 8.5], cast: { astra: { fr: 'Astra, astronome', en: 'Astra, astronomer', color: '#5a3fc0' } }, where: [['mainnet', '_w1'], ['testnet', '_w2'], ['integration', '_w3'], ['timeless', '_w4']], text, landmark, play };
