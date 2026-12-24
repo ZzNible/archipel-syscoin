@@ -24,7 +24,7 @@ let PG = null; export function proverGeo() {
   b.add(new THREE.CylinderGeometry(0.5, 0.56, 0.5, 14).rotateX(Math.PI / 2), brass, xf(0, 0.02, 0.7)); b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14).rotateX(Math.PI / 2), dark, xf(0, 0.02, 0.94)); b.glow(new THREE.CylinderGeometry(0.29, 0.33, 0.08, 14).rotateX(Math.PI / 2), PAL.zk, xf(0, 0.02, 0.98), 2); b.glow(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 8).rotateX(Math.PI / 2), '#ffffff', xf(0.12, 0.14, 1.03), 1.6);
   for (const s of [-1, 1]) { b.add(new THREE.CylinderGeometry(0.33, 0.33, 0.2, 9).rotateZ(Math.PI / 2), brass, xf(s * 0.86, 0.04, -0.05)); b.add(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 8).rotateZ(Math.PI / 2), dark, xf(s * 0.9, 0.04, -0.05)); b.add(G.box(0.12, 0.62, 0.12), dark, xf(s * 0.62, -0.72, 0.2, -0.35, 0, s * 0.2)); b.add(G.box(0.1, 0.42, 0.1), brass, xf(s * 0.6, -1.08, 0.44, 0.5, 0, -s * 0.35)); }
   b.add(G.cyl(0.3, 0.18, 0.28, 8), dark, xf(0, -0.98, 0)); b.glow(G.cyl(0.2, 0.05, 0.16, 8), PAL.zkLight, xf(0, -1.12, 0), 1.6);
-  const g = b.build().userData; return PG = { lit: g.lit.geometry, glow: g.glow.geometry, glowMat: g.glow.material };
+  const g = b.build().userData, t = new Builder(); /* the provers seen from near draw their own eye */ t.glow(G.oct(0.13), PAL.zkLight, xf(0, 1.6, 0), 1.7); t.glow(G.cyl(0.2, 0.05, 0.16, 8), PAL.zkLight, xf(0, -1.12, 0), 1.6); return PG = { lit: g.lit.geometry, glow: g.glow.geometry, glowMat: g.glow.material, tip: t.build().userData.glow.geometry };
 }
 
 export const LOTUS_Z = -13.6; const BASE = 2.5, N = 8;
