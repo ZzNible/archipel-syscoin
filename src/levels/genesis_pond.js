@@ -179,7 +179,7 @@ export class Ballet {
   /** a closed bud comes up on the water: nobody works there yet */
   station(i = this.st.length) {
     const { ctx, L } = this, [x, z, bx, by, bz] = L.S[i], s = { i, x, z, bx, by, bz, k: 0, open: 0.12, want: 0.12, state: 'bud', p: 0, job: null, hold: null, age: 0, ph: i * 1.7, g: new THREE.Group(), bot: dancer(), dial: dial(), heart: glow(PAL.zk, 3.4, 0.2), glow: 0.4 }; s.g.position.set(x, WATER, z); s.bot.scale.setScalar(L.r); s.dial.position.y = 0.09; s.dial.scale.setScalar(L.k); s.heart.position.y = 0.7; s.zone = this.proxy(3.5, 3.4, 3.0, 1.5); s.g.add(s.dial, s.heart, s.zone); this.g.add(s.g); this.st.push(s); this.g.add(s.bot);
-    s.bot.visible = false; s.h = this.press(s.zone, () => this.touch(s), 52, 1.1); s.h.station = s; ctx.sfx('open'); this.water.drop(x, z, 0.5); ctx.ring(V3(x, WATER + 0.1, z), PAL.zkLight, { size: 3.4 }); ctx.tween(0.9, k => { s.k = k; }, 'back').catch(() => {}); return s;
+    s.bot.visible = false; s.h = this.press(s.zone, () => { if (s.state === 'ripe' || !this.front?.()) this.touch(s); }, 52, 1.1); s.h.station = s; ctx.sfx('open'); this.water.drop(x, z, 0.5); ctx.ring(V3(x, WATER + 0.1, z), PAL.zkLight, { size: 3.4 }); ctx.tween(0.9, k => { s.k = k; }, 'back').catch(() => {}); return s;
   }
   /** its prover comes down from the sky and the bud opens */
   async wake(s, dur = 1.3) {
