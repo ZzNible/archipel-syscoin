@@ -33,14 +33,14 @@ function starMap() {
   });
 }
 
-export function makeConsole(ctx) {
+export function makeConsole(ctx, { bare = false } = {}) {
   const g = new THREE.Group(); g.position.set(0, 0, CZ); ctx.add(g); const b = new Builder();
   b.add(ringSlab(3.35, 5.15, 0.24), STD, xf(0, 0.12, 0)); b.add(ringSlab(3.6, 4.9, 0.52), ST, xf(0, 0.34, 0)); b.add(ringSlab(3.42, 5.08, 0.14), IV, xf(0, 0.84, 0)); b.add(ringSlab(3.38, 3.5, 0.2), GOLD, xf(0, 0.84, 0)); b.add(ringSlab(5, 5.13, 0.2), GOLD, xf(0, 0.84, 0));
   for (let i = 0; i < 42; i++) { const a = i / 42 * Math.PI * 2; b.add(G.slab(0.12, 0.5, 0.12), i % 6 ? GOLDD : GOLD, xf(Math.sin(a) * 4.92, 0.34, Math.cos(a) * 4.92, 0, a)); }
   g.add(b.build());
   const map = mesh(new THREE.CircleGeometry(3.4, 64).rotateX(-Math.PI / 2), patch(new THREE.MeshBasicMaterial({ map: starMap() }), { rim: 0 }), { cast: false, receive: false, pos: [0, 0.26, 0] }); map.material.color.setScalar(0.85); g.add(map);
   const pool = glow(PAL.sys, 9, 0.22); pool.position.y = 0.9; g.add(pool);
-  const tools = {}; TOOLS.forEach((T, i) => {
+  const tools = {}; if (!bare) TOOLS.forEach((T, i) => {
     const a = (i - 3) / 7 * Math.PI * 2 + Math.PI, o = new THREE.Group(); o.position.set(-Math.sin(a) * RING, 0.98, Math.cos(a) * RING); g.add(o); const s = new Builder(); s.add(G.cyl(0.6, 0.68, 0.14, 18), STD, xf()); s.add(G.cyl(0.54, 0.56, 0.1, 18), GOLD, xf(0, 0.13, 0)); o.add(s.build());
     const ring = mesh(G.ring(0.6, 0.72, 40), glowMat(T.c, 1.3), { cast: false, receive: false, pos: [0, 0.16, 0] }); o.add(ring); const fig = new THREE.Group(), f = new Builder(); MAKE[T.k](f); fig.add(f.build()); fig.position.y = 0.24; o.add(fig); const h = glow(T.c, 2.9, 0.3); h.position.y = 0.95; o.add(h); const spot = new THREE.Object3D(); spot.position.y = 0.85; o.add(spot);
     const t = { ...T, o, fig, ring, halo: h, spot, on: 0.5, want: 0.5, hot: 0, fold: 0, gone: 0, angle: a }; t.set = k => { t.want = k; }; tools[T.k] = t;
