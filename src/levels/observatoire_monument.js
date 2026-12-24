@@ -1,5 +1,5 @@
 // The great observatory of the central summit: the monument everybody sees from the sea, and the stage of the finale.
-import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, lum, glow, glowTex, arch, logoGeo } from '../core/kit.js';
+import { THREE, PAL, G, Builder, xf, mesh, glowMat, lum, glow, glowTex, arch, logoGeo } from '../core/kit.js';
 import { uniforms, patch } from '../core/env.js';
 import { clamp, damp, lerp, rng, smooth } from '../core/noise.js';
 import { crystal } from './_props.js';
@@ -35,7 +35,7 @@ function halos(app, list) {
 }
 
 function building(I, H) {
-  const b = new Builder(), { x: cx, z: cz, y: dy } = DOME, at = (r, a, y, ry = 0) => xf(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r, 0, a + ry), R = rng(77);
+  const b = new Builder(), { x: cx, z: cz, y: dy } = DOME, at = (r, a, y, ry = 0) => xf(cx + Math.sin(a) * r, y, cz + Math.cos(a) * r, 0, a + ry);
   // ---- summit terrace
   arch.plaza(b, 14.6, 0.02, '#a79bbd', '#7d73a0', 5);
   b.add(G.cyl(15.1, 16.4, 6.5, 40), (x, y) => new THREE.Color('#4b4576').lerp(new THREE.Color('#8078a4'), clamp((y + 6) / 5)), xf(0, -7.4, 0));
@@ -75,7 +75,7 @@ function building(I, H) {
   // ---- the pilgrims' stairway down the ridge
   let y = 0.05, last = 99; for (let i = 0; i < 62; i++) { const z = 14.6 + i * 0.72, bend = Math.sin(clamp((z - 16) / 34) * Math.PI) * -2.2, g = Math.max(I.ground(bend, z), I.ground(bend - 1.4, z), I.ground(bend + 1.4, z)) + 0.32; y = Math.max(y - 0.52, Math.min(y, g)); if (g < -20.5) break; b.add(G.slab(4.5, 1.7, 0.78), i % 2 ? '#a99dbb' : '#9a8fae', xf(bend, y - 1.7, z)); if (last - z < -5 || last === 99) { last = z; for (const s of [-1, 1]) { b.add(G.slab(0.6, 2.4, 0.6), STN, xf(bend + s * 2.7, y - 1.9, z)); arch.lamp(b, bend + s * 2.7, y + 0.5, z, 1.5, '#ffb45e'); H.push({ p: [bend + s * 2.7, y + 2.2, z], c: PAL.lamp, s: 3.6, k: 0.6 }); } } }
   for (const [x, z, ry, s] of [[7.4, 25, -0.5, 1.15], [-9.4, 27.5, 0.6, 1.05], [-8.6, 37, 0.5, 0.95], [16.8, 15.5, -0.9, 1.1]]) arch.house(b, x, I.ground(x, z) + 0.5, z, ry, s, '#456aa8', '#e6d3cf');
-  void R; return b;
+  return b;
 }
 
 function dome(H) {
