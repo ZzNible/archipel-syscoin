@@ -13,6 +13,10 @@ const _c = new THREE.Color(), _h = { h: 0, s: 0, l: 0 };
 // ---------- which matter is it? ----------
 /** kind of a surface from its colour (THREE.Color or css) and, when known, its geometry */
 export function kindOf(color, geo) {
+  const k = guess(color, geo), t = geo?.type || 'BufferGeometry'; // boulders and sculpted cliffs are stone whatever their tint
+  return /^(Buffer|Polyhedron|Icosahedron|Dodecahedron)/.test(t) && geo?.attributes && (k === KIND.wood || k === KIND.brass || k === KIND.iron || k === KIND.cloth || k === KIND.tile) && geo.attributes.position.count > 60 ? KIND.stone : k;
+}
+function guess(color, geo) {
   _c.set(color).getHSL(_h, THREE.SRGBColorSpace); const h = _h.h * 360, { s, l } = _h, p = geo?.parameters, t = geo?.type || '';
   const roof = p && (t === 'ConeGeometry' || t === 'CylinderGeometry') && Math.min(p.radiusTop ?? 0, p.radius ?? p.radiusBottom) < 0.35 && Math.max(p.radius ?? 0, p.radiusBottom ?? 0) > 0.8;
   if (l > 0.93 && s < 0.6) return KIND.plaster;
@@ -158,7 +162,7 @@ const MAIN = /* glsl */`
     }
     if (stone) {
       float gap = 0.0; vec2 jn = vec2(0.0);
-      if (vSu.z > 0.0 && abs(up) < 0.8 && min(H.x, H.y) > 0.62 && max(H.x, H.y) > 0.95) { // dressed blocks in courses
+      if (vSu.z > 0.0 && abs(up) < 0.8 && min(vSid.w > 2.5 && vSid.w < 3.5 ? H.x * 0.34 : H.x, H.y) > 0.76 && max(H.x, H.y) < 900.0) { // dressed blocks in courses
         vec2 q = sCourse(U + (D.rg - 0.5) * 0.03, H, vec2(1.15, 0.58), 0.5, jn); float w = 0.014 + px; gap = (1.0 - smoothstep(w, w + 0.02 + px, q.x)) * mid; col *= mix(1.0, 0.82 + 0.34 * q.y, 0.4 + 0.6 * mid); col = mix(col, col * vec3(1.09, 0.98, 0.9), step(0.72, q.y) * 0.8); push += jn * smoothstep(0.075, 0.0, q.x) * 0.75 * mid; col *= 1.0 + 0.16 * smoothstep(0.085, 0.03, q.x) * (1.0 - gap) * mid;
       }
       col *= 0.84 + 0.32 * A.r; col = mix(col, col * vec3(1.1, 0.99, 0.88), smoothstep(0.55, 0.85, A.a) * 0.6); col *= 1.0 + (D.g - 0.5) * 0.18 * fin; hgt = (D.r * 0.75 + D.g * 0.2) * 0.028;
@@ -186,7 +190,8 @@ const MAIN = /* glsl */`
       float cut = smoothstep(0.0, 0.10 + px / rh, fy - 0.26 * 4.0 * fx * fx), shade = mix(0.55, 1.0, cut); // the round lower lip throws a small shadow on the tile below
       col *= mix(1.0, 0.72 + 0.5 * ti, 0.35 + 0.65 * mid); col = mix(col, col * vec3(1.12, 0.92, 0.8), step(0.8, ti) * 0.6); col *= mix(0.92, shade * (1.10 - 0.30 * fy), mid); col *= 0.88 + 0.24 * A.r; push += vec2(fx * 1.5, -0.55 * smoothstep(0.35, 0.1, fy)) * mid * 0.8; col = mix(col, col * vec3(0.66, 0.78, 0.56), smoothstep(0.6, 0.85, A.r) * 0.4); sSpec = 0.16; sPow = 18.0;
     } else if (brass) {
-      col *= (0.66 + 0.24 * A.r) * (1.0 + (D.a - 0.5) * 0.34 * mid); float old = smoothstep(0.10, 0.0, e) * smoothstep(0.55, 0.8, A.r + (D.g - 0.5) * 0.4) * mid; col = mix(col, vec3(0.13, 0.27, 0.24) * (0.7 + 0.8 * A.g), old * 0.34); col *= 1.0 + 0.16 * (smoothstep(0.02, 0.14, D.b) - 0.5) * mid; sSpec = 1.05 * (1.0 - old * 0.7); sPow = 22.0; sSky = 0.62 * (1.0 - old * 0.6); sMetal = 0.9; hgt = D.a * 0.002 + smoothstep(0.0, 0.2, D.b) * 0.006;
+      float turned = vSu.z < 0.0 ? 1.0 : 0.0, tr = 0.5 + 0.5 * sin(length(U) * 120.0 + A.r * 2.0) * (1.0 - smoothstep(0.008, 0.024, px)); // the top of a turned piece keeps the circles of the lathe
+      col *= (0.76 + 0.26 * A.r) * (1.0 + (mix(D.a, tr * 0.6 + 0.2, turned) - 0.5) * 0.26 * mid); float old = smoothstep(0.10, 0.0, e) * smoothstep(0.55, 0.8, A.r + (D.g - 0.5) * 0.4) * mid; col = mix(col, vec3(0.13, 0.27, 0.24) * (0.7 + 0.8 * A.g), old * 0.34); col *= 1.0 + 0.14 * (smoothstep(0.02, 0.14, D.b) - 0.5) * mid * (1.0 - turned); sSpec = 1.05 * (1.0 - old * 0.7); sPow = 22.0; sSky = 0.62 * (1.0 - old * 0.6); sMetal = 0.9; hgt = mix(D.a * 0.0012 + smoothstep(0.0, 0.2, D.b) * 0.004, tr * 0.0014, turned);
     } else if (metal) {
       col *= (0.72 + 0.2 * A.r) * (1.0 + (D.a - 0.5) * 0.22 * mid); sSpec = 1.2; sPow = 30.0; sSky = 0.55; sMetal = 0.7; bw = clamp(small * 0.45, 0.004, 0.05);
     } else if (iron) {
@@ -209,7 +214,7 @@ const MAIN = /* glsl */`
       col *= 0.80 + 0.42 * A.r; col = mix(col, col * 1.5, smoothstep(0.10, 0.02, D.b) * 0.35 * mid); sSpec = 0.8; sPow = 60.0; sSky = 0.5;
     } else { col *= 0.95 + 0.1 * A.r; sWrap = 0.1; sSpec = 0.06; }
     // damp stone and a little moss where walls meet the ground
-    if (foot > 0.0) { col *= 1.0 - 0.30 * foot; col = mix(col, vec3(0.075, 0.125, 0.055) * (0.7 + 1.1 * A.g), foot * smoothstep(0.42, 0.72, D.r * 0.6 + D.g * 0.5) * 0.62); }
+    if (foot > 0.0) { if (plaster) foot *= 0.3; col *= 1.0 - 0.30 * foot; col = mix(col, vec3(0.075, 0.125, 0.055) * (0.7 + 1.1 * A.g), (plaster ? 0.0 : 1.0) * foot * smoothstep(0.42, 0.72, D.r * 0.6 + D.g * 0.5) * 0.62); }
     // worn, lighter edges, and a bevel made of light only
     if (bw > 0.0 && !skin && !hair && !leaf && !rope && !tiles) {
       float aa = 1.0 - smoothstep(bw * 0.7, bw * 3.2, px), ww = bw * (0.55 + 1.1 * A.r), b1 = smoothstep(ww, ww * 0.25, e) * aa, b2 = smoothstep(bw * 1.15, 0.0, e) * aa; float g = wood ? 0.42 : brass || metal ? 0.55 : iron ? 0.5 : cloth ? 0.0 : flag ? 0.24 : 0.34;
