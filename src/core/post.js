@@ -1,7 +1,7 @@
 // The lens: contact shadows, light shafts, glow, miniature depth of field, speed, pulse, film curve and grade per place.
 // Everything is written here for this game: the picture is read once per effect, at half size or less, and the last pass puts it all together.
 //   post.focus(point | null, { range, blur })  sharp zone around a point of the world; null = back to normal: all sharp in flight,
-//                    a sharp stage in front of a soft horizon in the chapters (post.miniature = false removes that too)
+//                    a sharp stage in front of a soft horizon in the chapters (post.miniature = false removes that too, at once and at every quality, until the player leaves the place)
 //   post.speed(k)    0..1, streaks at the edges      post.pulse(k, point?)  a short wave of light for a success, from the centre or from a point of the world
 //   post.look(id)    'sea' | 'title' | 'storm' | an island: the colours of the film, blended smoothly. 'storm' also darkens the sky and starts the rain on the sea.
 //   post.grade.uniforms.uFlash.value   white flash (thunder)
@@ -89,10 +89,14 @@ export class Post {
     const V = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);
     this.s = { tDepth: { value: null }, uPr: { value: V() }, uNF: { value: new THREE.Vector2(0.3, 2400) }, uFocus: { value: V(10, 10, 10, 0) }, uAsp: { value: 1 }, uTime: { value: 0 } }; // shared by several passes
     this.fu = { ...this.s, tC: { value: null }, tAO: { value: null }, tBloom: { value: null }, tShaft: { value: null }, tDof: { value: null }, uPx: { value: new THREE.Vector2() }, uOn: { value: V() }, uPulse: { value: V() }, uCen: { value: V(0.5, 0.5) }, uLo: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3(1, 1, 1) }, uShaftC: { value: new THREE.Color() }, uAoTint: { value: new THREE.Vector3(0.30, 0.25, 0.47) }, uVig: { value: 1 }, uFlash: { value: 0 }, uK: { value: GRADE.k }, uSat: { value: GRADE.s }, uExp: { value: 1.08 }, uGlow: { value: 1 }, uSpeed: { value: 0 } };
-    this.grade = { uniforms: this.fu }; this.th = { value: 1.3 }; this.f = { p: null, v: new THREE.Vector3(), z: 20, r: 12, range: 12, blur: 0, want: 0 }; this.miniature = true; /* false: no softness at all when nothing asks for it */ this.sp = { v: 0, want: 0 }; this.pu = { t: 9, k: 0, p: null }; this.lookId = null; this.lk = flat(LOOKS.title); this._v = new THREE.Vector3(); this.w = this.h = 4;
+    this.grade = { uniforms: this.fu }; this.th = { value: 1.3 }; this.f = { p: null, v: new THREE.Vector3(), z: 20, r: 12, range: 12, blur: 0, want: 0 }; this.crisp = null; /* the place where the soft horizon is switched off */ this.sp = { v: 0, want: 0 }; this.pu = { t: 9, k: 0, p: null }; this.lookId = null; this.lk = flat(LOOKS.title); this._v = new THREE.Vector3(); this.w = this.h = 4;
   }
   // ---------- what the others call ----------
   focus(point, { range = 12, blur = 1 } = {}) { const f = this.f; if (point) { f.v.copy(point); f.p = f.v; f.range = range; f.want = clamp(blur, 0, 1.5); } else f.want = 0; }
+  /** the soft horizon of the chapters. false: everything is sharp from the next frame on, unless focus() asks for something else */
+  get miniature() { return this.crisp !== this.place(); }
+  set miniature(v) { this.crisp = v === false ? this.place() : null; if (this.crisp !== null && !(this.f.p && this.f.want)) this.f.blur = 0; }
+  place() { const g = globalThis.__game; return (g?.mode || '') + (g?.level?.id || ''); }
   speed(k) { this.sp.want = clamp(k); }
   look(id) { this.lookId = LOOKS[id] ? id : 'sea'; }
   pulse(k = 1, point = null) { Object.assign(this.pu, { t: 0, k: clamp(k, 0, 1.5), p: point ? point.clone() : null }); }
@@ -119,12 +123,12 @@ export class Post {
   scenePass() { this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.camera); }
   animate(dt) {
     const g = globalThis.__game, f = this.f, s = this.s, fu = this.fu, cam = this.camera; this.time += dt; s.uTime.value = this.reduced ? 0 : this.time % 1000;
-    const place = (g?.mode || '') + (g?.level?.id || ''); if (place !== this._place) { if (this._place !== undefined) this.lookId = null; this._place = place; } // a new place brings back its own look: a storm never follows the player inside a chapter
+    const place = this.place(); if (place !== this._place) { if (this._place !== undefined) this.lookId = null; this._place = place; } // a new place brings back its own look: a storm never follows the player inside a chapter
     const id = this.lookId || (g?.mode === 'level' && LOOKS[g.level?.id] ? g.level.id : g?.mode === 'title' ? 'title' : 'sea'), L = LOOKS[id]; if (id !== this._lk) { this._lk = id; this._to = flat(L); if (g?.env) g.env.stormTarget = id === 'storm' ? 1 : 0; } const k = 1 - Math.exp(-dt * 2.2), v = this.lk; for (let i = 0; i < v.length; i++) v[i] += (this._to[i] - v[i]) * (this.time < 0.3 ? 1 : k);
     const n = U.uNight.value; fu.uLo.value.set(v[0], v[1], v[2]); fu.uHi.value.set(v[3], v[4], v[5]); fu.uK.value = v[6]; fu.uSat.value = v[7] * (1 - 0.06 * n); fu.uExp.value = this.exposure * v[8] * (1 + 0.10 * n); fu.uVig.value = v[9]; fu.uGlow.value = v[10] * (0.95 + 0.25 * n); this.th.value = 1.3 - 0.42 * n; /* at night a small lamp is enough to glow */ this.wsh = v[11];
     // focus: glides from one subject to the next
     let z = 0, R = f.range, W = 0; if (f.p) { z = this.depthOf(f.v); W = f.want; }
-    if (W === 0 && this.miniature && g?.mode === 'level' && g.rig?.look) { const G = g.rig, d = G.pos.distanceTo(G.look) * (G.fit?.().back || 1); z = d; R = clamp(d * 0.45, 9, 26); W = 0.52; } // the whole stage stays sharp, only the far shore softens
+    if (W === 0 && this.crisp !== place && g?.mode === 'level' && g.rig?.look) { const G = g.rig, d = G.pos.distanceTo(G.look) * (G.fit?.().back || 1); z = d; R = clamp(d * 0.45, 9, 26); W = 0.52; } // the whole stage stays sharp, only the far shore softens
     if (W > 0) { if (f.blur < 0.02) { f.z = z; f.r = R; } f.z = damp(f.z, z, 5, dt); f.r = damp(f.r, R, 5, dt); } f.blur = damp(f.blur, W, 3.5, dt); if (W === 0 && f.blur < 0.01) { f.p = null; f.blur = 0; } s.uFocus.value.set(f.z, f.r, Math.max(3, f.r * 1.1 + f.z * 0.35), f.blur);
     this.sp.v = damp(this.sp.v, this.sp.want, this.sp.want > this.sp.v ? 3.5 : 2.2, dt); fu.uSpeed.value = this.reduced ? 0 : this.sp.v;
     const p = this.pu; p.t += dt; const pk = clamp(p.t / 0.95), pe = 1 - (1 - pk) * (1 - pk); fu.uPulse.value.set(0.04 + pe * 1.25, pk < 1 ? p.k * (1 - pk) * (1 - pk) * Math.min(1, p.t * 14) * (this.reduced ? 0.35 : 1) : 0, this.reduced ? 0 : 1, 0); if (p.t < 1 && p.p) { this._v.copy(p.p).project(cam); fu.uCen.value.set(clamp(this._v.x * 0.5 + 0.5, -0.2, 1.2), clamp(this._v.y * 0.5 + 0.5, -0.2, 1.2), 0, 0); } else if (p.t < 1) fu.uCen.value.set(0.5, 0.5, 0, 0);
