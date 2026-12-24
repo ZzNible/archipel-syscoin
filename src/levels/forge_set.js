@@ -10,7 +10,7 @@ export const ROUTE = { sys: [[-8.2, 7.2, 1], [-10.6, 8.6, -0.6], [-13.4, 11.4, -
 /** the workbench: its place, its size, how deep it waits under the paving */
 export const LIFT = { z: 5.6, w: 8, d: 3.2, down: -1.75 };
 /** the step behind the workbench: the smith comes up with it, and stays in sight above the capsule */
-export const STEP = { x: -1.35, y: 1.35, z: 2.95 };
+export const STEP = { x: 0.72, y: 1.95, z: 2.95 };
 export const GATES = { sys: [-7.5, 0, 1.0, 0.4], btc: [7.5, 0, 1.0, -0.4] };
 
 /** cast-iron leg of the hammer: a curved outline with three holes, seen from the front. s: -1 left, 1 right */

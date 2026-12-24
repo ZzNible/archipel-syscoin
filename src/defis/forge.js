@@ -46,6 +46,8 @@ export const defi = {
     for (let i = 0; i < QN; i++) { const B = make(); B.position.copy(spot(i)); B.scale.setScalar(0.01); } settle(true);
     // the missing tag floats beside the lantern
     const tg = platePair()[0]; tg.scale.setScalar(1.9); const chip = new THREE.Group(), halo = glow(PAL.sysLight, 2.2, 0.5); chip.add(tg, halo); chip.position.set(port ? -1.85 : -2.9, 2.35, 1.5); chip.visible = false; g.add(chip); const tap = g.item(chip, { tol: port ? 74 : 84, onDown: () => putTag() }); tap.enabled = false;
+    // a phone on its side: messages go below the anvil, the dial must stay in sight
+    const msg = innerHeight < 480 && g.ui.$('#toast'); if (msg) { msg.style.top = '77%'; g.offs.push(() => { msg.style.top = ''; }); }
     const say = (k, kind) => { g.ui.toast(g.t(k), kind); }, tip = g.tag(chip, g.t(g.app.touch ? 'tagtip' : 'tagkey'), { cls: 'sys', dy: port ? -0.85 : -0.95 }), tags = [[lm.cS, 'sys', -1], [lm.cB, 'btc', 1]].map(([c, k, s]) => { const p = c.dock(); return g.tag(V3(port ? s * 3.1 : s * 7.0, port ? 7.15 : p.y - 0.95, p.z + 0.4), '0', { cls: `num ${k}` }); }), n = { sys: 0, btc: 0 }, count = () => { tags[0].set(`${g.t('sys')} ${n.sys}`); tags[1].set(`${g.t('btc')} ${n.btc}`); }; count();
     const bring = () => { cur = queue.shift(); const B = cur; make(); settle(); B.live = false; crossings = 0; g.move(B, table, 0.2, { hop: 1.1, scale: SZ }).then(() => { if (cur !== B || B.live) return; ready(B); }).catch(() => {}); };
     const ready = B => { B.live = true; B.position.copy(table); B.scale.setScalar(SZ); H.lay(B, SZ); g.sfx('drop'); if (B.untag) { chip.visible = true; tap.enabled = true; chip.scale.setScalar(0.01); g.pop(chip, 1, 0.22).catch(() => {}); tip.show(shown++ < 4); } }; let shown = 0;
