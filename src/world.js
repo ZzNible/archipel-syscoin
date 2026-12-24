@@ -1,125 +1,88 @@
-// The archipelago: terrain, vegetation, far scenery and the chain of light that links the islands.
-import { THREE, PAL, G, Builder, xf, matFlat, matSway, mat, glow, block, rng } from './core/kit.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fbm, noise2, clamp, lerp, smooth } from './core/noise.js';
-import { patch, uniforms } from './core/env.js';
+// The archipelago: it puts together the relief, the plants, the villages and the wonders, and draws the chain of light
+// that links the islands. Shapes are in world_shape.js, ground in world_terrain.js, plants in world_flora.js,
+// houses and boats in world_build.js, the composition of each island in world_places.js.
+import { THREE, PAL, G, mat, glow } from './core/kit.js';
+import { fbm, clamp, lerp, smooth, rng, segDist } from './core/noise.js';
+import { SHAPES, PLAZA_Y, gridAt, ISLES, ISLET_POS, toWorld, toStage } from './world_shape.js';
+import { FINE, gridOf, groundMesh, vaultGeo, paintOf, stackGeo, boulders, mergeRocks } from './world_terrain.js';
+import { blow } from './world_mat.js';
+import { furnish } from './world_places.js';
+import { buildWonders, SPOTS, COURSE_GATES, PLACES } from './world_wonders.js';
+import { awaken } from './world_life.js';
 
-const pol = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
-export const PLAZA_Y = 4.6;
-/** Every island has a flat plaza (radius `plaza`) whose centre is the origin of the level stage. */
-export const ISLES = {
-  forge: { p: pol(18, 172), r: 44, seed: 3, plaza: 15, face: 60, style: 'volcano', trees: { pine: 34 }, tint: ['#a08d70', '#7a7a60', '#6a5a70', '#d0ac86'] },
-  phares: { p: pol(-32, 172), r: 42, seed: 11, plaza: 17, face: 120, style: 'reef', trees: { pine: 16, round: 10 }, tint: ['#8fae7a', '#5c8a72', '#7d7a99', '#ecd2a4'] },
-  ancre: { p: pol(-82, 170), r: 38, seed: 23, plaza: 15, face: 85, style: 'cliff', trees: { cypress: 26, round: 8 }, tint: ['#96a86a', '#64885e', '#8a7690', '#e8c896'] },
-  fourches: { p: pol(-131, 172), r: 44, seed: 31, plaza: 15, face: 40, style: 'gorge', trees: { pine: 30 }, tint: ['#93ab8c', '#5f8a80', '#7a7298', '#e0ccac'] },
-  jumeaux: { p: pol(178, 172), r: 44, seed: 47, plaza: 17, face: 0, style: 'meadow', trees: { round: 34, cypress: 10 }, tint: ['#a5b565', '#6f9a5c', '#8c7c92', '#efd3a0'] },
-  genesis: { p: pol(129, 172), r: 44, seed: 53, plaza: 17, face: -45, style: 'terrace', trees: { cypress: 14, round: 12 }, tint: ['#6fa88f', '#3f7d78', '#5f6795', '#d6d3c0'] },
-  pali: { p: pol(82, 172), r: 40, seed: 67, plaza: 15, face: -90, style: 'garden', trees: { cherry: 30, round: 6 }, tint: ['#9db877', '#6f9b72', '#8f7f9c', '#f3dcb8'] },
-  observatoire: { p: [0, 0], r: 78, seed: 5, plaza: 14, face: 50, style: 'peak', trees: { pine: 84, round: 22 }, tint: ['#9ab07c', '#5f8a70', '#837ba2', '#efd6ac'] },
-};
+export { PLAZA_Y, ISLES, toWorld, toStage, SPOTS };
 export const ORDER = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'];
-const plazaY = k => k === 'observatoire' ? 26 : PLAZA_Y;
-
-function localHeight(k, I, x, z) {
-  const r = Math.hypot(x, z), a = Math.atan2(z, x), s = I.seed, ca = Math.cos(a), sa = Math.sin(a);
-  const Rc = I.r * (0.8 + 0.34 * fbm(ca * 1.25 + s, sa * 1.25 + s * 2, 3) + 0.05 * noise2(ca * 5 + s, sa * 5));
-  const t = r / Rc, py = plazaY(k);
-  const out = smooth(I.plaza + 0.5, I.plaza + 13, r); // 0 on the plaza
-  const n = fbm(x * 0.052 + s, z * 0.052 - s, 4), rg = 1 - Math.abs(fbm(x * 0.045 - s, z * 0.045 + s, 3)) * 2.2;
-  let h = k === 'observatoire' ? 5 : PLAZA_Y * 0.82;
-  h += out * n * 6;
-  const back = -(Math.cos(I.face * Math.PI / 180) * x + Math.sin(I.face * Math.PI / 180) * z); // >0 behind the plaza
-  if (I.style === 'volcano') { const d = Math.hypot(x + Math.cos(I.face * Math.PI / 180) * 25, z + Math.sin(I.face * Math.PI / 180) * 25); const c = Math.max(0, 1 - d / 25); h += Math.pow(c, 1.35) * 36 - smooth(6.4, 3.2, d) * 9 + out * smooth(0, 1, c) * rg * 2.2; }
-  if (I.style === 'cliff') h += out * smooth(4, 24, back) * (9 + rg * 5);
-  if (I.style === 'gorge') { const side = Math.abs(-Math.sin(I.face * Math.PI / 180) * x + Math.cos(I.face * Math.PI / 180) * z); h += out * smooth(9, 24, side) * (11 + rg * 9) * smooth(1.05, 0.55, t); }
-  if (I.style === 'reef') h += out * (rg * 1.8 - 1.2);
-  if (I.style === 'meadow') h += out * (n * 3 + smooth(6, 28, back) * 4);
-  if (I.style === 'terrace') { const e = out * smooth(2, 26, back) * 11; h += Math.floor(e / 2.6) * 2.6 + smooth(0.75, 1, (e / 2.6) % 1) * 2.6; }
-  if (I.style === 'garden') h += out * (n * 2 + smooth(8, 26, back) * 7);
-  if (I.style === 'peak') { const c = Math.max(0, 1 - r / 60); h += Math.pow(c, 1.5) * 31 + rg * 6.5 * smooth(0.02, 0.4, c) * smooth(16, 26, r) + Math.max(0, n) * 5 * smooth(18, 34, r); }
-  // coast
-  h = lerp(h, 0.55, smooth(I.style === 'peak' ? 0.7 : 0.62, 0.98, t));
-  if (t > 0.96) h = lerp(h, -9.5, smooth(0.96, 1.42, t));
-  return lerp(py - 0.05, h, smooth(I.plaza - 0.5, I.plaza + (I.style === 'peak' ? 11 : 7), r));
-}
-export function heightAt(x, z) {
-  let h = -10;
-  for (const k in ISLES) { const I = ISLES[k], dx = x - I.p[0], dz = z - I.p[1]; if (dx * dx + dz * dz < I.r * I.r * 3.2) h = Math.max(h, localHeight(k, I, dx, dz)); }
+const plazaY = k => SHAPES[k].py || PLAZA_Y;
+/** where every mesh, boat and test reads the ground. With y, a point above the roof of a cave stands on the roof; without it, on the floor of the cave. */
+const inGrid = (g, x, z, y) => { const h = gridAt(g, x, z); if (y !== undefined && g.S.roof && h < 0 && y > g.S.roof[2] * 0.86) { const i = Math.round((x + g.ext) / g.cell), j = Math.round((z + g.ext) / g.cell), q = g.top[j * g.N + i]; if (q > -50) return q; } return h; };
+/** tall rocks standing in the sea: x, z, radius, height */
+export const STACKS = [];
+/** height of the ground at x, z. Where a mountain has a tunnel there are two grounds: y (default: the height of the boat, for
+ *  points around it) chooses between the bottom of the tunnel and the top of the mountain */
+const boat = { on: false, x: 0, y: 0, z: 0 };
+export function heightAt(x, z, y) {
+  let h = -10; if (y === undefined && boat.on && (x - boat.x) ** 2 + (z - boat.z) ** 2 < 1300) y = boat.y;
+  for (const k in ISLES) { const I = ISLES[k], dx = x - I.p[0], dz = z - I.p[1]; if (dx * dx + dz * dz < I.r * I.r * 2) h = Math.max(h, inGrid(gridOf(k), dx * I.cs - dz * I.sn, dx * I.sn + dz * I.cs, y)); }
+  for (const k in ISLET_POS) { const p = ISLET_POS[k], dx = x - p[0], dz = z - p[1]; if (dx * dx + dz * dz < 680) h = Math.max(h, inGrid(gridOf(k), dx, dz, y)); }
+  for (const s of STACKS) { const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz, R = s.out ? s.r + 5 : s.r * 1.6; if (d2 > R * R) continue; if (s.out) { const a = ((Math.atan2(dz, dx) / 6.2832) + 1) % 1 * 16, i = Math.floor(a), e = Math.sqrt(d2) - lerp(s.out[i % 16], s.out[(i + 1) % 16], a - i); h = Math.max(h, e < 0 ? Math.min(s.h, -e * 1.4 - 0.12) : lerp(-0.12, -9, smooth(-1.2, 5, e))); } else h = Math.max(h, lerp(s.h, -9, smooth(s.r * 0.8, R, Math.sqrt(d2)))); }
   return h;
 }
 
-function terrain(k, I) {
-  const NR = k === 'observatoire' ? 74 : 54, NA = k === 'observatoire' ? 128 : 96, pos = [], idx = [], R = I.r * 1.42;
-  for (let j = 0; j <= NR; j++) for (let i = 0; i < NA; i++) {
-    const rr = R * Math.pow(j / NR, 0.92), a = (i + (j % 2) * 0.5) / NA * Math.PI * 2, x = Math.cos(a) * rr, z = Math.sin(a) * rr; pos.push(x, localHeight(k, I, x, z), z);
-  }
-  for (let j = 0; j < NR; j++) for (let i = 0; i < NA; i++) { const a = j * NA + i, b = j * NA + (i + 1) % NA, c = a + NA, d = b + NA; if (j % 2) idx.push(a, b, d, a, d, c); else idx.push(a, b, c, b, d, c); }
-  let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g = g.toNonIndexed(); g.computeVertexNormals();
-  const p = g.attributes.position, n = g.attributes.normal, col = new Float32Array(p.count * 3), c = new THREE.Color(), t = I.tint.map(h => new THREE.Color(h)), snow = new THREE.Color('#dfe6ff'), lava = new THREE.Color('#3a2a3c'), R1 = rng(I.seed);
-  for (let i = 0; i < p.count; i += 3) {
-    const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, ny = n.getY(i), x = p.getX(i), z = p.getZ(i), v = noise2(x * 0.11 + I.seed, z * 0.11);
-    c.copy(t[0]).lerp(t[1], clamp(0.5 + v * 0.9));
-    c.lerp(t[2], smooth(0.86, 0.66, ny));
-    c.lerp(t[3], smooth(1.9 + v, 0.7, y));
-    if (I.style === 'peak') c.lerp(snow, smooth(23, 27, y + v * 5) * smooth(0.6, 0.85, ny) * 0.55);
-    if (I.style === 'volcano') c.lerp(lava, smooth(12, 26, y + v * 5));
-    if (y < 0) c.lerp(new THREE.Color('#2b5f84'), clamp(-y / 5));
-    c.multiplyScalar(0.92 + R1() * 0.14);
-    for (let q = 0; q < 3; q++) { col[(i + q) * 3] = c.r; col[(i + q) * 3 + 1] = c.g; col[(i + q) * 3 + 2] = c.b; }
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.deleteAttribute('uv');
-  const m = new THREE.Mesh(g, matFlat()); m.receiveShadow = true; m.castShadow = true; return m;
-}
-
-// ---------- vegetation ----------
-const TREE = {
-  pine: () => { const b = new Builder(); b.add(G.cyl(0.13, 0.2, 1.1, 6), '#6b4a45', xf()); [[1.25, 1.7, 0.8], [1.0, 1.5, 1.75], [0.68, 1.35, 2.65]].forEach(([r, h, y], i) => b.add(G.cone(r, h, 8), (x, yy) => new THREE.Color('#3b7d6c').lerp(new THREE.Color('#93c795'), clamp((yy - 0.8) / 3.2)), xf(0, y, 0, 0, i))); return b; },
-  round: () => { const b = new Builder(); b.add(G.cyl(0.13, 0.2, 1.4, 6), '#7a5148', xf()); const c = (x, y) => new THREE.Color('#4a8a58').lerp(new THREE.Color('#b9cf6c'), clamp((y - 1.1) / 2)); b.add(G.rock(1.15, 4), c, xf(0, 2.05, 0)); b.add(G.rock(0.8, 9), c, xf(0.68, 1.7, 0.25)); b.add(G.rock(0.72, 14), c, xf(-0.6, 1.85, -0.2)); return b; },
-  cypress: () => { const b = new Builder(); b.add(G.cyl(0.1, 0.15, 0.6, 5), '#6b4a45', xf()); b.add(new THREE.SphereGeometry(0.55, 7, 7).scale(1, 3.1, 1), (x, y) => new THREE.Color('#2c5f5a').lerp(new THREE.Color('#79ab78'), clamp(y / 4)), xf(0, 2.05, 0)); return b; },
-  cherry: () => { const b = new Builder(); b.add(G.cyl(0.11, 0.24, 1.5, 6), '#5b3c48', xf(0, 0, 0, 0, 0, 0.1)); b.add(G.cyl(0.07, 0.11, 0.9, 5), '#5b3c48', xf(-0.1, 1.3, 0, 0, 0, -0.7)); const c = (x, y) => new THREE.Color('#f0709a').lerp(new THREE.Color('#ffe6ec'), clamp((y - 1.3) / 1.7)); b.add(G.rock(1.05, 21), c, xf(-0.1, 2.3, 0)); b.add(G.rock(0.85, 25), c, xf(0.8, 2.0, 0.25)); b.add(G.rock(0.78, 29), c, xf(-0.85, 2.1, -0.3)); b.add(G.rock(0.6, 31), c, xf(0.15, 2.85, 0.35)); return b; },
-  tuft: () => { const b = new Builder(); for (let i = 0; i < 5; i++) { const g = new THREE.ConeGeometry(0.05, 0.55 + (i % 3) * 0.16, 3).translate(0, 0.28, 0); b.add(g, (x, y) => new THREE.Color('#5d9465').lerp(new THREE.Color('#d8dd86'), clamp(y / 0.7)), xf((i - 2) * 0.09, 0, Math.sin(i * 2) * 0.09, Math.sin(i) * 0.3, i, (i - 2) * 0.16)); } return b; },
-  rock: () => { const b = new Builder(); b.add(G.rock(0.7, 6), '#a39ab0', xf(0, 0.15, 0)); b.add(G.rock(0.4, 8), '#bcb2c4', xf(0.6, 0.05, 0.25)); return b; },
-};
-const treeGeo = {}; const tg = k => treeGeo[k] ||= mergeGeometries(TREE[k]().g);
-
-function scatter(k, I, grp, q) {
-  const R = rng(I.seed * 77), list = {}; const add = (type, x, y, z, s) => (list[type] ||= []).push([x, y, z, s, R() * 6.28]);
-  const slope = (x, z) => Math.hypot(localHeight(k, I, x + 0.8, z) - localHeight(k, I, x - 0.8, z), localHeight(k, I, x, z + 0.8) - localHeight(k, I, x, z - 0.8)) / 1.6;
-  const place = (type, n, s0, s1, ymin, maxSlope, ymax = 40) => { let tries = n * 14, c = 0; while (c < n && tries--) { const a = R() * 6.283, r = Math.sqrt(R()) * I.r * 1.05, x = Math.cos(a) * r, z = Math.sin(a) * r; if (r < I.plaza + 2.2) continue; const f = I.face * Math.PI / 180, ang = Math.abs(Math.atan2(Math.sin(a - f), Math.cos(a - f))); if (ang < 0.42 && type !== 'tuft') continue; const y = localHeight(k, I, x, z); if (y < ymin || y > ymax || slope(x, z) > maxSlope) continue; add(type, x, y - 0.1, z, lerp(s0, s1, R())); c++; } };
-  for (const t in I.trees) place(t, I.trees[t], 0.95, 1.9, 1.7, 0.85, I.style === 'peak' ? 23 : 17);
-  place('tuft', Math.round((I.style === 'volcano' ? 60 : 170) * q), 0.8, 1.7, 1.5, 0.75, 20); place('rock', 16, 0.6, 1.7, 0.3, 1.3, 30);
-  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-  for (const t in list) { const L = list[t], im = new THREE.InstancedMesh(tg(t), t === 'rock' ? matFlat() : matSway(), L.length); L.forEach((e, i) => { m4.compose(new THREE.Vector3(e[0], e[1], e[2]), qq.setFromAxisAngle(up, e[4]), new THREE.Vector3(e[3], e[3] * (0.9 + R() * 0.25), e[3])); im.setMatrixAt(i, m4); c.setScalar(0.86 + R() * 0.28); if (t !== 'rock') c.r *= 0.93 + R() * 0.22; im.setColorAt(i, c); }); im.castShadow = t !== 'tuft'; im.receiveShadow = true; im.computeBoundingSphere(); im.userData.veg = t; grp.add(im); }
-}
-
 // ---------- far scenery ----------
-function farRing(radius, h, seed, tone) {
-  const N = 260, pos = [], idx = [], R = seed;
-  for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), m = Math.max(0, fbm(c * 2.6 + R, s * 2.6 - R, 5) + 0.12); const y = Math.pow(m, 0.8) * h; pos.push(c * radius, -4, s * radius, c * (radius + 20), y - 3, s * (radius + 20)); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, mat(tone, { unlit: true, side: THREE.DoubleSide })); m.frustumCulled = false; return m;
+/** a range of mountains on the horizon: pale crest, haze at the foot */
+function farRing(radius, h, seed, tone, sharp) {
+  const N = 300, pos = [], idx = [], col = [], a0 = new THREE.Color(tone), a1 = new THREE.Color('#c79ec4'); for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), m = Math.max(0, fbm(c * 2.6 + seed, s * 2.6 - seed, 5) + 0.12), y = Math.pow(m, sharp) * h + Math.max(0, fbm(c * 9 + seed, s * 9, 3)) * h * 0.16 * Math.min(1, m * 4); pos.push(c * radius, -4, s * radius, c * (radius + 6), y * 0.45, s * (radius + 6), c * (radius + 20), y - 3, s * (radius + 20)); for (const k of [0.75, 0.25, 0]) { const q = a0.clone().lerp(a1, k * 0.35); col.push(q.r, q.g, q.b); } if (i < N) for (const o of [0, 1]) { const k = i * 3 + o; idx.push(k, k + 3, k + 1, k + 1, k + 3, k + 4); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat('#ffffff', { unlit: true, side: THREE.DoubleSide }).clone()); m.material = farRing.m ||= (() => { const q = mat('#ffffff', { unlit: true, side: THREE.DoubleSide, ei: 1.01 }); q.vertexColors = true; return q; })(); m.frustumCulled = false; return m;
+}
+
+/** lone rocks and groups of sea stacks between the islands, one mesh per sector of the sea */
+function seaRocks(W, detail) {
+  const R = rng(99), sect = [[], [], [], [], [], []], put = (x, z, r, h, stack) => { const a = Math.floor(((Math.atan2(z, x) / 6.2832) + 1) % 1 * 6), s = Math.floor(R() * 900) + 1; if (stack) { const g = stackGeo(r, h, s, { seg: 11, rows: 8, waist: 0.3 }); g.translate(x, 0, z); sect[a].push(g); STACKS.push({ x, z, r: r * 0.95, h }); } else { sect[a].push(boulders([[x, h * 0.2 - 0.3, z, r, s, h / r]])); if (r > 1.2) STACKS.push({ x, z, r: r * 0.8, h: h * 0.6 }); } };
+  const clear = (x, z, m) => { for (const k in PLACES) if (Math.hypot(PLACES[k][0] - x, PLACES[k][1] - z) < 34 + m) return false; for (const k in COURSE_GATES) { const L = COURSE_GATES[k]; for (let i = 1; i < L.length; i++) if (segDist(x, z, L[i - 1].x, L[i - 1].z, L[i].x, L[i].z)[0] < 10 + m) return false; } return true; }, free = (x, z, m) => { if (heightAt(x, z) > -7 || !clear(x, z, m)) return false; for (const k in ISLET_POS) if (Math.hypot(ISLET_POS[k][0] - x, ISLET_POS[k][1] - z) < 30 + m) return false; for (const k in ISLES) if (Math.hypot(ISLES[k].p[0] - x, ISLES[k].p[1] - z) < ISLES[k].r * 1.35 + m) return false; const q = toStage('phares', x, z); return !(q[1] < -40 && Math.abs(q[0]) < 95); };
+  for (let i = 0; i < 90 && sect.reduce((a, l) => a + l.length, 0) < 70; i++) { const a = R() * 6.28, r = 88 + R() * 190, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 0)) continue; const n = 1 + Math.floor(R() * 4), big = R() < 0.42; if (big) put(x, z, 2.2 + R() * 2.4, 6 + R() * 10, true); for (let j = 0; j < n + 1; j++) { const b = R() * 6.28, d = 3.5 + R() * 6; if (clear(x + Math.cos(b) * d, z + Math.sin(b) * d, 0)) put(x + Math.cos(b) * d, z + Math.sin(b) * d, 0.7 + R() * 1.7, 1 + R() * 2.4, big && j === 0 && R() < 0.6); } }
+  for (const L of sect) if (L.length) { const m = new THREE.Mesh(mergeRocks(L), paintOf('mer', detail)); m.castShadow = m.receiveShadow = true; m.name = 'rocks'; W.group.add(m); }
 }
 
 export function buildWorld(scene, quality) {
-  const W = { isles: {}, group: new THREE.Group() }; scene.add(W.group);
+  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level ? 1 : 0, W = { isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [], hard: [] }; FINE.level = level; scene.add(W.group);
   for (const k of ORDER) {
-    const I = ISLES[k], g = new THREE.Group(); g.position.set(I.p[0], 0, I.p[1]); g.name = k;
-    g.add(terrain(k, I)); scatter(k, I, g, quality.veg);
-    const stage = new THREE.Group(); stage.position.y = plazaY(k); stage.rotation.y = Math.PI / 2 - I.face * Math.PI / 180; g.add(stage);
-    W.group.add(g); W.isles[k] = { key: k, spec: I, group: g, stage, pos: new THREE.Vector3(I.p[0], plazaY(k), I.p[1]), localHeight: (x, z) => localHeight(k, I, x, z) };
+    const I = ISLES[k], g = new THREE.Group(); g.position.set(I.p[0], 0, I.p[1]); g.name = k; const land = new THREE.Group(); land.rotation.y = I.ry; g.add(land);
+    const ground = groundMesh(k, { step: [1.7, 1.3, 1][level], detail }); land.add(ground); const vg = vaultGeo(k); if (vg) { const m = new THREE.Mesh(vg, paintOf(k, detail)); m.castShadow = m.receiveShadow = true; m.name = 'vault'; land.add(m); W.hard.push(m); }
+    const [gn, gf] = ground.userData.lod; W.lods.push({ x: I.p[0], z: I.p[1], r: I.r, set: d => { const g = d < [20, 40, 110][W.now] ? gn : gf; if (ground.geometry !== g) ground.geometry = g; } });
+    const stage = new THREE.Group(); stage.position.y = plazaY(k); stage.rotation.y = I.ry; g.add(stage);
+    const local = (x, z) => { const h = gridAt(gridOf(k), x * I.cs - z * I.sn, x * I.sn + z * I.cs); return h; };
+    W.group.add(g); W.isles[k] = { key: k, spec: I, group: g, land, stage, terrain: ground, pos: new THREE.Vector3(I.p[0], plazaY(k), I.p[1]), localHeight: local };
     /** height of the terrain in stage coordinates (0 = plaza) */
-    const ry = stage.rotation.y, cs = Math.cos(ry), sn = Math.sin(ry);
-    W.isles[k].ground = (x, z) => localHeight(k, I, x * cs + z * sn, -x * sn + z * cs) - plazaY(k);
+    W.isles[k].ground = (x, z) => gridAt(gridOf(k), x, z) - plazaY(k);
+    furnish(k, W.isles[k], W, level);
   }
-  W.group.add(farRing(760, 95, 3.1, '#5a5f9e'), farRing(980, 170, 8.4, '#666bb0'));
-  // small rocks in the sea
-  const b = new Builder(), R = rng(99); for (let i = 0; i < 46; i++) { const a = R() * 6.28, r = 70 + R() * 210, x = Math.cos(a) * r, z = Math.sin(a) * r; if (heightAt(x, z) > -7) continue; const s = 1 + R() * 3.4; b.add(G.rock(s, i + 1), new THREE.Color('#7d7494').lerp(new THREE.Color('#b8aabf'), R()), xf(x, R() * 0.5 - 0.3, z, 0, R() * 6, 0, 1, 0.8 + R() * 1.3, 1)); }
-  W.group.add(b.build());
-  // height map for the sea shader
-  const N = 768, ext = 260, data = new Uint16Array(N * N); data.fill(THREE.DataUtils.toHalfFloat(-10));
-  for (const k in ISLES) { const I = ISLES[k], rr = I.r * 1.45, px = v => Math.round((v / (2 * ext) + 0.5) * N); for (let j = Math.max(0, px(I.p[1] - rr)); j < Math.min(N, px(I.p[1] + rr)); j++) for (let i = Math.max(0, px(I.p[0] - rr)); i < Math.min(N, px(I.p[0] + rr)); i++) { const x = (i / N - 0.5) * 2 * ext - I.p[0], z = (j / N - 0.5) * 2 * ext - I.p[1]; if (x * x + z * z < rr * rr) data[j * N + i] = THREE.DataUtils.toHalfFloat(Math.min(6, localHeight(k, I, x, z))); } }
-  const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
-  W.depthTex = tex; W.extent = ext;
+  seaRocks(W, detail); buildWonders(W, level);
+  W.group.updateMatrixWorld(true); W.group.traverse(o => { if (o.isMesh && ['arch', 'vault', 'rocks'].includes(o.name)) W.solids.push(o); });
+  // where the feet of the arches stand in the water, the sea draws its foam and the boat finds a floor
+  const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(); for (const m of W.solids) if (m.name === 'arch') {
+    const p = m.geometry.attributes.position, L = []; for (let i = 0; i < p.count; i += 3) for (let e = 0; e < 3; e++) { v1.fromBufferAttribute(p, i + e).applyMatrix4(m.matrixWorld); v2.fromBufferAttribute(p, i + (e + 1) % 3).applyMatrix4(m.matrixWorld); if (v1.y > 0 === v2.y > 0) continue; v1.lerp(v2, v1.y / (v1.y - v2.y)); L.push([v1.x, v1.z]); }
+    while (L.length) { const g = [L.pop()]; for (let i = 0; i < g.length; i++) for (let k = L.length - 1; k >= 0; k--) if (Math.hypot(L[k][0] - g[i][0], L[k][1] - g[i][1]) < 2.4) g.push(...L.splice(k, 1)); if (g.length < 8) continue; const x = g.reduce((a, q) => a + q[0], 0) / g.length, z = g.reduce((a, q) => a + q[1], 0) / g.length, out = new Array(16).fill(0); if (heightAt(x, z) > 0) continue; for (const q of g) { const a = ((Math.atan2(q[1] - z, q[0] - x) / 6.2832) + 1) % 1 * 16, d = Math.hypot(q[0] - x, q[1] - z); for (const k of [Math.floor(a), Math.ceil(a) % 16]) out[k] = Math.max(out[k], d); } const r = out.reduce((a, d) => a + d, 0) / 16; for (let k = 0; k < 16; k++) if (!out[k]) out[k] = r; STACKS.push({ x, z, r: Math.max(...out), h: 2.5, out }); }
+  }
+  // who lives in the water and on the beaches
+  const fish = [], crabs = [], RR = rng(7); for (const k of ORDER) { const I = ISLES[k]; let n = 0; for (let i = 0; i < 90 && n < (I.r > 60 ? 5 : 3); i++) { const a = RR() * 6.28, r = I.r * (0.95 + RR() * 0.4), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r; if (heightAt(x, z) > -2.2 || heightAt(x, z) < -8 || [0, 1, 2, 3].some(q => heightAt(x + Math.cos(q * 1.57) * 5, z + Math.sin(q * 1.57) * 5) > -0.7)) continue; fish.push([x, z, 5, [6, 10, 14][level], 0.16, 0.75 + RR() * 0.5, '#16395c']); n++; } n = 0; for (let i = 0; i < 160 && n < 4; i++) { const a = RR() * 6.28, r = I.r * (0.8 + RR() * 0.35), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r, h = heightAt(x, z); if (h < 0.35 || h > 1.1) continue; const g = Math.atan2(heightAt(x, z + 1) - heightAt(x, z - 1), heightAt(x + 1, z) - heightAt(x - 1, z)); crabs.push({ x, z, a: g + 1.57, h: heightAt }); n++; } }
+  for (const k in ISLET_POS) fish.push([ISLET_POS[k][0], ISLET_POS[k][1], 21, 10, 0.16, 0.8, '#16395c']); awaken(W, level, { fish: fish.concat(W.fish), crabs, deep: (x, z) => heightAt(x, z) < -6 });
+  W.group.add(farRing(760, 95, 3.1, '#5a5f9e', 0.8), farRing(980, 170, 8.4, '#666bb0', 0.95));
+  // height map for the sea shader: depth of the water, height of the shore
+  const N = 768, ext = 260, data = new Uint16Array(N * N), F = THREE.DataUtils.toHalfFloat; data.fill(F(-10)); const px = v => clamp(Math.round((v / (2 * ext) + 0.5) * N), 0, N), fill = (cx, cz, r) => { for (let j = px(cz - r); j < px(cz + r); j++) for (let i = px(cx - r); i < px(cx + r); i++) { const x = (i / N - 0.5) * 2 * ext, z = (j / N - 0.5) * 2 * ext; if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) data[j * N + i] = F(Math.min(6, heightAt(x, z))); } };
+  for (const k in ISLES) fill(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.41); for (const k in ISLET_POS) fill(ISLET_POS[k][0], ISLET_POS[k][1], 26); for (const s of STACKS) fill(s.x, s.z, s.r * 1.8 + 2);
+  const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; W.depthTex = tex; W.extent = ext;
+  /** every frame: wind, level of detail, everything that moves on land */
+  // houses and small trees too far away to be told apart in the waves are left out of the reflection
+  const far = []; let out = []; const v0 = new THREE.Vector3(), faint = (app, cam) => {
+    if (!far.length) W.group.traverse(o => { if (o.isMesh && o.userData.veg !== 'tuft' && (o.name === 'site' || o.isInstancedMesh && o.frustumCulled)) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.boundingSphere || o.geometry.boundingSphere, p = v0.copy(b.center).applyMatrix4(o.matrixWorld); far.push([o, p.x, p.z, b.radius, o.name === 'site' ? [40, 60, 90] : [70, 110, 170]]); } });
+    const L = app.noMirror; for (const o of out) { const i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } out = far.filter(f => Math.hypot(cam.x - f[1], cam.z - f[2]) - f[3] > f[4][W.now]).map(f => f[0]); L.push(...out);
+  };
+  /** the arches and cave roofs of the islands, for whoever tests collisions: anything with traverse() */
+  W.wondersGroup = { isObject3D: true, traverse: f => W.hard.forEach(f) };
+  W.update = (dt, t, app) => {
+    const cam = app.camera.position, P = app.player?.pos; blow(dt, t, app.mode === 'fly' ? P : null, app.player?.speed || 0);
+    boat.on = app.mode === 'fly' && !!P; if (boat.on) { boat.x = P.x; boat.y = P.y; boat.z = P.z; } W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
+  };
   return W;
 }
 
