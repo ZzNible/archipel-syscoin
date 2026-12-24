@@ -90,7 +90,7 @@ export function archGeo(pts, seed = 1, { n = 26, s = 10, amp = 0.5 } = {}) {
   const N = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), P = new THREE.Vector3(), a = pts[0], b = pts[pts.length - 1]; B.set(-(b[2] - a[2]), 0, b[0] - a[0]).normalize(); if (!(B.lengthSq() > 0.5)) B.set(0, 0, 1);
   for (let j = 0; j <= n; j++) { const t = j / n; cv.getPoint(t, P); cv.getTangent(t, T); N.crossVectors(B, T).normalize(); const r = rad(t); for (let i = 0; i < s; i++) { const q = (i + (j % 2) * 0.5) / s * Math.PI * 2, c = Math.cos(q), d = Math.sin(q), k = r * (0.85 + 0.35 * noise3(P.x * 0.16 + c * 1.3 + seed, P.y * 0.16 + d, P.z * 0.16)) + noise2(P.y * 0.9 + seed, i * 0.2) * amp * 0.5; pos.push(P.x + (N.x * c + B.x * d) * k, P.y + (N.y * c + B.y * d) * k, P.z + (N.z * c + B.z * d) * k); } }
   for (let j = 0; j < n; j++) for (let i = 0; i < s; i++) { const e = j * s + i, f = j * s + (i + 1) % s, g = e + s, h = f + s; if (j % 2) idx.push(e, h, f, e, g, h); else idx.push(e, g, f, f, g, h); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return rockAttrs(g, { cap: 0.85 });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const out = rockAttrs(g, { cap: 0.85 }); out.userData.feet = [pts[0], pts[pts.length - 1]]; return out;
 }
 /** height of the top of a carved rock at x, z: to stand a tree on it */
 export const topOf = (g, x, z, r = 2.4) => { const p = g.attributes.position; let y = -99; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - x, p.getZ(i) - z) < r) y = Math.max(y, p.getY(i)); return y; };
