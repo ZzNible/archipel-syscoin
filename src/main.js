@@ -50,7 +50,7 @@ class App {
     this.clock = performance.now(); r.setAnimationLoop(() => this.loop()); setTimeout(() => boot.classList.add('off'), 120); setTimeout(() => boot.remove(), 1500);
     // when the page is replaced by a newer version while someone plays, the voyage resumes where it was
     const hot = window.claude?.hot, resume = d => { try { this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data);
-    addEventListener('popstate', () => this.backed()); addEventListener('hashchange', () => { if (performance.now() - (this.back ?? -1e4) < 500) return void this.dropHash(); /* the way back, not a new address */ const k = location.hash.slice(1), d = parseDefi(k, DEFIS); if (d) this.startDefi(d.id, d); else if (Object.hasOwn(LEVELS, k) && (this.level?.id !== k || this.ctx?.defi)) { this.ui.hideTitle(); this.goTo(k, true); } });
+    addEventListener('popstate', () => this.backed()); addEventListener('hashchange', () => { if (performance.now() - (this.back ?? -1e4) < 500) return void this.dropHash(); /* the way back, not a new address */ const k = location.hash.slice(1), d = parseDefi(k, DEFIS); if (d) { this.ui.closeCard(true); this.startDefi(d.id, d); } else if (Object.hasOwn(LEVELS, k) && (this.level?.id !== k || this.ctx?.defi)) { this.ui.closeCard(true); this.ui.hideTitle(); this.goTo(k, true); } });
   }
   /** an address that leads straight to an island or a challenge: { defi } or { isle }. A game opened inside another page never shows the title */
   straight(hash) { const h = String(hash || '').slice(1), d = parseDefi(h, DEFIS); return d ? { defi: d } : Object.hasOwn(LEVELS, h) ? { isle: h } : this.embed ? { isle: this.nextKey() } : null; }
