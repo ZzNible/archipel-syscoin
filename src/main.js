@@ -119,7 +119,10 @@ class App {
   /** the page that holds the game in a frame learns that something is finished, and nothing else */
   tell(id, { stars = null, medal = null, points = null } = {}) { if (this.embed && window.parent !== window) try { window.parent.postMessage({ source: 'archipel-syscoin', type: 'done', id, stars, medal, points }, '*'); } catch { /* the page has gone */ } }
   /** in a frame there is no sea to go back to: the boat sails behind a small card */
-  harbor(id) { this.mode = 'title'; document.body.dataset.mode = 'title'; this.level = null; this.ctx = null; this.input.items = []; this.flight.cine.end(); this.env.setShadowSpan(120); this.env.target = this.titleLight(); this.ui.setMarks([]); this.ui.actions(null); this.ui.refresh(); this.ui.harbor(id); }
+  harbor(id) { this.moor(); this.ui.harbor(id); }
+  /** somebody who came for one challenge has not met the archipelago yet: here is its front door */
+  home() { this.moor(); this.ui.show('top', false); this.ui.title(); }
+  moor() { this.mode = 'title'; document.body.dataset.mode = 'title'; this.level = null; this.ctx = null; this.input.items = []; this.flight.cine.end(); this.env.setShadowSpan(120); this.env.target = this.titleLight(); this.ui.setMarks([]); this.ui.actions(null); this.ui.side(null); this.ui.refresh(); }
   pause() { if (this.mode === 'fly' || this.mode === 'play') this.flight.panel.pause(); }
   // ---------- levels ----------
   async startLevel(k, { defi = null, opts } = {}) {
@@ -142,7 +145,7 @@ class App {
   finale() { this.owed = false; this.admire = 11; setTimeout(() => { if (this.mode === 'fly' && !this.ui.$('#card')) this.ui.share(); }, this.test ? 0 : 7200); }
   endLevel() { this.ui.shed(); const c = this.ctx; this.ctx = null; c?.abort(); document.body.classList.remove('defi'); for (const f of ['timer', 'score']) this.ui[f]?.(null); this.rig.space = null; this.rig.follow = null; this.rig.framed = null; this.rig.fitK = 1; this.rig.busy = false; this.camera.clearViewOffset(); this.player.g.visible = true; this.ui.side(null); }
   /** take-off: the camera follows from the plaza, the boat turns to the next island */
-  leave(I) { if (this.embed) return this.harbor(I.key); if (this.owed) this.finale(); const { p, yaw } = this.offshore(I); this.flight.cine.takeoff(I, this.quay(I.key), I.stage.rotation.y + 0.6, p, yaw); this.player.first = true; this.fly(true); if (!this.allDone()) this.ambient.path(p, yaw, this.world.isles[this.nextKey()].pos); }
+  leave(I) { if (this.embed) return this.harbor(I.key); if (/^#defi=/.test(location.hash)) this.dropHash(); if (!this.progress.seenIntro && !this.doneCount()) return this.home(); if (this.owed) this.finale(); const { p, yaw } = this.offshore(I); this.flight.cine.takeoff(I, this.quay(I.key), I.stage.rotation.y + 0.6, p, yaw); this.player.first = true; this.fly(true); if (!this.allDone()) this.ambient.path(p, yaw, this.world.isles[this.nextKey()].pos); }
   // ---------- hints ----------
   hintPoint(h) { const v = new THREE.Vector3(), o = h.tap?.obj || h.drag?.obj || h.hold?.obj; if (h.dom) { const e = document.querySelector(h.dom); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; } if (o) { o.getWorldPosition(v); const c = (h.tap || h.drag || h.hold).center; if (c) v.add(c); } else if (h.point) { v.set(...h.point); this.ctx.stage.localToWorld(v); } else return null; v.project(this.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight }; }
   getHint() { let h = this.ctx?.hint; if (typeof h === 'function') h = h(); return h || null; }
