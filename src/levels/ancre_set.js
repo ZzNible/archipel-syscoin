@@ -94,7 +94,9 @@ export function landmark(I) {
     group: g, main, tail, chain: O, hook: lay, HOOK, scope, swing,
     setGlow(k) { O.glow = k; paint(); inlayM.color.copy(lum(PAL.sysLight, 0.25 + 1.45 * clamp(k * 3 - 2))); },
     setLit(k) { O.lit = k; A.setGlow(k); lights.forEach(c => { c.visible = k > 0; }); },
-    reset() { main.visible = true; lay(HOOK); A.setGlow(O.lit); },
+    /** the great anchor and its chain, seen or not: they leave the picture while another chain is being read */
+    hang(v) { chain.visible = aura.visible = shackle.visible = swing.visible = v; },
+    reset() { main.visible = true; A.hang(true); lay(HOOK); A.setGlow(O.lit); },
     update(dt, t) { swing.rotation.z = Math.sin(t * 0.55) * 0.022; swing.rotation.y = 0.16 + Math.sin(t * 0.31) * 0.07; g1.rotation.z += dt * 0.35; g2.rotation.z -= dt * 0.55; if (main.visible) main.position.y = Math.sin(t * 0.5) * 0.14; scope.rotation.y = -0.5 + Math.sin(t * 0.16) * 0.22; lights.forEach((c, i) => { c.rotation.y = t * 0.8 + i; c.position.y = c.userData.y + Math.sin(t + i * 2) * 0.2; }); },
   }; return A;
 }
