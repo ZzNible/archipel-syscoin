@@ -32,6 +32,9 @@ async function setup(g) {
   g.pour = new Pour(g, C);
   // the monument steps aside while the camera stands where it is; its two lamps follow the crane
   const hidden = lm.group.children.filter(o => o.visible && !o.isLight); lm.auto = false; g.showMonument = on => hidden.forEach(o => { o.visible = on; }); g.showMonument(false); g.offs.push(() => { hidden.forEach(o => { o.visible = true; }); lm.auto = false; app.focusOverride = null; app.audio.wind?.(0); });
+  // the archipelago stays, without the grass and the creepers of the other islands, which nobody can see from here; ours goes once it is below the frame
+  const veil = { far: [], near: [] }; for (const id in app.world?.isles || {}) app.world.isles[id].land?.traverse(o => { if (o.userData.veg === 'tuft') veil[app.world.isles[id] === g.isle ? 'near' : 'far'].push([o, o.layers.mask]); });
+  const show = (L, on) => L.forEach(([o, m]) => { o.layers.mask = on ? m : 0; }); show(veil.far, false); g.grass = on => { if (g.green !== on) show(veil.near, g.green = on); }; g.offs.push(() => { show(veil.far, true); show(veil.near, true); });
   app.env.target = Math.max(0.62, app.env.target); app.env.setShadowSpan(34); app.focusOverride = new THREE.Vector3();
   Object.assign(g, { floors: [], top0: 2, camY: 2 * H, craneY: 2 * H, zoom: 0, view: 'play' });
   for (let i = 0; i < 2; i++) g.floors.push({ r: D, w: W0, lamp: 0.9, seed: 0.13 + i * 0.31, gold: 0, best: true, t: 9 });
@@ -59,7 +62,7 @@ function stage(g, dt, t) {
   if (q) { q.t += dt; q.show = damp(q.show, q.gone ? 0 : 1, 16, dt); const up = (1 - Math.min(1, q.t / 0.2)) ** 2 * 1.2 + q.lift, yy = g.craneY + HANG + up + Math.sin(t * 2.1) * 0.02; q.lean = damp(q.lean, clamp(q.dir * q.v * 0.045 + g.gust * 0.1, -0.3, 0.3), 7, dt); C.set(q.p, q.w, { y: up, tilt: q.lean, k: q.show });
     q.lampN = damp(q.lampN, q.dark ? 0 : 1.05, 18, dt); if (q.tag) { q.tag.pos.set(q.p, yy + 0.42, 1.35); if (!q.dark && (q.say -= dt) < 0) { q.tag.remove(); q.tag = null; } } const dim = q.lift > 0.1 ? 0.35 : 1, tl = q.lean * 0.55, z = 0; if (!q.gone) { Y.stack.put(0, -q.p, yy, q.w, { lamp: (1.05 + q.flash) * dim, seed: q.seed, gold: 0, rot: tl, k: Math.min(1, 0.5 + q.t * 4), z }); Y.stack.put(1, q.p, yy, q.w, { lamp: (q.lampN + q.flash) * dim, seed: q.seed, gold: 0, rot: -tl, k: Math.min(1, 0.5 + q.t * 4), z }); if (!q.dark && !g.reo && q.lift < 0.1) Y.threads(q, yy, t); if (!g.reo && q.lift < 0.1) Y.guides(F.at(-1), y, q, yy); } q.flash = damp(q.flash, 0, 5, dt); } else C.set(D + OUT * 0.7, W0, { k: 0.01 });
   if (g.high) { const n = F.length - 1, f = F[n], yy = Math.max(H, g.craneY - H * 0.5), off = f.r + W0 / 2 + (g.portrait ? 1 : innerHeight < 500 ? 2.1 : 1.55); if (g.hn !== n) { g.hn = n; g.high[0].set(`${g.portrait ? '' : 'Core '}**${g.num(1317500 + n)}**`); g.high[1].set(`${g.portrait ? '' : 'NEVM '}**${n + 1}**`); } g.high.forEach((T, i) => { T.show(g.view === 'play' && (g.live || g.over)); T.pos.set((i ? 1 : -1) * off, yy, 1); }); }
-  Y.tick(dt, t, g.craneY); Y.stack.end(); g.pour.tick(dt, t);
+  g.grass(g.view !== 'play' || g.camY < 17); Y.tick(dt, t, g.craneY); Y.stack.end(); g.pour.tick(dt, t);
   // lever, light, night
   const L = C.lever, hot = g.reo ? 1 : 0; g.hot = damp(g.hot || 0, hot, 8, dt); L.halo.material.opacity = g.hot * (0.5 + 0.35 * Math.sin(t * 9)); L.scale.setScalar(1 + g.hot * (0.24 + 0.08 * Math.sin(t * 9))); g.pull = damp(g.pull || 0, 0, 6, dt); L.arm.rotation.x = -0.35 + g.pull * 1.1;
   const lm = g.isle.landmark, gy = g.craneY; lm.lights[0].position.set(5.4, gy + 1.6, Z0 - 5.6); lm.lights[1].position.set(-5.4, gy + 1.6, Z0 - 5.6); lm.lights[0].intensity = 26; lm.lights[1].intensity = 30;

@@ -84,7 +84,7 @@ async function play(ctx) {
   lm.auto = false; lm.setTap(0.06); lm.lights[0].position.set(-3.4, 6.4, 10); lm.lights[0].intensity = 120; lm.lights[1].position.set(6, 5, 1); lm.lights[1].intensity = 50;
   const ida = villager('#3f63c9', { hat: 'bun', scale: 1.35 }), noe = villager('#8a55d6', { hat: 'hood', scale: 1.35 }); ida.position.set(port ? -3.25 : -6.8, 0, port ? 0.4 : 3); ida.rotation.y = 0.55; noe.position.set(port ? 3.25 : 6.8, 0, port ? 0.4 : 2.8); noe.rotation.y = -0.55; ctx.add(ida, noe); ctx.on((dt, t) => { ida.bob(t); noe.bob(t); });
   // ---------- floors already standing on both towers ----------
-  const floors = [], LAB = i => String(41 + i), linkGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 6).rotateZ(Math.PI / 2), LW = 2 * SX - 1.8;
+  const floors = [], LAB = i => String(43 + i), linkGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 6).rotateZ(Math.PI / 2), LW = 2 * SX - 1.8;
   const mkLink = y => { const b = new Builder(); b.glow(G.cyl(0.055, 0.055, LW, 6).translate(0, -LW / 2, 0).rotateZ(Math.PI / 2), x => new THREE.Color(PAL.sys).lerp(new THREE.Color(PAL.nevm), x / LW + 0.5), xf(), 1.7); const m = b.build().userData.glow; m.position.set(0, y, SZ); m.visible = false; ctx.add(m); return m; };
   const mkFloor = (i, k = 0.6, tag = '') => { const y = floorY(i), c = block('sys', 1.62), n = block('nevm', 1.62, { hash: hashOf('nevm floor ' + i + tag) }); c.position.set(-SX, y, SZ); n.position.set(SX, y, SZ); c.setGlow(k); n.setGlow(k); ctx.add(c, n); return { i, y, c, n, link: mkLink(y) }; };
   for (let i = 0; i < 3; i++) floors.push(mkFloor(i, 0.45)); ctx.on((dt, t) => floors.forEach(f => { if (f.free) return; const d = Math.sin(t * 1.3 + f.i) * 0.04; f.c.position.y = f.n.position.y = f.y + d; f.link.position.y = f.y + d; }));
