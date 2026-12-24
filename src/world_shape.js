@@ -88,7 +88,7 @@ export const ISLETS = {
   winter: { R: 17, seed: 71, coast: 0.95, rough: 0.1, wild: true, base: 1.6, lobes: [[70, 30, 3], [-110, 30, 2]], coves: [], spits: [[-6, 14, -14, 21, 2.2, 0.8]], beach: 5, shelf: 5, cliff: (x, z) => smooth(4, -4, z) * 0.8, relief: (x, z, n) => hill(x, z, 1, -4, 15, 19, 0.85) + hill(x, z, -8, 1, 8, 6, 1) + ridge(x, z, 0.12, 4) * 1.6 * smooth(14, 6, hyp(x, z + 3)) + n, canyon: [[-24, -9], [-9, -5], [1, -3], [11, -5], [24, -10]], canyonW: 3.7, roof: [1.02, 2.98, 9.2] },
   tiny: { R: 6, seed: 77, coast: 0.95, rough: 0.14, wild: true, base: 0.9, lobes: [], coves: [[5.5, 3, 2.4]], spits: [[-3, 3, -9, 6, 1.2, 0.5]], beach: 3.4, shelf: 7, cliff: () => 0, relief: (x, z) => hill(x, z, 0, 0, 5, 1, 1) },
   needle: { R: 7, seed: 83, coast: 0.86, rough: 0.12, wild: true, base: 15.5, lobes: [], coves: [], spits: [], beach: 2, shelf: 4, cliff: () => 1, relief: (x, z, n) => n * 0.6, pads: [[0, 0, 3.6]] },
-  temple: { R: 20, seed: 91, coast: 0.62, rough: 0.12, wild: true, base: -2.6, lobes: [], coves: [], spits: [], beach: 1, shelf: 12, lagoon: 2.7, cliff: () => 0, relief: () => 0 },
+  temple: { R: 20, seed: 91, coast: 0.62, rough: 0.12, wild: true, base: -2.6, lobes: [], coves: [], spits: [], beach: 1, shelf: 12, lagoon: 2.7, pass: 4.6, cliff: () => 0, relief: () => 0 },
   cairn: { R: 11, seed: 97, coast: 0.92, rough: 0.12, wild: true, base: 2.2, lobes: [[40, 30, 2]], coves: [[-9, 5, 4]], spits: [[5, 8, 12, 13, 1.6, 0.6]], beach: 4, shelf: 6, cliff: (x, z) => smooth(0, -5, z) * 0.9, relief: (x, z, n) => mesa(x, z, 1, -2, 3, 6, 4.4) + n, pads: [[1, -2, 3.4]] },
 };
 function stats(S) { // positions along a path, with a smoothed height for each
@@ -106,6 +106,7 @@ export function rawHeight(S, x, z, o) {
   if (S.terr) { const k = S.terr[1](x, z); if (k > 0.01) h = lerp(h, terrace(h + noise2(x * 0.09 + 3, z * 0.09) * 1.3, S.terr[0]), k * (S.wild ? 1 : smooth(S.plaza + 2, S.plaza + 9, r))); }
   if (D > 0) { const low = Math.min(0.22 + D * 0.1, sh) + noise2(x * 0.2, z * 0.2) * 0.12 * clamp(D), w = lerp(S.beach, 2.6, cl); h = lerp(low, h, smooth(lerp(1.6, 0.1, cl), w + 1.5, main)); h = Math.min(h, D * lerp(0.9, 9, cl) + 0.05); }
   else { const q = -D, L = lerp(S.shelf, 4, cl); h = S.lagoon ? -lerp(Math.min(q * 0.85, S.lagoon + noise2(x * 0.1, z * 0.1) * 0.5), 9.5, smooth(S.shelf * 0.62, S.shelf * 1.25, q)) : -9.5 * (1 - Math.exp(-q / L)) * lerp(1, 1.05, cl); }
+  if (S.pass && z > 0) h = Math.min(h, lerp(-2.2, Math.max(h, -2.2), smooth(S.pass * 0.7, S.pass * 1.4, Math.abs(x + noise2(z * 0.3, s) * 0.8)))); // a way in for the sea
   if (o) o.d = D;
   return S.wild ? h : lerp(py - 0.05, h, smooth(S.plaza - 0.5, S.plaza + (S.blend || 7), r));
 }
