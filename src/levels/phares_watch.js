@@ -14,7 +14,7 @@ export const PER = 5, NEED = 3;
 const plan = () => {
   const W = innerWidth, H = innerHeight, a = W / H;
   if (a < 0.95) return { fov: 58, hz: 0.372, R: W * 0.138, dwell: 1.25, sky: [0.5, 0.262, W * 0.18], field: [0.12, 0.88, 0.475, 0.805], grid: [[0.28, 0.545], [0.72, 0.535], [0.29, 0.72], [0.72, 0.73]], sq: 0.86, lights: [0.12, 0.36, 0.64, 0.88], step: [1.1, 1.9], lamp: [0.5, 0.955, 8.4], vega: [0.85, 0.915, 10.4], tall: true };
-  if (H < 520) return { fov: 46, hz: 0.405, R: H * 0.15, dwell: 1.05, sky: [0.775, 0.215, H * 0.185], field: [0.07, 0.93, 0.56, 0.86], grid: [[0.17, 0.7], [0.4, 0.73], [0.62, 0.69], [0.84, 0.73]], sq: 0.62, lights: [0.1, 0.3, 0.5, 0.94], step: [1.7, 1.0], lamp: [0.5, 1.0, 9], vega: [0.66, 0.95, 10.4], low: true };
+  if (H < 520) return { fov: 46, hz: 0.405, R: H * 0.146, dwell: 1.2, sky: [0.775, 0.215, H * 0.185], field: [0.07, 0.93, 0.56, 0.86], grid: [[0.17, 0.7], [0.4, 0.73], [0.62, 0.69], [0.84, 0.73]], sq: 0.62, lights: [0.1, 0.3, 0.5, 0.94], step: [1.7, 1.0], lamp: [0.5, 1.0, 9], vega: [0.66, 0.95, 10.4], low: true };
   return { fov: 48, hz: 0.385, R: H * 0.094, dwell: 0.9, sky: [0.5, 0.268, H * 0.125], field: [0.07, 0.93, 0.51, 0.85], grid: [[0.17, 0.69], [0.39, 0.62], [0.61, 0.7], [0.83, 0.63]], sq: 0.8, lights: [0.12, 0.32, 0.68, 0.88], step: [1.7, 1.05], lamp: [0.5, 0.985, 9], vega: [0.66, 0.945, 10.4] };
 };
 /** five places of a group, in widths of the beam */
@@ -25,23 +25,25 @@ export const SHAPE = {
 
 /**
  * Builds the set in ctx.root and plays it: S.round({...}) starts a block, S.live says whether the light counts.
- * on: { light(L), group(f, n), seal(all), late(), twin(at), squall(), ship() }: what the chapter or the challenge does with each event. dwell: seconds of light a lantern needs
+ * on: { light(L), group(f, n), seal(all), late(), twin(at), squall(), ship() }: what the chapter or the challenge does with each event. dwell: seconds of light a lantern needs. S.storm can change on the way; S.leave() hides the post, S.arrive() opens it again
  */
-export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false } = {}) {
+export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, ship = storm } = {}) {
   const { app, fx } = g, root = new THREE.Group(), C = app.camera; g.root.add(root);
   const S = { root, n: 0, live: false, groups: [], L: [], G: [], sky: new THREE.Group(), tipSky: new V3(), t: 0, T: 1e9, sail: 1, high: 1005, sealK: 0, sealed: true, k: 0, chain: Array.from({ length: 7 }, (_, i) => ({ sealed: true, h: 1000 - i * 5 })), wave: { r: 0, k: 0 }, twin: null, wind: null, up: 0, home: false, storm };
   // ---------- the set: whatever does not depend on the shape of the screen ----------
   S.sign = signs(20 + 4 + 5); S.hull = buoys(20); S.beam = beam(WARM, { rain: storm ? 1 : 0.12 }); S.rays = FLEET.map(f => beam(f.c, { order: 4, rain: storm ? 0.5 : 0, tail: 0.9 })); S.gale = squall(); root.add(S.sign, S.hull, S.beam, ...S.rays, S.gale);
-  const flat = [S.beam, ...S.rays, S.gale]; app.noMirror?.push(...flat); const off = () => { for (const o of flat) { const i = app.noMirror?.indexOf(o) ?? -1; if (i >= 0) app.noMirror.splice(i, 1); } };
+  const flat = [S.beam, ...S.rays, S.gale];
   S.lights = FLEET.map((f, i) => { const o = farLight(i); root.add(o); o.on = 0; o.pop = 0; return o; }); S.lamp = brassLamp(); S.tower = gallery(); S.vega = villager('#e2a63a', { scale: 1.25 }); root.add(S.lamp, S.tower, S.vega); S.bolt = bolt(g, root);
   S.cur = block('sys', 1, { logo: false }); S.arcs = makeSeal(); S.sky.add(S.cur, S.arcs); root.add(S.sky); S.arcs.plate.visible = false; S.arcs.studs(0.6); S.arcs.rotation.set(0.42, 0.3, 0.12); S.arcs.scale.setScalar(0.64); S.arcs.halo.material.opacity = 0;
   S.cubes = cubes(26); { const b = new Builder(); b.glow(G.tor(0.17, 0.05, 6, 12), '#ffb63e', null, 0.55); S.link = new THREE.InstancedMesh(b.build().userData.glow.geometry, matGlow(), 80); S.link.frustumCulled = false; } root.add(S.cubes, S.link);
-  if (storm) { S.ship = makeShip(); S.ship.remove(S.ship.q); S.fake = block(RED, 1, { logo: false }); S.fake.setColor(PAL.bad); S.ship.add(S.fake); S.ship.visible = false; root.add(S.ship); }
+  if (ship) { S.ship = makeShip(); S.ship.remove(S.ship.q); S.fake = block(RED, 1, { logo: false }); S.fake.setColor(PAL.bad); S.ship.add(S.fake); S.ship.visible = false; root.add(S.ship); }
   for (let i = 0; i < 20; i++) S.L.push({ i, f: Math.floor(i / PER), u: 0.5, v: 0.6, was: [0.5, 0.6], ch: 0, lit: 0, on: 0, p: new V3(), sx: 0, sy: 0, pop: 0, mute: false });
   S.hand = new Hand(app); S.ax = innerWidth / 2; S.ay = innerHeight * 0.66;
   // other boats stay in port: only our lanterns are on the water
-  const lm = g.isle.landmark, soft = app.post?.miniature, traffic = []; lm.harbor?.(false); if (app.post) app.post.miniature = false; app.scene.traverse(o => { if (/^(boats|dolphins|balloons)$/.test(o.name)) traffic.push(o); }); traffic.forEach(o => o.layers.disableAll());
-  let gone = false; S.close = () => { if (gone) return; gone = true; offs.forEach(f => f()); off(); lm.harbor?.(true); traffic.forEach(o => o.layers.set(0)); if (app.post) app.post.miniature = soft; app.rig.follow = null; root.removeFromParent(); S.sea.geometry.dispose(); }; g.offs.push(() => S.close()); const offs = [];
+  const lm = g.isle.landmark, offs = []; let soft = 0, traffic = [], gone = false;
+  S.arrive = () => { if (S.here || gone) return; S.here = root.visible = true; lm.harbor?.(false); soft = app.post?.miniature; if (app.post) app.post.miniature = false; app.noMirror?.push(...flat); app.scene.traverse(o => { if (/^(boats|dolphins|balloons)$/.test(o.name)) traffic.push(o); }); traffic.forEach(o => o.layers.disableAll()); };
+  S.leave = () => { if (!S.here) return; S.here = S.home = S.live = root.visible = false; lm.harbor?.(true); if (app.post) app.post.miniature = soft; for (const o of flat) { const i = app.noMirror?.indexOf(o) ?? -1; if (i >= 0) app.noMirror.splice(i, 1); } traffic.forEach(o => o.layers.set(0)); traffic = []; app.rig.follow = null; };
+  S.close = () => { if (gone) return; S.leave(); gone = true; offs.forEach(f => f()); root.removeFromParent(); S.sea.geometry.dispose(); }; g.offs.push(() => S.close()); S.arrive();
 
   // ---------- the layout, again each time the screen turns ----------
   S.lay = () => {
@@ -68,7 +70,7 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false } 
   S.pass = (sealed, next) => { S.sealed = true; S.chain.unshift({ sealed, h: S.high, fresh: sealed ? 1 : 0 }); S.pushing = true; g.tween(0.55, k => { S.shift = k; }).then(() => { S.shift = 0; S.pushing = false; next(); S.cur.scale.setScalar(0.01); g.pop(S.cur, 1, 0.5).catch(() => {}); }).catch(() => {}); };
   /** the seal closes: everything turns gold and a wave of light runs over the sea */
   S.close3 = all => {
-    S.sealed = true; S.numT.material.color.set('#6b3300'); S.cur.setColor(GOLD); S.cur.setGlow(1); S.arcs.tint(GOLD, 0.6); S.arcs.halo.material.color.set('#ff9d33'); S.arcs.halo.material.opacity = 0.42; g.sfx('lock'); g.cam.shake(0.35); const w = g.world(S.sky.position, new V3()); app.post?.pulse?.(app.reduced ? 0.25 : storm ? all ? 1 : 0.7 : 0.55, w); for (const c of S.chain) if (!c.sealed) { c.sealed = true; c.fresh = 1; }
+    S.sealed = true; S.numT.material.color.set('#6b3300'); S.cur.setColor(GOLD); S.cur.setGlow(1); S.arcs.tint(GOLD, 0.6); S.arcs.halo.material.color.set('#ff9d33'); S.arcs.halo.material.opacity = 0.42; g.sfx('lock'); g.cam.shake(0.35); const w = g.world(S.sky.position, new V3()); app.post?.pulse?.(app.reduced ? 0.25 : S.storm ? all ? 1 : 0.7 : 0.55, w); for (const c of S.chain) if (!c.sealed) { c.sealed = true; c.fresh = 1; }
     Object.assign(S.wave, { r: 1, k: all ? 1.5 : 1 }); fx.burst(w, [GOLD, '#fff4d0', WARM], 46, { speed: S.size * 2.4, size: S.size * 0.22, life: 1.2, grav: -S.size * 0.5, up: S.size * 0.4 }); S.vega.emote(all ? 'joy' : 'proud'); S.flare = 1; const hm = S.arcs.halo.material; g.tween(1.5, k => { if (S.sealed) hm.opacity = 0.42 - 0.34 * k; }, 'out').catch(() => {}); return g.tween(0.5, k => { S.arcs.clamp(k); S.arcs.scale.setScalar(0.64 + 0.24 * (1 - k)); S.arcs.rotation.y = 0.3 + (1 - k) * 3; }, 'out').catch(() => {});
   };
 
@@ -122,16 +124,17 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false } 
     if (S.pushing) { chainAt(sh, A); S.cur.position.copy(A).sub(S.sky.position).divideScalar(S.sky.scale.x); } else S.cur.position.set(0, 0, 0); S.numT.visible = S.arcs.visible = !S.pushing;
   };
   const prowl = (dt, play) => { // the dark ship and its other block of the same height
-    const T = S.twin, V = S.ship; if (!V) return; if (!T || S.sealed) { V.visible = false; if (T) T.sx = -999; return; } if (play) T.t += dt; const k = T.t / T.dur, P = S.P, F = P.field; V.visible = k > 0 && k < 1; T.sx = -999; if (!V.visible) return; if (!T.seen) { T.seen = 1; on.ship?.(); }
+    const T = S.twin, V = S.ship; if (!V) return; if (T && S.sealed && T.flee != null && V.visible) { T.flee += dt; T.sx = -999; S.fake.visible = false; const q = T.flee; V.position.x += dt * T.dir * 16; V.position.z -= dt * 22; V.position.y -= dt * q * 2.2; V.rotation.z = Math.sin(q * 3) * 0.1; V.rotation.x = -0.06 * q; return; }
+    if (!T || S.sealed) { V.visible = false; if (T) T.sx = -999; return; } S.fake.visible = true; if (play) T.t += dt; const k = T.t / T.dur, P = S.P, F = P.field; V.visible = k > 0 && k < 1; T.sx = -999; if (!V.visible) return; if (!T.seen) { T.seen = 1; on.ship?.(); }
     let u, v; if (T.guard) { u = P.sky[0] + Math.sin(T.t * 0.9) * 0.16 * T.dir + (k < 0.15 ? (0.15 - k) * 5 * T.dir : k > 0.88 ? (k - 0.88) * 6 * T.dir : 0); v = F[2] - 0.012; } else { u = T.dir > 0 ? -0.15 + 1.3 * k : 1.15 - 1.3 * k; v = F[2] + (F[3] - F[2]) * (0.2 + 0.6 * T.v) + 0.03 * Math.sin(T.t); }
     const t = g.time, q = S.eye.sea(u, v, A), len = (P.tall ? 0.42 : 0.30 * S.h / S.w) * S.w * S.eye.px(q.d) / 30, way = T.guard ? Math.cos(T.t * 0.9) * T.dir : T.dir; V.position.set(q.x, waterAt(app, q.x, q.z) - 0.6 * len, q.z); V.scale.setScalar(len * 0.9); T.face = damp(T.face ?? way, way > 0 ? 1 : -1, 3, dt); V.rotation.set(Math.sin(t * 1.1) * 0.05, T.face > 0 ? 0 : Math.PI, Math.sin(t * 0.9) * 0.06); S.fake.position.set(0.4, 13 + Math.sin(t * 2) * 0.4, 0); S.fake.scale.setScalar(8.6 * (1 + 0.14 * T.hot)); S.fake.rotation.y = -V.rotation.y; V.updateMatrixWorld(); S.fake.getWorldPosition(W1); root.worldToLocal(A.copy(W1));
     [T.sx, T.sy] = px(A); T.cool -= dt; T.hot = play && T.cool <= 0 && Math.hypot(T.sx - S.ax, T.sy - S.ay) < S.R * 1.05 ? T.hot + dt / 0.36 : Math.max(0, T.hot - dt * 2.5); S.fake.setGlow(0.75 + 0.25 * Math.sin(t * 6)); if (T.hot >= 1) { T.hot = 0; T.cool = 2; on.twin?.(A.toArray()); fx.burst(W1, PAL.bad, 30, { speed: 9, size: 1.3, life: 0.9 }); }
   };
   offs.push(g.on(dt => {
-    if (g.paused) dt = 0; if (S.w !== innerWidth || S.h !== innerHeight) S.lay(); const play = S.live && !g.paused && !S.sealed; steer(dt); if (!S.G.length) return;
+    if (!S.here) return; if (g.paused) dt = 0; if (S.w !== innerWidth || S.h !== innerHeight) S.lay(); const play = S.live && !g.paused && !S.sealed; steer(dt); if (!S.G.length) return;
     if (play) { S.t += dt; if (S.t >= S.T) on.late?.(); } const [wx, ww] = blow(dt, play); float(dt, play && !S.sealed, wx, ww); shine(dt); above(dt, play && !S.sealed); past(dt); prowl(dt, play && !S.sealed); S.sign.flush();
     for (let i = trail.length - 1; i >= 0; i--) { const s = trail[i], k = Math.min(1, s.t += dt / 0.5); A.lerpVectors(s.a, s.b, ease(k)); A.y += Math.sin(Math.PI * k) * s.h; g.world(A, W1); if (dt) fx.emit(W1, s.c, { size: S.eye.px(W1.distanceTo(C.position)) * 26, life: 0.34, k: 2.4 }); if (k >= 1) trail.splice(i, 1); }
-    if (storm && !app.reduced && S.live && g.time > (S.nextBolt ?? 6)) { S.nextBolt = g.time + 7 + Math.random() * 8; const u = 0.08 + Math.random() * 0.84; S.bolt.strike(S.eye.at(u, -0.02, 420), S.eye.at(u + 0.04 - Math.random() * 0.08, S.P.hz, 420), { w: 1.3 + Math.random(), flash: 0.06 }); }
+    if (S.storm && !app.reduced && S.live && g.time > (S.nextBolt ?? 6)) { S.nextBolt = g.time + 7 + Math.random() * 8; const u = 0.08 + Math.random() * 0.84; S.bolt.strike(S.eye.at(u, -0.02, 420), S.eye.at(u + 0.04 - Math.random() * 0.08, S.P.hz, 420), { w: 1.3 + Math.random(), flash: 0.06 }); }
     S.after?.(dt);
   }));
 
@@ -143,6 +146,11 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false } 
   /** above the group f */
   S.over = f => p => { const L = S.L.filter(o => o.f === f), o = L.reduce((a, b) => a.sy < b.sy ? a : b); p.copy(o.p); p.x = L.reduce((q, b) => q + b.p.x, 0) / L.length; p.y += S.R * 0.75 * S.eye.px(o.p.distanceTo(S.eye.p)); };
   S.overSky = p => p.copy(S.tipSky);
+  /** a way around the dark ship, never across it */
+  S.dodge = (x, y) => {
+    const T = S.twin; if (!T || !(T.sx > -900)) return [x, y]; const R = S.R, dx = x - T.sx, dy = y - T.sy, d = Math.hypot(dx, dy) || 1, m = R * 1.25; if (d < m) { x = T.sx + dx / d * m; y = T.sy + dy / d * m; }
+    const mx = S.ax - T.sx, my = S.ay - T.sy, dm = Math.hypot(mx, my) || 1; if (dm < R * 1.7 && mx * (x - S.ax) + my * (y - S.ay) < 0) { const s = Math.sign(mx * (y - S.ay) - my * (x - S.ax)) || 1; x = T.sx + (mx / dm * 0.8 - my / dm * s * 0.9) * R * 1.6; y = T.sy + (my / dm * 0.8 + mx / dm * s * 0.9) * R * 1.6; } return [x, y];
+  };
   /** where to aim at a lantern, taking its neighbors when they fit in the light */
   S.aimAt = G0 => { let x = G0.sx, y = G0.sy; const near = S.L.filter(o => o !== G0 && !o.lit && !o.mute && !S.groups[o.f].done && Math.hypot(o.sx - x, o.sy - y) < S.R * 1.5).sort((a, b) => Math.hypot(a.sx - x, a.sy - y) - Math.hypot(b.sx - x, b.sy - y))[0]; return near ? [(x + near.sx) / 2, (y + near.sy) / 2] : [x, y]; };
   return S;

@@ -30,7 +30,7 @@ function round(g, S, n) {
 }
 
 export const defi = {
-  id: 'phares', status: 'mainnet', seconds: 70, medals: [3000, 7000, 12000], text,
+  id: 'phares', status: 'mainnet', seconds: 70, medals: [4500, 9500, 13500], text,
   async setup(g) {
     const { app, cam } = g; app.post?.look('storm'); app.env.target = 1; app.audio.setMood(1); g.isle.landmark.dark?.(); let told = {};
     const S = g.S = watch(g, { storm: true, clock: true, on: {
@@ -62,9 +62,7 @@ function plan(g, S) {
   const stale = !G0 || (G0.p && (G0.lit || S.groups[G0.f].done || (danger(G0.sx, G0.sy) && !G0.in))) || (G0 === 'sky' && !S.ready) || (G0 === 'twin' && (T?.cool > 0 || !on)) || (S.ready && G0 !== 'sky' && left < 2.6);
   const aim = () => {
     let x = S.ax, y = S.ay; const G = S.goal; if (G === 'sky') { x = S.P.sky[0] * S.w; y = S.P.sky[1] * S.h; } else if (G === 'twin') { x = T.sx; y = T.sy; } else if (G) [x, y] = S.aimAt(G);
-    if (G !== 'twin' && on) { // around the dark ship, never across it
-      const dx = x - T.sx, dy = y - T.sy, d = Math.hypot(dx, dy) || 1, m = R * 1.25; if (d < m) { x = T.sx + dx / d * m; y = T.sy + dy / d * m; } const mx = S.ax - T.sx, my = S.ay - T.sy, dm = Math.hypot(mx, my) || 1; if (dm < R * 1.7 && mx * (x - S.ax) + my * (y - S.ay) < 0) { const s = Math.sign(mx * (y - S.ay) - my * (x - S.ax)) || 1; x = T.sx + (mx / dm * 0.8 - my / dm * s * 0.9) * R * 1.6; y = T.sy + (my / dm * 0.8 + mx / dm * s * 0.9) * R * 1.6; }
-    } return S.under(x, y);
+    if (G !== 'twin' && on) [x, y] = S.dodge(x, y); return S.under(x, y);
   };
   if (!stale) { g.hint = { aim }; return; } S.turn ||= S.turns = (S.turns || 0) + 1; const go = f => ({ do: () => { S.goal = f(); S.turn = 0; } });
   g.hint = { aim, ...go(next), id: 'go' + S.turn, bad: go(() => on && T.cool <= 0 && S.turns % 2 ? 'twin' : rest()[Math.floor(rest().length / 2)] || 'sky') };
