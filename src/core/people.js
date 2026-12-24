@@ -202,7 +202,7 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
     const hy = spring(S, 'hy', yaw, dt, 7.5, 0.85), hp = spring(S, 'hp', pit, dt, 7.5, 0.85), ey = clamp((yaw - hy * 0.72) * 0.9, -1, 1), ep = clamp((pit - hp * 0.72) * 0.9, -1, 1);
     // breath, weight, bounce
     const br = Math.sin(T * 1.7), sh = Math.sin(T * 0.47) * (1 - tw), bob = Math.abs(Math.sin(ph)) * tw, hop = em === 'joy' ? Math.max(0, Math.sin(ek * Math.PI * 4)) * env : 0, sq = em === 'joy' ? Math.max(0, -Math.sin(ek * Math.PI * 4)) * env : 0, start = is('surprise') * Math.max(0, 1 - ek * 3);
-    J.root.rotation.y = turn; J.root.position.y = hop * 0.2 + start * 0.1 - sit * 0.2; const hs = 1 - sq * 0.1 + hop * 0.05 + start * 0.06; J.root.scale.set(1 / Math.sqrt(hs), hs, 1 / Math.sqrt(hs));
+    J.root.rotation.y = turn; const jump = world.reduced ? 0.3 : 1; J.root.position.y = (hop * 0.2 + start * 0.1) * jump - sit * 0.2; const hs = 1 - sq * 0.1 + hop * 0.05 + start * 0.06; J.root.scale.set(1 / Math.sqrt(hs), hs, 1 / Math.sqrt(hs));
     J.hips.position.set(sh * 0.022, J.hips.userData.r.y + bob * 0.035 - Math.abs(sh) * 0.006, 0); J.hips.rotation.set(tw * 0.05, sw * 0.14, -sh * 0.045 + sw * 0.03);
     const worry = is('worry'), think = is('think'), beat = talk * Math.sin(T * 5.1) * 0.5 + talk * Math.sin(T * 3.3) * 0.5;
     J.chest.rotation.set(spring(S, 'cx', tw * 0.09 + worry * 0.13 - up * 0.13 - start * 0.2 + talk * 0.045 + beat * 0.025, dt, 10, 0.6), hy * 0.2 + beat * 0.05 - sw * 0.2, sh * 0.05 - sw * 0.02); J.chest.scale.set(1 + br * 0.009, 1 + br * 0.011, 1 + br * 0.017);

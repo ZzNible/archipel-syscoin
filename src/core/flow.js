@@ -23,6 +23,7 @@ export class Rig {
   solve({ at, w, h, yaw = 0, pitch = 0.22, fov = 40, portrait }) { const a = this.app.camera.aspect; if (a < 0.95 && portrait) ({ at, w, h, yaw, pitch, fov } = { at, w, h, yaw, pitch, fov, ...portrait }); const t = Math.tan(fov * Math.PI / 360), d = Math.max(h / (2 * t * (a < 0.95 ? 0.6 : 0.74)), w / (2 * t * a * 0.92)); return { look: V(at), pos: V(at).add(new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d)), fov }; }
   refit() { if (this.framed && !this.busy) { const f = this.solve(this.framed); this.pos.copy(f.pos); this.look.copy(f.look); this.fov = f.fov; } }
   apply(dt, t) {
+    folk.reduced = !!this.app.reduced;
     const cam = this.app.camera, { lens, back } = this.fit(), p = this.pos.clone(), l = this.look.clone(); if (this.follow) this.follow(p, l, dt);
     p.sub(l).multiplyScalar(back).add(l); this.lean = damp(this.lean, this.app.reduced || this.busy || this.follow ? 0 : this.leanTo, 0.9, dt); if (this.lean > 1e-4) p.lerp(l, this.lean * 0.035);
     const inp = this.app.input; this.par.x = damp(this.par.x, inp.ndc.x, 2, dt); this.par.y = damp(this.par.y, inp.ndc.y, 2, dt);

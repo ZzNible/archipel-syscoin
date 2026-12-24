@@ -95,9 +95,9 @@ export function noiseTile() {
 }
 
 // ---------- quality ----------
-let LEVEL = 2, source = null; const seen = new Set(), RANK = { low: 0, medium: 1, high: 2 };
-/** the game is asked for its quality level at every frame: a change recompiles the surfaces once */
-export function followQuality(get) { source = get; check(); }
+let LEVEL = 2, source = null, timer = 0; const seen = new Set(), RANK = { low: 0, medium: 1, high: 2 };
+/** get() tells the quality level of the moment: a change recompiles the surfaces once */
+export function followQuality(get) { source = get; check(); clearInterval(timer); timer = setInterval(check, 600); }
 export const surfaceLevel = () => LEVEL;
 function check() { const q = RANK[source?.()] ?? LEVEL; if (q === LEVEL) return; LEVEL = q; for (const r of seen) { const m = r.deref(); if (m) m.needsUpdate = true; else seen.delete(r); } }
 const uTile = { get value() { check(); return noiseTile(); } };
