@@ -28,7 +28,7 @@ const text = {
     o8: 'Acceptée : elle contient le bloc 3 000 et pèse plus lourd. **Au-dessus** du verrou, le travail décide encore.',
     o9: 'Les **Sentries** ne répondent plus : plus de verrou. La chaîne s’arrête-t-elle aussi ? Tourne la roue du **mineur**.',
     j6: 'Appuie sur la roue du **mineur** et maintiens', tip: 'Pointe de la chaîne',
-    o10: '**57 blocs** en un peu plus de deux heures. **Miner** et **verrouiller** sont deux métiers.',
+    o10: '**57 blocs** en plus de deux heures. **Miner** et **verrouiller** sont deux métiers.',
     o11: 'Une branche plus lourde a remplacé quatre blocs. Au-dessus du dernier verrou, aucune profondeur n’est garantie.',
     n5: '**61 blocs** couvrent nos 80 SYS. L’observatoire veut un paiement que son nœud ne pourra plus annuler. Il ouvre ?', a_open: 'Oui, il ouvre', a_wait: 'Non, il attend un verrou', w_open: 'Refaire 61 blocs coûterait très cher, mais resterait possible. Rien ne le garantit.',
     j7: 'Les Sentries reviennent ! Touche un **feu** : la relève passe de l’un à l’autre',
