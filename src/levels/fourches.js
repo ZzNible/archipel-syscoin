@@ -225,7 +225,7 @@ async function play(ctx) {
   few([1000, 1055, 1062]); cam.frame({ at: [0, 9.4, -4], w: 27, h: 23, pitch: 0.2, portrait: { at: [0, 9.6, -4], w: 14.6, h: 24 } }, 2.2); for (let i = 0; i < 12; i++) quiet(ctx.wait(i * 0.12).then(() => ctx.burst(Rr.getPointAt(i / 12).add(v3(0, 0.4, 0)), PAL.sysLight, 14, { speed: 2.6, grav: 1 }))); await ctx.wait(1.2); void P1; void P2; void V0; void GOLD;
 
   // ---------- the ride: the same three rules, with the wind in the face ----------
-  rail.items.forEach(it => it.tag.show(false)); payTag.show(false); hTags.forEach(t => t.show?.(false)); ctx.sfx('whoosh'); ctx.env.target = 0.42; /* the storm is over: the sunset comes back for the ride */ const R = await voyage(ctx, { right: f => { ctx.toast(f.key.replace('v_', 'r_'), { kind: 'good' }); }, wrong: () => {}, sealed: n => { if (n) ctx.toast('v_seal', { kind: 'good', vars: { n } }); } });
+  rail.items.forEach(it => it.tag.show(false)); payTag.show(false); hTags.forEach(t => t.show?.(false)); ctx.sfx('whoosh'); at(13); ctx.env.target = 0.42; /* the storm is over: the sunset comes back for the ride */ const R = await voyage(ctx, { right: f => { ctx.toast(f.key.replace('v_', 'r_'), { kind: 'good' }); }, wrong: () => {}, sealed: n => { if (n) ctx.toast('v_seal', { kind: 'good', vars: { n } }); } });
   await ctx.say('o15', orso); ctx.objective('j8'); R.start(); await R.end; ctx.objective(null); await ctx.wait(1.6); await R.bow(); ctx.sfx('star'); await ctx.wait(1.6); await ctx.say('o14');
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 1, why: 'why' });
 }
