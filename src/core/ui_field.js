@@ -1,5 +1,5 @@
 // "For real": the notebook of checks kept in the codex, the door to the other illustrated guide, what a finished chapter leads to, and the quay of a game opened inside another page. Mixed into Interface.
-import { FIELD, JAG, checkOf } from '../content/field.js';
+import { FIELD, JAG, checkOf, deeperOf } from '../content/field.js';
 import { icon, lantern, medallion, ISLE } from './ui_art.js';
 import { esc, rich, line, fill } from './ui_text.js';
 const LV = ['', 'globe', 'term', 'node'], host = u => u.replace(/^https?:\/\//, '').replace(/[/?#].*/, '');
@@ -16,13 +16,13 @@ export const Field = {
     if (id === 'jag') return `${back}<div class="en fd"><div class="eh"><span class="fam f-field">${icon('out')}${L.fam_field}</span></div><h3>${line(L.jagLine)}</h3><p class="see"><span>${L.jagNote}</span></p><ul class="jl">${A.order.filter(k => JAG[k]).map(k => `<li><a href="${esc(JAG[k][l] || JAG[k].fr)}" target="_blank" rel="noopener">${medallion(k)}<span><small>${esc(this.name(k))}</small><b>${esc(JAG[k].t[l] || JAG[k].t.fr)}</b></span>${icon('out')}</a></li>`).join('')}</ul></div>`;
     const f = FIELD.find(x => x.id === id) || FIELD[0], T = f[l] || f.fr;
     return `${back}<div class="en fd"><div class="eh"><span class="fam f-field">${icon(LV[f.lvl])}${L['lvl' + f.lvl]}</span><button class="chipst st-${f.status}" data-scale="${f.status}">${icon(f.status)}<span>${L['st_' + f.status]}</span></button></div><h3>${esc(T.t)}</h3><p class="dt">${rich(T.d)}</p>
-      ${f.cmd ? f.cmd.split('\n').map(x => `<div class="cmd ${x.length > 60 ? 'lg' : ''}"><code>${x.split(' ').map(t => `<s>${esc(t)}</s>`).join(' ')}</code><button data-copy="${esc(x)}">${icon('copy')}<span>${L.copyCmd}</span></button></div>`).join('') : ''}${f.url ? `<a class="btn ghost op" href="${esc(f.url)}" target="_blank" rel="noopener"><span>${fill(L.openAt, { s: esc(host(f.url)) })}</span>${icon('out')}</a>` : ''}
+      ${f.cmd ? f.cmd.split('\n').map(x => `<div class="cmd ${x.length > 60 ? 'lg' : ''}"><code>${x.split(' ').map(t => `<s>${esc(t)}</s>`).join(' ')}</code><button data-copy="${esc(x)}">${icon('copy')}<span>${L.copyCmd}</span></button></div>`).join('') : ''}${f.url ? `<a class="btn ghost op" href="${esc(f.url)}" target="_blank" rel="noopener"><span>${fill(L.openAt, { s: esc(host(f.url)) })}</span>${icon('out')}</a>` : ''}${(f.more || []).map(m => `<a class="opm" href="${esc(m.url)}" target="_blank" rel="noopener">${icon('out')}<span>${esc(m[l] || m.fr)}</span></a>`).join('')}
       <p class="see"><b>${icon('eye')}${L.seeIt}</b><span>${rich(T.see)}</span></p><footer><button class="toi" data-isle="${f.isle}">${medallion(f.isle)}<span><small>${esc(this.name(f.isle))}</small><b>${L.toIsle}</b></span>${icon('chev')}</button>${this.jag(f.isle, false)}${this.source(f.src)}</footer></div>`;
   },
   /** under the recap of a chapter: the challenge of the island, the check to do for real, the same idea told by somebody else */
   further(id) {
-    const L = this.L, A = this.app, T = this.defiText(id), f = checkOf(id); if (A.embed) return T ? `<section class="fur one">${this.dareTicket(id, T)}</section>` : '';
-    return `<section class="fur">${T ? this.dareTicket(id, T) : ''}${f ? `<button class="ck" data-field="${f.id}" data-snd="page"><i>${icon('lens')}</i><span><b>${L.fieldTitle}</b><em>${esc(f[A.lang].t)}</em><small>${id === 'ancre' ? line(L.fieldNo) : L['lvl' + f.lvl]}</small></span></button>` : ''}${this.jag(id)}</section>`;
+    const L = this.L, A = this.app, T = this.defiText(id), f = checkOf(id), f2 = deeperOf(id); if (A.embed) return T ? `<section class="fur one">${this.dareTicket(id, T)}</section>` : '';
+    return `<section class="fur">${T ? this.dareTicket(id, T) : ''}${f ? `<div class="cks"><button class="ck" data-field="${f.id}" data-snd="page"><i>${icon('lens')}</i><span><b>${L.fieldTitle}</b><em>${esc(f[A.lang].t)}</em><small>${id === 'ancre' ? line(L.fieldNo) : L['lvl' + f.lvl]}</small></span></button>${f2 ? `<button class="ck2" data-field="${f2.id}" data-snd="page"><span><b>${L.further}${this.colon}</b>${esc(f2[A.lang].t)}</span>${icon(LV[f2.lvl])}</button>` : ''}</div>` : ''}${this.jag(id)}</section>`;
   },
   dareTicket(id, T) { const L = this.L, S = ISLE[id]; return `<button class="dtk" data-id="defi" data-snd="page" style="--mc:${S.c};--md:${S.d}"><span class="alc">${this.hooks(id)}</span><span class="dk2"><small>${L.challenge}</small><b>${esc(T._title)}</b><em>${this.record(id).plays ? this.nextGoal(id) : L.sameMove}</em></span><span class="btn">${L.takeDefi}${icon('next')}</span></button>`; },
   // ---------- inside another page ----------

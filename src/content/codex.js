@@ -1,18 +1,19 @@
 // Bilingual glossary and flight shards. Facts come from the public Syscoin docs and code.
 // status: mainnet | testnet | integration | research | timeless. isle: the chapter that teaches the notion.
+// t: title, d: the definition, short enough for a bubble, x: an example or a detail, shown on the page of the codex only.
 const DOC = 'https://docs.syscoin.org/docs/', CORE = 'https://github.com/syscoin/syscoin/blob/master/', PALI = 'https://github.com/syscoin/pali-wallet/blob/master/docs/portal/docs/';
 
 export const CODEX = {
   // ---------- the basics ----------
   syscoin: {
     cat: 'base', isle: 'forge', status: 'mainnet', src: DOC + 'intro/nutshell',
-    fr: { t: 'Syscoin', d: 'Un registre de paiements et de contrats que tout le monde peut vérifier. Il marche sur deux jambes : Core pour les paiements et les données, [[nevm|NEVM]] pour les contrats. Des mineurs fabriquent ses blocs, des [[sentry|Sentries]] les rendent définitifs.' },
-    en: { t: 'Syscoin', d: 'A ledger of payments and contracts that anyone can check. It walks on two legs: Core for payments and data, [[nevm|NEVM]] for contracts. Miners build its blocks, [[sentry|Sentries]] make them final.' },
+    fr: { t: 'Syscoin', d: 'Un registre public de paiements et de contrats, que tout le monde peut vérifier. Des [[miner|mineurs]] en fabriquent les pages, les blocs. D’autres ordinateurs, les [[sentry|Sentries]], les rendent définitives. Sa monnaie s’appelle le [[sys|SYS]].', x: 'Quand le jeu dit « nos 80 SYS sont arrivés », il veut dire : une page de ce registre contient notre paiement, et personne ne peut plus la retirer. Le registre marche sur deux jambes. Core s’occupe des paiements et des données, [[nevm|NEVM]] des contrats.' },
+    en: { t: 'Syscoin', d: 'A public ledger of payments and contracts that anyone can check. [[miner|Miners]] build its pages, the blocks. Other computers, the [[sentry|Sentries]], make them final. Its currency is called [[sys|SYS]].', x: 'When the game says “our 80 SYS have arrived”, it means this: a page of the ledger holds our payment, and nobody can take that page out any more. The ledger walks on two legs. Core handles payments and data, [[nevm|NEVM]] handles contracts.' },
   },
   sys: {
     cat: 'base', isle: 'jumeaux', status: 'mainnet', src: DOC + 'architecture/modular-alignment#who-pays-for-the-shared-infrastructure',
-    fr: { t: 'SYS', d: 'La monnaie de Syscoin : elle paie les frais et récompense les mineurs et les Sentries. Côté Core, la récompense de base baisse de 5 % par an environ. À ne pas confondre avec zkSYS, un jeton distinct qui n’est encore qu’une conception de référence.' },
-    en: { t: 'SYS', d: 'The currency of Syscoin: it pays the fees and rewards miners and Sentries. On the Core side, the base reward falls by about 5% a year. Not to be confused with zkSYS, a separate token that is still only a reference design.' },
+    fr: { t: 'SYS', d: 'La monnaie de [[syscoin|Syscoin]]. Elle paie les frais, et le réseau en verse à ceux qui font avancer ses blocs : les [[miner|mineurs]] et les [[sentry|Sentries]]. Côté Core, la récompense de base baisse de 5 % par an environ.', x: 'Une heure de télescope coûte 80 SYS : c’est ce paiement que tu suis d’île en île. À ne pas confondre avec [[zktoken|zkSYS]], un jeton distinct qui n’est encore qu’une conception de référence.' },
+    en: { t: 'SYS', d: 'The currency of [[syscoin|Syscoin]]. It pays the fees, and the network gives some to those who move its blocks forward: [[miner|miners]] and [[sentry|Sentries]]. On the Core side, the base reward falls by about 5% a year.', x: 'An hour on the telescope costs 80 SYS: that is the payment you follow from island to island. Not to be confused with [[zktoken|zkSYS]], a separate token that is still only a reference design.' },
   },
   block: {
     cat: 'base', isle: 'forge', status: 'timeless', src: DOC + 'architecture/core#proof-of-work-and-finality',
@@ -25,7 +26,7 @@ export const CODEX = {
     en: { t: 'Node', d: 'A computer that keeps its own copy of the ledger and redoes the checks itself. It takes nobody’s word for it: a block that breaks the rules is refused, even if it cost a huge amount of work.' },
   },
   hash: {
-    cat: 'base', isle: 'forge', status: 'timeless',
+    cat: 'base', isle: 'forge', status: 'timeless', src: DOC + 'architecture/data-availability#what-the-hash-commits-to',
     fr: { t: 'Hash', d: 'L’empreinte d’un contenu : avec SHA-256, toujours 32 octets, pour un mot comme pour un film entier. Change une virgule et l’empreinte n’a plus rien à voir. En partant d’elle, on ne sait pas retrouver le contenu.' },
     en: { t: 'Hash', d: 'The fingerprint of some content: with SHA-256, always 32 bytes, for one word or for a whole film. Change one comma and the fingerprint looks nothing like before. Nobody knows how to go back from it to the content.' },
   },
@@ -35,19 +36,24 @@ export const CODEX = {
     en: { t: 'Commitment', d: 'A fingerprint published in place of the data, like a sealed envelope. When the data arrives, everyone recomputes its [[hash|hash]] and compares: a single changed byte shows.' },
   },
   merkle: {
-    cat: 'base', isle: 'forge', status: 'timeless',
+    cat: 'base', isle: 'forge', status: 'timeless', src: DOC + 'architecture/core#what-bitcoin-merge-mining-contributes',
     fr: { t: 'Arbre de Merkle', d: 'Une façon de résumer mille données en une seule empreinte, en les hachant deux par deux jusqu’au sommet, la racine. Pour prouver qu’une transaction est dedans, pas besoin de tout montrer : 10 empreintes suffisent pour 1 000 transactions.' },
     en: { t: 'Merkle tree', d: 'A way to sum up a thousand items in one fingerprint, hashing them two by two up to the top, the root. To prove one transaction is inside, there is no need to show everything: 10 fingerprints are enough for 1,000 transactions.' },
   },
 
   // ---------- mining with Bitcoin ----------
+  bitcoin: {
+    cat: 'bitcoin', isle: 'forge', status: 'timeless', src: DOC + 'architecture/core#why-bitcoin-and-syscoin-fit-together',
+    fr: { t: 'Bitcoin', d: 'La plus ancienne chaîne de blocs, lancée en janvier 2009, avec sa propre monnaie. [[syscoin|Syscoin]] est une autre chaîne. Les deux partagent le travail des mêmes [[miner|mineurs]], mais chacune garde ses règles, ses blocs et sa monnaie.', x: 'Un mineur cherche un bloc pour les deux chaînes à la fois : c’est le [[auxpow|minage fusionné]]. Chacune juge ensuite le résultat avec sa propre [[target|cible]]. Bitcoin ne lit pas Syscoin et ne contrôle pas ses paiements. Certains de ses blocs portent seulement une petite [[tag|étiquette]] qui en parle.' },
+    en: { t: 'Bitcoin', d: 'The oldest blockchain, launched in January 2009, with its own currency. [[syscoin|Syscoin]] is another chain. The two share the work of the same [[miner|miners]], but each keeps its own rules, its own blocks and its own currency.', x: 'A miner searches for a block for both chains at once: that is [[auxpow|merged mining]]. Each chain then judges the result against its own [[target|target]]. Bitcoin does not read Syscoin and does not check its payments. Some of its blocks simply carry a small [[tag|tag]] that mentions it.' },
+  },
   miner: {
-    cat: 'bitcoin', isle: 'forge', status: 'timeless',
+    cat: 'bitcoin', isle: 'forge', status: 'timeless', src: DOC + 'guides/mining_setup#build-and-submit-a-job',
     fr: { t: 'Mineur', d: 'Une personne ou une équipe, appelée pool, qui fait tourner des machines pour fabriquer les blocs. Elles essaient des [[nonce|nonces]] jusqu’à trouver un [[hash|hash]] assez bas. Le bloc trouvé paie une récompense.' },
     en: { t: 'Miner', d: 'A person or a team, called a pool, running machines that build blocks. They try [[nonce|nonces]] until they find a low enough [[hash|hash]]. The block they find pays a reward.' },
   },
   nonce: {
-    cat: 'bitcoin', isle: 'forge', status: 'timeless',
+    cat: 'bitcoin', isle: 'forge', status: 'timeless', src: CORE + 'src/primitives/pureheader.h',
     fr: { t: 'Nonce', d: 'Un nombre que la machine change à chaque essai, comme un numéro de billet de loterie. Chaque nonce donne un hash imprévisible. Quand le hash passe sous la [[target|cible]], le travail est gagné.' },
     en: { t: 'Nonce', d: 'A number the machine changes at every try, like a lottery ticket number. Each nonce gives an unpredictable hash. When the hash drops below the [[target|target]], the work is won.' },
   },
@@ -67,9 +73,9 @@ export const CODEX = {
     en: { t: 'AuxPoW, merged mining', d: 'The pool slips the fingerprint of a Syscoin block into the work it already does for Bitcoin. The same computation then counts for both networks, with no extra hashing. Syscoin nodes check that work themselves, against their own target.' },
   },
   tag: {
-    cat: 'bitcoin', isle: 'forge', status: 'mainnet', src: DOC + 'architecture/bitcoin-bridge#what-a-bitcoin-miner-commits-to',
-    fr: { t: 'L’étiquette sys', d: 'Une étiquette de 39 octets posée dans la [[coinbase|coinbase]] du bloc Bitcoin candidat : les lettres « sys », le hash d’un ancêtre Syscoin récent et sa hauteur. Sans elle, Syscoin refuse le bloc fusionné. Si Bitcoin garde ce bloc, tout le monde peut la lire.' },
-    en: { t: 'The sys tag', d: 'A 39-byte tag placed in the [[coinbase|coinbase]] of the candidate Bitcoin block: the letters “sys”, the hash of a recent Syscoin ancestor and its height. Without it, Syscoin refuses the merge-mined block. If Bitcoin keeps that block, anyone can read the tag.' },
+    cat: 'bitcoin', isle: 'forge', status: 'mainnet', src: DOC + 'architecture/core#what-bitcoin-merge-mining-contributes',
+    fr: { t: 'L’étiquette sys', d: 'Une étiquette de 39 octets dans la [[coinbase|coinbase]] du bloc Bitcoin candidat : les lettres « sys », le hash d’un bloc Syscoin récent et sa hauteur. Sans elle, Syscoin refuse le bloc fusionné. Si Bitcoin garde le sien, tout le monde peut la lire.', x: 'Elle ne nomme pas le bloc en cours, mais un ancêtre : recule de cinq blocs, puis descends au multiple de 10. Si le dernier bloc est 12 348, cela donne 12 343, donc 12 340. Si c’est 12 344, cela donne 12 339, donc 12 330. Dix blocs de suite nomment ainsi le même ancêtre.' },
+    en: { t: 'The sys tag', d: 'A 39-byte tag in the [[coinbase|coinbase]] of the candidate Bitcoin block: the letters “sys”, the hash of a recent Syscoin block and its height. Without it, Syscoin refuses the merge-mined block. If Bitcoin keeps its own block, anyone can read the tag.', x: 'It does not name the block being mined but an ancestor: go back five blocks, then down to the multiple of 10. If the latest block is 12,348, that gives 12,343, so 12,340. If it is 12,344, that gives 12,339, so 12,330. Ten blocks in a row therefore name the same ancestor.' },
   },
   nexus: {
     cat: 'core', isle: 'forge', status: 'mainnet', src: CORE + 'doc/release-notes/release-notes-5.0.0.md',
@@ -81,17 +87,17 @@ export const CODEX = {
   sentry: {
     cat: 'sentries', isle: 'phares', status: 'mainnet', src: DOC + 'guides/sentrynode_setup#prepare-the-host-and-wallet',
     fr: { t: 'Sentry (Sentry Node)', d: 'Un nœud gardien. Pour en inscrire un, il faut immobiliser exactement 100 000 SYS en une seule pièce, qui ne change pas de mains. Le Sentry ne mine pas : il signe l’histoire des blocs déjà minés, et chaque bloc en paie un, à tour de rôle.' },
-    en: { t: 'Sentry (Sentry Node)', d: 'A guardian node. Its owner sets aside exactly 100,000 SYS in a single coin, which stays theirs. A Sentry does not mine: it signs the history of blocks already mined, and each block pays one of them in turn.' },
+    en: { t: 'Sentry (Sentry Node)', d: 'A guardian node. Registering one means setting aside exactly 100,000 SYS in a single coin, which never leaves its owner’s hands. A Sentry does not mine: it signs the history of blocks already mined, and each block pays one of them in turn.' },
   },
   quorum: {
     cat: 'sentries', isle: 'phares', status: 'mainnet', src: CORE + 'src/kernel/chainparams.cpp',
-    fr: { t: 'Quorum', d: 'Un groupe de 400 Sentries désigné par le protocole, pas par une personne. Aujourd’hui, 240 d’entre eux doivent signer pour que le groupe parle d’une seule voix. Quatre groupes sont actifs, et un ChainLock demande l’accord d’au moins trois.' },
-    en: { t: 'Quorum', d: 'A group of 400 Sentries picked by the protocol, not by a person. Today 240 of them must sign for the group to speak with one voice. Four groups are active, and a ChainLock needs at least three to agree.' },
+    fr: { t: 'Groupe de Sentries (quorum)', d: 'Un groupe de 400 [[sentry|Sentries]] désigné par le protocole, pas par une personne. Dans le jeu, c’est un phare. Aujourd’hui, 240 d’entre eux doivent signer pour que le groupe parle d’une seule voix. Quatre groupes sont actifs, et un [[chainlock|ChainLock]] demande l’accord d’au moins trois.' },
+    en: { t: 'Group of Sentries (quorum)', d: 'A group of 400 [[sentry|Sentries]] picked by the protocol, not by a person. In the game, it is a lighthouse. Today 240 of them must sign for the group to speak with one voice. Four groups are active, and a [[chainlock|ChainLock]] needs at least three to agree.' },
   },
   chainlock: {
     cat: 'sentries', isle: 'phares', status: 'mainnet', src: DOC + 'architecture/core#proof-of-work-and-finality',
-    fr: { t: 'ChainLock', d: 'Le sceau, ou verrou, que les Sentries posent sur un bloc précis, une hauteur sur cinq. Il protège aussi tous les blocs d’avant. Un nœud qui l’applique refuse toute histoire qui contourne ce bloc, même si elle a coûté plus de travail.' },
-    en: { t: 'ChainLock', d: 'The seal, or lock, that Sentries put on one precise block, at every fifth height. It also protects every block before it. A node enforcing it refuses any history that leaves this block out, even one that cost more work.' },
+    fr: { t: 'ChainLock', d: 'Le verrou que les [[sentry|Sentries]] posent sur un bloc précis, une hauteur sur cinq. Il protège aussi tous les blocs d’avant. Un nœud qui l’applique refuse toute histoire qui contourne ce bloc, même si elle a coûté plus de travail.', x: 'Notre paiement est dans le bloc 1 003. Les verrous tombent sur les multiples de 5 : celui du bloc 1 005 couvre aussi 1 004, 1 003 et tous les blocs d’avant. Les Sentries commencent à le signer quand le bloc 1 010 arrive.' },
+    en: { t: 'ChainLock', d: 'The lock that [[sentry|Sentries]] put on one precise block, at every fifth height. It also protects every block before it. A node enforcing it refuses any history that leaves this block out, even one that cost more work.', x: 'Our payment is in block 1,003. Locks fall on multiples of 5: the one on block 1,005 also covers 1,004, 1,003 and every block before them. Sentries start signing it when block 1,010 arrives.' },
   },
   finality: {
     cat: 'sentries', isle: 'phares', status: 'mainnet', src: DOC + 'tech/finality',
@@ -100,25 +106,25 @@ export const CODEX = {
   },
   pqchainlock: {
     cat: 'sentries', isle: 'phares', status: 'integration', src: DOC + 'architecture/post-quantum#what-a-full-node-verifies',
-    fr: { t: 'ChainLock post-quantique', d: 'La version en préparation du [[chainlock|ChainLock]], conçue pour tenir face aux ordinateurs quantiques. Un certificat contient exactement 801 signatures : 267 dans chacun des 3 groupes de 400 places retenus, sur 4 possibles. Aucune hauteur d’activation n’est fixée.' },
-    en: { t: 'Post-quantum ChainLock', d: 'The version of the [[chainlock|ChainLock]] now in preparation, designed to hold up against quantum computers. A certificate contains exactly 801 signatures: 267 from each of 3 groups of 400 seats, chosen out of 4. No activation height is set.' },
+    fr: { t: 'ChainLock post-quantique', d: 'La version en préparation du [[chainlock|ChainLock]], conçue pour tenir face aux ordinateurs quantiques. Un certificat contient exactement 801 signatures : 267 dans chacun des 3 groupes de 400 places retenus, sur 4 possibles. Aucune hauteur d’activation n’est fixée.', x: 'Pour chaque période, un Sentry prépare une clé à 256 emplacements numérotés. Le calendrier lui impose l’emplacement de chaque verrou, et il le note dans son [[journal|journal]] avant de signer. Même si la chaîne se réorganise, un emplacement pris le reste.' },
+    en: { t: 'Post-quantum ChainLock', d: 'The version of the [[chainlock|ChainLock]] now in preparation, designed to hold up against quantum computers. A certificate contains exactly 801 signatures: 267 from each of 3 groups of 400 seats, chosen out of 4. No activation height is set.', x: 'For each period, a Sentry prepares a key with 256 numbered slots. The schedule tells it which slot to use for each lock, and it writes the slot in its [[journal|journal]] before signing. Even if the chain reorganizes, a used slot stays used.' },
   },
   governance: {
     cat: 'sentries', isle: 'phares', status: 'mainnet', src: DOC + 'guides/governance#inspect-proposals-and-the-schedule',
     fr: { t: 'Gouvernance', d: 'Les Sentries votent pour financer des projets. Tous les 17 520 blocs, environ une fois par mois, un bloc spécial, le superbloc, crée les SYS des propositions retenues. Tout le monde peut proposer un projet : cela coûte 150 SYS, détruits aussitôt.' },
-    en: { t: 'Governance', d: 'Sentries vote on which projects get funded. Every 17,520 blocks, about once a month, a superblock creates the SYS for the selected proposals. Anyone can propose, and it costs 150 SYS, burned.' },
+    en: { t: 'Governance', d: 'Sentries vote on which projects get funded. Every 17,520 blocks, about once a month, a special block, the superblock, creates the SYS that pay the approved proposals. Anyone can propose a project: it costs 150 SYS, burned at once.' },
   },
 
   // ---------- the Bitcoin anchor ----------
   btcprev: {
     cat: 'bitcoin', isle: 'ancre', status: 'integration', src: DOC + 'architecture/post-quantum#checkpoints-and-recovery',
-    fr: { t: 'BTCPREV', d: 'Le hash du bloc Bitcoin que le mineur est en train de prolonger. Une fois la règle activée, Syscoin l’inscrira dans un de ses blocs sur dix, avant le minage. Un mineur peut mentir, donc les Sentries devront le vérifier.' },
-    en: { t: 'BTCPREV', d: 'The hash of the Bitcoin block the miner is building on. Once the rule is activated, Syscoin will write it into one block in every ten, before mining. A miner can lie, so Sentries will have to check it.' },
+    fr: { t: 'BTCPREV', d: 'Le hash du bloc Bitcoin que le mineur est en train de prolonger. Une fois la règle activée, Syscoin l’inscrira dans un de ses blocs sur dix, avant le minage. Un mineur peut mentir, donc les Sentries devront le vérifier.', x: 'Le minage fusionné ne suffit pas à croire ce hash : un mineur pourrait nommer un bloc que Bitcoin a écarté. Chaque [[sentry|Sentry]] regarde donc sa propre copie de Bitcoin avant de le certifier. Ce qui en sort s’appelle le [[btcc|repère Bitcoin]].' },
+    en: { t: 'BTCPREV', d: 'The hash of the Bitcoin block the miner is building on. Once the rule is activated, Syscoin will write it into one block in every ten, before mining. A miner can lie, so Sentries will have to check it.', x: 'Merged mining is not enough to trust this hash: a miner could name a block that Bitcoin has set aside. So each [[sentry|Sentry]] looks at its own copy of Bitcoin before certifying it. What comes out is called the [[btcc|Bitcoin reference]].' },
   },
   btcc: {
     cat: 'bitcoin', isle: 'ancre', status: 'integration', src: DOC + 'architecture/post-quantum#checkpoints-and-recovery',
-    fr: { t: 'BTCC, le repère Bitcoin', d: 'Un point de contrôle Bitcoin certifié par les Sentries : chacun compare [[btcprev|BTCPREV]] à sa propre vue de Bitcoin avant de signer. En cas de doute, l’ancien repère reste en place. Le code existe déjà, mais aucune hauteur d’activation n’est fixée.' },
-    en: { t: 'BTCC, the Bitcoin checkpoint', d: 'A Bitcoin checkpoint certified by Sentries: each one compares [[btcprev|BTCPREV]] with its own view of Bitcoin before signing. When in doubt, the previous checkpoint stays. The code already exists, but no activation height is set.' },
+    fr: { t: 'BTCC, le repère Bitcoin', d: 'En intégration : le dernier bloc [[bitcoin|Bitcoin]] que les Sentries ont reconnu ensemble. Chacun compare [[btcprev|BTCPREV]] à sa propre vue de Bitcoin. S’il est bon, il signe AVANCER. S’il doute, il signe GARDER et l’ancien repère reste. Aucune hauteur d’activation n’est fixée.', x: 'Un nouveau repère n’arrive pas tout de suite. Un bloc sur dix, le bloc H, propose un hash Bitcoin. Les Sentries signent à partir du bloc H + 5. Le bloc H + 10 porte un reçu de 138 octets, et [[nevm|NEVM]] voit alors le repère, environ 25 minutes après. Un certificat en retard ne prend pas le bloc suivant : le reçu reste vide, et l’ancien repère sert encore.' },
+    en: { t: 'BTCC, the Bitcoin reference', d: 'In integration: the latest [[bitcoin|Bitcoin]] block that Sentries have recognized together. Each one compares [[btcprev|BTCPREV]] with its own view of Bitcoin. If it checks out, it signs ADVANCE. When in doubt, it signs KEEP and the previous reference stays. No activation height is set.', x: 'A new reference does not arrive at once. One block in every ten, block H, proposes a Bitcoin hash. Sentries sign from block H + 5. Block H + 10 carries a 138-byte receipt, and [[nevm|NEVM]] then sees the reference, about 25 minutes later. A late certificate does not catch the next block: the receipt stays empty, and the previous reference still serves.' },
   },
 
   // ---------- forks ----------
@@ -151,8 +157,8 @@ export const CODEX = {
   },
   nevm: {
     cat: 'core', isle: 'jumeaux', status: 'mainnet', src: DOC + 'reference/nevm#endpoints-and-wallet-settings',
-    fr: { t: 'NEVM', d: 'Le côté [[contract|contrats]] de Syscoin, compatible avec les outils d’Ethereum. Chaque bloc Core scelle exactement un bloc NEVM, et les deux avancent ou reculent ensemble. Son numéro de réseau est 57.' },
-    en: { t: 'NEVM', d: 'The [[contract|contract]] side of Syscoin, compatible with Ethereum tools. Each Core block seals exactly one NEVM block, and the two move forward or back together. Its chain ID is 57.' },
+    fr: { t: 'NEVM', d: 'Le côté [[contract|contrats]] de Syscoin, compatible avec les outils d’Ethereum. Chaque bloc Core porte l’empreinte d’un seul bloc NEVM, son jumeau, et les deux avancent ou reculent ensemble. Son numéro de réseau est 57.' },
+    en: { t: 'NEVM', d: 'The [[contract|contract]] side of Syscoin, compatible with Ethereum tools. Each Core block carries the fingerprint of one NEVM block, its twin, and the two move forward or back together. Its chain ID is 57.' },
   },
   gas: {
     cat: 'core', isle: 'jumeaux', status: 'mainnet', src: DOC + 'architecture/modular-alignment#who-pays-for-the-shared-infrastructure',
@@ -178,8 +184,8 @@ export const CODEX = {
   },
   poda: {
     cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/data-availability#retention-and-replay',
-    fr: { t: 'PoDA', d: 'Un panneau d’affichage pour les [[blob|blobs]] : pendant les 2 premières heures, chaque nœud exige les octets complets. Il les efface une fois qu’un bloc plus récent de plus de 6 heures est scellé par un ChainLock. L’empreinte reste, mais pour relire il faut une archive.' },
-    en: { t: 'PoDA', d: 'A notice board for [[blob|blobs]]: for the first 2 hours, every node demands the full bytes. It deletes them once a block more than 6 hours newer is sealed by a ChainLock. The fingerprint stays, but reading them again takes an archive.' },
+    fr: { t: 'PoDA', d: 'Un panneau d’affichage pour les [[blob|blobs]] : pendant les 2 premières heures, chaque nœud exige les octets complets. Il peut les effacer quand un [[chainlock|verrou]] couvre un bloc plus récent de plus de 6 heures. L’empreinte reste, mais pour relire il faut une archive.', x: 'Un lot est affiché à midi. Après 14 h, un nœud qui arrive ne réclame plus ses octets. Dès qu’un verrou porte sur un bloc daté d’après 18 h, chacun peut décrocher l’affiche. Le lendemain, tu demandes une copie à une archive et tu refais l’empreinte : un seul octet changé se verrait.' },
+    en: { t: 'PoDA', d: 'A notice board for [[blob|blobs]]: for the first 2 hours, every node demands the full bytes. It can delete them once a [[chainlock|lock]] covers a block more than 6 hours newer. The fingerprint stays, but reading them again takes an archive.', x: 'A batch goes up on the board at noon. After 2 pm, a node that arrives no longer asks for its bytes. As soon as a lock falls on a block dated after 6 pm, anyone can take the notice down. The next day, you ask an archive for a copy and recompute the fingerprint: a single changed byte would show.' },
   },
   zksys: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys',
@@ -198,8 +204,8 @@ export const CODEX = {
   },
   sequencer: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#sequencing-proving-and-recovery',
-    fr: { t: 'Séquenceur', d: 'Le chef de gare d’une [[edgechain|Edgechain]] : il met les transactions dans l’ordre, les exécute et ferme les lots. S’il en laisse une à quai, elle attend. Fabriquer des preuves ne donne aucun pouvoir sur cet ordre.' },
-    en: { t: 'Sequencer', d: 'The stationmaster of an [[edgechain|Edgechain]]: it puts transactions in order, executes them and closes the batches. If it leaves one on the platform, that one waits. Making proofs gives no power over this order.' },
+    fr: { t: 'Séquenceur', d: 'Le chef de gare d’une [[edgechain|Edgechain]] : il met les transactions dans l’ordre, les exécute et ferme les lots. S’il en laisse une à quai, elle attend. Fabriquer des preuves ne donne aucun pouvoir sur cet ordre.', x: 'Cent personnes appuient sur « Envoyer » au même instant. Le séquenceur choisit qui passe en premier et te répond tout de suite. Sa réponse est rapide, mais ce n’est pas la fin du voyage : il faut encore que le [[batch|lot]] soit réglé sur Syscoin, puis couvert par un [[chainlock|ChainLock]].' },
+    en: { t: 'Sequencer', d: 'The stationmaster of an [[edgechain|Edgechain]]: it puts transactions in order, executes them and closes the batches. If it leaves one on the platform, that one waits. Making proofs gives no power over this order.', x: 'A hundred people press “Send” at the same moment. The sequencer decides who goes first and answers you right away. Its answer is quick, but the journey is not over: the [[batch|batch]] still has to be settled on Syscoin, then covered by a [[chainlock|ChainLock]].' },
   },
   batch: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#follow-an-application-transaction',
@@ -218,13 +224,13 @@ export const CODEX = {
   },
   gkrwhir: {
     cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/zksys#how-direct-verification-works',
-    fr: { t: 'GKR et WHIR', d: 'Les deux outils de la preuve que Core devra vérifier. GKR ramène un énorme calcul à des contrôles sur ses couches, l’une après l’autre. WHIR contrôle les formules qui décrivent ce calcul, scellées avec de simples hash.' },
-    en: { t: 'GKR and WHIR', d: 'The two tools behind the proof that Core will have to verify. GKR reduces a huge computation to checks on its layers, one after another. WHIR checks the formulas that describe that computation, sealed with plain hashes.' },
+    fr: { t: 'GKR et WHIR', d: 'En intégration : les deux outils de la [[proof|preuve]] que Core devra vérifier. GKR ramène un énorme calcul à des contrôles sur ses couches, l’une après l’autre. WHIR contrôle les formules qui décrivent ce calcul, fixées d’avance avec de simples [[hash|hash]].', x: 'Celui qui vérifie ne refait pas le calcul : il pose des questions imprévisibles, et un résultat faux a très peu de chances d’y survivre. Mesure publiée pour 320 transferts : 23,6 secondes à une carte RTX 5090 pour fabriquer la preuve, environ 4 millièmes de seconde pour la vérifier. Elle pèse environ 1,3 Mo.' },
+    en: { t: 'GKR and WHIR', d: 'In integration: the two tools behind the [[proof|proof]] that Core will have to verify. GKR reduces a huge computation to checks on its layers, one after another. WHIR checks the formulas that describe that computation, fixed in advance with plain [[hash|hashes]].', x: 'The verifier does not redo the computation: it asks unpredictable questions, and a false result has very little chance of surviving them. Published measurement for 320 transfers: 23.6 seconds for an RTX 5090 card to make the proof, about 4 thousandths of a second to check it. It weighs about 1.3 MB.' },
   },
   receipt67: {
     cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/native-proofs#what-nevm-verifies',
-    fr: { t: 'Reçu 0x67', d: 'En intégration : quand Core vérifie une preuve, il en garde un reçu de 33 octets. Sur NEVM, un contrat calcule le numéro attendu et le demande au guichet 0x67. Une preuve valide du lot 25 ne règle pas le lot 24 : les numéros diffèrent.' },
-    en: { t: 'Receipt 0x67', d: 'In integration: when Core verifies a proof, it keeps a 33-byte receipt of it. On NEVM, a contract computes the number it expects and asks for it at desk 0x67. A valid proof of batch 25 does not settle batch 24: the numbers differ.' },
+    fr: { t: 'Reçu 0x67', d: 'En intégration : quand Core vérifie une [[proof|preuve]], il en garde un reçu de 33 octets. Sur [[nevm|NEVM]], un contrat calcule lui-même le numéro attendu et interroge l’adresse 0x67. Elle rend ce numéro si Core a vérifié la preuve, et zéro sinon.', x: 'Notre paiement est dans le [[batch|lot]] 24. La preuve du lot 25 est prête, et parfaitement valide. Mais le numéro vient de l’empreinte du lot : celui du lot 24 reste introuvable, donc le contrat ne le règle pas. Il attend la bonne preuve.' },
+    en: { t: 'Receipt 0x67', d: 'In integration: when Core verifies a [[proof|proof]], it keeps a 33-byte receipt of it. On [[nevm|NEVM]], a contract computes the number it expects and queries address 0x67. It returns that number if Core verified the proof, and zero otherwise.', x: 'Our payment is in [[batch|batch]] 24. The proof of batch 25 is ready, and perfectly valid. But the number comes from the fingerprint of the batch: the one for batch 24 is nowhere to be found, so the contract does not settle it. It waits for the right proof.' },
   },
   gastank: {
     cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/zksys#paying-execution-fees',
@@ -235,11 +241,11 @@ export const CODEX = {
   // ---------- wallets and keys ----------
   pali: {
     cat: 'pali', isle: 'pali', status: 'mainnet', src: PALI + 'start-here/what-is-pali.md',
-    fr: { t: 'Pali', d: 'Le portefeuille officiel de Syscoin. Il réunit les pièces [[utxo|UTXO]] (Core, Bitcoin) et les comptes de type Ethereum (NEVM, Rollux) dans la même application. Aucune copie de tes clés ne part sur un serveur.' },
-    en: { t: 'Pali', d: 'The official Syscoin wallet. It brings [[utxo|UTXO]] coins (Core, Bitcoin) and Ethereum-style accounts (NEVM, Rollux) together in one app. No copy of your keys goes to a server.' },
+    fr: { t: 'Pali', d: 'Le portefeuille officiel de Syscoin. Il réunit les pièces [[utxo|UTXO]] (Core, Bitcoin) et les comptes de type Ethereum ([[nevm|NEVM]], ou Rollux, un réseau relié à Syscoin) dans la même application. Aucune copie de tes clés ne part sur un serveur.' },
+    en: { t: 'Pali', d: 'The official Syscoin wallet. It brings together [[utxo|UTXO]] coins (Core, Bitcoin) and Ethereum-style accounts ([[nevm|NEVM]], or Rollux, a network connected to Syscoin) in one app. No copy of your keys goes to a server.' },
   },
   keys: {
-    cat: 'pali', isle: 'pali', status: 'timeless',
+    cat: 'pali', isle: 'pali', status: 'timeless', src: PALI + 'users/post-quantum-signer.md#what-changes-for-users',
     fr: { t: 'Clé privée, clé publique', d: 'Deux nombres liés. La clé privée, ou clé secrète, signe tes paiements. La clé publique permet à tout le monde de contrôler la signature. Qui obtient ta clé privée peut payer à ta place : ne la donne à personne.' },
     en: { t: 'Private key, public key', d: 'Two linked numbers. The private key, or secret key, signs your payments. The public key lets anyone check the signature. Whoever gets your private key can pay in your place: never give it to anyone.' },
   },
@@ -260,8 +266,13 @@ export const CODEX = {
   },
   shrincs: {
     cat: 'pali', isle: 'pali', status: 'integration', src: DOC + 'architecture/post-quantum#signature-sizes-and-verification-time',
-    fr: { t: 'SHRINCS', d: 'En intégration : une signature construite seulement avec des hash, hors de portée de l’[[shor|algorithme de Shor]]. La forme compacte, dès 548 octets, prend un emplacement numéroté, à usage unique, noté dans un journal. La forme de secours se passe de journal, mais pèse 5 777 octets.' },
-    en: { t: 'SHRINCS', d: 'In integration: a signature built only from hashes, so out of reach of [[shor|Shor’s algorithm]]. The compact form, from 548 bytes, uses up a numbered slot, good for one signature only and recorded in a journal. The fallback form needs no journal but weighs 5,777 bytes.' },
+    fr: { t: 'SHRINCS', d: 'En intégration : une signature construite seulement avec des [[hash|hash]], hors de portée de l’[[shor|algorithme de Shor]]. En forme compacte, dès 548 octets, une clé ne signe qu’un petit nombre de fois, et un [[journal|journal]] tient le compte. La forme de secours se passe de compte, mais pèse 5 777 octets.', x: 'Dans [[pali|Pali]], chaque clé d’un [[frame|compte Frame]] a trois emplacements compacts : 548, 564, puis 580 octets. Un paiement réussi installe une clé neuve, avec trois emplacements neufs. Les deux derniers servent donc surtout quand un essai a échoué. S’ils sont tous pris, Pali signe avec 5 777 octets.' },
+    en: { t: 'SHRINCS', d: 'In integration: a signature built only from [[hash|hashes]], so out of reach of [[shor|Shor’s algorithm]]. In the compact form, from 548 bytes, a key signs only a small number of times, and a [[journal|journal]] keeps count. The fallback form needs no counting but weighs 5,777 bytes.', x: 'In [[pali|Pali]], each key of a [[frame|Frame account]] has three compact slots: 548, 564, then 580 bytes. A successful payment installs a fresh key with three fresh slots. The last two are therefore mostly for when an attempt failed. Once all are used, Pali signs with 5,777 bytes.' },
+  },
+  journal: {
+    cat: 'pali', isle: 'pali', status: 'integration', src: DOC + 'architecture/post-quantum#restarting-and-restoring-a-signer',
+    fr: { t: 'Journal des signatures', d: 'En intégration : le carnet où sont notés les emplacements [[shrincs|SHRINCS]] déjà pris. On écrit d’abord, on signe ensuite. Un emplacement ne sert qu’une fois : s’il signait deux messages différents, un observateur pourrait en tirer de fausses signatures.', x: 'Le journal ne doit jamais revenir en arrière. Une vieille copie du portefeuille croirait libre un emplacement déjà utilisé, et le reprendrait. Un paiement annulé ne le rend pas non plus. Ta [[seed|phrase de récupération]] ne contient pas ce journal : le portefeuille qu’elle recrée signe donc avec la forme de 5 777 octets, plus lourde mais sans ce risque.' },
+    en: { t: 'Signature journal', d: 'In integration: the notebook that records which [[shrincs|SHRINCS]] slots are already used. Write first, sign after. A slot is good for one signature only: if it signed two different messages, an observer could use them to forge signatures.', x: 'The journal must never go backwards. An old copy of the wallet would believe a used slot is free, and take it again. A cancelled payment does not give it back either. Your [[seed|recovery phrase]] does not hold this journal: the wallet it recreates therefore signs with the 5,777-byte form, heavier but free of that risk.' },
   },
   frame: {
     cat: 'pali', isle: 'pali', status: 'integration', src: DOC + 'architecture/zksys#wallets-and-post-quantum-account-authorization',
@@ -292,14 +303,14 @@ export const CODEX = {
     en: { t: 'Checking it yourself', d: 'With your own Core node, two commands are enough for a payment you received. “gettransaction” gives the address, the amount and the block. “getblockheader” says whether that block is covered by a [[chainlock|ChainLock]]: the “chainlock” line must read “true”.' },
   },
   newnode: {
-    cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/native-proofs#historical-sync',
-    fr: { t: 'Le nœud qui arrive', d: 'Un nouveau nœud rattrape toute l’histoire sans les vieux [[blob|blobs]], effacés depuis longtemps : il garde leur empreinte et exige qu’un [[chainlock|ChainLock]] couvre ces blocs. Pour les blocs récents, il réclame les octets complets, verrou ou pas.' },
-    en: { t: 'The newcomer node', d: 'A new node catches up with the whole history without the old [[blob|blobs]], long since deleted: it keeps their fingerprints and requires a [[chainlock|ChainLock]] covering those blocks. For recent blocks it demands the full bytes, lock or no lock.' },
+    cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/data-availability#retention-and-replay',
+    fr: { t: 'Le nœud qui arrive', d: 'Un nouveau nœud rattrape toute l’histoire sans les vieux [[blob|blobs]], effacés depuis longtemps : leur empreinte lui suffit. Pour les blocs de moins de 2 heures, il réclame les octets complets. La version en intégration exigera en plus qu’un [[chainlock|ChainLock]] couvre les vieux blocs.' },
+    en: { t: 'The newcomer node', d: 'A new node catches up with the whole history without the old [[blob|blobs]], long since deleted: their fingerprint is enough. For blocks under 2 hours old, it demands the full bytes. The version in integration will also require a [[chainlock|ChainLock]] covering the old blocks.' },
   },
   sampling: {
     cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/comparison#how-networks-publish-rollup-data',
-    fr: { t: 'Tout lire ou échantillonner', d: 'Un nœud Syscoin en direct reçoit chaque blob en entier et refait son empreinte. Avec PeerDAS, un nœud Ethereum contrôle des morceaux choisis : moins de données à recevoir, mais il faut en réunir assez pour tout relire. Deux compromis différents.' },
-    en: { t: 'Read it all, or sample', d: 'A live Syscoin node receives each blob whole and recomputes its fingerprint. With PeerDAS, an Ethereum node checks chosen pieces: less data to receive, but enough of them must be gathered to read everything. Two different trade-offs.' },
+    fr: { t: 'Tout lire ou échantillonner', d: 'Un nœud Syscoin en direct reçoit chaque [[blob|blob]] en entier et refait son empreinte. Un nœud Ethereum contrôle des morceaux choisis, une méthode appelée PeerDAS : moins de données à recevoir, mais il faut en réunir assez pour tout relire. Deux compromis différents.' },
+    en: { t: 'Read it all, or sample', d: 'A live Syscoin node receives each [[blob|blob]] whole and recomputes its fingerprint. An Ethereum node checks chosen pieces, a method called PeerDAS: less data to receive, but enough of them must be gathered to read everything. Two different trade-offs.' },
   },
   interop: {
     cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/zksys#sequencing-proving-and-recovery',
@@ -334,7 +345,7 @@ export const CODEX = {
   firstcome: {
     cat: 'base', isle: 'observatoire', status: 'timeless', src: DOC + 'reference/glossary',
     fr: { t: 'Prendre date', d: 'Publie l’[[commitment|empreinte]] de ton travail avant de le montrer. Une fois ce bloc final, tout le monde peut contrôler que tu avais déjà ce fichier. Cela date le fichier, au bloc près. Cela ne dit pas qui a eu l’idée.' },
-    en: { t: 'Staking a date', d: 'Publish the [[commitment|fingerprint]] of your work before showing it. Once that block is final, anyone can check that you already had this file. It dates the file, to the block. It does not say who had the idea.' },
+    en: { t: 'Dating your work', d: 'Publish the [[commitment|fingerprint]] of your work before showing it. Once that block is final, anyone can check that you already had this file. It dates the file, to the block. It does not say who had the idea.' },
   },
 };
 
@@ -343,13 +354,13 @@ export const SHARDS = [
   { id: 's1', at: 'forge', src: CORE + 'src/kernel/chainparams.cpp', fr: 'La toute première transaction de la chaîne Syscoin actuelle copie celle de Bitcoin, avec son titre du Times du 3 janvier 2009. Le bloc qui la porte, lui, est daté du 3 juin 2019.', en: 'The very first transaction of the current Syscoin chain copies Bitcoin’s, including its Times headline of January 3, 2009. The block that carries it is dated June 3, 2019.' },
   { id: 's2', at: 'forge', src: DOC + 'architecture/bitcoin-bridge#inspect-a-tag-in-a-bitcoin-block', fr: 'Ouvre les blocs Bitcoin 976 621 et 976 623 : leur coinbase porte une étiquette sys. Les deux nomment le même ancêtre Syscoin, le bloc 2 345 720.', en: 'Open Bitcoin blocks 976,621 and 976,623: their coinbases carry a sys tag. Both name the same Syscoin ancestor, block 2,345,720.' },
   { id: 's3', at: 'phares', src: DOC + 'architecture/post-quantum#what-a-full-node-verifies', fr: 'En intégration : un vote post-quantique complet pèse 1 220 octets. Avec 801 votes, un ChainLock approche le million d’octets. Vérifier une signature prend environ 17 millionièmes de seconde.', en: 'In integration: a full post-quantum vote weighs 1,220 bytes. With 801 votes, a ChainLock comes close to a million bytes. Checking one signature takes about 17 millionths of a second.' },
-  { id: 's4', at: 'phares', src: CORE + 'src/evo/deterministicmns.cpp', fr: 'Un nouveau Sentry patiente avant d’entrer dans un quorum : deux blocs par Sentry valide déjà inscrit. Cela décourage ceux qui se fabriqueraient une identité pour gagner le tirage.', en: 'A new Sentry waits before joining a quorum: two blocks for every valid Sentry already registered. That discourages anyone from crafting an identity just to win the draw.' },
+  { id: 's4', at: 'phares', src: CORE + 'src/evo/deterministicmns.cpp', fr: 'Un nouveau Sentry patiente avant d’entrer dans un groupe : deux blocs par Sentry valide déjà inscrit. Cela décourage ceux qui se fabriqueraient une identité pour gagner le tirage.', en: 'A new Sentry waits before joining a group: two blocks for every valid Sentry already registered. That discourages anyone from crafting an identity just to win the draw.' },
   { id: 's5', at: 'ancre', src: CORE + 'doc/BTC-header-backend.md', fr: 'En intégration : pour surveiller Bitcoin, un Sentry pourra se contenter des en-têtes de blocs. À 80 octets chacun, une année entière de Bitcoin tient dans environ 4 Mo.', en: 'In integration: to watch Bitcoin, a Sentry will be able to make do with block headers. At 80 bytes each, a whole year of Bitcoin fits in about 4 MB.' },
   { id: 's6', at: 'ancre', src: DOC + 'architecture/bitcoin-bridge#detecting-a-fork-versus-choosing-one', fr: 'En recherche : un pont BTC pourrait bloquer un retrait quand deux étiquettes sys se contredisent. Un seul mineur participant et honnête suffirait à donner l’alerte, si son étiquette entre à temps dans les blocs Bitcoin examinés.', en: 'Still research: a BTC bridge could block a withdrawal when two sys tags contradict each other. A single honest participating miner would be enough to raise the alarm, if its tag lands in time in the Bitcoin blocks being examined.' },
   { id: 's7', at: 'fourches', src: CORE + 'src/node/blockstorage.cpp', fr: 'À travail égal, un nœud garde simplement le bloc arrivé le premier. Deux nœuds honnêtes peuvent donc suivre deux branches différentes pendant un moment, sans que personne ne triche.', en: 'With equal work, a node simply keeps the block that arrived first. Two honest nodes can therefore follow two different branches for a while, with nobody cheating.' },
   { id: 's8', at: 'fourches', src: CORE + 'src/kernel/chainparams.cpp', fr: 'Syscoin recalcule sa difficulté tous les 144 blocs, environ toutes les 6 heures. Bitcoin attend 2 016 blocs, soit environ deux semaines.', en: 'Syscoin recalculates its difficulty every 144 blocks, about every 6 hours. Bitcoin waits 2,016 blocks, about two weeks.' },
   { id: 's9', at: 'jumeaux', src: CORE + 'src/services/rpc/nevmrpc.cpp', fr: 'Prends la hauteur d’un bloc Core et retire 1 317 499 : tu obtiens celle de son jumeau NEVM. Les deux montent au même pas depuis le bloc Core 1 317 500.', en: 'Take the height of a Core block and subtract 1,317,499: you get the height of its NEVM twin. Both have climbed in step since Core block 1,317,500.' },
-  { id: 's10', at: 'jumeaux', src: CORE + 'src/primitives/transaction.h', fr: 'Core scelle chaque bloc NEVM avec trois empreintes : le bloc, ses transactions, leurs reçus. Cela fait 96 octets, que le bloc contienne un seul paiement ou des centaines.', en: 'Core seals each NEVM block with three fingerprints: the block, its transactions, their receipts. That is 96 bytes, whether the block holds one payment or hundreds.' },
+  { id: 's10', at: 'jumeaux', src: CORE + 'src/primitives/transaction.h', fr: 'Chaque bloc Core porte trois empreintes de son jumeau NEVM : le bloc, ses transactions, leurs reçus. Cela fait 96 octets, que le bloc contienne un seul paiement ou des centaines.', en: 'Each Core block carries three fingerprints of its NEVM twin: the block, its transactions, their receipts. That is 96 bytes, whether the block holds one payment or hundreds.' },
   { id: 's11', at: 'genesis', src: DOC + 'architecture/native-proofs#what-has-been-measured', fr: 'En intégration, mesure publiée : prouver 320 transferts a pris 23,6 secondes à une carte RTX 5090. Vérifier la preuve a pris environ 4 millièmes de seconde, plus de 5 000 fois moins.', en: 'In integration, published measurement: proving 320 transfers took an RTX 5090 card 23.6 seconds. Checking the proof took about 4 thousandths of a second, over 5,000 times faster.' },
   { id: 's12', at: 'genesis', src: DOC + 'architecture/design-tradeoffs#what-the-da-budget-looks-like', fr: 'Même si chaque bloc était rempli de 64 Mio de blobs, en recevoir une copie demanderait environ 3,6 Mbit/s en moyenne. C’est l’ordre de grandeur d’une vidéo en HD.', en: 'Even if every block were filled with 64 MiB of blobs, receiving one copy would take about 3.6 Mbit/s on average. That is in the range of an HD video stream.' },
   { id: 's13', at: 'pali', src: DOC + 'architecture/zksys#what-reaches-core', fr: 'En intégration : dans un test, 1 000 échanges ont reçu de petites signatures (548 octets), puis de grandes (5 777 octets). Les données destinées à Core pesaient 120 431 octets dans les deux cas : elles ne contiennent pas les signatures.', en: 'In integration: in one test, 1,000 swaps got small signatures (548 bytes), then large ones (5,777 bytes). The data meant for Core weighed 120,431 bytes in both cases: it does not contain the signatures.' },
@@ -359,6 +370,6 @@ export const SHARDS = [
 ];
 
 // French typography: a line never breaks inside a number or before : ; ! ? » %
-const nb = s => s.replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0').replace(/ (?=[:;!?»%])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(\d) (?=(?:SYS|Mio|Mo|octets|min|janvier|juin|novembre)(?![\wà-ÿ]))/g, '$1\u00a0');
-for (const e of Object.values(CODEX)) { e.fr.t = nb(e.fr.t); e.fr.d = nb(e.fr.d); }
+const nb = s => s.replace(/(\d) (?=\d{3}(?!\d))/g, '$1\u00a0').replace(/ (?=[:;!?»%])/g, '\u00a0').replace(/« /g, '«\u00a0').replace(/(\d) (?=(?:SYS|Mio|Mo|octets|min|h|janvier|juin|novembre)(?![\wà-ÿ]))/g, '$1\u00a0');
+for (const e of Object.values(CODEX)) for (const k of ['t', 'd', 'x']) if (e.fr[k]) e.fr[k] = nb(e.fr[k]);
 for (const s of SHARDS) s.fr = nb(s.fr);

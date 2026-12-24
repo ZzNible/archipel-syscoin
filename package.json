@@ -2,7 +2,7 @@
   "name": "archipel-syscoin",
   "version": "2.0.0",
   "private": true,
-  "description": "A 3D exploration game that teaches how Syscoin works",
+  "description": "An unofficial community 3D game that teaches how Syscoin works",
   "homepage": "https://zznible.github.io/archipel-syscoin/",
   "type": "module",
   "scripts": {
