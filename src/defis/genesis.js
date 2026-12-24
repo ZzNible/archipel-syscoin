@@ -40,7 +40,7 @@ const V = new THREE.Vector3();
 let markT = null; const markTex = () => markT ||= canvasTex(128, 128, x => { x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 7; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(64, 64, 52, i * Math.PI / 2 + 0.35, (i + 1) * Math.PI / 2 - 0.35); x.stroke(); } });
 
 export const defi = {
-  id: 'genesis', status: 'integration', gesture: 'tap', seconds: 70, medals: [1800, 4800, 7000], text,
+  id: 'genesis', status: 'integration', gesture: 'tap', seconds: 70, medals: [1800, 4800, 7400], text,
   async setup(g) {
     const D = g.D = draw(g), lm = g.isle.landmark; calm(g); lm.drive(0.1, 0.35, 0); lm.riders(false); g.offs.push(() => lm.release()); g.env.target = Math.max(g.env.target, 0.56); g.done = 0;
     const ring = g.ring; g.ring = (at, c, o) => ring.call(g, at, c, o || { size: 2, normal: [0, 0.3, 1], dur: 0.5, width: 0.09 }); // small rings: the pond must stay readable
