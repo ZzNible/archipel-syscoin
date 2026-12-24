@@ -1,0 +1,45 @@
+// Winds you can see: columns of rising air and rivers of light that carry the boat. One mesh for all the rivers, one for all the columns.
+import { THREE, PAL } from './core/kit.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { uniforms } from './core/env.js';
+import { ISLES, ORDER, heightAt } from './world.js';
+import { clamp, rng } from './core/noise.js';
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180, pol = (a, r, y) => V3(Math.cos(a) * r, y, Math.sin(a) * r);
+const ang = k => Math.atan2(ISLES[k].p[1], ISLES[k].p[0]), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** a river between each island and the next one, and a spiral that climbs around the observatory */
+function routes() {
+  const ring = ORDER.filter(k => k !== 'observatoire'), L = []; ring.forEach((k, i) => { const n = ring[(i + 1) % ring.length], a = ang(k), d = wrap(ang(n) - a), out = i % 2 ? 1 : -1, P = []; for (let j = 0; j <= 8; j++) { const u = 0.2 + 0.6 * j / 8, r = 168 + out * Math.sin(Math.PI * (j / 8)) * 24, y = 9 + Math.sin(Math.PI * (j / 8)) * 11 + (i % 3) * 1.5; P.push(pol(a + d * u, r, y)); } L.push(P); });
+  { const P = []; for (let j = 0; j <= 20; j++) { const u = j / 20; P.push(pol(0.4 + u * Math.PI * 2.1, 96 - u * 34, 12 + u * 40)); } L.push(P); }
+  return L.map(P => { for (const p of P) p.y = Math.max(p.y, heightAt(p.x, p.z) + 9); const c = new THREE.CatmullRomCurve3(P); c.arcLengthDivisions = 160; return c; });
+}
+export class Air {
+  constructor(app) {
+    this.app = app; this.g = new THREE.Group(); app.scene.add(this.g); this.R = 5.4; this.v = V3(); this.inStream = 0; this.inThermal = 0; this.streams = routes().map(c => { const n = Math.ceil(c.getLength() / 4), pts = c.getSpacedPoints(n), tan = pts.map((_, i) => c.getTangentAt(i / n)); return { c, n, pts, tan, box: new THREE.Box3().setFromPoints(pts).expandByScalar(9) }; });
+    // three thin veils twisted around each axis: light threads, not a pipe
+    const geos = []; this.streams.forEach((S, si) => { const len = S.c.getLength(), fr = S.c.computeFrenetFrames(S.n, false); for (let w = 0; w < 5; w++) { const p = [], uv = [], ix = [], R = rng(si * 9 + w), r0 = 1.4 + R() * 2.9, tw = (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.7), wd = 0.1 + R() * 0.24; for (let i = 0; i <= S.n; i++) { const a = w * 1.257 + i / S.n * tw * len / 26, q = S.pts[i], N = fr.normals[i], B = fr.binormals[i], rr = r0 * (0.8 + 0.2 * Math.sin(i * 0.5 + w)); for (const s of [-1, 1]) { const b = a + s * wd / rr * 1.4; p.push(q.x + (N.x * Math.cos(b) + B.x * Math.sin(b)) * rr, q.y + (N.y * Math.cos(b) + B.y * Math.sin(b)) * rr, q.z + (N.z * Math.cos(b) + B.z * Math.sin(b)) * rr); uv.push(i / S.n * len, s, i / S.n, w + si * 0.37); } if (i < S.n) { const k = i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(uv, 4)); g.setIndex(ix); geos.push(g); } });
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: uniforms.uTime, uNight: uniforms.uNight, a: { value: new THREE.Color('#ffe6b0') }, b: { value: new THREE.Color('#9fd0ff') } },
+      vertexShader: 'attribute vec4 q; varying vec4 vQ; varying float vD; void main(){ vQ=q; vec4 m=modelViewMatrix*vec4(position,1.0); vD=-m.z; gl_Position=projectionMatrix*m; }',
+      fragmentShader: 'uniform float uTime,uNight; uniform vec3 a,b; varying vec4 vQ; varying float vD; void main(){ float s=fract(vQ.x*0.021-uTime*0.42+vQ.w*0.61); float dash=smoothstep(0.0,0.5,s)*smoothstep(1.0,0.86,s); float ends=smoothstep(0.0,0.1,vQ.z)*smoothstep(1.0,0.9,vQ.z); float e=max(0.0,1.0-vQ.y*vQ.y); float far=smoothstep(260.0,70.0,vD)*smoothstep(1.0,9.0,vD); gl_FragColor=vec4(mix(a,b,0.35+0.65*uNight*fract(vQ.w))*1.15, (0.10+0.75*dash)*e*ends*far*0.62);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    this.rivers = new THREE.Mesh(mergeGeometries(geos), this.mat); this.rivers.frustumCulled = false; this.rivers.renderOrder = 3; this.rivers.userData.noPick = true; this.g.add(this.rivers);
+    // rising air: warm columns above the sunny side of the islands
+    this.thermals = ORDER.map((k, i) => { const I = ISLES[k], a = k === 'observatoire' ? 1.9 : ang(k) + 0.42 * (i % 2 ? 1 : -1) * 1.0, r = k === 'observatoire' ? 88 : Math.hypot(...I.p) - (i % 2 ? 58 : -56), p = pol(a, r, 0); return { x: p.x, z: p.z, r: 7.5, h: 46, id: k, k: 0 }; });
+    const tg = this.thermals.map((T, i) => { const p = [], q = [], ix = []; for (let w = 0; w < 5; w++) { const n = 46, o = p.length / 3; for (let j = 0; j <= n; j++) { const u = j / n, a = w * 1.257 + u * 7.5, rr = T.r * (0.42 + 0.5 * u) * (0.9 + 0.1 * Math.sin(w * 3)); for (const s of [-1, 1]) { p.push(T.x + Math.cos(a) * rr, u * T.h + s * (0.5 + u * 0.9), T.z + Math.sin(a) * rr); q.push(u, s, w * 0.23 + i * 0.4, 0); } if (j < n) { const k = o + j * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 4)); g.setIndex(ix); return g; });
+    this.columns = new THREE.Mesh(mergeGeometries(tg), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: uniforms.uTime }, vertexShader: 'attribute vec4 q; varying vec4 vQ; varying float vD; void main(){ vQ=q; vec4 m=modelViewMatrix*vec4(position,1.0); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform float uTime; varying vec4 vQ; varying float vD; void main(){ float s=fract(vQ.x*1.6-uTime*0.34+vQ.z); float d=smoothstep(0.0,0.6,s)*smoothstep(1.0,0.8,s); float e=max(0.0,1.0-vQ.y*vQ.y); gl_FragColor=vec4(vec3(1.0,0.80,0.52)*1.1,(0.06+0.6*d)*e*smoothstep(0.0,0.12,vQ.x)*smoothstep(1.0,0.55,vQ.x)*smoothstep(230.0,50.0,vD)*smoothstep(1.0,8.0,vD)*0.5);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.columns.frustumCulled = false; this.columns.renderOrder = 3; this.columns.userData.noPick = true; this.g.add(this.columns);
+  }
+  /** what the air does to the boat at p: { v, gauge, speed, turn } or null */
+  at(p, dt) {
+    const P = this.app.player, out = this.v.set(0, 0, 0); let R = null, st = 0, th = 0;
+    for (const S of this.streams) { if (!S.box.containsPoint(p)) continue; let b = -1, bd = 1e9; for (let i = 0; i < S.pts.length; i++) { const d = p.distanceToSquared(S.pts[i]); if (d < bd) { bd = d; b = i; } } bd = Math.sqrt(bd); if (bd > this.R + 1.2) continue; const t = S.tan[b], al = t.dot(P.fwd); if (al < 0.15) continue; const q = S.pts[b], a = b / S.n; if (a > 0.97) continue; st = clamp(1.3 - bd / this.R); const e = wrap(Math.atan2(t.x, t.z) - P.yaw); out.set((q.x - p.x) * 0.9, (q.y - p.y) * 1.3 + t.y * 10, (q.z - p.z) * 0.9).multiplyScalar(st); R = { v: out, gauge: 0.42 * st, speed: 26 + 24 * st * al, turn: P.easy ? clamp(e * 1.1, -0.9, 0.9) * st : 0 }; break; }
+    if (!R) for (const T of this.thermals) { const d = Math.hypot(p.x - T.x, p.z - T.z); if (d < T.r * 1.25 && p.y < T.h) { th = clamp(1.25 - d / T.r); out.set(0, 11 * th * clamp((T.h - p.y) / 10), 0); R = { v: out, gauge: 0.34 * th }; break; } }
+    const F = this.app.flight; if (st && !this.inStream) { this.app.flight.sfx('wind', 'whoosh', { d: 0.7 }); this.ts = 0; } if (st) { this.ts += dt; if (this.ts > 0.9) { this.ts = 0; F.combo.add('stream', 18, true); } } if (th) { this.tt = (this.tt || 0) + dt; if (this.tt > 1.1) { this.tt = 0; F.combo.add('thermal', 18, true); } } this.inStream = st; this.inThermal = th; return R;
+  }
+  update(dt) {
+    const P = this.app.player.pos, fx = this.app.fx, L = this.app.quality === 'low'; this.acc = (this.acc || 0) + dt * (L ? 5 : 11); while (this.acc > 1) { this.acc--; const T = this.thermals[Math.random() * this.thermals.length | 0]; if (Math.hypot(P.x - T.x, P.z - T.z) > 120) continue; const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * T.r * 0.8, leaf = Math.random() < 0.4; fx.emit({ x: T.x + Math.cos(a) * r, y: 1 + Math.random() * 16, z: T.z + Math.sin(a) * r }, leaf ? '#d8a45a' : '#ffd9a0', { v: [-Math.sin(a) * 3, 8 + Math.random() * 5, Math.cos(a) * 3], life: 2.6, size: 0.4, drag: 0.1, kind: leaf ? 5 : 0, add: leaf ? 0 : 1, k: 1.1, spin: 3, rot: a }); }
+    if (this.inStream) { this.ac2 = (this.ac2 || 0) + dt * 26; const f = this.app.player.fwd; while (this.ac2 > 1) { this.ac2--; const a = Math.random() * 6.28, r = 2 + Math.random() * 3; fx.emit({ x: P.x + f.x * 14 + Math.cos(a) * r * f.z, y: P.y + Math.sin(a) * r, z: P.z + f.z * 14 - Math.cos(a) * r * f.x }, Math.random() < 0.6 ? '#ffe6b0' : PAL.sysLight, { v: [f.x * 12, f.y * 12, f.z * 12], life: 0.9, size: 0.3, k: 1.4, drag: 0 }); } }
+  }
+  nearest(p) { let b = null; for (const S of this.streams) { const q = S.pts[2], d = q.distanceTo(p); if (!b || d < b.d) b = { d, p: q }; } return b; }
+  get list() { return [this.rivers, this.columns]; }
+}
+void RAD;

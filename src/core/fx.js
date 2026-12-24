@@ -1,20 +1,41 @@
-import { THREE, PAL, glowTex, lum } from './kit.js';
+import { THREE, PAL, lum } from './kit.js';
+/** Drawings a particle can use: one small atlas, one draw call for every particle of the game. */
+export const KIND = { glow: 0, star: 1, bubble: 2, petal: 3, foam: 4, leaf: 5, streak: 6, paper: 7 };
+function atlas() {
+  const S = 64, c = document.createElement('canvas'); c.width = S * 4; c.height = S * 2; const x = c.getContext('2d');
+  const at = (k, f) => { x.save(); x.beginPath(); x.rect((k % 4) * S, (k >> 2) * S, S, S); x.clip(); x.translate((k % 4) * S + S / 2, (k >> 2) * S + S / 2); f(); x.restore(); };
+  const rad = (r, st) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); st.forEach(([o, a]) => g.addColorStop(o, `rgba(255,255,255,${a})`)); x.fillStyle = g; x.fillRect(-S / 2, -S / 2, S, S); };
+  at(0, () => rad(31, [[0, 1], [0.18, 0.55], [0.45, 0.14], [1, 0]]));
+  at(1, () => { rad(20, [[0, 0.9], [0.4, 0.2], [1, 0]]); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 4.2 : 29; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); });
+  at(2, () => { x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 24, 0, 7); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.arc(0, 0, 16, 3.6, 4.6); x.stroke(); rad(24, [[0, 0], [0.8, 0.06], [1, 0.12]]); });
+  at(3, () => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(0, 25); x.bezierCurveTo(-26, 10, -20, -24, -3, -23); x.lineTo(0, -17); x.lineTo(3, -23); x.bezierCurveTo(20, -24, 26, 10, 0, 25); x.fill(); });
+  at(4, () => { for (const [a, b, r, o] of [[0, 0, 19, 0.8], [-10, 6, 12, 0.7], [11, 3, 12, 0.7], [3, -11, 11, 0.7], [-7, -9, 9, 0.6]]) { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, `rgba(255,255,255,${o})`); g.addColorStop(0.55, `rgba(255,255,255,${o * 0.55})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-32, -32, 64, 64); } });
+  at(5, () => { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(-27, 0); x.quadraticCurveTo(-4, -20, 27, 0); x.quadraticCurveTo(-4, 20, -27, 0); x.fill(); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; x.beginPath(); x.moveTo(-24, 0); x.lineTo(24, 0); x.stroke(); });
+  at(6, () => { const g = x.createLinearGradient(-30, 0, 30, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.ellipse(0, 0, 30, 3.6, 0, 0, 7); x.fill(); });
+  at(7, () => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(-15, -20, 30, 40, 4); x.fill(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+}
 /** Particle bursts, rings, beams and trails. One pooled Points object: cheap on phones. */
 export class FX {
   constructor(scene) {
-    this.scene = scene; const N = this.N = 1400; this.i = 0; this.items = [];
+    this.scene = scene; const N = this.N = 1900; this.i = 0; this.items = []; this.density = 1;
     this.pos = new Float32Array(N * 3); this.col = new Float32Array(N * 3); this.siz = new Float32Array(N); this.vel = new Float32Array(N * 3); this.life = new Float32Array(N); this.max = new Float32Array(N).fill(1); this.grav = new Float32Array(N); this.s0 = new Float32Array(N); this.drag = new Float32Array(N).fill(1);
-    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('size', new THREE.BufferAttribute(this.siz, 1));
-    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: glowTex() }, uS: { value: 600 } },
-      vertexShader: 'attribute float size; attribute vec3 color; varying vec3 vC; uniform float uS; void main(){ vC=color; vec4 m=modelViewMatrix*vec4(position,1.0); gl_PointSize=min(size*uS/max(-m.z,0.1),220.0); gl_Position=projectionMatrix*m; }',
-      fragmentShader: 'uniform sampler2D map; varying vec3 vC; void main(){ vec4 t=texture2D(map,gl_PointCoord); gl_FragColor=vec4(vC,t.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+    this.look = new Float32Array(N * 3); /* drawing, angle, how much it adds light (1) or covers what is behind (0) */ this.spin = new Float32Array(N); this.grow = new Float32Array(N); this.fade = new Float32Array(N).fill(1);
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('size', new THREE.BufferAttribute(this.siz, 1)); g.setAttribute('look', new THREE.BufferAttribute(this.look, 3)); g.setAttribute('fade', new THREE.BufferAttribute(this.fade, 1)); for (const a of Object.values(g.attributes)) a.setUsage(THREE.DynamicDrawUsage);
+    this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { map: { value: atlas() }, uS: { value: 600 } },
+      vertexShader: 'attribute float size; attribute float fade; attribute vec3 color; attribute vec3 look; varying vec3 vC; varying vec4 vL; varying float vF; uniform float uS; void main(){ vC=color; vF=fade; vL=vec4(mod(look.x,4.0),floor(look.x/4.0),look.y,look.z); vec4 m=modelViewMatrix*vec4(position,1.0); gl_PointSize=min(size*uS/max(-m.z,0.1),220.0); if(size<=0.0) m.z=10.0; gl_Position=projectionMatrix*m; }',
+      fragmentShader: `uniform sampler2D map; varying vec3 vC; varying vec4 vL; varying float vF; void main(){ vec2 p=gl_PointCoord-0.5; float s=sin(vL.z), c=cos(vL.z); p=vec2(c*p.x-s*p.y, s*p.x+c*p.y); if(max(abs(p.x),abs(p.y))>0.49) discard; vec2 uv=(vec2(vL.x,1.0-vL.y)+vec2(p.x+0.5,0.5-p.y))*vec2(0.25,0.5); vec4 t=texture2D(map,uv);
+        gl_FragColor=vec4(vC*t.rgb,1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n float a=t.a*vF; gl_FragColor=vec4(gl_FragColor.rgb*a, a*(1.0-vL.w)); }` });
     this.pts = new THREE.Points(g, this.mat); this.pts.frustumCulled = false; this.pts.renderOrder = 5; scene.add(this.pts); this._c = new THREE.Color(); this._v = new THREE.Vector3();
   }
-  /** emit one particle at a world position */
-  emit(p, color, { v = [0, 0, 0], life = 1, size = 0.5, grav = 0, k = 1.6, drag = 1.2 } = {}) {
-    const i = this.i; this.i = (i + 1) % this.N; this.pos.set([p.x, p.y, p.z], i * 3); this._c.set(color).multiplyScalar(k); this.col.set([this._c.r, this._c.g, this._c.b], i * 3); this.vel.set(v, i * 3); this.life[i] = this.max[i] = life; this.s0[i] = size; this.grav[i] = grav; this.drag[i] = drag;
+  /** emit one particle at a world position. kind: see KIND; add: 1 = light, 0 = matter (foam, leaves, paper) */
+  emit(p, color, { v = [0, 0, 0], life = 1, size = 0.5, grav = 0, k = 1.6, drag = 1.2, kind = 0, add = 1, rot = 0, spin = 0, grow = 0 } = {}) {
+    const i = this.i, j = i * 3; this.i = (i + 1) % this.N; this.pos[j] = p.x; this.pos[j + 1] = p.y; this.pos[j + 2] = p.z; this._c.set(color); this.col[j] = this._c.r * k; this.col[j + 1] = this._c.g * k; this.col[j + 2] = this._c.b * k; this.vel[j] = v[0]; this.vel[j + 1] = v[1]; this.vel[j + 2] = v[2];
+    this.life[i] = this.max[i] = life; this.s0[i] = size; this.grav[i] = grav; this.drag[i] = drag; this.look[j] = typeof kind === 'string' ? KIND[kind] || 0 : kind; this.look[j + 1] = rot; this.look[j + 2] = add; this.spin[i] = spin; this.grow[i] = grow;
   }
-  burst(p, color = PAL.sys, n = 40, { speed = 6, size = 0.55, life = 1.1, grav = -4, up = 2 } = {}) { for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), s = speed * (0.3 + Math.random() * 0.8); this.emit(p, color, { v: [Math.cos(a) * r * s, u * s + up, Math.sin(a) * r * s], life: life * (0.5 + Math.random() * 0.7), size: size * (0.4 + Math.random()), grav }); } }
+  burst(p, color = PAL.sys, n = 40, { speed = 6, size = 0.55, life = 1.1, grav = -4, up = 2, kind = 0, add = 1, k = 1.6, spin = 0, drag = 1.2 } = {}) { n = Math.max(1, Math.round(n * this.density)); for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), s = speed * (0.3 + Math.random() * 0.8); this.emit(p, Array.isArray(color) ? color[i % color.length] : color, { v: [Math.cos(a) * r * s, u * s + up, Math.sin(a) * r * s], life: life * (0.5 + Math.random() * 0.7), size: size * (0.4 + Math.random()), grav, kind, add, k, drag, rot: Math.random() * 6.28, spin: spin * (Math.random() - 0.5) * 2 }); } }
+  /** paper confetti for a victory */
+  confetti(p, n = 70, { speed = 11, colors = [PAL.lamp, PAL.sys, PAL.pali, PAL.zk, PAL.lock, '#fff4df'] } = {}) { this.burst(p, colors, n, { speed, life: 2.8, grav: -4.2, up: 5, kind: KIND.paper, add: 0, k: 1, size: 0.36, spin: 7, drag: 1.7 }); }
   _temp(o, dur, step) { this.scene.add(o); this.items.push({ o, t: 0, dur, step }); step(0); return o; }
   /** expanding ring, horizontal by default */
   ring(p, color = PAL.sys, { size = 8, r = size, dur = 0.9, normal = [0, 1, 0], width = 0.12 } = {}) {
@@ -27,9 +48,24 @@ export class FX {
     const n = m.geometry.index.count; return this._temp(m, dur, k => { m.geometry.setDrawRange(0, Math.floor(n * Math.min(1, k * 3) / 6) * 6); m.material.opacity = k < 0.4 ? 1 : 1 - (k - 0.4) / 0.6; });
   }
   update(dt) {
-    const { pos, vel, life, max, siz, s0, grav, drag, N } = this;
-    for (let i = 0; i < N; i++) { if (life[i] <= 0) { if (siz[i]) siz[i] = 0; continue; } life[i] -= dt; const j = i * 3, f = Math.exp(-drag[i] * dt); vel[j] *= f; vel[j + 1] = vel[j + 1] * f + grav[i] * dt; vel[j + 2] *= f; pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt; const k = Math.max(0, life[i] / max[i]); siz[i] = s0[i] * Math.min(1, k * 1.6); }
-    for (const a of ['position', 'color', 'size']) this.geo.attributes[a].needsUpdate = true;
+    const { pos, vel, life, max, siz, s0, grav, drag, look, spin, grow, fade, N } = this;
+    for (let i = 0; i < N; i++) { if (life[i] <= 0) { if (siz[i]) siz[i] = 0; continue; } life[i] -= dt; const j = i * 3, f = Math.exp(-drag[i] * dt); vel[j] *= f; vel[j + 1] = vel[j + 1] * f + grav[i] * dt; vel[j + 2] *= f; pos[j] += vel[j] * dt; pos[j + 1] += vel[j + 1] * dt; pos[j + 2] += vel[j + 2] * dt; const k = Math.max(0, life[i] / max[i]), cover = look[j + 2] < 0.5; siz[i] = s0[i] * (1 + grow[i] * (1 - k)) * (cover ? Math.min(1, (1 - k) * 9 + 0.25) : Math.min(1, k * 1.6)); fade[i] = cover ? Math.min(1, k * 2.4) : 1; if (spin[i]) look[j + 1] += spin[i] * dt; }
+    for (const a of ['position', 'color', 'size', 'look', 'fade']) this.geo.attributes[a].needsUpdate = true;
     this.items = this.items.filter(e => { e.t += dt; const k = Math.min(1, e.t / e.dur); e.step(k); if (k >= 1) { this.scene.remove(e.o); e.o.geometry?.dispose(); e.o.material?.dispose(); return false; } return true; });
+  }
+}
+/** A ribbon of light left behind by a moving point (wing tips, tail). Always faces the camera. */
+export class Ribbon {
+  constructor(scene, color = PAL.lamp, { n = 44, width = 0.16, k = 1.5 } = {}) {
+    this.n = n; this.w = width; this.k = k; this.p = Array.from({ length: n }, () => ({ v: new THREE.Vector3(), a: 0 })); this.arr = new Float32Array(n * 6); this.al = new Float32Array(n * 2); this.live = 0; const g = new THREE.BufferGeometry(), idx = []; g.setAttribute('position', new THREE.BufferAttribute(this.arr, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('al', new THREE.BufferAttribute(this.al, 1).setUsage(THREE.DynamicDrawUsage)); for (let i = 0; i < n - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(idx); g.setAttribute('side', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, i) => i % 2 ? -1 : 1), 1));
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: lum(color, k) } }, vertexShader: 'attribute float al,side; varying float vA,vS; void main(){ vec4 m=modelViewMatrix*vec4(position,1.0); vS=side; vA=al*smoothstep(1.5,9.0,-m.z); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform vec3 c; varying float vA,vS; void main(){ float e=max(0.0,1.0-vS*vS); gl_FragColor=vec4(c,vA*e*e);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.m.frustumCulled = false; this.m.renderOrder = 4; this.m.visible = false; scene.add(this.m); this._d = new THREE.Vector3(); this._s = new THREE.Vector3(); this._e = new THREE.Vector3();
+  }
+  color(c) { this.m.material.uniforms.c.value.copy(lum(c, this.k)); }
+  clear() { this.p.forEach(q => { q.a = 0; q.old = true; }); this.first = true; this.m.visible = false; }
+  /** head: world position of the emitter; a: 0..1 strength now; eye: camera position */
+  push(head, a, eye, dt) {
+    const P = this.p; if (this.first !== false) { P.forEach(q => { q.v.copy(head); q.a = 0; }); this.first = false; } this.acc = (this.acc || 0) + dt; const step = 1 / 45; if (this.acc >= step) { this.acc %= step; const last = P.pop(); last.v.copy(head); last.a = a; P.unshift(last); } P[0].v.copy(head); P[0].a = a;
+    let any = 0; const { n, arr, al, w, _d: d, _s: s, _e: e } = this; for (let i = 0; i < n; i++) { const A = P[Math.max(0, i - 1)].v, B = P[Math.min(n - 1, i + 1)].v, q = P[i], k = 1 - i / (n - 1); d.subVectors(A, B); e.subVectors(eye, q.v); s.crossVectors(d, e); const L = s.length(); if (L > 1e-5) s.multiplyScalar(w * (0.25 + 0.75 * k) * Math.min(1, e.length() / 11) / L); else s.set(0, 0, 0); const j = i * 6; arr[j] = q.v.x + s.x; arr[j + 1] = q.v.y + s.y; arr[j + 2] = q.v.z + s.z; arr[j + 3] = q.v.x - s.x; arr[j + 4] = q.v.y - s.y; arr[j + 5] = q.v.z - s.z; const o = q.a * k * k; al[i * 2] = al[i * 2 + 1] = o; if (o > any) any = o; }
+    this.m.visible = any > 0.01; if (this.m.visible) { this.m.geometry.attributes.position.needsUpdate = true; this.m.geometry.attributes.al.needsUpdate = true; }
   }
 }

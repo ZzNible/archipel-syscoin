@@ -1,87 +1,108 @@
-import { THREE, PAL, G, Builder, xf, glow, mesh, newMat, villager } from './kit.js';
+import { THREE, PAL } from './kit.js';
 import { heightAt } from '../world.js';
-import { clamp, damp, lerp } from './noise.js';
+import { clamp, damp, lerp, smooth } from './noise.js';
+import { skiff, companion, TRAILS, LAMPS } from '../flight_skiff.js';
+import { Ribbon } from './fx.js';
 
-/** "La Luciole": a small flying skiff with a paper sail and a lantern. */
-function skiff() {
-  const g = new THREE.Group(), b = new Builder();
-  const hull = new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).toNonIndexed(); hull.scale(0.85, 0.62, 2.1);
-  b.add(hull, (x, y) => y > -0.16 ? '#f0d3a4' : '#9c5f49', xf(0, 0, 0)); b.add(new THREE.TorusGeometry(1, 0.055, 6, 28).rotateX(Math.PI / 2).scale(0.87, 1, 2.12), '#5e3b3a', xf(0, 0.02, 0));
-  b.add(G.box(1.35, 0.06, 0.4), PAL.wood, xf(0, -0.08, 0.6)); b.add(G.box(1.5, 0.06, 2.2), '#7b4f41', xf(0, -0.3, -0.1));
-  b.add(G.cyl(0.05, 0.07, 3.0, 6), PAL.woodD, xf(0, -0.2, -0.35)); b.add(G.cyl(0.035, 0.035, 2.4, 5), PAL.woodD, xf(-1.2, 2.55, -0.35, 0, 0, -Math.PI / 2));
-  b.add(G.cone(0.1, 0.5, 6), PAL.lamp, xf(0, 0.05, -2.1, -Math.PI / 2 - 0.5));
-  b.add(G.cyl(0.03, 0.03, 0.8, 5), PAL.woodD, xf(0, 0, 2.0, 0.7)); b.glow(G.rbox(0.3, 0.42, 0.3, 0.07, 1), PAL.lamp, xf(0, 0.36, 2.55), 2.8); b.add(G.cone(0.22, 0.16, 4), PAL.dark, xf(0, 0.57, 2.55, 0, Math.PI / 4));
-  g.add(b.build({ receive: false }));
-  const sailG = new THREE.PlaneGeometry(2.2, 2.05, 8, 8), sm = newMat('#fff3dc', { side: THREE.DoubleSide, emissive: '#ffb27a', ei: 0.22, rim: 0 }); const sail = mesh(sailG, sm, { receive: false }); sail.position.set(0, 1.48, -0.3); g.add(sail); sail.userData.p0 = sailG.attributes.position.array.slice();
-  const wings = []; for (const s of [-1, 1]) { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(1.4, 0.75, 2.6, 0.15); sh.quadraticCurveTo(1.7, -0.35, 1.5, -0.85); sh.quadraticCurveTo(0.7, -0.7, 0, -1.1); const w = mesh(new THREE.ShapeGeometry(sh, 6).rotateX(Math.PI / 2), newMat('#ffe3bd', { side: THREE.DoubleSide, emissive: '#ff9f6a', ei: 0.18, rim: 0 }), { receive: false }); w.scale.x = s; const p = new THREE.Group(); p.position.set(s * 0.72, 0, 0.35); p.add(w); g.add(p); wings.push(p); }
-  const pilot = villager('#3d57c4', { lantern: false, scale: 0.62 }); pilot.position.set(0, -0.28, -1.05); g.add(pilot);
-  const scarfG = new THREE.PlaneGeometry(0.2, 1.7, 1, 12).rotateX(-Math.PI / 2).translate(0, 0, -0.85), scarf = mesh(scarfG, newMat('#ff6f61', { side: THREE.DoubleSide, rim: 0 }), { receive: false }); scarf.position.set(0, 0.52, -1.15); g.add(scarf); scarf.userData.p0 = scarfG.attributes.position.array.slice();
-  // one pennant per island relit, strung from the masthead to both sides of the hull, in view from the helm
-  const FL = [PAL.btc, '#ffe28a', '#5fd0ff', '#7dff9e', '#4d7dff', PAL.nevm, PAL.pali, '#fff4df'], tri = new THREE.Shape(); tri.moveTo(-0.17, 0); tri.lineTo(0.17, 0); tri.lineTo(0, -0.46); tri.closePath(); const fg = new THREE.ShapeGeometry(tri), rope = new Builder(); const top = new THREE.Vector3(0, 2.82, -0.35), ends = [new THREE.Vector3(-1.45, 0.5, -1.0), new THREE.Vector3(1.45, 0.5, -1.0)]; for (const e of ends) rope.add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(top, top.clone().lerp(e, 0.5).add(new THREE.Vector3(0, -0.18, 0)), e), 8, 0.012, 4), PAL.woodD); g.add(rope.build({ receive: false }));
-  g.flags = FL.map((c, i) => { const side = i % 2, k = 0.2 + Math.floor(i / 2) * 0.2, e = ends[side], p = new THREE.QuadraticBezierCurve3(top, top.clone().lerp(e, 0.5).add(new THREE.Vector3(0, -0.18, 0)), e).getPoint(k), m = mesh(fg, newMat(c, { side: THREE.DoubleSide, emissive: c, ei: 0.35, rim: 0 }), { receive: false }); m.position.copy(p); m.visible = false; g.add(m); return m; });
-  const h = glow(PAL.lamp, 5, 0.6); h.position.set(0, 0.36, 2.55); g.add(h); const light = new THREE.PointLight(PAL.lamp, 26, 30, 1.8); light.position.set(0, 0.8, 2.8); g.add(light);
-  g.animate = (t, sp) => { g.flags.forEach((f, i) => { if (f.visible) f.rotation.set(0.12 + sp * 0.5 + Math.sin(t * (4 + sp * 5) + i * 1.3) * (0.14 + sp * 0.2), 0, Math.sin(t * 2.1 + i) * 0.1); });
-    wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (Math.sin(t * (2.1 + sp * 2.4)) * (0.13 + sp * 0.1) + 0.1); });
-    const p = sailG.attributes.position, o = sail.userData.p0; for (let i = 0; i < p.count; i++) { const x = o[i * 3], y = o[i * 3 + 1]; p.setZ(i, (0.42 + sp * 0.2) * Math.cos(x * 1.25) * (0.9 - y * 0.25) + Math.sin(t * 5 + x * 3 + y * 2) * 0.03); } p.needsUpdate = true; sailG.computeVertexNormals();
-    const q = scarfG.attributes.position, r = scarf.userData.p0; for (let i = 0; i < q.count; i++) { const z = -r[i * 3 + 2]; q.setY(i, Math.sin(t * 7 - z * 4) * 0.13 * z - z * z * 0.12 * (1 - sp)); q.setX(i, r[i * 3] + Math.sin(t * 5 - z * 3) * 0.09 * z); } q.needsUpdate = true;
-  };
-  return g;
-}
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), UP = V3(0, 1, 0);
+/** how the boat flies: metres and seconds */
+export const FLY = { cruise: 25, boost: 50, slow: 11, max: 62, turn: 1.32, climb: 0.66, gauge: 3.6, scale: 1.15 };
 
+/** The skiff and its pilot: flight model, tricks, soft landings, trails and the chase camera. */
 export class Player {
   constructor(scene, fx) {
-    this.fx = fx; this.g = skiff(); this.g.scale.setScalar(1.15); this.g.rotation.order = 'YXZ'; scene.add(this.g);
-    this.pos = this.g.position; this.pos.set(108, 14, 176); this.yaw = 2.72; this.pitch = 0; this.roll = 0; this.speed = 0; this.auto = null; this.acc = 0;
-    this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.first = true; this.fwd = new THREE.Vector3();
+    this.fx = fx; this.scene = scene; this.g = skiff(); this.g.scale.setScalar(FLY.scale); this.g.rotation.order = 'YXZ'; scene.add(this.g);
+    this.pos = this.g.position; this.pos.set(108, 14, 176); this.yaw = 2.72; this.pitch = 0; this.roll = 0; this.speed = 0; this.auto = null; this.acc = 0; this.fwd = V3(0, 0, 1);
+    this.easy = true; this.gauge = 1; this.boosting = 0; this.bank = 0; this.climbing = 0; this.lift = 0; this.skim = 0; this.bumpK = 0; this.air = null; this.solids = null; this.sea = null; this.on = {}; this.calm = false; this.trick = null; this.cool = 0; this.drift = V3(); this.F = {};
+    this.camPos = V3(); this.camLook = V3(); this.first = true; this.cam = { yaw: 0, pit: 0, dist: 11, lift: 0, off: 0, piv: V3(), kick: 0, side: 0 }; this.trail = TRAILS.lueurs; this.rib = [new Ribbon(scene, PAL.lamp), new Ribbon(scene, PAL.lamp), new Ribbon(scene, PAL.lamp, { width: 0.26, n: 30 })]; this._a = V3(); this._b = V3(); this._n = V3(); this._v = V3();
   }
-  place(p, yaw) { this.pos.copy(p); this.home = null; this.yaw = yaw; this.pitch = this.roll = this.speed = 0; this.first = true; this.auto = null; }
+  emit(k, ...a) { this.on[k]?.(...a); }
+  place(p, yaw) { this.pos.copy(p); this.home = null; this.yaw = yaw; this.pitch = this.roll = this.speed = this.bank = this.climbing = 0; this.first = true; this.auto = null; this.trick = null; this.drift.set(0, 0, 0); this.rib.forEach(r => r.clear()); this.g.rotation.set(0, yaw, 0); this.heading(); }
+  heading(pitch = this.pitch) { this.fwd.set(Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(this.yaw) * Math.cos(pitch)); return this.fwd; }
+  /** looks chosen at the boatyard */
+  dress(o = {}) { this.g.dress(o); if (o.trail) this.trail = TRAILS[o.trail] || TRAILS.lueurs; if (o.lamp || o.trail) { const c = this.trail.kind === 0 ? (LAMPS[o.lamp || this._lamp] || PAL.lamp) : this.trail.c[0]; this.rib.forEach(r => r.color(c === 'aurora' ? '#7dffd0' : c)); } if (o.lamp) this._lamp = o.lamp; if ('pal' in o && o.pal !== this._pal) { this._pal = o.pal; this.pal?.removeFromParent(); this.pal = companion(o.pal); if (this.pal) { this.scene.add(this.pal); this.pal.position.copy(this.pos).add(V3(3, 2, 0)); } } }
   /** waits in the air and turns gently towards a point while someone talks, however long the player reads */
   hover(dt, t, to) {
-    if (!this.home) { this.home = this.pos.clone(); this.t0 = t; } const h = this.home, u = t - this.t0, want = to ? Math.atan2(to.x - h.x, to.z - h.z) : this.yaw, e = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)), v = clamp(e * 0.8, -0.42, 0.42);
-    this.yaw += v * dt; this.pitch = damp(this.pitch, 0, 3, dt); this.roll = damp(this.roll, -v * 0.55 + Math.sin(u * 0.7) * 0.05, 2.5, dt); this.speed = damp(this.speed, 0, 2, dt); this.fwd.set(Math.sin(this.yaw), 0, Math.cos(this.yaw)); h.addScaledVector(this.fwd, this.speed * dt); h.y = Math.max(h.y, heightAt(h.x, h.z) + 5);
-    this.pos.set(h.x + Math.sin(u * 0.23) * 1.6, h.y + Math.sin(u * 0.8) * 0.45, h.z + Math.sin(u * 0.19) * 1.6); this.g.rotation.set(-this.pitch * 0.9, this.yaw, this.roll); this.g.animate(t, 0.3);
+    if (!this.home) { this.home = this.pos.clone(); this.t0 = t; } const h = this.home, u = t - this.t0, want = to ? Math.atan2(to.x - h.x, to.z - h.z) : this.yaw, e = wrap(want - this.yaw), v = clamp(e * 0.8, -0.42, 0.42);
+    this.yaw += v * dt; this.pitch = damp(this.pitch, 0, 3, dt); this.bank = damp(this.bank, -v * 0.8, 2.5, dt); this.roll = this.bank * 0.7 + Math.sin(u * 0.7) * 0.05 * Math.min(1, u); this.speed = damp(this.speed, 0, 1.6, dt); this.boosting = damp(this.boosting, 0, 3, dt); this.climbing = damp(this.climbing, 0, 3, dt); this.heading(0); h.addScaledVector(this.fwd, this.speed * dt); h.y = Math.max(h.y, heightAt(h.x, h.z) + 5); const s = Math.min(1, u * 0.4);
+    this.pos.set(h.x + Math.sin(u * 0.23) * 1.6 * s, h.y + Math.sin(u * 0.8) * 0.45 * s, h.z + Math.sin(u * 0.19) * 1.6 * s); this.g.rotation.set(-this.pitch * 0.9, this.yaw, this.roll); this.trick = null; this.skim = 0; this.show(dt, t, { brake: 0.4 }); this.trails(dt, 0);
   }
-  /** a joyful barrel roll */
-  spin(dir = 1) { if (!this.sp) this.sp = { t: 0, dir }; }
+  /** a joyful barrel roll (also what a wind ring gives) */
+  spin(dir = 1) { if (!this.trick) this.trick = { k: 'roll', t: 0, dir, dur: 0.8, free: true }; this.emit('ring'); }
+  /** a figure asked by the player: 'roll' to one side, or 'loop' */
+  figure(k, dir = 1) { if (this.trick || this.cool > 0) return false; this.trick = { k, t: 0, dir, dur: k === 'loop' ? 1.45 : 0.72 }; this.cool = 0.25; this.speed = Math.max(this.speed, k === 'loop' ? 32 : 28); this.emit('trick', k); return true; }
   setFlags(done) { this.g.flags.forEach((f, i) => { f.visible = !!done[i]; }); }
   /** fly there without the player having to steer */
-  autopilot(target, onArrive) { this.auto = target ? { target, onArrive } : null; }
-  update(dt, t, input) {
-    this.home = null;
-    let { x, y, boost } = input;
-    if (this.auto) {
-      if (Math.abs(x) > 0.25 || Math.abs(y) > 0.25) { this.auto = null; }
-      else {
-        const T = this.auto.target, dx = T.x - this.pos.x, dz = T.z - this.pos.z, d = Math.hypot(dx, dz);
-        if (d < 15) { const f = this.auto.onArrive; this.auto = null; f?.(); return; }
-        // steer around the central mountain
-        let tx = T.x, tz = T.z; const cx = this.pos.x, cz = this.pos.z, L = d, ux = dx / L, uz = dz / L, tca = -(cx * ux + cz * uz);
-        if (tca > 0 && tca < L) { const px = cx + ux * tca, pz = cz + uz * tca, m = Math.hypot(px, pz), safe = 82; if (m < safe && Math.hypot(T.x, T.z) > 60) { const nx = m > 1 ? px / m : -uz, nz = m > 1 ? pz / m : ux; tx = px + nx * (safe - m + 12); tz = pz + nz * (safe - m + 12); } }
-        const want = Math.atan2(tx - cx, tz - cz); let e = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); x = clamp(-e * 2.2, -1, 1); const alt = Math.max(T.y + 6, 15) - this.pos.y; y = clamp(alt * 0.09 - this.pitch * 1.2, -1, 1); boost = d > 45;
-      }
-    }
-    const vmax = boost ? 44 : 26; this.speed = damp(this.speed, vmax, boost ? 1.5 : 0.9, dt);
-    this.yaw -= x * dt * 1.15; this.pitch = damp(this.pitch, y * 0.62, 2.6, dt); this.roll = damp(this.roll, x * 0.62, 3.2, dt);
-    this.fwd.set(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    this.pos.addScaledVector(this.fwd, this.speed * dt);
-    // soft limits: sea, land, ceiling, edge of the world
-    const ahead = Math.max(heightAt(this.pos.x, this.pos.z), heightAt(this.pos.x + this.fwd.x * 9, this.pos.z + this.fwd.z * 9), 0) + 3.2;
-    if (this.pos.y < ahead) { this.pos.y = damp(this.pos.y, ahead, 6, dt); this.pitch = Math.max(this.pitch, 0.05); }
-    if (this.pos.y > 80) this.pos.y = damp(this.pos.y, 80, 3, dt);
-    const r = Math.hypot(this.pos.x, this.pos.z); if (r > 300) { const want = Math.atan2(-this.pos.x, -this.pos.z), e = Math.atan2(Math.sin(want - this.yaw), Math.cos(want - this.yaw)); this.yaw += e * dt * 1.6; }
-    let extra = 0; if (this.sp) { this.sp.t += dt / 0.85; const k = Math.min(1, this.sp.t), e = k * k * (3 - 2 * k); extra = e * Math.PI * 2 * this.sp.dir; if (k >= 1) { this.sp = null; extra = 0; } } this.g.rotation.set(-this.pitch * 0.9, this.yaw, this.roll + extra); this.g.animate(t, clamp(this.speed / 44));
-    this.g.position.y += Math.sin(t * 1.4) * 0.008;
-    // sparkling wake
-    this.acc += dt * (this.speed / 26) * 26; while (this.acc > 1) { this.acc--; const q = this.pos.clone().addScaledVector(this.fwd, -2.2); q.x += (Math.random() - 0.5) * 0.7; q.z += (Math.random() - 0.5) * 0.7; this.fx.emit(q, Math.random() < 0.75 ? PAL.lamp : PAL.sysLight, { v: [0, 0.2, 0], life: 1.6, size: 0.24, k: 1.3 }); }
-    if (this.pos.y < 7 && heightAt(this.pos.x, this.pos.z) < -1 && Math.random() < 0.6) { const q = this.pos.clone(); q.y = 0.2; for (const s of [-1, 1]) this.fx.emit(q, '#dff1ff', { v: [Math.cos(this.yaw) * s * 3, 1.6, -Math.sin(this.yaw) * s * 3], life: 0.7, size: 0.42, grav: -4, k: 0.7 }); }
+  autopilot(target, onArrive, o = {}) { this.auto = target ? { target, onArrive, ...o } : null; }
+  refill(k) { this.gauge = clamp(this.gauge + k); }
+  /** what the autopilot does with the helm */
+  pilotAuto(dt) {
+    const A = this.auto, T = A.target, dx = T.x - this.pos.x, dz = T.z - this.pos.z, d = Math.hypot(dx, dz); if (d < (A.near || 15)) { const f = A.onArrive; this.auto = null; f?.(); return null; }
+    // steer around the central mountain
+    let tx = T.x, tz = T.z; const cx = this.pos.x, cz = this.pos.z, ux = dx / d, uz = dz / d, tca = -(cx * ux + cz * uz);
+    if (tca > 0 && tca < d) { const px = cx + ux * tca, pz = cz + uz * tca, m = Math.hypot(px, pz), safe = 86; if (m < safe && Math.hypot(T.x, T.z) > 60) { const nx = m > 1 ? px / m : -uz, nz = m > 1 ? pz / m : ux; tx = px + nx * (safe - m + 12); tz = pz + nz * (safe - m + 12); } }
+    const e = wrap(Math.atan2(tx - cx, tz - cz) - this.yaw), alt = Math.max(T.y + (A.alt ?? 6), A.floor ?? 15) - this.pos.y; return { x: clamp(-e * 2.2, -1, 1), y: clamp(alt * 0.09 - this.pitch * 1.2, -1, 1), boost: d > 60 && Math.abs(e) < 0.6, auto: true };
   }
+  update(dt, t, input) {
+    this.home = null; let { x = 0, y = 0, boost = false, brake = false } = input;
+    if (this.auto) { if (Math.abs(x) > 0.25 || Math.abs(y) > 0.25) this.auto = null; else { const a = this.pilotAuto(dt); if (!a) return; ({ x, y, boost } = a); } }
+    const auto = !!this.auto, easy = this.easy || auto, p = this.pos, F = this.F; this.cool = Math.max(0, this.cool - dt); if (input.trick && !auto) this.figure(input.trick.k, input.trick.dir);
+    const T = this.trick, loop = T?.k === 'loop';
+    // the ground is seen from afar: with easy flight the boat rises and turns away by itself
+    let up = 0, away = 0; const ground = Math.max(heightAt(p.x, p.z), -10); if (easy && !loop) { const reach = Math.max(18, this.speed * 1.35), sx = Math.sin(this.yaw), sz = Math.cos(this.yaw); for (let i = 1; i <= 4; i++) { const d = reach * i / 4, h = heightAt(p.x + sx * d, p.z + sz * d); if (h > -1) up = Math.max(up, Math.atan2(h + 3.4 - p.y, d)); } if (up > 0.45) { const d = reach * 0.8, l = heightAt(p.x + Math.sin(this.yaw + 0.6) * d, p.z + Math.cos(this.yaw + 0.6) * d), r = heightAt(p.x + Math.sin(this.yaw - 0.6) * d, p.z + Math.cos(this.yaw - 0.6) * d); away = clamp((up - 0.45) * 1.6) * (l < r ? -1 : 1); } }
+    // helm: the boat leans first, then turns
+    const guide = input.guide || 0; this.bank = damp(this.bank, clamp(x + away * 0.8 + guide, -1, 1), Math.abs(x) > Math.abs(this.bank) ? 6.2 : 4.4, dt); const slow = clamp((this.speed - 24) / 34); this.yaw -= this.bank * FLY.turn * (1 - slow * 0.26) * (brake ? 1.35 : 1) * dt;
+    let want = y > 0 ? y * FLY.climb : y * 0.74; if (easy) want = up > 0 ? Math.max(want, Math.min(1.0, up * 1.25)) : want; want += input.lift || 0; const settle = y === 0 && !up ? 2.1 : 3.3; this.pitch = damp(this.pitch, want, settle, dt); this.climbing = damp(this.climbing, clamp(this.pitch / 0.66, -1, 1), 7, dt);
+    // engine: diving gives speed, climbing costs some, the gauge feeds the boost
+    const can = auto || this.gauge > 0.02, push = boost && can; if (push && !this.was) { this.speed += this.gauge > 0.12 || auto ? 6 : 2; this.cam.kick = 1; this.emit('boost'); } if (boost && !can && !this.dry) { this.dry = true; this.emit('empty'); } if (!boost) this.dry = false; this.was = push; if (push && !auto) this.gauge = Math.max(0, this.gauge - dt / FLY.gauge); else this.gauge = clamp(this.gauge + dt * 0.045);
+    this.boosting = damp(this.boosting, push ? 1 : 0, push ? 7 : 2.6, dt); const goal = push ? (auto ? 44 : FLY.boost) : brake ? FLY.slow : boost ? 31 : this.calm ? 15 : FLY.cruise, g = -Math.sin(this.pitch) * (this.pitch > 0 ? 9 : 21), k = this.speed > goal ? (brake ? 1.9 : 0.36) : push ? 1.7 : 0.95; this.speed = clamp(this.speed + (g + (goal - this.speed) * k) * dt, 8, FLY.max);
+    // wind: thermals lift, streams carry
+    const W = this.air?.(p, dt); if (W) { this.drift.lerp(W.v, 1 - Math.exp(-3 * dt)); if (W.gauge) this.refill(W.gauge * dt); if (W.speed) this.speed = Math.max(this.speed, damp(this.speed, W.speed, 1.5, dt)); if (W.turn) this.yaw += W.turn * dt; } else this.drift.multiplyScalar(Math.exp(-2.5 * dt));
+    // figures
+    let roll = this.bank * (this.easy ? 0.78 : 0.95), nose = this.pitch, spin = 0; if (T) { T.t += dt / T.dur; const q = Math.min(1, T.t), e = q * q * (3 - 2 * q); if (T.k === 'roll') { spin = e * Math.PI * 2 * T.dir; const s = 6 * q * (1 - q) * (T.free ? 0 : 8.5) / T.dur; p.x += -Math.cos(this.yaw) * T.dir * s * dt; p.z += Math.sin(this.yaw) * T.dir * s * dt; } else { nose = this.pitch * (1 - q) + q * Math.PI * 2; roll *= 1 - Math.sin(Math.PI * q); } if (q >= 1) { this.trick = null; if (!T.free) { this.refill(T.k === 'loop' ? 0.3 : 0.2); this.speed = Math.min(FLY.max, this.speed + (T.k === 'loop' ? 8 : 4)); } if (loop) { nose = 0; this.pitch = 0.02; } this.emit('landed', T.k); } }
+    this.roll = roll; this.heading(nose); p.addScaledVector(this.fwd, this.speed * dt).addScaledVector(this.drift, dt);
+    this.touch(dt, t, y, easy, loop);
+    if (p.y > 88) p.y = damp(p.y, 88, 3, dt); const r = Math.hypot(p.x, p.z), edge = this.edge || 300; if (r > edge) this.yaw += wrap(Math.atan2(-p.x, -p.z) - this.yaw) * dt * 1.8; void ground;
+    F.spin = spin; this.g.rotation.set(-nose * 0.94 - this.bumpK * 0.1, this.yaw, roll + spin); this.show(dt, t, { brake: brake ? 1 : 0 }); this.trails(dt, this.speed);
+  }
+  /** water, slopes and walls: always a soft slide, never a stop */
+  touch(dt, t, y, easy, loop) {
+    const p = this.pos, h = heightAt(p.x, p.z), wet = h < -0.8, swell = wet ? this.sea?.heightAt?.(p.x, p.z) || 0 : 0, floor = wet ? swell + 0.62 : h + 2.1; let hard = 0; this.bumpK = damp(this.bumpK, 0, 6, dt); this.over = wet ? 'sea' : 'land';
+    if (wet) { // a cushion of air: skimming is easy to hold and throws spray
+      const a = p.y - floor; if (a < 1.6 && !loop) { this.pitch = Math.max(this.pitch, lerp(0.02, -0.35, clamp(a / 1.6))); if (a < 0) { if (this.vy < -7) { hard = -this.vy; this.pitch = 0.16; } p.y = damp(p.y, floor, 12, dt); if (p.y < floor - 0.5) p.y = floor - 0.5; } } this.skim = damp(this.skim, clamp(1 - a / 2.3) * clamp((this.speed - 12) / 10), 8, dt);
+    } else { this.skim = damp(this.skim, 0, 6, dt); if (p.y < floor) { const e = 1.2, n = this._n.set(heightAt(p.x - e, p.z) - heightAt(p.x + e, p.z), 2 * e, heightAt(p.x, p.z - e) - heightAt(p.x, p.z + e)).normalize(); this.bounce(n, floor - p.y, dt); } }
+    if (this.solids) { this.solids.build(1.5); const d = this.solids.push(p, 1.7, this._n); if (d > 0) this.bounce(this._n, Math.min(d, 1.2), dt); }
+    this.vy = (p.y - (this.y1 ?? p.y)) / Math.max(dt, 1e-3); this.y1 = p.y; if (hard) { this.splash(1); this.emit('splash', hard); }
+    // never stuck: if nothing moves for a second, rise and turn to the open sea
+    this.st = (this.st || 0) + dt; this.sp0 ||= p.clone(); if (this.st > 1.1) { if (p.distanceTo(this.sp0) < 2.2 && this.speed > 8) { p.y += 5; this.yaw = Math.atan2(p.x, p.z) + (Math.hypot(p.x, p.z) > 240 ? Math.PI : 0); this.pitch = 0.4; this.drift.set(0, 6, 0); } this.sp0.copy(p); this.st = 0; }
+  }
+  bounce(n, depth, dt) {
+    const p = this.pos, v = this._v.copy(this.fwd).multiplyScalar(this.speed), into = v.dot(n); p.addScaledVector(n, Math.min(depth, 0.9)); if (into < 0) { v.addScaledVector(n, -into * (into < -9 ? 1.5 : 1.08)); const s = v.length(), k = into < -9 ? 0.86 : 0.99; if (s > 1) { this.yaw = Math.abs(v.x) + Math.abs(v.z) > 2 ? Math.atan2(v.x, v.z) : this.yaw; this.pitch = clamp(Math.asin(clamp(v.y / s, -1, 1)), -0.3, 0.8); } this.speed = Math.max(12, Math.min(this.speed, s) * k); this.trick = null; this.heading();
+      if (into < -9 && !(this.hitT > 0)) { this.hitT = 0.5; this.bumpK = 1; this.g.pilot.emote('surprise', 0.9); this.fx.burst(p, '#ffe9c4', 16, { speed: 6, life: 0.7, kind: 4, add: 0, k: 1, size: 0.7 }); this.emit('bump', -into); } }
+    this.hitT = (this.hitT || 0) - dt;
+  }
+  splash(k) { const q = this._a; for (let i = 0; i < 22 * k; i++) { const a = Math.random() * 6.28; q.set(this.pos.x + Math.cos(a) * 1.1, 0.3, this.pos.z + Math.sin(a) * 1.6); this.fx.emit(q, '#eef8ff', { v: [Math.cos(a) * 5 + this.fwd.x * 8, 4 + Math.random() * 6, Math.sin(a) * 5 + this.fwd.z * 8], life: 0.9, size: 0.9, grav: -13, k: 1, add: 0, kind: 4, grow: 0.6 }); } }
+  /** gives the model everything it needs to look alive */
+  show(dt, t, o = {}) { const F = this.F; F.turn = this.bank; F.climb = this.climbing; F.boost = this.boosting; F.brake = o.brake || 0; F.dock = o.dock || 0; F.bump = this.bumpK; this.g.animate(t, clamp(this.speed / 44), F); if (this.pal) this.friend(dt, t); }
+  friend(dt, t) { const g = this.pal, s = Math.sin(t * 0.21) > 0 ? 1 : -1, w = this._a.set(this.pos.x - Math.cos(this.yaw) * 3.7 * s - Math.sin(this.yaw) * 0.6, this.pos.y + 1.5 + Math.sin(t * 1.3) * 0.5, this.pos.z + Math.sin(this.yaw) * 3.7 * s - Math.cos(this.yaw) * 0.6), d = w.distanceTo(g.position); if (d > 60) g.position.copy(w); const o = this._b.copy(g.position); g.position.lerp(w, 1 - Math.exp(-(2.6 + d * 0.35) * dt)); o.subVectors(g.position, o); const sp = o.length() / Math.max(dt, 1e-3); if (sp > 1.5) { const y = Math.atan2(o.x, o.z), e = wrap(y - g.rotation.y); g.rotation.y += e * (1 - Math.exp(-6 * dt)); g.rotation.z = damp(g.rotation.z, clamp(-e * 1.4, -0.8, 0.8), 5, dt); g.rotation.x = damp(g.rotation.x, clamp(-Math.asin(clamp(o.y / Math.max(o.length(), 1e-4), -1, 1)), -0.7, 0.7), 5, dt); } g.anim(t, clamp(sp / 40)); g.visible = this.g.visible; }
+  /** sparks, petals, spray and ribbons of light */
+  trails(dt, speed) {
+    const p = this.pos, K = this.trail, fx = this.fx, f = this.fwd, bo = this.boosting, tail = this._b.set(0, 0.1, -2.9).applyEuler(this.g.rotation).multiplyScalar(FLY.scale).add(p); this.acc += dt * (speed / 25) * (13 + bo * 34) * fx.density; while (this.acc > 1) { this.acc--; const q = this._a.copy(tail); q.x += (Math.random() - 0.5) * 0.7; q.y += (Math.random() - 0.5) * 0.5; q.z += (Math.random() - 0.5) * 0.7; const c = K.c[Math.random() * K.c.length | 0]; fx.emit(q, c, { v: [f.x * speed * 0.12 + (Math.random() - 0.5), 0.2 + (Math.random() - 0.5), f.z * speed * 0.12 + (Math.random() - 0.5)], life: 1.1 + Math.random() * 0.9, size: (K.size || 0.26) * (0.6 + Math.random() * 0.8), k: K.k ?? 1.4, kind: K.kind, add: K.add ?? 1, grav: K.grav || 0, spin: (K.spin || 0) * (Math.random() - 0.5) * 2, rot: Math.random() * 6 }); }
+    const eye = this.eye || p, a = clamp(Math.max(bo * 0.8, (Math.abs(this.bank) - 0.45) * 1.1 * clamp(speed / 26), this.trick ? 0.9 : 0, (speed - 36) / 22)); this.g.tips.forEach((w, i) => { w.p.updateWorldMatrix(true, false); const q = this._a.set(w.s * w.L * 0.97, 0.2, 0.3); w.p.localToWorld(q); this.rib[i].push(q, a * 0.62, eye, dt); }); this.rib[2].push(tail, bo * 0.5, eye, dt);
+    if (this.skim > 0.05 && speed > 10) { const s = this.skim; this.sea?.wake?.(p.x, p.z, this.yaw, s * clamp(speed / 40)); this.spr = (this.spr || 0) + dt * 62 * s * fx.density; const cx = Math.cos(this.yaw), sx = Math.sin(this.yaw); while (this.spr > 1) { this.spr--; const e = Math.random() < 0.5 ? 1 : -1, z = Math.random() * 2.4 - 1.4, q = this._a.set(p.x + cx * e * 0.75 + f.x * z, 0.25, p.z - sx * e * 0.75 + f.z * z), u = 0.6 + Math.random() * 0.8; fx.emit(q, '#f2faff', { v: [cx * e * 5.5 * u + f.x * speed * 0.35, (2.2 + 3.4 * Math.random()) * s + speed * 0.03, -sx * e * 5.5 * u + f.z * speed * 0.35], life: 0.75 + Math.random() * 0.4, size: 0.5 + Math.random() * 0.6, grav: -11, k: 0.95, add: 0, kind: 4, grow: 1.1, drag: 0.8 }); } }
+    else if (this.over === 'land' && p.y - heightAt(p.x, p.z) < 4 && speed > 15 && Math.random() < dt * 26 * fx.density) { const q = this._a.set(p.x + (Math.random() - 0.5) * 3, p.y - 1.5, p.z + (Math.random() - 0.5) * 3); fx.emit(q, ['#b9cf6c', '#e9b45c', '#ffc4d6'][Math.random() * 3 | 0], { v: [(Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3], life: 1.4, size: 0.34, grav: -3, k: 1, add: 0, kind: 5, spin: 4, rot: Math.random() * 6 }); }
+  }
+  /** chase camera: behind and above, looks into the turn, never below the ground or inside a wall */
   camera(cam, dt, portrait) {
-    const back = portrait ? 13.5 : 11.5, up = portrait ? 5.4 : 4.8; const want = this.pos.clone().addScaledVector(this.fwd, -back); want.y += up; const gy = Math.max(heightAt(want.x, want.z), 0) + 1.6; if (want.y < gy) want.y = gy;
-    const look = this.pos.clone().addScaledVector(this.fwd, 13); look.y += portrait ? 3.2 : 4.4;
-    if (this.first) { this.camPos.copy(want); this.camLook.copy(look); this.first = false; }
-    this.camPos.x = damp(this.camPos.x, want.x, 4.2, dt); this.camPos.y = damp(this.camPos.y, want.y, 3.2, dt); this.camPos.z = damp(this.camPos.z, want.z, 4.2, dt); this.camLook.lerp(look, 1 - Math.exp(-6 * dt));
-    cam.position.copy(this.camPos); cam.up.set(0, 1, 0); cam.lookAt(this.camLook); cam.rotateZ(-this.roll * 0.16);
-    const f = (portrait ? 66 : 54) + clamp((this.speed - 26) / 18) * 9; cam.fov = damp(cam.fov, f, 3, dt); cam.updateProjectionMatrix();
+    const c = this.cam, p = this.pos, sp = clamp((this.speed - 20) / 34), calm = this.calm || this.reduced, base = portrait ? 13.4 : 11.6, h = (portrait ? 5.9 : 5.1) - this.skim * 1.3; if (this.first) { this.first = false; c.yaw = this.yaw; c.pit = this.pitch * 0.5; c.dist = base; c.lift = 0; c.piv.copy(p); c.side = 0; c.kick = 0; }
+    c.yaw += wrap(this.yaw - c.yaw) * (1 - Math.exp(-4.6 * dt)); c.pit = damp(c.pit, this.trick?.k === 'loop' ? 0.1 : this.pitch * 0.52, 3.4, dt); c.kick = damp(c.kick, 0, 2.2, dt); c.dist = damp(c.dist, base + sp * 1.8 + this.boosting * 1.5, 3.2, dt); c.side = damp(c.side, this.bank, 3.4, dt);
+    const q = c.piv, over = this.trick?.k === 'loop' ? 3 : 14; q.x = damp(q.x, p.x, 26, dt); q.z = damp(q.z, p.z, 26, dt); q.y = damp(q.y, p.y, over, dt); if (q.distanceTo(p) > 14) q.copy(p);
+    const cp = Math.cos(c.pit), dx = Math.sin(c.yaw) * cp, dy = Math.sin(c.pit), dz = Math.cos(c.yaw) * cp, want = this.camPos.set(q.x - dx * c.dist, q.y - dy * c.dist + h, q.z - dz * c.dist), L = this._a; let lift = 0, near = 1;
+    for (const s of [0.3, 0.5, 0.7, 0.85, 1]) { L.lerpVectors(q, want, s); const g = Math.max(heightAt(L.x, L.z), (this.sea?.heightAt?.(L.x, L.z) || 0)) + 1.5; if (L.y < g) lift = Math.max(lift, (g - L.y) / s); if (near === 1 && s > 0.3 && this.solids?.has(L.x, L.y + 0.4, L.z)) near = Math.max(0.42, s - 0.2); }
+    c.lift = damp(c.lift, lift, lift > c.lift ? 9 : 2, dt); c.off = damp(c.off, 1 - near, near < 1 - c.off ? 10 : 1.6, dt); want.y += c.lift; want.lerp(this._b.copy(q).setY(q.y + 2), c.off);
+    const rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw), ah = 13 + sp * 5, look = this.camLook.set(q.x + Math.sin(this.yaw) * ah + rx * c.side * (calm ? 1.4 : 3.4), q.y + Math.sin(c.pit) * ah * 1.15 + (portrait ? -1.2 : 0.1) - this.skim * 0.6 - c.lift * 0.25, q.z + Math.cos(this.yaw) * ah + rz * c.side * (calm ? 1.4 : 3.4));
+    cam.position.copy(want); cam.up.copy(UP); cam.lookAt(look); cam.rotateZ(-this.roll * (calm ? 0.08 : 0.27)); if (this.shake > 0.002 && !this.reduced) { cam.position.x += (Math.random() - 0.5) * this.shake; cam.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-6 * dt); } this.eye = cam.position;
+    const f = (portrait ? 66 : 55) + sp * (calm ? 3 : 7) + this.boosting * (calm ? 1 : 5) + c.kick * (calm ? 0 : 4); cam.fov = damp(cam.fov, f, 5, dt); cam.updateProjectionMatrix();
   }
 }
-export { lerp };
+export { lerp, smooth };
