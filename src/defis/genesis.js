@@ -40,7 +40,7 @@ const V = new THREE.Vector3();
 let markT = null; const markTex = () => markT ||= canvasTex(128, 128, x => { x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 7; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(64, 64, 52, i * Math.PI / 2 + 0.35, (i + 1) * Math.PI / 2 - 0.35); x.stroke(); } });
 
 export const defi = {
-  id: 'genesis', status: 'integration', gesture: 'tap', seconds: 70, medals: [1200, 2800, 9000], text,
+  id: 'genesis', status: 'integration', gesture: 'tap', seconds: 70, medals: [1800, 4800, 7000], text,
   async setup(g) {
     const D = g.D = draw(g), lm = g.isle.landmark; calm(g); lm.drive(0.1, 0.35, 0); lm.riders(false); g.offs.push(() => lm.release()); g.env.target = Math.max(g.env.target, 0.56); g.done = 0;
     const ring = g.ring; g.ring = (at, c, o) => ring.call(g, at, c, o || { size: 2, normal: [0, 0.3, 1], dur: 0.5, width: 0.09 }); // small rings: the pond must stay readable
@@ -50,7 +50,7 @@ export const defi = {
       feed: b => { g.ui.unsay('bad'); g.sfx('tick', { pitch: 2 + (b.n % 5) }); if (b.big && !g.told1) { g.told1 = true; g.toast('heavy'); } }, busy: b => { g.sfx('hover'); if (!g.told2) { g.told2 = true; g.toast('busy'); } void b; }, far: (b, n) => { g.sfx('hover'); if (!(g.time - g.told5 < 5)) { g.told5 = g.time; g.toast('far', { vars: { n } }); } },
       ripe: s => g.sfx('lamp', { pitch: s.i }), send: () => g.sfx('whoosh', { d: 0.28 }), wait: sl => { g.sfx('drop'); g.ring(B.at(sl), PAL.lock, { size: 1.5, normal: [0, 0, 1], dur: 0.5 }); },
       settle: (sl, chain, at) => { const q = sl.age < 0.45 ? 'perfect' : sl.age < 1.15 ? 'great' : 'good', c = Math.min(4, chain); g.done++; g.hit(q, { at, base: BASE * (sl.big ? 1.5 : 1) * (1 + 0.35 * c) }); if (chain >= 2) { g.ui.pop(g.t('run', { n: chain + 1 }), { kind: 'great', ...g._xy([0, B.L.rack.y - 1.9, B.L.rack.z]) }); g.act('zelie', 'joy'); } lm.drive(0.1 + 0.9 * clamp(g.done / 60), 0.35 + 0.65 * clamp(g.done / 45), 0); },
-      refuse: (k, s, vars) => g.miss(k, { at: [s.x, 1.6, s.z], cost: k === 'raw' ? 1 : 2, vars }),
+      refuse: (k, s, vars) => { if (k === 'raw') B.back(s, 0.8); /* a proof touched too early goes back a little: tapping everywhere never pays */ g.miss(k, { at: [s.x, 1.6, s.z], cost: k === 'raw' ? 1 : 2, vars }); },
     } });
     aside(g);
     const L = B.L, z = villager('#17907a', { hat: 'bun', scale: L === LAYOUT.port ? 1.5 : 1.4 }), port = L === LAYOUT.port, zp = port ? [-3.6, 0.5, -3] : L === LAYOUT.short ? [-9.9, 0.5, -1.4] : [-8.4, 0.5, 4.2]; { const b = new Builder(); b.add(G.cyl(0.95, 1.1, 0.5, 9), '#8d8cb8', null, 'stone'); b.add(G.cyl(1, 1, 0.08, 9), '#ddd6e2', xf(0, 0.48, 0), 'stone'); const o = b.build(); o.position.set(zp[0], 0, zp[2]); g.add(o); } z.position.set(zp[0], 0.56, zp[2]); z.rotation.y = 0.5; g.add(z); g.z = z;
