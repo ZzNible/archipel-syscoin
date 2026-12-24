@@ -35,7 +35,10 @@ async function setup(g) {
   app.env.target = Math.max(0.62, app.env.target); app.env.setShadowSpan(34); app.focusOverride = new THREE.Vector3();
   Object.assign(g, { floors: [], top0: 2, camY: 2 * H, craneY: 2 * H, zoom: 0, view: 'play' });
   for (let i = 0; i < 2; i++) g.floors.push({ r: D, w: W0, lamp: 0.9, seed: 0.13 + i * 0.31, gold: 0, best: true, t: 9 });
-  const box = g.box = y => ({ at: [0, y + 1.0, 0], w: 12.6, h: 11.6, yaw: 0, pitch: 0.17, fov: 46, portrait: { at: [0, y + 1.3, 0], w: 10.8, h: 15, pitch: 0.2 } });
+  // the higher, the wider: the horizon opens little by little
+  const box = g.box = y => { const k = clamp(y / H / 60); return { at: [0, y + 1.0, 0], w: 12.6, h: 11.6 + 2 * k, yaw: 0, pitch: 0.17 - 0.05 * k, fov: 46, portrait: { at: [0, y + 1.3, 0], w: 10.8 + 1.2 * k, h: 15, pitch: 0.2 - 0.06 * k } }; };
+  // the height of each tower, side by side: they climb together and come down together (NEVM started at Core block 1,317,500)
+  g.high = [-1, 1].map(s => { const T = g.tag([0, 0, 0], '', { cls: s < 0 ? 'num sys' : 'num nevm' }); T.e.style.display = 'none'; T.show(false); return T; });
   g.on((dt, t) => stage(g, dt, t));
   // arrival: from the sea of lights down to the foot of the two towers
   g.view = 'intro'; g.pair = null; const f = rig.solve(box(2 * H)); g.cam.set([app.reduced ? 0 : 9, 17, 26], [0, 9, 0], 50); g.cam.to(f.pos.toArray(), f.look.toArray(), app.reduced ? 0.6 : 2.6, { fov: f.fov }).then(() => { g.view = 'play'; }).catch(() => {}); rig.fitK = 0;
@@ -55,6 +58,7 @@ function stage(g, dt, t) {
   // ----- the pair on the crane
   if (q) { q.t += dt; q.show = damp(q.show, q.gone ? 0 : 1, 16, dt); const up = (1 - Math.min(1, q.t / 0.2)) ** 2 * 1.2 + q.lift, yy = g.craneY + HANG + up + Math.sin(t * 2.1) * 0.02; q.lean = damp(q.lean, clamp(q.dir * q.v * 0.045 + g.gust * 0.1, -0.3, 0.3), 7, dt); C.set(q.p, q.w, { y: up, tilt: q.lean, k: q.show });
     q.lampN = damp(q.lampN, q.dark ? 0 : 1.05, 18, dt); if (q.tag) { q.tag.pos.set(q.p, yy + 0.42, 1.35); if (!q.dark && (q.say -= dt) < 0) { q.tag.remove(); q.tag = null; } } const dim = q.lift > 0.1 ? 0.35 : 1, tl = q.lean * 0.55, z = 0; if (!q.gone) { Y.stack.put(0, -q.p, yy, q.w, { lamp: (1.05 + q.flash) * dim, seed: q.seed, gold: 0, rot: tl, k: Math.min(1, 0.5 + q.t * 4), z }); Y.stack.put(1, q.p, yy, q.w, { lamp: (q.lampN + q.flash) * dim, seed: q.seed, gold: 0, rot: -tl, k: Math.min(1, 0.5 + q.t * 4), z }); if (!q.dark && !g.reo && q.lift < 0.1) Y.threads(q, yy, t); if (!g.reo && q.lift < 0.1) Y.guides(F.at(-1), y, q, yy); } q.flash = damp(q.flash, 0, 5, dt); } else C.set(D + OUT * 0.7, W0, { k: 0.01 });
+  if (g.high) { const n = F.length - 1, f = F[n], yy = Math.max(H, g.craneY - H * 0.5), off = f.r + W0 / 2 + (g.portrait ? 1 : 1.55); if (g.hn !== n) { g.hn = n; g.high[0].set(`${g.portrait ? '' : 'Core '}**${g.num(1317500 + n)}**`); g.high[1].set(`${g.portrait ? '' : 'NEVM '}**${n + 1}**`); } g.high.forEach((T, i) => { T.show(g.view === 'play' && (g.live || g.over)); T.pos.set((i ? 1 : -1) * off, yy, 1); }); }
   Y.tick(dt, t, g.craneY); Y.stack.end(); g.pour.tick(dt, t);
   // lever, light, night
   const L = C.lever, hot = g.reo ? 1 : 0; g.hot = damp(g.hot || 0, hot, 8, dt); L.halo.material.opacity = g.hot * (0.5 + 0.35 * Math.sin(t * 9)); L.scale.setScalar(1 + g.hot * (0.24 + 0.08 * Math.sin(t * 9))); g.pull = damp(g.pull || 0, 0, 6, dt); L.arm.rotation.x = -0.35 + g.pull * 1.1;
@@ -83,10 +87,12 @@ async function run(g) {
     const best = a <= fine, half = W0 / 2; let w = best ? q.w : left, r = best ? f.r : f.r + off / 2; streak = best ? streak + 1 : 0; let grown = false; if (best && streak >= 3 && w < W0) { w = Math.min(W0, w + 0.22); grown = true; } if (w < WMIN) w = WMIN; r = clamp(r, D - half + w / 2, D + half - w / 2);
     F.push({ r, w, lamp: best ? 2.6 : 1.5, seed: q.seed, gold: 0, best, t: 0 }); q.gone = true; if (q.tag) { q.tag.remove(); q.tag = null; }
     const quality = best ? 'perfect' : a < 0.36 ? 'great' : 'good'; g.hit(quality, { at, base: q.bonus ? 40 : 20, word: q.bonus && q.first ? 'branch' : null }); g.cam.shake(best ? 0.06 : 0.12); app.audio.play('drop'); if (best) g.zoom = Math.min(0.05, 0.02 + streak * 0.004); if (!best) Y.fall(f.r + Math.sign(off) * (q.w / 2 + a / 2), y, a, q.seed, Math.sign(off), 0.6);
-    Y.land(r, w, y, best, Math.min(8, streak)); if (grown) Y.grow(r, w, y); if (best && streak % 4 === 0) g.act(null, 'joy'); else if (best) (side > 0 ? g.ida : g.noe).emote('nod'); seal(); next(0.05);
+    Y.land(r, w, y, best, Math.min(8, streak)); if (grown) Y.grow(r, w, y); if (best && streak % 4 === 0) g.act(null, 'joy'); else if (best) (side > 0 ? g.ida : g.noe).emote('nod'); seal(); if (F.length > mile) { mile += 25; party(y); } next(0.05);
   };
   /** heights that are multiples of five are locked once five others cover them (the first floor stands for Core block 1,317,500) */
   const seal = () => { const i = Math.floor((F.length - 1 - 5) / 5) * 5; if (i <= locked || i < 0) return; locked = i; F[i].want = true; Y.lock(F[i], i * H, said++ < 3 && g.t('lock')); app.audio.play('lock'); };
+  /** every twenty-five floors the sky answers */
+  let mile = 25; const party = y => { app.audio.play('star'); for (let i = 0; i < 6; i++) g.wait(i * 0.16).then(() => { const s = i & 1 ? 1 : -1; g.burst([s * (6 + (i >> 1) * 2.4), y + 2 + (i % 3) * 1.6, -5], s < 0 ? PAL.sysLight : PAL.nevmLight, 34, { speed: 7, life: 1.4 }); }, () => {}); };
   const undo = () => {
     const R = g.reo; if (!R) { if (grace > 0 || !g.pair) return; return g.miss('keep', { at: [0, F.length * H, 1.2], cost: 2 }); }
     const f = F.pop(), y = F.length * H; R.left--; g.pull = 1; Y.lift(f, y); app.audio.play('whoosh', { pitch: (R.n - R.left) * 2 }); g.hit('great', { at: [0, y + 0.6, 1.2], base: 14 });
