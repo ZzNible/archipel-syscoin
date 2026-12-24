@@ -67,5 +67,5 @@ function plan(g, S) {
     } return S.under(x, y);
   };
   if (!stale) { g.hint = { aim }; return; } S.turn ||= S.turns = (S.turns || 0) + 1; const go = f => ({ do: () => { S.goal = f(); S.turn = 0; } });
-  g.hint = { aim, ...go(next), id: 'go' + S.turn, bad: go(() => on && T.cool <= 0 ? 'twin' : rest()[Math.floor(rest().length / 2)] || 'sky') };
+  g.hint = { aim, ...go(next), id: 'go' + S.turn, bad: go(() => on && T.cool <= 0 && S.turns % 2 ? 'twin' : rest()[Math.floor(rest().length / 2)] || 'sky') };
 }

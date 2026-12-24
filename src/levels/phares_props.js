@@ -22,8 +22,6 @@ function lantern(b, L, roof, stone) {
   const M = new THREE.Matrix4().makeRotationY(L.ry).setPosition(x, h, z).multiply(xf(0, 0, HALO_OUT)); L.M = M; const at = m => M.clone().multiply(m);
   b.add(G.tor(HR + 0.26, 0.075, 3, 40), BRASS, at(xf())); b.add(G.tor(HR - 0.26, 0.055, 3, 36), '#a87638', at(xf())); for (let i = 0; i < 20; i++) b.add(G.box(0.06, 0.56, 0.06), '#a87638', at(new THREE.Matrix4().makeRotationZ(i / 20 * TAU).multiply(xf(0, HR, 0))));
   for (const a of [0.785, 2.356, 3.927, 5.498]) { const p = new V3(Math.cos(a) * (HR - 0.2), Math.sin(a) * (HR - 0.2), 0).applyMatrix4(M), q = new V3(Math.cos(a) * 1.5, Math.sin(a) * 1, -HALO_OUT + 0.5).applyMatrix4(M); bar(b, p.toArray(), q.toArray(), 0.05, BRASS, 4); }
-  // brass notch at 267 out of 400
-  const an = Math.PI / 2 - 267 / 400 * TAU; b.add(G.cone(0.26, 0.55, 4), '#ffd98f', at(new THREE.Matrix4().makeRotationZ(an + Math.PI / 2).multiply(xf(0, -HR - 0.92, 0))));
 }
 const win = (b, x, y, z, ry = 0, s = 1) => { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); b.add(G.box(0.62 * s, 0.98 * s, 0.14), DARK, M.clone().multiply(xf(0, 0, 0))); b.glow(G.box(0.4 * s, 0.74 * s, 0.1), PAL.lamp, M.clone().multiply(xf(0, 0, 0.05)), 1.7); };
 function striped(b, L) { // red and white classic
@@ -90,6 +88,8 @@ export function landmark() {
   const lensB = new Builder(); [[0.3, 0.42, -0.72], [0.48, 0.58, -0.4], [0.62, 0.62, -0.08], [0.58, 0.48, 0.26], [0.42, 0.28, 0.58]].forEach(([a, c, y]) => lensB.add(G.cyl(a, c, 0.24, 8), '#fff', xf(0, y, 0))); const lens = new THREE.InstancedMesh(lensB.build().userData.lit.geometry, patch(new THREE.MeshBasicMaterial(), { rim: 0 }), 4), top = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.5, 0).scale(0.75, 1.3, 0.75), patch(new THREE.MeshBasicMaterial(), { rim: 0 }), 4); lens.frustumCulled = top.frustumCulled = false; g.add(lens, top);
   LH.forEach((L, i) => { lens.setMatrixAt(i, xf(L.x, L.h + 0.1, L.z)); lens.setColorAt(i, col.set('#fff')); top.setColorAt(i, col.set('#fff')); });
   const gb = new Builder(); LH.forEach(L => gb.add(new THREE.CylinderGeometry(0.98, 0.98, 1.6, 12, 1, true), '#fff', xf(L.x, L.h, L.z))); g.add(mesh(gb.build().userData.lit.geometry, newMat('#cfe0ff', { opacity: 0.16, rough: 0.1, emissive: '#8fb4ff', ei: 0.25, side: THREE.DoubleSide }), { cast: false, receive: false }));
+  // a brass notch on each ring: how many signatures the lighthouse needs, out of 400
+  const notches = new THREE.InstancedMesh(G.cone(0.3, 0.66, 4), patch(new THREE.MeshBasicMaterial({ color: lum('#ffd98f', 1.25) }), { rim: 0 }), 4), notch = n => { const an = Math.PI / 2 - n / 400 * TAU; LH.forEach((L, i) => notches.setMatrixAt(i, L.M.clone().multiply(new THREE.Matrix4().makeRotationZ(an + Math.PI / 2)).multiply(xf(0, -HR - 1, 0)))); notches.instanceMatrix.needsUpdate = true; }; notches.frustumCulled = false; notch(240); g.add(notches);
   // Sentries: small lantern boats all around the reef
   const NB = 56, R = rng(5), bb = new Builder(); bb.add(new THREE.SphereGeometry(1, 7, 3, 0, TAU, Math.PI / 2, Math.PI / 2).scale(0.7, 0.62, 1.5), '#5b4a78', xf(0, 0.42, 0)); bb.add(G.cyl(1.07, 1.02, 0.12, 7).scale(0.7, 1, 1.5), BRASS, xf(0, 0.38, 0)); bb.add(G.slab(0.1, 1.9, 0.1), PAL.woodD, xf(0, 0.2, 0)); bb.add(G.cone(0.45, 0.4, 4), DARK, xf(0, 2.5, 0));
   const hull = new THREE.InstancedMesh(bb.build().userData.lit.geometry, newMat('#ffffff', { rough: 0.7 }), NB), fire = new THREE.InstancedMesh(G.box(0.48, 0.62, 0.48), patch(new THREE.MeshBasicMaterial(), { rim: 0 }), NB); hull.material.vertexColors = true; hull.frustumCulled = fire.frustumCulled = false;
@@ -99,6 +99,7 @@ export function landmark() {
   const paint = i => { const t = T[i]; for (let k = 0; k < LAMPS; k++) { const f = Math.max(0, Math.min(1, t.n - k)); lamps.setColorAt(i * LAMPS + k, f > 0.02 ? lum(t.nCol, 0.5 + 2.3 * f) : col.set(t.off || '#544f7c')); } lamps.instanceColor.needsUpdate = true; };
   const lm = {
     group: g, T, boats,
+    notch,
     /** hide the small boats when another fleet is on the water */
     harbor(on) { hull.visible = fire.visible = on; },
     /** number of lamps lit on ring i (0..40) */
@@ -112,7 +113,7 @@ export function landmark() {
     update(dt, t, active) {
       T.forEach((o, i) => {
         o.on = damp(o.on, o.want, 2.6, dt); o.col.lerp(o.colW, 1 - Math.exp(-3 * dt)); const u = o.beam.material.uniforms, q = o.aim ? 1 : 0; o.f = damp(o.f, q, 3.4, dt);
-        if (o.aim) { const d = o.aim.clone().sub(o.L.c), L = d.length(); d.normalize(); o.dir.lerp(d, 1 - Math.exp(-3.4 * dt)).normalize(); o.len = damp(o.len, L, 3.4, dt); o.r1 = damp(o.r1, o.thin, 3.4, dt); o.yaw = Math.atan2(o.dir.x, o.dir.z); }
+        if (o.aim) { const d = o.aim.clone().sub(o.L.c), L = d.length(); d.normalize(); o.dir.lerp(d, 1 - Math.exp(-(o.fast || 3.4) * dt)).normalize(); o.len = damp(o.len, L, o.fast || 3.4, dt); o.r1 = damp(o.r1, o.thin, 3.4, dt); o.yaw = Math.atan2(o.dir.x, o.dir.z); }
         else { o.yaw += dt * o.spin; const d = new V3(Math.sin(o.yaw) * 0.995, -0.06, Math.cos(o.yaw) * 0.995); o.dir.lerp(d, 1 - Math.exp(-5 * dt)).normalize(); o.len = damp(o.len, 54, 2, dt); o.r1 = damp(o.r1, 4.6, 2, dt); }
         o.beam.quaternion.setFromUnitVectors(new V3(0, 0, 1), o.dir); u.uR.value.set(0.42, o.r1); u.uL.value = o.len; u.uF.value = o.f; u.uC.value.copy(o.col).multiplyScalar(1.5); u.uO.value = o.on * (0.42 + 0.3 * o.f) * (0.96 + 0.04 * Math.sin(t * 5 + i));
         lens.setColorAt(i, col.copy(o.col).lerp(new THREE.Color('#fff'), 0.35).multiplyScalar(0.35 + 2.2 * o.on)); top.setColorAt(i, col.copy(o.col).multiplyScalar(0.4 + 1.8 * o.on)); top.setMatrixAt(i, xf(o.L.x, o.L.h + 4.35 + Math.sin(t * 1.4 + i) * 0.1, o.L.z, 0, t * 0.7 + i, 0)); o.halo.material.color.copy(o.col); o.halo.material.opacity = 0.12 + 0.44 * o.on; o.halo.scale.setScalar(6 + 5 * o.on);
