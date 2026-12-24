@@ -241,7 +241,7 @@ export class Ride {
     if (!red && this.go) { P.y += Math.sin(this.s * 1.9) * 0.012 * sp; }
     this.roll = damp(this.roll, red ? 0 : (q.b * 0.54 + this.lean * 0.2 + (this.yaw || 0) * 0.16) * w, 6.5, dt); cam.up.copy(Y1); cam.position.copy(P); cam.lookAt(L); if (Math.abs(this.roll) > 1e-4) cam.rotateZ(-this.roll);
     const base = port ? 74 : A > 1.95 ? 50 : 57, run = base + (red ? 0 : sp * (port ? 9 : 14) + this.pump * 5), f = lerp(run, c.fov * (port ? 1.28 : 1), c.own ?? 0); this.fv = damp(this.fv ?? f, f, 5, dt); cam.fov = this.fv;
-    if (this.mix < 1) { this.mix = Math.min(1, this.mix + dt / this.o.blend); const e = ease(this.mix); cam.position.lerpVectors(this.from.p, v1.copy(cam.position), e); cam.position.y += Math.sin(e * Math.PI) * 9; cam.quaternion.copy(q4.copy(this.from.q).slerp(cam.quaternion, ease(e))); cam.fov = lerp(this.from.f, this.fv, e); }
+    if (this.mix < 1) { this.mix = Math.min(1, this.mix + dt / this.o.blend); const e = ease(this.mix); cam.position.lerpVectors(this.from.p, v1.copy(cam.position), e); cam.position.y += Math.sin(Math.min(1, e * 1.06) * Math.PI) * 25; cam.quaternion.copy(q4.copy(this.from.q).slerp(cam.quaternion, ease(e))); cam.fov = lerp(this.from.f, this.fv, e); }
     cam.clearViewOffset(); cam.updateProjectionMatrix(); rig.pos.copy(P); rig.look.copy(L);
   }
 }
