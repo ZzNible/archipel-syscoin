@@ -1,6 +1,7 @@
 // The great lens: one beam of light on a sea at night, fleets of lanterns, quorums. Shared by the story (slowly) and by the challenge.
 import { THREE, G, Builder, xf, newMat, matGlow, lum } from '../core/kit.js';
 import { uniforms } from '../core/env.js';
+import { current } from '../core/quality.js';
 import { clamp, damp } from '../core/noise.js';
 import { maps } from '../core/render_bake.js';
 import { PLAZA_Y, toWorld } from '../world_shape.js';
@@ -28,6 +29,9 @@ export class Eye {
 const WAVES = [[0.55, 47, 0.250, 0.78], [1.15, 29, 0.175, 1.02], [0.05, 19, 0.115, 1.27], [1.85, 12.5, 0.070, 1.58], [-0.55, 8.2, 0.040, 1.96]].map(([a, l, h, w]) => { const k = 2 * Math.PI / l; return [Math.cos(a) * k, Math.sin(a) * k, h * 2.2, w]; });
 const SWELL = `vec3 swell(vec2 p, float t){ vec3 s = vec3(0.0); ${WAVES.map(w => `{ vec4 w = vec4(${N3(w)}); float a = dot(p,w.xy)-t*w.w, e = exp(sin(a)-1.0); s += vec3(w.x*cos(a)*e, e-0.4658, w.y*cos(a)*e)*w.z; }`).join('\n')} return s; }`;
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+/** without the lens effects, lights that add up burn to white: they are drawn softer. Called at each frame by whoever uses them */
+const uQ = { value: 1 };
+export const softer = () => { uQ.value = current().post ? 1 : 0.42; };
 const WHITE = new THREE.Color('#ffffff'), LIGHT = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 const bare = (geo, m, order) => { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.renderOrder = order; o.userData.noPick = true; return o; };
 
@@ -37,17 +41,17 @@ export function seaLight(ctx, eye, { nx = 62, ny = 40, top = 0.035, low = 1.04 }
   for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const v = h + top + (low - h - top) * Math.pow(j / ny, 1.25); eye.sea(-0.12 + 1.24 * i / nx, v, p); const [X, Z] = toWorld('phares', p.x, p.z); P.push(X, 0, Z); const d = Math.max(0, sea.bedAt(X, Z)), q = clamp((d - 0.3) / 6.2); K.push(0.1 + 0.9 * q * q * (3 - 2 * q)); }
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; I.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 1)); g.setIndex(I); g.userData.own = true;
-  const u = { uTime: uniforms.uTime, tRip: maps.tRip, tNoise: maps.tNoise, uSw: sea.u.uSwell, uAim: { value: new THREE.Vector4(0, 0, 0.2, 1) }, uC: { value: lum(WARM, 1) }, uK: { value: 0 }, uW: { value: new THREE.Vector4() }, uWC: { value: lum(GOLD, 1.5) } };
+  const u = { uTime: uniforms.uTime, tRip: maps.tRip, tNoise: maps.tNoise, uSw: sea.u.uSwell, uAim: { value: new THREE.Vector4(0, 0, 0.2, 1) }, uC: { value: lum(WARM, 1) }, uK: { value: 0 }, uW: { value: new THREE.Vector4() }, uWC: { value: lum(GOLD, 1.5) }, uQ };
   const m = new THREE.ShaderMaterial({ ...LIGHT, uniforms: u,
     vertexShader: `uniform float uTime,uSw; attribute float aK; varying vec3 vW; varying vec2 vS; varying vec4 vC; ${SWELL} void main(){ vec3 w=vec3(position.x,0.05,position.z), s=swell(w.xz,uTime)*uSw*aK; w.y+=s.y; vS=s.xz; vW=w; vec3 e=normalize(cameraPosition-w); gl_Position=projectionMatrix*viewMatrix*vec4(w+e*min(1.6,0.012*distance(cameraPosition,w)),1.0); vC=gl_Position; }`,
-    fragmentShader: `uniform float uTime,uK; uniform vec4 uAim,uW; uniform vec3 uC,uWC; uniform sampler2D tRip,tNoise; varying vec3 vW; varying vec2 vS; varying vec4 vC;
+    fragmentShader: `uniform float uTime,uK,uQ; uniform vec4 uAim,uW; uniform vec3 uC,uWC; uniform sampler2D tRip,tNoise; varying vec3 vW; varying vec2 vS; varying vec4 vC;
       void main(){ vec2 p=vW.xz; vec3 V=cameraPosition-vW; float D=length(V); V/=D; vec2 q=vC.xy/vC.w-uAim.xy; q.x*=uAim.w; float d=length(q)/uAim.z, wd=length(p-uW.xy)-uW.z, band=uW.w*exp(-wd*wd/(18.0+uW.z*uW.z*0.012))*smoothstep(0.0,6.0,uW.z);
         float pool=uK*smoothstep(1.04,0.35,d), spill=uK*exp(-d*1.15)*0.16; if(pool+spill+band<0.004) discard;
         vec4 r1=texture2D(tRip,p*0.021+vec2(uTime*0.0065,uTime*0.0042)), r2=texture2D(tRip,p*0.063-vec2(uTime*0.013,-uTime*0.0088)), r3=texture2D(tRip,p*0.171+vec2(uTime*0.021,uTime*0.016));
         float n=exp(-D*0.0085); vec2 sl=vS+((r1.xy-0.5)*0.9+(r2.xy-0.5)*0.9*n+(r3.xy-0.5)*0.7*n)*1.5; vec3 N=normalize(vec3(-sl.x,1.0,-sl.y)); float f=max(dot(N,V),0.0), relief=smoothstep(0.02,0.62,f), glint=pow(clamp(f*1.25,0.0,1.0),7.0);
         float lace=smoothstep(0.50,0.80,r2.a*0.6+r3.a*0.4)*(0.35+0.65*relief), ring=uK*exp(-pow((d-1.0)*20.0,2.0));
         vec3 c=uC*(pool*(0.10+relief*0.85+glint*2.2+lace*0.9)+spill*(0.10+relief)+ring*0.34);
-        c+=uWC*band*(0.10+relief*0.9+glint*2.5+lace*0.6); gl_FragColor=vec4(c,1.0);${OUT} }` });
+        c+=uWC*band*(0.10+relief*0.9+glint*2.5+lace*0.6); gl_FragColor=vec4(c,1.0);${OUT} gl_FragColor.rgb*=uQ; }` });
   const me = bare(g, m, 2); me.matrixAutoUpdate = false; me.u = u; return me;
 }
 
@@ -55,14 +59,14 @@ export function seaLight(ctx, eye, { nx = 62, ny = 40, top = 0.035, low = 1.04 }
 const ribbonGeo = () => { const g = new THREE.BufferGeometry(), P = [], I = [], n = 20; for (let i = 0; i <= n; i++) P.push(i / n, -1, 0, i / n, 1, 0); for (let i = 0; i < n; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; };
 let RG = null;
 export function beam(color = WARM, { order = 6, rain = 1, tail = 0.3 } = {}) {
-  const u = { uTime: uniforms.uTime, tNoise: maps.tNoise, uA: { value: new THREE.Vector3(0, -1.2, 0.05) }, uB: { value: new THREE.Vector3(0, 0, 0.17) }, uAsp: { value: 1 }, uC: { value: lum(color, 1) }, uK: { value: 0 }, uP: { value: new THREE.Vector2(rain, tail) } };
+  const u = { uTime: uniforms.uTime, tNoise: maps.tNoise, uA: { value: new THREE.Vector3(0, -1.2, 0.05) }, uB: { value: new THREE.Vector3(0, 0, 0.17) }, uAsp: { value: 1 }, uC: { value: lum(color, 1) }, uK: { value: 0 }, uP: { value: new THREE.Vector2(rain, tail) }, uQ };
   const m = new THREE.ShaderMaterial({ ...LIGHT, depthTest: false, side: THREE.DoubleSide, uniforms: u,
     vertexShader: 'uniform vec3 uA,uB; uniform float uAsp; varying vec2 vT; varying vec2 vP; void main(){ vec2 a=vec2(uA.x*uAsp,uA.y), b=vec2(uB.x*uAsp,uB.y), d=normalize(b-a+vec2(1e-4)), n=vec2(-d.y,d.x); float t=position.x*1.04, w=mix(uA.z,uB.z,min(t,1.0))*1.12; vec2 p=mix(a,b,t)+n*position.y*w; vT=vec2(t,position.y*1.12); vP=p; gl_Position=vec4(p.x/uAsp,p.y,0.0,1.0); }',
-    fragmentShader: `uniform float uTime,uK; uniform vec2 uP; uniform vec3 uC; uniform sampler2D tNoise; varying vec2 vT,vP; float h1(float x){ return fract(sin(x*127.1)*43758.5453); }
+    fragmentShader: `uniform float uTime,uK,uQ; uniform vec2 uP; uniform vec3 uC; uniform sampler2D tNoise; varying vec2 vT,vP; float h1(float x){ return fract(sin(x*127.1)*43758.5453); }
       void main(){ float s=vT.x>1.0?1.0:abs(vT.y), t=vT.x; float e=smoothstep(1.02,0.55,s)*0.55+exp(-s*s*5.0)*0.45; float f=mix(1.0,uP.y,smoothstep(0.0,1.0,t))*smoothstep(1.02,0.90,t);
         float dust=texture2D(tNoise,vec2(vT.y*0.22+uTime*0.013,t*0.55-uTime*0.05)).r*0.9+0.5, rays=0.88+0.12*sin(vT.y*17.0+sin(uTime*0.4)*2.0);
         vec2 q=vec2((vP.x+vP.y*0.16)*104.0,vP.y*4.6+uTime*6.4); float c=floor(q.x), k=h1(c), y=fract(q.y+k*7.0), drop=step(0.62,h1(c+floor(q.y+k*7.0)*3.7))*smoothstep(0.42,0.0,abs(fract(q.x)-0.5))*smoothstep(0.0,0.75,y)*smoothstep(1.0,0.86,y);
-        gl_FragColor=vec4(uC*uK*e*f*(dust*rays*0.44+drop*uP.x*0.85),1.0);${OUT} }` });
+        gl_FragColor=vec4(uC*uK*e*f*(dust*rays*0.44+drop*uP.x*0.85),1.0);${OUT} gl_FragColor.rgb*=0.4+0.6*uQ; }` });
   const me = bare(RG ||= ribbonGeo(), m, order); me.u = u; const a = new V3(), b = new V3();
   /** from one point of the world to another; ra, rb: half widths in pixels */
   me.between = (cam, A, B, ra, rb) => { const H = innerHeight; a.copy(A).project(cam); b.copy(B).project(cam); me.visible = a.z < 1 && b.z < 1 && u.uK.value > 0.004; u.uAsp.value = cam.aspect; u.uA.value.set(a.x, a.y, ra * 2 / H); u.uB.value.set(b.x, b.y, rb * 2 / H); };
@@ -76,14 +80,14 @@ export function beam(color = WARM, { order = 6, rain = 1, tail = 0.3 } = {}) {
 export function signs(n) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n;
   const at = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }, A = at('aP', 4), B = at('aQ', 4), C = at('aC', 3), D = at('aD', 2);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: uniforms.uTime },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uTime: uniforms.uTime, uQ },
     vertexShader: 'attribute vec4 aP,aQ; attribute vec3 aC; attribute vec2 aD; varying vec2 vU,vD; varying vec4 vQ; varying vec3 vC; void main(){ vU=position.xy*2.6; vQ=aQ; vC=aC; vD=aD; vec4 v=modelViewMatrix*vec4(aP.xyz,1.0); v.xy+=vU*aP.w; if(aP.w<=0.0) v.z=10.0; gl_Position=projectionMatrix*v; }',
-    fragmentShader: `uniform float uTime; varying vec2 vU,vD; varying vec4 vQ; varying vec3 vC;
+    fragmentShader: `uniform float uTime,uQ; varying vec2 vU,vD; varying vec4 vQ; varying vec3 vC;
       float tri(vec2 p){ p.y+=0.12; p*=1.02; const float k=1.7320508; p.x=abs(p.x)-0.86; p.y+=0.86/k; if(p.x+k*p.y>0.0) p=vec2(p.x-k*p.y,-k*p.x-p.y)/2.0; p.x-=clamp(p.x,-1.72,0.0); return -length(p)*sign(p.y); }
       float sd(vec2 p,float s){ if(s<0.5) return tri(p)-0.14; if(s<1.5){ p=abs(p); return (p.x+p.y-0.94)*0.7071-0.1; } if(s<2.5){ p=abs(p)-0.6; return length(max(p,0.0))+min(max(p.x,p.y),0.0)-0.16; } return length(p)-0.82; }
       void main(){ vec2 p=vU; float fill=vQ.y, on=vQ.z, dim=vQ.w, d=sd(p,vQ.x), aa=max(fwidth(d),0.02), body=1.0-smoothstep(-aa,aa,d), edge=1.0-smoothstep(0.0,aa*1.6,abs(d+0.10)-0.085), lev=smoothstep(-0.03,0.03,(fill*2.1-1.05)-p.y-0.05*sin(p.x*5.0+uTime*6.0)*step(0.01,fill)*(1.0-on)), hot=exp(-dot(p,p)*2.2);
-        vec3 c=vC*(edge*(0.75+0.95*on)+body*(0.10+lev*0.62*(1.0-on*0.45)+on*0.42))+vec3(1.0,0.96,0.86)*hot*on*0.6; c+=vC*exp(-max(d,0.0)*2.3)*(1.0-body)*(0.10+0.16*fill+0.40*on)*smoothstep(2.6,1.7,length(p)); float a=body*(0.72-0.25*on);
-        if(vD.x>0.0&&p.y<-1.0){ float y=(-p.y-1.0)/1.6, w=0.16+y*0.22, wob=sin(y*15.0-uTime*4.0+vD.y)*0.10*(0.3+y); c+=vC*vD.x*exp(-pow((p.x+wob)/w,2.0))*(1.0-smoothstep(0.55,1.0,y))*(0.55+0.45*sin(y*30.0-uTime*5.0+vD.y*3.0))*(0.18+0.9*on+0.3*fill); }
+        vec3 c=vC*(edge*(0.75+0.95*on)+body*(0.10+lev*0.62*(1.0-on*0.45)+on*0.42*uQ))+vec3(1.0,0.96,0.86)*hot*on*0.6*uQ; c+=vC*exp(-max(d,0.0)*2.3)*(1.0-body)*(0.10+0.16*fill+0.40*on)*uQ*smoothstep(2.6,1.7,length(p)); float a=body*(0.72-0.25*on);
+        if(vD.x>0.0&&p.y<-1.0){ float y=(-p.y-1.0)/1.6, w=0.16+y*0.22, wob=sin(y*15.0-uTime*4.0+vD.y)*0.10*(0.3+y); c+=vC*vD.x*uQ*exp(-pow((p.x+wob)/w,2.0))*(1.0-smoothstep(0.55,1.0,y))*(0.55+0.45*sin(y*30.0-uTime*5.0+vD.y*3.0))*(0.18+0.9*on+0.3*fill); }
         gl_FragColor=vec4(c*dim,1.0);${OUT} gl_FragColor.a=a*dim; }` });
   const me = bare(g, m, 5), c = new THREE.Color(); g.userData.own = true;
   me.put = (i, p, o) => { A.setXYZW(i, p.x, p.y, p.z, o.size ?? 1); B.setXYZW(i, o.shape ?? 3, o.fill ?? 0, o.on ?? 0, o.dim ?? 1); if (o.color) { c.set(o.color); C.setXYZ(i, c.r, c.g, c.b); } D.setXY(i, o.streak ?? 0, i * 1.7); };

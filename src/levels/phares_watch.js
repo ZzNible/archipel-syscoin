@@ -4,7 +4,7 @@ import { THREE, PAL, G, Builder, block, textMesh, villager, matGlow } from '../c
 import { clamp, damp } from '../core/noise.js';
 import { num } from './_props.js';
 import { ship as makeShip, seal as makeSeal, SEA } from './phares_props.js';
-import { Eye, FLEET, GOLD, RED, WARM, seaLight, beam, signs, buoys, cubes, waterAt, Hand, bolt } from './phares_lens.js';
+import { Eye, FLEET, GOLD, RED, WARM, seaLight, beam, signs, buoys, cubes, waterAt, Hand, bolt, softer } from './phares_lens.js';
 import { farLight, brassLamp, gallery, squall } from './phares_set.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), ease = k => k * k * (3 - 2 * k);
@@ -131,7 +131,7 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
     [T.sx, T.sy] = px(A); T.cool -= dt; T.hot = play && T.cool <= 0 && Math.hypot(T.sx - S.ax, T.sy - S.ay) < S.R * 1.05 ? T.hot + dt / 0.36 : Math.max(0, T.hot - dt * 2.5); S.fake.setGlow(0.75 + 0.25 * Math.sin(t * 6)); if (T.hot >= 1) { T.hot = 0; T.cool = 2; on.twin?.(A.toArray()); fx.burst(W1, PAL.bad, 30, { speed: 9, size: 1.3, life: 0.9 }); }
   };
   offs.push(g.on(dt => {
-    if (!S.here) return; if (g.paused) dt = 0; if (S.w !== innerWidth || S.h !== innerHeight) S.lay(); const play = S.live && !g.paused && !S.sealed; steer(dt); if (!S.G.length) return;
+    if (!S.here) return; softer(); if (g.paused) dt = 0; if (S.w !== innerWidth || S.h !== innerHeight) S.lay(); const play = S.live && !g.paused && !S.sealed; steer(dt); if (!S.G.length) return;
     if (play) { S.t += dt; if (S.t >= S.T) on.late?.(); } const [wx, ww] = blow(dt, play); float(dt, play && !S.sealed, wx, ww); shine(dt); above(dt, play && !S.sealed); past(dt); prowl(dt, play && !S.sealed); S.sign.flush();
     for (let i = trail.length - 1; i >= 0; i--) { const s = trail[i], k = Math.min(1, s.t += dt / 0.5); A.lerpVectors(s.a, s.b, ease(k)); A.y += Math.sin(Math.PI * k) * s.h; world(A, W1); if (dt) fx.emit(W1, s.c, { size: S.eye.px(W1.distanceTo(C.position)) * 26, life: 0.34, k: 2.4 }); if (k >= 1) trail.splice(i, 1); }
     if (S.storm && !app.reduced && S.live && g.time > (S.nextBolt ?? 6)) { S.nextBolt = g.time + 7 + Math.random() * 8; const u = 0.08 + Math.random() * 0.84; S.bolt.strike(S.eye.at(u, -0.02, 420), S.eye.at(u + 0.04 - Math.random() * 0.08, S.P.hz, 420), { w: 1.3 + Math.random(), flash: 0.06 }); }

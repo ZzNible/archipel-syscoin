@@ -4,7 +4,7 @@ import { patch } from '../core/env.js';
 import { damp } from '../core/noise.js';
 import { crystal, hashOf, num, pedestal } from './_props.js';
 import { landmark, LH, hourglass, seal as makeSeal, medal, journal, ship as makeShip, rain, BRASS, GRANITE, GRANITE_D, DARK } from './phares_props.js';
-import { FLEET, signs } from './phares_lens.js';
+import { FLEET, signs, softer } from './phares_lens.js';
 import { watch, SHAPE } from './phares_watch.js';
 
 const V3 = THREE.Vector3, PQ = 267, SEATS = 400, EACH = 80;
@@ -112,7 +112,7 @@ async function play(ctx) {
   const tgt = bl[1005]; ctx.objective(null); ctx.sfx('good'); ctx.toast('ok2', { kind: 'good' }); tgt.setGlow(1.5); ctx.ring(tgt, PAL.lock, { size: 4 }); ctx.burst(tgt, PAL.lock, 40, { speed: 4.5 }); for (let h = 1006; h <= 1010; h++) { tagIt(h, '+' + (h - 1005), 'good'); bl[h].setGlow(1.4); ctx.sfx('tick', { pitch: h - 1005 }); await ctx.wait(0.22); bl[h].setGlow(0.75); } await ctx.wait(0.5); await ctx.say('v4', { who: 'vega' }); mEl.remove();
   // ---------- act 2 : the watch post. One lamp, twenty lanterns, three lighthouses out of four ----------
   for (const h in tags) tags[h].show(false); ctx.env.target = 0.36; ctx.vanish(hg, 0.5); cam.frame({ at: [0, 14, -7], w: 36, h: 27.5, pitch: -0.02, fov: 46, portrait: { at: [0, 13, -7], w: 33, h: 30, fov: 60 } }, 2.6); const tp5 = ctx.stage.worldToLocal(bl[1005].getWorldPosition(new V3()));
-  const marks = signs(4), lit = [0, 0, 0, 0], mk = [0, 0, 0, 0], mp = new V3(); marks.userData.want = 1; ctx.add(marks); ctx.on((dt, t) => { LH.forEach((L, i) => { mk[i] = damp(mk[i], marks.userData.want, 5 - i * 0.8, dt); marks.put(i, mp.set(L.x, L.h + 6.9 + Math.sin(t * 1.1 + i) * 0.14, L.z), { size: mk[i] * (port ? 1.5 : 1.25), shape: FLEET[i].shape, color: FLEET[i].c, fill: lit[i], on: lit[i] >= 1 ? 1 : 0 }); }); marks.flush(); }); ctx.sfx('quest');
+  const marks = signs(4), lit = [0, 0, 0, 0], mk = [0, 0, 0, 0], mp = new V3(); marks.userData.want = 1; ctx.add(marks); ctx.on((dt, t) => { LH.forEach((L, i) => { mk[i] = damp(mk[i], marks.userData.want, 5 - i * 0.8, dt); marks.put(i, mp.set(L.x, L.h + 6.9 + Math.sin(t * 1.1 + i) * 0.14, L.z), { size: mk[i] * (port ? 1.5 : 1.25), shape: FLEET[i].shape, color: FLEET[i].c, fill: lit[i], on: lit[i] >= 1 ? 1 : 0 }); }); marks.flush(); softer(); }); ctx.sfx('quest');
   await ctx.say('v5', { who: 'vega' });
   const pq = { on: false, each: EACH, f: null }, seen = new Set(); let silent = -1, dead = -1, sealed = false, goal = null, nt = []; vega.visible = false;
   const W = watch(ctx, { dwell: 0.5, ship: true, on: {
