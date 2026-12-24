@@ -1,3 +1,4 @@
+import { Q } from './core/quality.js';
 import * as THREE from 'three';
 import { Env, uniforms } from './core/env.js';
 import { makeSky } from './core/sky.js';
@@ -19,7 +20,6 @@ import * as CX from './content/codex.js';
 
 const KEY = 'archipel-syscoin-v1';
 const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } } };
-const Q = { high: { pr: 2, refl: 0.5, post: true, shadow: true, veg: 1, sh: 2048 }, medium: { pr: 1.35, refl: 0.35, post: true, shadow: true, veg: 0.6, sh: 1024 }, low: { pr: 1, refl: 0, post: false, shadow: false, veg: 0.35, sh: 512 } };
 
 class App {
   constructor() {

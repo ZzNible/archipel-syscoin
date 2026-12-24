@@ -12,6 +12,7 @@
     "pages": "node tools/pages.mjs"
   },
   "dependencies": {
+    "n8ao": "^2.1.2",
     "three": "^0.186.1"
   },
   "devDependencies": {
