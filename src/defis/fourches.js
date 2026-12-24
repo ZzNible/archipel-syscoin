@@ -66,7 +66,7 @@ export const defi = {
   async run(g) {
     const ride = g.ride, { forks, pays, dark } = g.plan, P = []; ride.go = true; ride.shotTo(null, 1.4); g.sfx('go'); let storm = false;
     // one line under the cart: the payments that wait for a lock, or a short piece of news
-    const chip = g.tag(ride.car, '', { cls: 'num', dy: g.portrait ? -1.5 : -0.9 }); chip.show(false); let news = 0; const tell = () => { if (news > 0) return; const n = ride.bank.length; chip.show(n > 0); chip.cls('num'); if (n) chip.set(`**${n}** ${g.t('load')}`); }, say = (k, cls, s = 2.6, vars) => { news = s; chip.show(true); chip.cls(cls); chip.set(g.t(k, vars)); };
+    const flat = innerWidth / innerHeight > 1.95, chip = g.tag(ride.car, '', { cls: 'num', dy: flat ? 0 : g.portrait ? -1.5 : -0.9 }); chip.show(false); let news = 0; const at = w => { if (flat) chip.dx = w; }; /* beside the cart when there is no room under it */ const tell = () => { if (news > 0) return; const n = ride.bank.length; chip.show(n > 0); chip.cls('num'); at(108); if (n) chip.set(`**${n}** ${g.t('load')}`); }, say = (k, cls, s = 2.6, vars) => { news = s; chip.show(true); chip.cls(cls); at(k === 'seal' ? 108 : 190); chip.set(g.t(k, vars)); };
     // what is won is won on the cart, not left behind on the line
     const mul = { [PAL.lamp]: 1.5 }; g.burst = (at, c, n) => { if (at?.isObject3D) ride.puff(c, n, at.side || 0, mul[c] || 1); }; g.ring = () => {};
     Object.assign(ride.on, {

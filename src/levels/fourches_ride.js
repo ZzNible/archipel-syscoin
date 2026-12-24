@@ -10,7 +10,7 @@ import { Course, Line, Slab, track, spread, lineGlow, ease } from './fourches_ra
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), Y1 = V(0, 1, 0), TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const C0at = (r, s) => r.C.at(s, r._gq ||= {}), ROT = new THREE.Matrix4();
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), c1 = C('#fff'), BAS = new THREE.Matrix4();
-export const SIZE = { 1: 1.35, 2: 2.05, 4: 2.95 }, CAGE = { 1: 2.9, 2: 3.5, 4: 4.3 }, BEAM = 13.2, BREAK = 0.43, LAND = 0.82;
+export const SIZE = { 1: 1.35, 2: 2.05, 4: 2.95 }, CAGE = { 1: 2.9, 2: 3.5, 4: 4.3 }, BREAK = 0.43, LAND = 0.82; let BEAM = 13.2; // height of the scales above the rails
 const TINT = { 1: C('#c3d8ff'), 2: C('#5f93ff'), 4: C('#2a50e0') }, GOLD = C('#ffc53a'), RED = C('#c8283c'), GREY = C('#6d7086'), BLUE = C('#3f7bff');
 
 /** colour in full light, never quite dark: a sign must be read in a storm */
@@ -76,7 +76,7 @@ export class Ride {
     this.way = new THREE.InstancedMesh(this.chevron(), new THREE.MeshBasicMaterial({ color: C(PAL.lamp).multiplyScalar(1.8), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }), 14); this.way.frustumCulled = false; this.way.count = 0; W.add(this.way);
     if (level) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.28, 1.0, 0, 0.02, 0, 0, -0.22, 1.0, 0, 0.02, 1.75, -0.1, -0.35, 0.85, 0, -0.2], 3)); wg.computeVertexNormals(); this.gulls = new THREE.InstancedMesh(wg, new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8f86a8', side: THREE.DoubleSide }), 26); this.gulls.frustumCulled = false; this.gullK = 0; W.add(this.gulls); }
     this.trails = [-1, 1].map(() => new Ribbon(app.scene, '#4f8dff', { n: 30, width: 0.13, k: 1.5 })); this.spots = Array.from({ length: 8 }, () => { const e = new THREE.Object3D(); W.add(e); return e; }); this.spotN = 0;
-    this.mix = o.blend ? 0 : 1; this.from = { p: app.camera.position.clone(), q: app.camera.quaternion.clone(), f: app.camera.fov };
+    BEAM = innerWidth / innerHeight > 1.95 ? 11.7 : 13.2; /* a phone held sideways: the scales hang lower, clear of the score */ this.mix = o.blend ? 0 : 1; this.from = { p: app.camera.position.clone(), q: app.camera.quaternion.clone(), f: app.camera.fov };
     this.shot = { a: -2.45, d: 7.8, h: 2.4, la: 0.4, lh: 1.7, side: 0, fov: 46 }; this.cam = { ...this.shot }; this.k = 0; this.camY = null; this.roll = 0; this.pump = 0;
     // the camera of a runner is its own: it leans, which the shared rig does not do
     const rig = app.rig; this.focus = V(); app.focusOverride = this.focus; app.env.setShadowSpan?.(34); if (app.post) app.post.miniature = false; this.look = V(); this.pos = V(); this.active = true;
@@ -237,13 +237,13 @@ export class Ride {
     v3.subVectors(P, this.g.position); const near = v3.length(), min = Math.min(d, 5.4); if (near < min) P.copy(this.g.position).addScaledVector(v3.normalize(), min);
     this.camY = this.camY == null ? P.y : damp(this.camY, P.y, 7, dt); this.camY = clamp(this.camY, P.y - 1.5, P.y + 1.5); P.y = this.camY;
     const fk = this.forks[this.fi]; this.upK = damp(this.upK || 0, fk?.shown && !fk.state && !c.a ? 1 : 0, 3.4, dt);
-    const a = C0.at(this.s + c.la, this._a ||= {}); L.copy(a.p).addScaledVector(a.r, this.offC * (c.la > 5 ? 0.85 : 1) + c.side).addScaledVector(Y1, c.lh + this.upK * (port ? 2.6 : 1.9)); if (this.shakeK === undefined) this.shakeK = 0; const rig = app.rig; if (rig.shakeK > 0.001) { const s = rig.shakeK * (red ? 0.12 : 1), x = t * 38; v3.copy(q.r).multiplyScalar((Math.sin(x) + Math.sin(x * 1.7 + 2) * 0.5) * 0.35 * s); P.add(v3); P.y += (Math.sin(x * 1.23 + 1) + Math.sin(x * 2.1) * 0.5) * 0.35 * s; rig.shakeK *= Math.exp(-5 * dt); }
+    const a = C0.at(this.s + c.la, this._a ||= {}); L.copy(a.p).addScaledVector(a.r, this.offC * (c.la > 5 ? 0.85 : 1) + c.side).addScaledVector(Y1, c.lh + this.upK * (port ? 2.6 : A > 1.95 ? 3.1 : 2.1)); if (this.shakeK === undefined) this.shakeK = 0; const rig = app.rig; if (rig.shakeK > 0.001) { const s = rig.shakeK * (red ? 0.12 : 1), x = t * 38; v3.copy(q.r).multiplyScalar((Math.sin(x) + Math.sin(x * 1.7 + 2) * 0.5) * 0.35 * s); P.add(v3); P.y += (Math.sin(x * 1.23 + 1) + Math.sin(x * 2.1) * 0.5) * 0.35 * s; rig.shakeK *= Math.exp(-5 * dt); }
     if (!red && this.go) { P.y += Math.sin(this.s * 1.9) * 0.012 * sp; }
     this.roll = damp(this.roll, red ? 0 : (q.b * 0.54 + this.lean * 0.2 + (this.yaw || 0) * 0.16) * w, 6.5, dt); cam.up.copy(Y1); cam.position.copy(P); cam.lookAt(L);
     // whatever the bend, the cart stays in the middle part of the picture
     { v3.copy(this.g.position).sub(P).applyQuaternion(q4.copy(cam.quaternion).invert()); const an = Math.atan2(v3.x, -v3.z), lim = Math.atan(Math.tan((this.fv ?? 60) * Math.PI / 360) * A) * (port ? 0.36 : 0.5), m = clamp(an, -lim, lim); if (w > 0.01 && an !== m) cam.rotateOnWorldAxis(Y1, (m - an) * w); }
     if (Math.abs(this.roll) > 1e-4) cam.rotateZ(-this.roll);
-    const base = port ? 74 : A > 1.95 ? 50 : 57, run = base + (red ? 0 : sp * (port ? 9 : 14) + this.pump * 5), f = lerp(run, c.fov * (port ? 1.28 : 1), c.own ?? 0); this.fv = damp(this.fv ?? f, f, 5, dt); cam.fov = this.fv;
+    const base = port ? 74 : 57, run = base + (red ? 0 : sp * (port ? 9 : 14) + this.pump * 5), f = lerp(run, c.fov * (port ? 1.28 : 1), c.own ?? 0); this.fv = damp(this.fv ?? f, f, 5, dt); cam.fov = this.fv;
     if (this.mix < 1) { this.mix = Math.min(1, this.mix + dt / this.o.blend); const e = ease(this.mix); cam.position.lerpVectors(this.from.p, v1.copy(cam.position), e); cam.position.y += Math.sin(Math.min(1, e * 1.06) * Math.PI) * 25; cam.quaternion.copy(q4.copy(this.from.q).slerp(cam.quaternion, ease(e))); cam.fov = lerp(this.from.f, this.fv, e); }
     cam.clearViewOffset(); cam.updateProjectionMatrix(); rig.pos.copy(P); rig.look.copy(L);
   }
