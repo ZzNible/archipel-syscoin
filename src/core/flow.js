@@ -88,7 +88,7 @@ export class Ctx {
   }
   _quiet() { const d = this.dir; if (d.me) { d.me.talk(false); for (const p of this.folk()) p.look(null); } d.me = null; d.who = null; d.hold = 0.5; }
   _direct(dt) {
-    const d = this.dir, rig = this.app.rig; if (d.who) { d.t += dt; if (!d.over) { const typing = this.ui.dlg?.typing?.(); if (d.t > 0.5 && !typing && (d.t > d.text * 0.55 || this.app.reduced === false && d.t > d.text)) { d.over = true; if (d.me) { d.me.talk(false); d.me.emote(/\?\s*$/.test(d.said) ? 'think' : 'listen'); } } } if (!this.ui.dlg && d.t > 0.2) this._quiet(); }
+    const d = this.dir, rig = this.app.rig; if (d.who) { d.t += dt; if (!d.over) { const typing = this.ui.dlg?.typing?.(); if (d.t > 0.5 && !typing && d.t > d.text * 0.55) { d.over = true; if (d.me) { d.me.talk(false); d.me.emote(/\?\s*$/.test(d.said) ? 'think' : 'listen'); } } } if (!this.ui.dlg && d.t > 0.2) this._quiet(); }
     // while somebody explains, the camera leans in and the far background melts like in a photograph of a miniature
     const on = !!d.who && d.blocks && !rig.busy && !rig.follow; if (on) d.hold = 0.35; else if (d.hold > 0) d.hold -= dt; const want = on || d.hold > 0 && d.focus; rig.leanTo = on ? 1 : 0;
     if (want && on) { const f = (d.focus ||= new THREE.Vector3()); this.stage.localToWorld(f.copy(rig.look)); const c = this.app.camera.position, far = c.distanceTo(f), him = d.me?.headAt ? c.distanceTo(d.me.headAt(tmpF)) : far; this.app.post?.focus?.(f, { range: Math.max(9, Math.abs(him - far) + 7, far * 0.45), blur: this.app.reduced ? 0.3 : 0.75 }); } else if (!want && d.focus) { d.focus = null; this.app.post?.focus?.(null); }
