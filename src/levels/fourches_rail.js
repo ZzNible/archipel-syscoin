@@ -86,7 +86,7 @@ const grid = (rows, cols, at) => { const p = [], idx = []; for (let j = 0; j <= 
 /** turns the faces so that vertex i looks along (x, y, z) */
 const face = (g, i, x, y, z) => { const n = g.attributes.normal; return n.getX(i) * x + n.getY(i) * y + n.getZ(i) * z < 0 ? flip(g) : g; };
 const flip = g => { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } g.computeVertexNormals(); return g; };
-const lit = (g, y0, y1, o = {}) => rockAttrs(g, { cap: 0.95, shade: (x, y, z) => lerp(0.5, 1.06, smooth(y0, y1, y)) + noise2(y * 1.3, 3) * 0.08, ...o });
+const lit = (g, y0, y1, o = {}) => rockAttrs(g, { cap: 0.95, shade: (x, y, z) => lerp(0.62, 1.32, smooth(y0, y1, y)) + noise2(y * 1.3, 3) * 0.08, ...o });
 
 /** a cliff along the line. sd: side (-1, 1); clear(s): free width; tall(s): height above the rails, under -2 = nothing there */
 function cliff(C0, s0, s1, sd, clear, tall) {
@@ -103,12 +103,14 @@ function hill(C0, s0, s1) {
   const fine = FINE.level, rows = Math.round((s1 - s0) / 2.2), n = fine ? 20 : 12, out = V(), RAD = 5.4, G0 = [];
   const inn = (s, a) => { const k = RAD * (1 + noise3(s * 0.22, Math.cos(a) * 1.7, Math.sin(a) * 1.7) * 0.16 + noise2(a * 3, 3) * 0.05); return C0.side(s, Math.cos(a) * k * 1.02, 1.3 + Math.sin(a) * k * 0.98, true, out); };
   const outer = (s, a, u) => { const e = ease(Math.min(u, 1 - u) * 5.5), R = lerp(RAD + 1.2, 15 + noise3(s * 0.06, a, 2) * 5, e), h = lerp(RAD + 1.4, 13 + noise2(s * 0.07, 6) * 4, e), c = Math.cos(a), d = Math.sin(a), st = noise2(d * h * 0.5, 4) * 1.1 + noise3(s * 0.2, c * 2, d * 2) * 1.5; return C0.side(s, c * (R + st) * (1 + 0.25 * (1 - Math.abs(d)) * e), 1.0 + d * (h + st * 0.6), true, out); };
-  const mid = Math.floor(rows / 2) * (n + 1) + Math.floor(n / 2); G0.push(lit(face(grid(rows, n, (a, b) => inn(lerp(s0, s1, a), lerp(-0.62, Math.PI + 0.62, b))), mid, 0, -1, 0), -4, 12, { shade: () => 0.62 }));
+  const mid = Math.floor(rows / 2) * (n + 1) + Math.floor(n / 2); G0.push(lit(face(grid(rows, n, (a, b) => inn(lerp(s0, s1, a), lerp(-0.62, Math.PI + 0.62, b))), mid, 0, -1, 0), -4, 12, { shade: () => 1 })); { const c = G0[0].attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, 2.1, 1.75, 1.95); }
   G0.push(lit(face(grid(rows, n, (a, b) => { const k = lerp(-0.95, Math.PI + 0.95, b); return outer(lerp(s0, s1, a), k, a); }), mid, 0, 1, 0), -2, 12));
   for (const [s, u, f] of [[s0, 0, 1], [s1, 1, 0]]) { const g = grid(3, n, (a, b) => { const p = inn(s, lerp(-0.62, Math.PI + 0.62, b)).clone(), q = outer(s, lerp(-0.95, Math.PI + 0.95, b), u); const w = Math.sin(a * Math.PI) * 0.9 * (f ? -1 : 1), t = C0.at(s, C0._w ||= {}); return p.lerp(q, a).addScaledVector(t.f, w); }); const t = C0.at(s, {}), e = f ? -1 : 1; G0.push(lit(face(g, n + 1 + Math.floor(n / 2), t.f.x * e, t.f.y * e, t.f.z * e), -2, 10)); }
   return G0;
 }
 
+/** an arch whose rings were wound the other way shows its inside: turn it */
+const outward = g => { const p = g.attributes.position, n = g.attributes.normal; let b = 0; for (let i = 1; i < p.count; i++) if (p.getY(i) > p.getY(b)) b = i; return n.getY(b) < 0 ? rockAttrs(flip(g), { cap: 0.85 }) : g; };
 export const ZONES = ['quay', 'gorge', 'tunnel', 'sea', 'dark', 'arches'];
 /**
  * Builds the slices. zones: [{ s0, s1, type }]; forks: [{ s, len, lanes }]; pays: [{ s, side }].
@@ -168,7 +170,7 @@ export class Line {
     if (level) { const L = []; for (let j = 0; j < 7; j++) { const s = lerp(s0, s1, R()), p = C0.side(s, (R() < 0.5 ? -1 : 1) * (5 + R() * 14), 0, true); L.push([p.x, -0.2, p.z, 0.7 + R() * 1.6, R() * 9]); } rocks.push(boulders(L, 1)); }
   }
   dark(z, s0, s1, o) { this.sea(z, s0, s1, o, true); for (let s = Math.ceil(s0 / 62) * 62 + 20; s < s1; s += 62) this.tower(o, s, Math.round(s / 62) % 2 ? 1 : -1); }
-  arches(z, s0, s1, o) { const { C0 } = this; this.sea(z, s0, s1, o); for (let s = Math.ceil((s0 + 4) / 38) * 38; s < s1 - 3; s += 38) { if (this.forks.some(f => s > f.s - 8 && s < f.s + f.len * 0.9)) continue; const w = this.clear(s) + 3.4, y = C0.y(s), P = (d, h, r) => { const p = C0.side(s + (o.R() - 0.5) * 3, d, h, true); return [p.x, p.y, p.z, r]; }; o.rocks.push(archGeo([P(-w - 1.5, -y - 2, 3.2), P(-w, 3.5, 2.2), P(-w * 0.45, 9.8, 1.7), P(w * 0.45, 10.2, 1.7), P(w, 3.6, 2.2), P(w + 1.8, -y - 2, 3.2)], s, { n: 24, s: 9 })); } for (let s = Math.ceil(s0 / 74) * 74 + 12; s < s1; s += 74) this.tower(o, s, Math.round(s / 74) % 2 ? 1 : -1); }
+  arches(z, s0, s1, o) { const { C0 } = this; this.sea(z, s0, s1, o); for (let s = Math.ceil((s0 + 4) / 38) * 38; s < s1 - 3; s += 38) { if (this.forks.some(f => s > f.s - 8 && s < f.s + f.len * 0.9)) continue; const w = this.clear(s) + 3.4, y = C0.y(s), P = (d, h, r) => { const p = C0.side(s + (o.R() - 0.5) * 3, d, h, true); return [p.x, p.y, p.z, r]; }; o.rocks.push(outward(archGeo([P(-w - 1.5, -y - 2, 3.2), P(-w, 3.5, 2.2), P(-w * 0.45, 9.8, 1.7), P(w * 0.45, 10.2, 1.7), P(w, 3.6, 2.2), P(w + 1.8, -y - 2, 3.2)], s, { n: 24, s: 9 }))); } for (let s = Math.ceil(s0 / 74) * 74 + 12; s < s1; s += 74) this.tower(o, s, Math.round(s / 74) % 2 ? 1 : -1); }
   /** a light of the Sentries on its rock */
   tower({ B, rocks }, s, sd) {
     const { C0 } = this, p = C0.side(s, sd * (this.clear(s) + 8), 0, true), h = Math.max(3, C0.y(s) - 5), q = stackGeo(3.3, h, Math.floor(s), { waist: 0.2 }); q.translate(p.x, 0, p.z); rocks.push(q); const T = (x, y, z) => xf(p.x + x, h + y, p.z + z);
