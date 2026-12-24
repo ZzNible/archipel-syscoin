@@ -167,7 +167,7 @@ export class Crossing {
   keep(why) { this.grip = 1; this.run = 0; this.vth += this.th > 0 ? -1.1 : 1.1; this.flash(PAL.sysLight); const s = this.S; if (why === 'orphan' && s.cand.on === 'b') this.crumble('b'); else if (why === 'orphan') this.crumble('a'); else if (why === 'rival') this.crumble(s.a.tip >= s.b.tip ? 'b' : 'a'); else if (why === 'ghost') this.crumble('x'); }
   /** a vote for a doubtful block: the anchor grabs it, it gives way, the skiff falls and the anchor comes back to its last sure block */
   async slip(why) {
-    const s = this.S, on = s.cand.on === 'a' || (s.b && s.cand.h <= s.b.from) ? 'a' : s.cand.on; await this.throwTo(s.cand.h, on, 0.15); const old = { h: s.ref, on: 'a' }; this.hook = { h: s.cand.h, on }; this.swing(0.4); const it = this.pool.find(i => i.role === 'cand'); if (it) { it.b.setState('bad'); it.cracked = true; } await this.g.wait(0.24);
+    const s = this.S, on = s.cand.on === 'a' || (s.b && s.cand.h <= s.b.from) ? 'a' : s.cand.on; await this.throwTo(s.cand.h, on, 0.15); const old = { h: s.ref, on: 'a' }; this.hook = { h: s.cand.h, on }; this.swing(0.4); this.flash('#ff5a6e'); const it = this.pool.find(i => i.role === 'cand'); if (it) { it.b.setState('bad'); it.cracked = true; } await this.g.wait(0.24);
     if (why === 'rival') { this.crumble('a'); this.litB = 1; } else if (why === 'orphan' || why === 'ghost') this.crumble(s.cand.on === 'x' ? 'x' : s.cand.on); this.hook = null; this.vy = 1; await this.g.wait(0.42); await this.throwTo(old.h, old.on, 0.16, 0); this.hook = old; this.swing(1.1); this.kick = 0; await this.g.wait(0.18);
   }
   flash(c) { this.ret.u.uC.value.set(c); this.ret.u.uF.value = 1; this.ret.u.uK.value = 1; }
