@@ -176,4 +176,4 @@ async function ballet(S) {
   await ctx.wait(3.2); lm.spin(1.6); await say('z13');
 }
 
-export const level = { id: 'genesis', steps: 14, cast: { zelie: { fr: 'Zélie, faiseuse de preuves', en: 'Zélie, maker of proofs', color: '#0a7f68' } }, where: [['testnet', '_w1'], ['mainnet', '_w2'], ['integration', '_w3'], ['timeless', '_w4']], text, landmark, play };
+export const level = { id: 'genesis', steps: 15, cast: { zelie: { fr: 'Zélie, faiseuse de preuves', en: 'Zélie, maker of proofs', color: '#0a7f68' } }, where: [['testnet', '_w1'], ['mainnet', '_w2'], ['integration', '_w3'], ['timeless', '_w4']], text, landmark, play };
