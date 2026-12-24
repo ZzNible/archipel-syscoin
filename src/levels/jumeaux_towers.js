@@ -18,9 +18,27 @@ function woven(x, w, h) { // tapestry: blue comes from the left, violet from the
 }
 const lanternGeo = () => { const b = new Builder(), s = 0.5, t = 0.075; for (const p of [-s, s]) for (const q of [-s, s]) { b.add(G.box(1 + t, t, t), '#fff', xf(0, p, q)); b.add(G.box(t, 1 + t, t), '#fff', xf(p, 0, q)); b.add(G.box(t, t, 1 + t), '#fff', xf(p, q, 0)); } return b.build().userData.lit.geometry; };
 
+/** inlaid floor: blue tiles on the side of Core, violet ones on the side of NEVM, they mesh where the two halves meet */
+function mosaic(b) {
+  const BL = ['#3f5fc4', '#6f8fe6', '#2f479c', '#93abf0'], VI = ['#7a4fd0', '#a67df0', '#5b369f', '#c6a4f7'], tile = (r0, r1, a0, a1, c, y = 0.112) => b.add(new THREE.RingGeometry(r0, r1, 3, 1, a0, a1 - a0).rotateX(-Math.PI / 2), c, xf(0, y, 0), 'floor');
+  const band = (r0, r1, n, rows) => { const h = (r1 - r0) / rows; for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a0 = (i + (j & 1) * 0.5) / n * Math.PI * 2, a1 = a0 + Math.PI * 2 / n * 0.94, left = Math.cos((a0 + a1) / 2) < (j % 2 ? 0.06 : -0.06); tile(r0 + j * h + 0.03, r0 + (j + 1) * h - 0.03, a0, a1, (left ? BL : VI)[(i + j * 2) % 4]); } for (const r of [r0 - 0.06, r1 - 0.02]) b.add(G.ring(r, r + 0.09, 72), '#e8a45c', xf(0, 0.118, 0), 'brass'); };
+  band(4.35, 5.6, 44, 2); band(10.6, 11.2, 84, 1);
+  // two paths, from the crucible to the foot of each tower
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const k = i / 7, x = s * (1.9 + k * 3.4), z = -1.9 - k * 4.2; b.add(G.oct(0.5).scale(1, 0.1, 1), (s < 0 ? BL : VI)[i % 2 ? 1 : 3], xf(x, 0.1, z, 0, Math.PI / 4 * s), 'floor'); }
+}
+/** what the two trades leave around the square: copper and blue bricks on one side, crystals on the other, planters in between */
+function dressing(b, R) {
+  const planter = (x, z, k, c) => { b.add(G.cyl(0.75 * k, 0.58 * k, 0.62 * k, 8), c, xf(x, 0.06, z), 'stone'); b.add(G.cyl(0.82 * k, 0.8 * k, 0.12 * k, 8), CU[1], xf(x, 0.06 + 0.6 * k, z), 'brass'); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = 0.42 * k * Math.sqrt(i / 7); b.add(G.ico(0.34 * k, 1), ['#4f9a68', '#6cb374', '#3f8262'][i % 3], xf(x + Math.cos(a) * r, 0.86 * k + (7 - i) * 0.05 * k, z + Math.sin(a) * r, 0, a), 'leaf'); } for (let i = 0; i < 6; i++) { const a = i * 1.05 + k; b.add(G.sph(0.085 * k, 6, 5), ['#ffd98a', '#ff9f8a', '#fff1d8'][i % 3], xf(x + Math.cos(a) * 0.46 * k, 1.14 * k + R() * 0.16, z + Math.sin(a) * 0.46 * k), 'plain'); } };
+  planter(-9.6, 8.7, 1.15, '#4a62b4'); planter(9.6, 8.7, 1.15, '#7a52c2'); planter(-11.8, 1.6, 0.95, '#4a62b4'); planter(11.8, 1.6, 0.95, '#7a52c2');
+  // Ida: bricks on a pallet, stacks of copper
+  const pal = (x, z, a) => { const m = (px, y, pz, ry = 0) => xf(x + Math.cos(a) * px + Math.sin(a) * pz, y, z - Math.sin(a) * px + Math.cos(a) * pz, 0, a + ry); b.add(G.slab(2.1, 0.16, 1.4), '#8d6250', m(0, 0.06, 0), 'wood'); return m; };
+  { const m = pal(-9.9, -1.6, 0.5); for (let j = 0; j < 3; j++) for (let i = 0; i < 3 - j; i++) for (let k = 0; k < 2; k++) b.add(G.rbox(0.56, 0.34, 0.56, 0.05, 1), ['#4f6fd0', '#3d57b4', '#6f8fe6'][(i + j + k) % 3], m(-0.62 + i * 0.6 + j * 0.3, 0.4 + j * 0.36, -0.31 + k * 0.6, (R() - 0.5) * 0.12), 'stone'); for (const [x, z, n] of [[-11.2, -0.1, 7], [-8.5, -0.2, 4], [-11.6, 0.4, 3]]) for (let i = 0; i < n; i++) b.add(G.cyl(0.34, 0.34, 0.11, 18), reeded(x, z, 18, CU[i % 3], '#a85a2c'), xf(x + (R() - 0.5) * 0.06, 0.08 + i * 0.12, z + (R() - 0.5) * 0.06), 'brass'); }
+  { const m = pal(9.9, -1.6, -0.5); for (let j = 0; j < 7; j++) b.add(G.cyl(0.26 + (j % 3) * 0.04, 0.3, 0.55 + (j % 3) * 0.3, 6), ['#8a5cf0', '#b48cff', '#6a3ecc'][j % 3], m(-0.75 + (j % 4) * 0.5, 0.22, j < 4 ? -0.3 : 0.32, j), 'crystal'); for (let i = 0; i < 6; i++) { const a = i * 1.1, x = 11.3 + Math.cos(a) * 0.5, z = -0.1 + Math.sin(a) * 0.5; b.add(G.oct(0.3).scale(0.7, 1.5 + (i % 3) * 0.6, 0.7), ['#b48cff', '#8a5cf0', '#e2b8ff'][i % 3], xf(x, 0.3, z, Math.sin(a) * 0.4, a, -Math.cos(a) * 0.4), 'crystal'); } }
+}
+
 export function landmark(I) {
   const g = new THREE.Group(), b = new Builder(), L = new Builder(), R = new Builder(), rand = rng(47);
-  arch.plaza(b, 15.8, 0.02, '#b3abc9', '#7d769f', 4);
+  arch.plaza(b, 15.8, 0.02, '#e0cdb0', '#a78f86', 4); mosaic(b);
   // ---------- Core: drums of blue stone between stacks of copper coins ----------
   const cx = -TX; b.add(G.cyl(4.2, 4.7, 0.7, 8), '#2c376f', xf(cx, 0, TZ, 0, 0.39)); b.add(G.cyl(3.7, 4.0, 0.6, 8), '#43539a', xf(cx, 0.7, TZ, 0, 0.39)); let y = 1.3;
   for (let i = 0; i < 6; i++) {
@@ -37,8 +55,8 @@ export function landmark(I) {
   // ---------- NEVM: twisted prisms and living crystals ----------
   const nx = TX; b.add(G.cyl(4.2, 4.7, 0.7, 6), '#54388f', xf(nx, 0, TZ, 0, 0.2)); b.add(G.cyl(3.7, 4.0, 0.6, 6), '#8a62cc', xf(nx, 0.7, TZ, 0, 0.5)); y = 1.3; const gem = (B, x, yy, z, s, len, tilt, a, c = '#fff') => B.add(G.oct(1), c, new THREE.Matrix4().makeTranslation(x, yy, z).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(xf(0, 0, 0, tilt)).multiply(xf(0, len * 0.8, 0, 0, 0, 0, s, len, s)));
   for (let i = 0; i < 6; i++) {
-    const r = 3.0 - i * 0.18, h = 3.05, y0 = y, tw = i * 0.36; b.add(G.cyl(r * 0.8, r, h, 6), (x, yy, z) => mix('#7a48cf', '#f0d2ff', Math.pow(Math.max(0, (yy - y0) / h), 1.3) * 0.55 + (Math.floor((Math.atan2(z - TZ, x - nx) + tw + 6.283) * 3 / Math.PI + 0.5) & 1) * 0.16), xf(nx, y, TZ, 0, tw)); y += h;
-    b.add(G.cyl(r + 0.18, r * 0.8, 0.3, 6), '#ffe6ff', xf(nx, y, TZ, 0, tw)); b.add(G.cyl(r * 0.92, r + 0.18, 0.16, 6), '#c79bf5', xf(nx, y + 0.3, TZ, 0, tw)); y += 0.45;
+    const r = 3.0 - i * 0.18, h = 3.05, y0 = y, tw = i * 0.36; b.add(G.cyl(r * 0.8, r, h, 6), (x, yy, z) => mix('#5a2db4', '#c593f2', Math.pow(Math.max(0, (yy - y0) / h), 1.3) * 0.55 + (Math.floor((Math.atan2(z - TZ, x - nx) + tw + 6.283) * 3 / Math.PI + 0.5) & 1) * 0.16), xf(nx, y, TZ, 0, tw)); y += h;
+    b.add(G.cyl(r + 0.18, r * 0.8, 0.3, 6), '#e9c6ff', xf(nx, y, TZ, 0, tw), 'stone'); b.add(G.cyl(r * 0.92, r + 0.18, 0.16, 6), '#9c6ae0', xf(nx, y + 0.3, TZ, 0, tw)); y += 0.45;
     for (let k = 0; k < 6; k++) { const a = tw + k * Math.PI / 3, d = r * 0.93, wx = nx + Math.sin(a) * d * 0.94, wz = TZ + Math.cos(a) * d * 0.94; if ((i + k) % 4 === 1) b.glow(G.oct(0.4), PAL.lamp, xf(wx, y0 + h * 0.5, wz, 0, a, 0, 0.8, 1.7, 0.45), 1.15); else R.add(G.oct(0.4), '#fff', xf(wx, y0 + h * 0.5, wz, -0.06, a, 0, 0.85, 2.3, 0.5)); }
     for (let k = 0; k < 3; k++) { const a = tw * 1.7 + k * 2.1 + i; gem(k ? b : R, nx + Math.sin(a) * r * 0.78, y - 0.1, TZ + Math.cos(a) * r * 0.78, 0.24 + rand() * 0.14, 0.7 + rand() * 0.6, 0.55, a, k ? '#e2b8ff' : '#fff'); }
   }
@@ -58,7 +76,7 @@ export function landmark(I) {
   const rope = (p, q, sag, n) => { const v = k => { const o = new THREE.Vector3().lerpVectors(p, q, k); o.y -= Math.sin(Math.PI * k) * sag; return o; }; b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map(v)), 14, 0.035, 4), '#4b3f6d'); for (let i = 1; i < n; i++) { const o = v(i / n); b.glow(G.oct(0.15), i % 3 === 0 ? PAL.sysLight : i % 3 === 1 ? PAL.lamp : PAL.nevmLight, xf(o.x, o.y - 0.17, o.z), 1.9); } };
   const V3 = (x, yy, z) => new THREE.Vector3(x, yy, z); rope(V3(-9, 8.2, -9.4), V3(-14, 3.2, -2.5), 1, 7); rope(V3(9, 8.2, -9.4), V3(14, 3.2, -2.5), 1, 7); rope(V3(-14, 3.2, -2.5), V3(-13, 3.2, 6), 0.8, 7); rope(V3(14, 3.2, -2.5), V3(13, 3.2, 6), 0.8, 7); rope(V3(-13, 3.2, 6), V3(-6.5, 3.2, 13), 0.7, 6); rope(V3(13, 3.2, 6), V3(6.5, 3.2, 13), 0.7, 6);
   for (let i = 0; i < 90; i++) { const a = rand() * Math.PI * 2, r = 15.2 + rand() * 4.2; if (Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < 0.26) continue; const x = Math.cos(a) * r, z = Math.sin(a) * r, yy = Math.max(I.ground(x, z), r < 15.9 ? 0 : -9), h = 0.35 + rand() * 0.4, c = ['#ffd27a', '#ff9fb8', '#c9b2ff', '#9fc0ff', '#fff0d0'][i % 5]; b.add(G.cone(0.03, h, 3), '#6f9a5c', xf(x, yy, z)); b.add(G.cone(0.17, 0.15, 5).rotateX(Math.PI), c, xf(x, yy + h + 0.12, z, 0.2)); b.add(G.oct(0.06), '#fff3c0', xf(x, yy + h + 0.11, z)); }
-  arch.house(b, -17, I.ground(-17, -11.5) + 0.35, -11.5, 0.7, 1.15, '#3f5cb0', '#cfd4ee'); arch.house(b, 14.8, I.ground(14.8, -9.2) + 0.35, -9.2, -0.8, 1.1, '#7a55c0', '#e2d6f2'); arch.house(b, -19.4, I.ground(-19.4, -5) + 0.35, -5, 1.1, 0.9, '#3f5cb0', '#cfd4ee'); arch.stairs(b, 0, 0, 15.2, 0, 7, 5, '#b3abc9');
+  arch.house(b, -17, I.ground(-17, -11.5) + 0.35, -11.5, 0.7, 1.15, '#3f5cb0', '#cfd4ee'); arch.house(b, 14.8, I.ground(14.8, -9.2) + 0.35, -9.2, -0.8, 1.1, '#7a55c0', '#e2d6f2'); arch.house(b, -19.4, I.ground(-19.4, -5) + 0.35, -5, 1.1, 0.9, '#3f5cb0', '#cfd4ee'); arch.stairs(b, 0, 0, 15.2, 0, 7, 5, '#d8c4aa'); dressing(b, rand);
   g.add(b.build());
   // crystals of both towers: one material each, they beat together
   const mL = newMat('#2456e8', { emissive: '#1f5cff', ei: 0.2, rough: 0.3, rim: 0.3 }), mR = newMat('#8a4bf0', { emissive: '#8038ff', ei: 0.2, rough: 0.3, rim: 0.3 }); g.add(mesh(L.build().userData.lit.geometry, mL, { receive: false }), mesh(R.build().userData.lit.geometry, mR, { receive: false }));

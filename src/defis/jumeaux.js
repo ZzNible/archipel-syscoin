@@ -10,13 +10,13 @@ const text = {
     _title: 'La tour jumelle', _rule: 'Empile les blocs Core et leurs jumeaux NEVM, toujours par deux, le plus haut possible.', _how: 'Touche l’écran quand la paire est au-dessus des tours. Étages transparents : glisse vers le bas (flèche bas).',
     _learn: 'Chaque bloc Core scelle un seul bloc NEVM : les deux tours avancent et reculent ensemble.',
     slip: 'Trop décalés : un bloc Core ne va jamais sans son jumeau.', stale: 'Retire d’abord les étages transparents : une autre branche les remplace.', keep: 'Cet étage est sur la bonne branche : on le garde.', dark: 'NEVM n’a pas encore répondu « connected » : Core attend.',
-    less: 'Pas assez versé : le paiement n’est pas complet.', more: 'Trop versé : le reste devait te revenir.', pay: 'Payer {n}', reo: 'Réorganisation', conn: '« connected »', sumC: '**{n}** blocs Core', sumN: '**{n}** blocs NEVM',
+    less: 'Pas assez versé : le paiement n’est pas complet.', more: 'Trop versé : le reste devait te revenir.', pay: 'Payer {n}', reo: 'Réorganisation', branch: 'Nouvelle branche', lock: 'ChainLock', conn: '« connected »', sumC: '**{n}** blocs Core', sumN: '**{n}** blocs NEVM',
   },
   en: {
     _title: 'Two towers, one tap', _rule: 'Stack Core blocks and their NEVM twins, always two by two, as high as you can.', _how: 'Tap when the pair is above the towers. See-through floors: swipe down (down arrow).',
     _learn: 'Each Core block seals exactly one NEVM block: both towers move forward and back together.',
     slip: 'Too far off: a Core block never goes without its twin.', stale: 'Take off the see-through floors first: another branch replaces them.', keep: 'This floor is on the right branch: keep it.', dark: 'NEVM has not answered “connected” yet: Core waits.',
-    less: 'Not enough poured: the payment is not complete.', more: 'Too much poured: the rest was your change.', pay: 'Pay {n}', reo: 'Reorganization', conn: '“connected”', sumC: '**{n}** Core blocks', sumN: '**{n}** NEVM blocks',
+    less: 'Not enough poured: the payment is not complete.', more: 'Too much poured: the rest was your change.', pay: 'Pay {n}', reo: 'Reorganization', branch: 'New branch', lock: 'ChainLock', conn: '“connected”', sumC: '**{n}** Core blocks', sumN: '**{n}** NEVM blocks',
   },
 };
 
@@ -24,7 +24,7 @@ const text = {
 const D = 2.45, W0 = 2.4, IN = 1.32, OUT = 1.9, WMIN = 0.72, HANG = 0.95, Z0 = 15;
 
 async function setup(g) {
-  const lm = g.isle.landmark, app = g.app, rig = app.rig, lite = app.quality === 'low'; g.ring = (at, c, o) => g.fx.ring(g.world(at), c, { size: 3, dur: 0.45, width: 0.08, ...o });
+  const lm = g.isle.landmark, app = g.app, rig = app.rig, lite = app.quality === 'low'; g.ring = (at, c, o) => g.fx.ring(g.world(at), c, { size: 0.8, dur: 0.3, width: 0.08, ...o });
   // the game has its own little world, turned towards the archipelago: x to the right of the screen, z towards the player
   const S = new THREE.Group(); S.position.set(0, 0, Z0); S.rotation.y = Math.PI; g.stage.remove(g.root); g.isle.stage.add(S); S.add(g.root); g.stage = S; rig.space = S; g.offs.push(() => { S.removeFromParent(); g.isle.stage.remove(g.root); });
   const Y = g.yard = new Yard(g, { lite, D, W0 }), C = g.crane = crane({ reach: D + OUT + W0 / 2 + 0.1, lite }); g.add(C.group);
@@ -54,7 +54,7 @@ function stage(g, dt, t) {
   }
   // ----- the pair on the crane
   if (q) { q.t += dt; q.show = damp(q.show, q.gone ? 0 : 1, 16, dt); const up = (1 - Math.min(1, q.t / 0.2)) ** 2 * 1.2 + q.lift, yy = g.craneY + HANG + up + Math.sin(t * 2.1) * 0.02; q.lean = damp(q.lean, clamp(q.dir * q.v * 0.045 + g.gust * 0.1, -0.3, 0.3), 7, dt); C.set(q.p, q.w, { y: up, tilt: q.lean, k: q.show });
-    q.lampN = damp(q.lampN, q.dark ? 0 : 1.05, 18, dt); if (q.tag) { q.tag.pos.set(q.p, yy + 0.42, 1.35); if (!q.dark && (q.say -= dt) < 0) { q.tag.remove(); q.tag = null; } } const dim = q.lift > 0.1 ? 0.35 : 1, tl = q.lean * 0.55, z = 0; if (!q.gone) { Y.stack.put(0, -q.p, yy, q.w, { lamp: (1.05 + q.flash) * dim, seed: q.seed, gold: q.bonus ? 1 : 0, rot: tl, k: Math.min(1, 0.5 + q.t * 4), z }); Y.stack.put(1, q.p, yy, q.w, { lamp: (q.lampN + q.flash) * dim, seed: q.seed, gold: q.bonus ? 1 : 0, rot: -tl, k: Math.min(1, 0.5 + q.t * 4), z }); if (!q.dark && !g.reo && q.lift < 0.1) Y.threads(q, yy, t); if (!g.reo && q.lift < 0.1) Y.guides(F.at(-1), y, q, yy); } q.flash = damp(q.flash, 0, 5, dt); } else C.set(D + OUT * 0.7, W0, { k: 0.01 });
+    q.lampN = damp(q.lampN, q.dark ? 0 : 1.05, 18, dt); if (q.tag) { q.tag.pos.set(q.p, yy + 0.42, 1.35); if (!q.dark && (q.say -= dt) < 0) { q.tag.remove(); q.tag = null; } } const dim = q.lift > 0.1 ? 0.35 : 1, tl = q.lean * 0.55, z = 0; if (!q.gone) { Y.stack.put(0, -q.p, yy, q.w, { lamp: (1.05 + q.flash) * dim, seed: q.seed, gold: 0, rot: tl, k: Math.min(1, 0.5 + q.t * 4), z }); Y.stack.put(1, q.p, yy, q.w, { lamp: (q.lampN + q.flash) * dim, seed: q.seed, gold: 0, rot: -tl, k: Math.min(1, 0.5 + q.t * 4), z }); if (!q.dark && !g.reo && q.lift < 0.1) Y.threads(q, yy, t); if (!g.reo && q.lift < 0.1) Y.guides(F.at(-1), y, q, yy); } q.flash = damp(q.flash, 0, 5, dt); } else C.set(D + OUT * 0.7, W0, { k: 0.01 });
   Y.tick(dt, t, g.craneY); Y.stack.end(); g.pour.tick(dt, t);
   // lever, light, night
   const L = C.lever, hot = g.reo ? 1 : 0; g.hot = damp(g.hot || 0, hot, 8, dt); L.halo.material.opacity = g.hot * (0.5 + 0.35 * Math.sin(t * 9)); L.scale.setScalar(1 + g.hot * (0.24 + 0.08 * Math.sin(t * 9))); g.pull = damp(g.pull || 0, 0, 6, dt); L.arm.rotation.x = -0.35 + g.pull * 1.1;
@@ -66,10 +66,10 @@ function stage(g, dt, t) {
 const UP = new THREE.Vector3(0, 1, 0);
 
 async function run(g) {
-  const { yard: Y, crane: C, floors: F, app } = g; let n = 0, side = 1, streak = 0, grace = 0, bonus = 0, locked = -1, gustT = 0; g.gust = 0; g.reo = null; g.view = 'play'; const top = () => F.at(-1), speed = () => Math.min(4.75, (n < 2 ? 1.85 : n < 4 ? 2.2 : 2.45) + g.k * 2.05);
+  const { yard: Y, crane: C, floors: F, app } = g; let n = 0, side = 1, streak = 0, grace = 0, bonus = 0, said = 0, locked = -1, gustT = 0; g.gust = 0; g.reo = null; g.view = 'play'; const top = () => F.at(-1), speed = () => Math.min(4.75, (n < 2 ? 1.85 : n < 4 ? 2.2 : 2.45) + g.k * 2.05);
   // what will happen, and about when: the draw decides
   const plan = [[0.17, 'reorg', 2], [0.3, 'pour'], [0.4, 'dark'], [0.5, 'reorg', 3], [0.6, 'gust'], [0.68, 'pour'], [0.77, 'reorg', g.int(2, 4)], [0.85, 'gust'], [0.92, 'reorg', g.int(1, 3)]].map(([k, what, a]) => ({ k: k + g.range(-0.025, 0.025), what, a })); let darks = 0, sinceDark = 9;
-  const spawn = () => { n++; tag?.remove(); tag = null; side = -side; const r = top().r, w = top().w, dark = darks > 0 && sinceDark > 1 && g.chance(0.34); sinceDark = dark ? 0 : sinceDark + 1; const lo = Math.max(w / 2 + 0.03, r - IN), hi = r + OUT; g.pair = { id: n, r, w, lo, hi, p: side > 0 ? hi : lo, dir: side > 0 ? -1 : 1, v: speed(), t: 0, seed: g.rand(), show: 0, lift: 0, lean: 0, flash: 0, cross: 9, pass: 0, dark, lit: dark ? g.range(0.55, 1.15) : 0, lampN: dark ? 0 : 1, bonus: bonus > 0, say: 0.75 }; if (bonus > 0) bonus--; if (dark) ask(); }; const ask = () => { const q = g.pair; q.tag = g.tag([q.p, g.craneY + HANG + 0.42, 1.35], '…', { cls: 'nevm' }); q.tag.e.style.display = 'none'; tag = q.tag; }; let tag = null;
+  let first = false; const spawn = () => { n++; tag?.remove(); tag = null; side = -side; const r = top().r, w = top().w, dark = darks > 0 && sinceDark > 1 && g.chance(0.34); sinceDark = dark ? 0 : sinceDark + 1; const lo = Math.max(w / 2 + 0.03, r - IN), hi = r + OUT; g.pair = { id: n, r, w, lo, hi, p: side > 0 ? hi : lo, dir: side > 0 ? -1 : 1, v: speed(), t: 0, seed: g.rand(), show: 0, lift: 0, lean: 0, flash: 0, cross: 9, pass: 0, dark, lit: dark ? g.range(0.55, 1.15) : 0, lampN: dark ? 0 : 1, bonus: bonus > 0, say: 0.75, first }; first = false; if (bonus > 0) bonus--; if (dark) ask(); }; const ask = () => { const q = g.pair; q.tag = g.tag([q.p, g.craneY + HANG + 0.42, 1.35], '…', { cls: 'nevm' }); q.tag.e.style.display = 'none'; tag = q.tag; }; let tag = null;
   /** speed along the way: soft at both ends, pushed by the wind when it blows outwards */
   const pace = (q, p, dir) => { const e = Math.min(p - q.lo, q.hi - p); return q.v * (0.34 + 0.66 * clamp(e / 0.4)) * (1 + g.gust * (dir > 0 ? 0.5 : -0.38)); };
   const step = (q, s, dt) => { s.p += s.dir * pace(q, s.p, s.dir) * dt; if (s.p >= q.hi) { s.p = q.hi - 1e-3; s.dir = -1; } else if (s.p <= q.lo) { s.p = q.lo + 1e-3; s.dir = 1; } };
@@ -81,16 +81,16 @@ async function run(g) {
     const f = top(), off = q.p - f.r, a = Math.abs(off), fine = 0.095 + q.v * 0.008, left = q.w - a, y = F.length * H, at = [0, y + 0.7, 1.2];
     if (left < Math.max(0.24, q.w * 0.3)) { streak = 0; q.gone = true; Y.fall(q.p, y + HANG, q.w, q.seed, Math.sign(off) || 1, 1); g.miss('slip', { at }); app.audio.play('drop'); return next(0.34); }
     const best = a <= fine, half = W0 / 2; let w = best ? q.w : left, r = best ? f.r : f.r + off / 2; streak = best ? streak + 1 : 0; let grown = false; if (best && streak >= 3 && w < W0) { w = Math.min(W0, w + 0.22); grown = true; } if (w < WMIN) w = WMIN; r = clamp(r, D - half + w / 2, D + half - w / 2);
-    F.push({ r, w, lamp: best ? 2.6 : 1.5, seed: q.seed, gold: q.bonus ? 0.6 : 0, best, t: 0 }); q.gone = true; if (q.tag) { q.tag.remove(); q.tag = null; }
-    const quality = best ? 'perfect' : a < 0.36 ? 'great' : 'good'; g.hit(quality, { at, base: q.bonus ? 40 : 20 }); g.cam.shake(best ? 0.06 : 0.12); app.audio.play('drop'); if (best) g.zoom = Math.min(0.05, 0.02 + streak * 0.004); if (!best) Y.fall(f.r + Math.sign(off) * (q.w / 2 + a / 2), y, a, q.seed, Math.sign(off), 0.6);
+    F.push({ r, w, lamp: best ? 2.6 : 1.5, seed: q.seed, gold: 0, best, t: 0 }); q.gone = true; if (q.tag) { q.tag.remove(); q.tag = null; }
+    const quality = best ? 'perfect' : a < 0.36 ? 'great' : 'good'; g.hit(quality, { at, base: q.bonus ? 40 : 20, word: q.bonus && q.first ? 'branch' : null }); g.cam.shake(best ? 0.06 : 0.12); app.audio.play('drop'); if (best) g.zoom = Math.min(0.05, 0.02 + streak * 0.004); if (!best) Y.fall(f.r + Math.sign(off) * (q.w / 2 + a / 2), y, a, q.seed, Math.sign(off), 0.6);
     Y.land(r, w, y, best, Math.min(8, streak)); if (grown) Y.grow(r, w, y); if (best && streak % 4 === 0) g.act(null, 'joy'); else if (best) (side > 0 ? g.ida : g.noe).emote('nod'); seal(); next(0.05);
   };
   /** heights that are multiples of five are locked once five others cover them (the first floor stands for Core block 1,317,500) */
-  const seal = () => { const i = Math.floor((F.length - 1 - 5) / 5) * 5; if (i <= locked || i < 0) return; locked = i; F[i].want = true; Y.lock(F[i], i * H); app.audio.play('lock'); };
+  const seal = () => { const i = Math.floor((F.length - 1 - 5) / 5) * 5; if (i <= locked || i < 0) return; locked = i; F[i].want = true; Y.lock(F[i], i * H, said++ < 3 && g.t('lock')); app.audio.play('lock'); };
   const undo = () => {
     const R = g.reo; if (!R) { if (grace > 0 || !g.pair) return; return g.miss('keep', { at: [0, F.length * H, 1.2], cost: 2 }); }
     const f = F.pop(), y = F.length * H; R.left--; g.pull = 1; Y.lift(f, y); app.audio.play('whoosh', { pitch: (R.n - R.left) * 2 }); g.hit('great', { at: [0, y + 0.6, 1.2], base: 14 });
-    if (R.left <= 0) { g.reo = null; grace = 0.45; bonus = R.n; Y.arrows(0); app.audio.play('good'); g.noe.emote('nod'); g.ida.emote('nod'); next(0.12); } else Y.arrows(R.left);
+    if (R.left <= 0) { g.reo = null; grace = 0.45; bonus = R.n; first = true; Y.arrows(0); app.audio.play('good'); g.noe.emote('nod'); g.ida.emote('nod'); next(0.12); } else Y.arrows(R.left);
   };
   const reorg = k => { const free = F.length - 1 - Math.max(locked, 1), m = Math.min(k, free); if (m < 1) return false; g.reo = { n: m, left: m, id: n }; if (g.pair) g.pair.lift = 0.8; Y.arrows(m); app.audio.play('alarm'); g.ida.emote('point'); g.noe.emote('surprise'); return true; };
   const lever = g.pick(C.lever, () => act('down'), { tol: 46, hover: false, center: new THREE.Vector3(0, 0.9, 0) }); lever.enabled = false;
@@ -124,4 +124,4 @@ async function end(g) {
   await g.wait(1.25); g.sfx('star'); for (const s of [-1, 1]) g.burst([s * D, h + 0.6, 0], s < 0 ? PAL.sysLight : PAL.nevmLight, 70, { speed: 8, life: 1.7 }); g.burst([0, h + 3, 0], PAL.lamp, 60, { speed: 9, life: 1.8 }); g.act(null, 'joy', 'camera'); await g.wait(app.test ? 0.3 : 1.7); tags.forEach(T => T.remove());
 }
 
-export const defi = { id: 'jumeaux', status: 'mainnet', seconds: 70, medals: [3000, 5500, 8000], text, setup, run, end };
+export const defi = { id: 'jumeaux', status: 'mainnet', seconds: 70, medals: [2400, 8000, 17000], text, setup, run, end };
