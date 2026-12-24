@@ -142,7 +142,7 @@ export const WINDOW = 5;
 export function calm(ctx) { ctx.app.scene.traverse(o => { const g = o.geometry, b = g?.attributes?.aB, a = g?.attributes?.aA; if (!b || !a || !g.isInstancedBufferGeometry) return; const p = ctx.stage.getWorldPosition(V3()), keep = []; for (let i = 0; i < b.count; i++) if (b.getX(i) === 10 && Math.hypot(a.getX(i) - p.x, a.getZ(i) - p.z) < 60) { keep.push([i, b.getW(i)]); b.setW(i, 0); } if (!keep.length) return; b.needsUpdate = true; ctx.offs.push(() => { for (const [i, v] of keep) b.setW(i, v); b.needsUpdate = true; }); }); }
 
 /** the short explanations leave the middle of the screen: below the pond on an upright phone, in the right column elsewhere */
-export function aside(ctx, L) { const e = ctx.app.ui.$('#toast'); if (!e?.style) return; const old = e.style.cssText, s = L === LAYOUT.short; e.style.cssText = L === LAYOUT.port ? 'top:auto;bottom:calc(18px + var(--sb))' : `left:auto;transform:none;right:calc(12px + var(--sr));top:calc(${s ? 66 : 84}px + var(--st));justify-items:end;width:${s ? 226 : 330}px`; ctx.offs.push(() => { e.style.cssText = old; }); }
+export function aside(ctx, L) { const e = ctx.app.ui.$('#toast'); if (!e?.style) return; const old = e.style.cssText, s = L === LAYOUT.short; e.style.cssText = L === LAYOUT.port ? 'top:auto;bottom:calc(18px + var(--sb))' : `left:auto;transform:none;right:calc(12px + var(--sr));top:calc(${s ? 66 : 84}px + var(--st));justify-items:end;width:${s ? 268 : 330}px`; ctx.offs.push(() => { e.style.cssText = old; }); }
 
 /**
  * The set and its rules. The caller decides when batches arrive and what a success is worth.
@@ -158,7 +158,7 @@ export class Ballet {
   }
   free() { for (const q of this.queue) q.free(); for (const s of this.st) { s.hold?.free(); s.job?.free?.(); } for (const s of this.slots.values()) { s.face.free(); s.gem?.free(); } }
   /** a handle that answers when the finger lands; the hint button and the robot use the same function */
-  press(obj, fn, tol = 40) { let done = false; const h = this.ctx.item(obj, { tol, onDown: () => { done = true; fn(h); }, onUp: () => queueMicrotask(() => { done = false; }), onTap: () => { if (!done) fn(h); } }); return h; }
+  press(obj, fn, tol = 40, up = 0) { let done = false; const h = this.ctx.item(obj, { tol, onDown: () => { done = true; fn(h); }, onUp: () => queueMicrotask(() => { done = false; }), onTap: () => { if (!done) fn(h); } }); h.center = new THREE.Vector3(0, up, 0); return h; }
   proxy(w, hh, d, y = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d).translate(0, y, 0), PROXY); return m; }
 
   // ----- the chain of settlement: a line on two pulleys, one ring per batch, the first ring is the one the contract waits for -----
@@ -179,7 +179,7 @@ export class Ballet {
   /** a closed bud comes up on the water: nobody works there yet */
   station(i = this.st.length) {
     const { ctx, L } = this, [x, z, bx, by, bz] = L.S[i], s = { i, x, z, bx, by, bz, k: 0, open: 0.12, want: 0.12, state: 'bud', p: 0, job: null, hold: null, age: 0, ph: i * 1.7, g: new THREE.Group(), bot: dancer(), dial: dial(), heart: glow(PAL.zk, 3.4, 0.2), glow: 0.4 }; s.g.position.set(x, WATER, z); s.bot.scale.setScalar(L.r); s.dial.position.y = 0.09; s.dial.scale.setScalar(L.k); s.heart.position.y = 0.7; s.zone = this.proxy(3.5, 3.4, 3.0, 1.5); s.g.add(s.dial, s.heart, s.zone); this.g.add(s.g); this.st.push(s); this.g.add(s.bot);
-    s.bot.visible = false; s.h = this.press(s.zone, () => this.touch(s), 52); s.h.station = s; ctx.sfx('open'); this.water.drop(x, z, 0.5); ctx.ring(V3(x, WATER + 0.1, z), PAL.zkLight, { size: 3.4 }); ctx.tween(0.9, k => { s.k = k; }, 'back').catch(() => {}); return s;
+    s.bot.visible = false; s.h = this.press(s.zone, () => this.touch(s), 52, 1.1); s.h.station = s; ctx.sfx('open'); this.water.drop(x, z, 0.5); ctx.ring(V3(x, WATER + 0.1, z), PAL.zkLight, { size: 3.4 }); ctx.tween(0.9, k => { s.k = k; }, 'back').catch(() => {}); return s;
   }
   /** its prover comes down from the sky and the bud opens */
   async wake(s, dur = 1.3) {
@@ -206,9 +206,11 @@ export class Ballet {
   // ----- batches -----
   /** a sealed batch comes in on the water */
   arrive(q) {
-    const { L } = this, b = lantern(q.n, q.sig, q.big), i = this.queue.length; b.position.set(Math.max(L.lane.x + i * L.lane.d + 4, L.lane.x + 5 * L.lane.d + 1.2), WATER + 0.05, L.lane.z); b.scale.setScalar(0.01); b.s = 0; b.v = 0; b.ph = q.n * 2.1; b.zone = this.proxy(L.lane.d * 0.96, 2.6, 2.4, 0.75); b.add(b.zone); this.g.add(b); this.queue.push(b); b.h = this.press(b.zone, () => this.give(b), 46); b.h.batch = b; return b;
+    const { L } = this, b = lantern(q.n, q.sig, q.big), i = this.queue.length; b.position.set(Math.max(L.lane.x + i * L.lane.d + 4, L.lane.x + 5 * L.lane.d + 1.2), WATER + 0.05, L.lane.z); b.scale.setScalar(0.01); b.s = 0; b.v = 0; b.ph = q.n * 2.1; b.zone = this.proxy(L.lane.d * 0.96, 2.6, 2.4, 0.75); b.add(b.zone); this.g.add(b); this.queue.push(b); b.h = this.press(b.zone, () => this.give(b), 46, 0.8 * (L.kl || L.k)); b.h.batch = b; return b;
   }
-  give(b) { const s = this.free_; if (!s) { b.no = 1; this.on.busy?.(b); return false; } return this.feed(b, s); }
+  /** a finger between a lantern and an open flower means the flower when no prover is free */
+  near() { const { ptr } = this.ctx.app.input || {}, cam = this.ctx.app.camera; if (!ptr || !cam) return null; let best = null, bd = 74; for (const s of this.st) if (s.state === 'ripe' && !s.lock) { s.g.getWorldPosition(TV); TV.y += 1.1; TV.project(cam); const d = Math.hypot((TV.x * 0.5 + 0.5) * innerWidth - ptr.x, (0.5 - TV.y * 0.5) * innerHeight - ptr.y); if (d < bd) { bd = d; best = s; } } return best; }
+  give(b) { const s = this.free_; if (!s) { const r = this.near(); if (r) return this.touch(r); b.no = 1; this.on.busy?.(b); return false; } return this.feed(b, s); }
   feed(b, s = this.free_) {
     if (!s || s.state !== 'idle') return false; const i = this.queue.indexOf(b); if (i < 0) return false; this.queue.splice(i, 1); b.h.off(); b.zone.removeFromParent(); this.water.drop(b.position.x, b.position.z, 0.34); s.state = 'work'; s.job = b; s.p = 0; s.early = false; s.need = (b.big ? 4 : 2) * this.o.beat(); s.left = s.need + 0.3; s.wait = 0.3; s.want = 0.55; s.bot.eye.mood(1);
     const a = b.position.clone(), to = V3(s.x, WATER + 0.28, s.z + 0.1); b.fly = true; this.ctx.tween(0.32, (k, r) => { b.position.lerpVectors(a, to, k); b.position.y += Math.sin(Math.PI * r) * 2.1; const q = 1 + Math.sin(Math.PI * r) * 0.18, z = (this.L.kl || this.L.k) * (1 - k) + this.L.k * 0.78 * k; b.scale.set(z / Math.sqrt(q), z * q, z / Math.sqrt(q)); b.rotation.z = Math.sin(Math.PI * r) * (a.x < to.x ? -0.3 : 0.3); b.rotation.x = (this.L.tilt || -0.12) * (1 + k * 0.3); }, 'sine').then(() => { b.fly = false; s.sq = 1; this.water.drop(s.x, s.z, 0.26); }, () => {}); this.on.feed?.(b, s); return true;
@@ -261,4 +263,4 @@ export class Ballet {
   }
 }
 const PROXY = new THREE.MeshBasicMaterial(); PROXY.visible = false;
-const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), tq = new THREE.Quaternion(), tc = new THREE.Color(), LOFF = new THREE.Color('#23408f'), LOK = lum(PAL.ok, 1.8), LBAD = lum(PAL.bad, 1.8), LRUN = lum(PAL.sysLight, 1.1);
+const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), tq = new THREE.Quaternion(), TV = new THREE.Vector3(), tc = new THREE.Color(), LOFF = new THREE.Color('#23408f'), LOK = lum(PAL.ok, 1.8), LBAD = lum(PAL.bad, 1.8), LRUN = lum(PAL.sysLight, 1.1);
