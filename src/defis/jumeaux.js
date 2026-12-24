@@ -131,7 +131,7 @@ async function run(g) {
 }
 
 async function end(g) {
-  const { floors: F, app } = g, n = F.length, h = n * H, port = g.portrait; if (g.pair) g.pair.gone = true; g.view = 'end'; g.showMonument(true); g.gust = 0;
+  const { floors: F, app } = g, n = F.length, h = n * H, port = g.portrait; if (g.pair) g.pair.gone = true; g.view = 'end'; g.showMonument(true); g.gust = 0; app.audio.setMood(2);
   const vh = Math.max(26, h * 1.24 + 15), vw = vh * innerWidth / innerHeight, box = { at: [port ? 0 : -vh * 0.12, h * 0.5 + vh * 0.05 + 1.5, 0], w: 12, h: vh, yaw: 0.62, pitch: 0.05, fov: 50, portrait: { w: 12, h: vh, yaw: 0.5 } }; g.cam.frame(box, app.reduced ? 0.8 : 2.4);
   g.sfx('charge', { d: 1.4 }); await g.wait(0.5); g.tween(1.5, k => { g.wave = k * (n + 6) - 3; }, 'sine').catch(() => {}); const off = port ? 0 : D + vw * 0.2, tags = [g.tag([-off, h * 0.5 + (port ? vh * 0.03 : 0), 1.6], g.t('sumC', { n }), { cls: 'big sys' }), g.tag([off, h * 0.5 - (port ? vh * 0.03 : 0), 1.6], g.t('sumN', { n }), { cls: 'big nevm' })]; tags[0].e.style.display = tags[1].e.style.display = 'none';
   await g.wait(1.25); g.sfx('star'); for (const s of [-1, 1]) g.burst([s * D, h + 0.6, 0], s < 0 ? PAL.sysLight : PAL.nevmLight, 70, { speed: 8, life: 1.7 }); g.burst([0, h + 3, 0], PAL.lamp, 60, { speed: 9, life: 1.8 }); g.act(null, 'joy', 'camera'); await g.wait(app.test ? 0.3 : 1.7); tags.forEach(T => T.remove());
