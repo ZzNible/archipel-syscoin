@@ -1,5 +1,6 @@
 // The Twin Towers: Core (blue stone and copper coins) and NEVM (violet crystal), joined by a loom, a great wheel and two bridges.
 import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, glow, lum, logoGeo, canvasTex, rng, arch } from '../core/kit.js';
+import { current, Q } from '../core/quality.js';
 import { gear } from './_props.js';
 
 /** tower axis, block shafts (where the floors stack), loom plane, height of floor i */
@@ -76,8 +77,8 @@ export function landmark(I) {
   const rope = (p, q, sag, n) => { const v = k => { const o = new THREE.Vector3().lerpVectors(p, q, k); o.y -= Math.sin(Math.PI * k) * sag; return o; }; b.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map(v)), 14, 0.035, 4), '#4b3f6d'); for (let i = 1; i < n; i++) { const o = v(i / n); b.glow(G.oct(0.15), i % 3 === 0 ? PAL.sysLight : i % 3 === 1 ? PAL.lamp : PAL.nevmLight, xf(o.x, o.y - 0.17, o.z), 1.9); } };
   const V3 = (x, yy, z) => new THREE.Vector3(x, yy, z); rope(V3(-9, 8.2, -9.4), V3(-14, 3.2, -2.5), 1, 7); rope(V3(9, 8.2, -9.4), V3(14, 3.2, -2.5), 1, 7); rope(V3(-14, 3.2, -2.5), V3(-13, 3.2, 6), 0.8, 7); rope(V3(14, 3.2, -2.5), V3(13, 3.2, 6), 0.8, 7); rope(V3(-13, 3.2, 6), V3(-6.5, 3.2, 13), 0.7, 6); rope(V3(13, 3.2, 6), V3(6.5, 3.2, 13), 0.7, 6);
   for (let i = 0; i < 90; i++) { const a = rand() * Math.PI * 2, r = 15.2 + rand() * 4.2; if (Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < 0.26) continue; const x = Math.cos(a) * r, z = Math.sin(a) * r, yy = Math.max(I.ground(x, z), r < 15.9 ? 0 : -9), h = 0.35 + rand() * 0.4, c = ['#ffd27a', '#ff9fb8', '#c9b2ff', '#9fc0ff', '#fff0d0'][i % 5]; b.add(G.cone(0.03, h, 3), '#6f9a5c', xf(x, yy, z)); b.add(G.cone(0.17, 0.15, 5).rotateX(Math.PI), c, xf(x, yy + h + 0.12, z, 0.2)); b.add(G.oct(0.06), '#fff3c0', xf(x, yy + h + 0.11, z)); }
-  arch.house(b, -17, I.ground(-17, -11.5) + 0.35, -11.5, 0.7, 1.15, '#3f5cb0', '#cfd4ee'); arch.house(b, 14.8, I.ground(14.8, -9.2) + 0.35, -9.2, -0.8, 1.1, '#7a55c0', '#e2d6f2'); arch.house(b, -19.4, I.ground(-19.4, -5) + 0.35, -5, 1.1, 0.9, '#3f5cb0', '#cfd4ee'); arch.stairs(b, 0, 0, 15.2, 0, 7, 5, '#d8c4aa'); dressing(b, rand);
-  g.add(b.build());
+  arch.house(b, -17, I.ground(-17, -11.5) + 0.35, -11.5, 0.7, 1.15, '#3f5cb0', '#cfd4ee'); arch.house(b, 14.8, I.ground(14.8, -9.2) + 0.35, -9.2, -0.8, 1.1, '#7a55c0', '#e2d6f2'); arch.house(b, -19.4, I.ground(-19.4, -5) + 0.35, -5, 1.1, 0.9, '#3f5cb0', '#cfd4ee'); arch.stairs(b, 0, 0, 15.2, 0, 7, 5, '#d8c4aa');
+  g.add(b.build()); const extra = new Builder(); dressing(extra, rand); const decor = extra.build(); g.add(new THREE.Group().add(decor)); // in a group of its own, so that the challenge can hide it with the rest
   // crystals of both towers: one material each, they beat together
   const mL = newMat('#2456e8', { emissive: '#1f5cff', ei: 0.2, rough: 0.3, rim: 0.3 }), mR = newMat('#8a4bf0', { emissive: '#8038ff', ei: 0.2, rough: 0.3, rim: 0.3 }); g.add(mesh(L.build().userData.lit.geometry, mL, { receive: false }), mesh(R.build().userData.lit.geometry, mR, { receive: false }));
   // great wheel: draws one blue thread, one violet thread, and feeds the loom
@@ -93,6 +94,7 @@ export function landmark(I) {
   let lit = 0, ph = 0; g.name = 'jumeaux-landmark'; const api = { group: g, wheel, big, lights: [pl, pr], auto: true, boost: 0, beat: 0, topL: V3(cx, topL + 4.3, TZ), topR: V3(nx, topR + 3.4, TZ), setTap,
     setLit(k) { lit = k; setTap(k ? 1 : 0.32); },
     update(dt, t, active) {
+      decor.visible = current() !== Q.low;
       if (!active && !api.auto) { api.auto = true; api.boost = 0; pl.position.set(...lp[0]); pr.position.set(...lp[1]); pl.intensity = 80; pr.intensity = 70; setTap(lit ? 1 : 0.32); }
       const sp = 0.16 + lit * 0.3 + api.boost; wheel.rotation.z -= dt * sp; big.rotation.y += dt * (0.25 + lit * 0.25 + api.boost * 0.4); pul[0].rotation.z += dt * sp * 2.4; pul[1].rotation.z -= dt * sp * 2.4; api.beat = Math.max(0, api.beat - dt * 0.9);
       const p = Math.pow(0.5 + 0.5 * Math.sin(t * 1.7), 3), e = 0.16 + lit * (0.62 + 0.75 * p) + api.beat * 1.5; mL.emissiveIntensity = e; mR.emissiveIntensity = e; logoM.emissiveIntensity = 0.4 + e * 0.7; hl.material.opacity = hr.material.opacity = 0.07 + lit * (0.2 + 0.16 * p) + api.beat * 0.25; tm.color.setScalar(0.5 + lit * 0.28 + api.beat * 0.3);
