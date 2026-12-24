@@ -1,8 +1,8 @@
 // "Une frappe, deux mondes": a needle swings over a dial with two targets. One blow, one hash, two judges.
-import { THREE, PAL, G, Builder, xf, block, mesh, glowMat, newMat, glow, logoGeo } from '../core/kit.js';
+import { THREE, PAL, block, glow } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
 import { crew } from '../levels/forge_set.js';
-import { AN, DIAL, V3, onDial, Hammer, hiss } from '../levels/forge_strike.js';
+import { AN, V3, Hammer, hiss, platePair } from '../levels/forge_strike.js';
 
 const text = {
   fr: {
@@ -20,43 +20,44 @@ const text = {
 };
 const PI = Math.PI, SWING = 1.2, WORK = '#ffcf8a', D2R = PI / 180;
 /** how the game grows: seconds for one swing, half widths of the two targets */
-const PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 1.02], [1, 0.95]], WIDE = 25 * D2R, NARROW = 17.5 * D2R, HEART = 0.37;
+const PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 1.02], [1, 0.92]], WIDE = 25 * D2R, NARROW = 16 * D2R, HEART = 0.27;
 const at = (T, k) => { let i = 1; while (i < T.length - 1 && k > T[i][0]) i++; const [a, b] = [T[i - 1], T[i]], u = clamp((k - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; };
 
 export const defi = {
   id: 'forge', status: 'mainnet', seconds: 70, medals: [4000, 9000, 16000], text,
   async setup(g) {
-    const lm = g.lm = g.isle.landmark, port = g.portrait; lm.reset(); g.offs.push(() => lm.reset()); const D = lm.dial; g.H = new Hammer(g, lm); g.H.heat = 0.15;
-    if (port) { lm.gates([-3.5, 0, -3.4, 0.35], [3.5, 0, -3.4, -0.35], 0.72); lm.route([[-3.35, 8.3, 0.6], [-3.5, 9.9, -0.6], [-3.3, 12.5, -3], [-3.6, 17, -7], [-5, 22, -12]], [[3.35, 8.3, 0.6], [3.5, 9.9, -0.6], [3.3, 12.5, -3], [3.6, 17, -7], [5, 22, -12]]); } lm.cS.fill(4, 0.55); lm.cB.fill(4, 0.55); lm.gS.setOpen(0.6); lm.gB.setOpen(0.6);
-    g.crew = crew(g, { ferro: port ? [-2.95, 0, 3.7, 0.6] : [-5.0, 0, 3.4, 0.7] }); D.c = 0; D.s = WIDE; D.b = WIDE * HEART; D.n = -SWING; D.light(1);
+    const lm = g.lm = g.isle.landmark, port = g.portrait; lm.reset(); g.offs.push(() => lm.reset()); const D = lm.dial, ring = g.ring.bind(g); g.ring = (at, c, o = { size: 2, dur: 0.26 }) => ring(at, c, o); // blows follow each other: short rings only
+     g.H = new Hammer(g, lm); g.H.heat = 0.15;
+    if (port) { lm.gates([-3.5, 0, -3.4, 0.35], [3.5, 0, -3.4, -0.35], 0.72); lm.route([[-3.35, 8.3, 0.6], [-3.5, 9.9, -0.6], [-3.3, 12.5, -3], [-3.6, 17, -7], [-5, 22, -12]], [[3.35, 8.3, 0.6], [3.5, 9.9, -0.6], [3.3, 12.5, -3], [3.6, 17, -7], [5, 22, -12]]); } else lm.route([[-7.1, 6.9, 1.2], [-8.6, 7.7, 0.6], [-11.4, 10, -2], [-14.4, 15, -7], [-13, 21, -13]], [[7.1, 6.9, 1.2], [8.6, 7.7, 0.6], [11.4, 10, -2], [14.4, 15, -7], [13, 21, -13]]); lm.cS.fill(4, 0.55); lm.cB.fill(4, 0.55); lm.gS.setOpen(0.6); lm.gB.setOpen(0.6);
+    g.crew = crew(g, { ferro: port ? [-3.05, 0, 3.3, 0.6] : [-5.0, 0, 3.4, 0.7], mate: null }); g.H.smith(g.crew.ferro, true); D.c = 0; D.s = WIDE; D.b = WIDE * HEART; D.n = -SWING; D.light(1);
     // six lanterns are enough for the whole game: they come back to the queue
     g.pool = []; const plate = platePair(); for (let i = 0; i < 7; i++) { const B = block(WORK, 1, { logo: false }), p = new THREE.Group(); p.add(plate[0].clone(), plate[1].clone()); p.position.z = 0.56; B.add(p); B.plate = p; B.visible = false; g.add(B); g.pool.push(B); }
-    g.frame = port ? { at: [0, 4.5, 0], w: 8.5, h: 13.4, yaw: 0, pitch: 0.05 } : { at: [0, 4.75, 0], w: 16, h: 8.6, yaw: 0, pitch: 0.05, fov: 42 }; await g.cam.frame(g.frame, 1.3);
+    g.frame = port ? { at: [0, 5.15, 0], w: 8.5, h: 13.4, yaw: 0, pitch: 0.05 } : { at: [0, 4.75, 0], w: 16, h: 8.6, yaw: 0, pitch: 0.05, fov: 42 }; await g.cam.frame(g.frame, 1.3);
   },
   async run(g) {
     const { lm, H, portrait: port } = g, D = lm.dial, SZ = 1.22, table = V3(AN.x, AN.top + SZ / 2, AN.z), low = !port && innerHeight < 480;
     // the draw: everything that depends on chance is decided now, so that two friends get the same game
-    const luck = Array.from({ length: 160 }, () => g.rand()), centre = Array.from({ length: 24 }, (_, i) => (i % 2 ? 1 : -1) * g.range(0.16, 0.46)), side0 = g.chance(0.5) ? 1 : -1; let bare = 0;
+    const luck = Array.from({ length: 160 }, () => g.rand()), centre = Array.from({ length: 24 }, (_, i) => (i % 2 ? 1 : -1) * g.range(0.7, 1)), side0 = g.chance(0.5) ? 1 : -1; let bare = 0;
     const queue = [], spot = i => port ? V3(1.55 + i * 1.02, 0.55 + i * 0.03, 2.9 - i * 0.55) : V3(2.9 + i * 1.28, 0.62, 2.5 - i * 0.12), QN = port ? 2 : 3; let made = 0, cur = null, crossings = 0;
     // who is next
     const make = () => { const B = g.pool.find(b => !b.visible) || g.pool[0], n = made++, k = clamp((g.elapsed + 3) / g.total); B.untag = k > 0.2 && (bare === 0 || luck[n] < 0.16 + 0.14 * k) && !queue.at(-1)?.untag; if (B.untag) bare++; B.visible = true; B.setColor(WORK); B.setGlow(0.45); B.rotation.set(0, 0, 0); B.plate.visible = true; B.plate.children[0].visible = !B.untag; B.plate.children[1].visible = B.untag; B.n = n; queue.push(B); return B; };
     const settle = first => queue.forEach((B, i) => { const p = spot(i); if (i === queue.length - 1 && !first) { B.position.copy(p).add(V3(1.4, 0, -0.4)); B.scale.setScalar(0.01); } g.move(B, p, 0.2, { hop: 0.35, scale: port ? 0.72 : 0.86 }).catch(() => {}); });
     for (let i = 0; i < QN; i++) { const B = make(); B.position.copy(spot(i)); B.scale.setScalar(0.01); } settle(true);
     // the missing tag floats beside the lantern
-    const tg = platePair()[0]; tg.scale.setScalar(1.9); const chip = new THREE.Group(), halo = glow(PAL.sysLight, 2.2, 0.5); chip.add(tg, halo); chip.position.set(port ? -2.35 : -2.9, 2.35, 1.5); chip.visible = false; g.add(chip); const tap = g.item(chip, { tol: port ? 74 : 84, onDown: () => putTag() }); tap.enabled = false;
-    const say = (k, kind) => { g.ui.toast(g.t(k), kind); }, tip = g.tag(chip, g.t(g.app.touch ? 'tagtip' : 'tagkey'), { cls: 'sys', dy: port ? -0.85 : -0.95 }), tags = [[lm.cS, 'sys', -1], [lm.cB, 'btc', 1]].map(([c, k, s]) => { const p = c.dock(); return g.tag(V3(port ? s * 3.1 : s * 6.9, port ? 7.15 : p.y + 0.3, p.z + 0.4), '0', { cls: `big ${k}` }); }), n = { sys: 0, btc: 0 }, count = () => { tags[0].set(`${g.t('sys')} ${n.sys}`); tags[1].set(`${g.t('btc')} ${n.btc}`); }; count();
+    const tg = platePair()[0]; tg.scale.setScalar(1.9); const chip = new THREE.Group(), halo = glow(PAL.sysLight, 2.2, 0.5); chip.add(tg, halo); chip.position.set(port ? -1.85 : -2.9, 2.35, 1.5); chip.visible = false; g.add(chip); const tap = g.item(chip, { tol: port ? 74 : 84, onDown: () => putTag() }); tap.enabled = false;
+    const say = (k, kind) => { g.ui.toast(g.t(k), kind); }, tip = g.tag(chip, g.t(g.app.touch ? 'tagtip' : 'tagkey'), { cls: 'sys', dy: port ? -0.85 : -0.95 }), tags = [[lm.cS, 'sys', -1], [lm.cB, 'btc', 1]].map(([c, k, s]) => { const p = c.dock(); return g.tag(V3(port ? s * 3.1 : s * 7.0, port ? 7.15 : p.y - 0.95, p.z + 0.4), '0', { cls: `num ${k}` }); }), n = { sys: 0, btc: 0 }, count = () => { tags[0].set(`${g.t('sys')} ${n.sys}`); tags[1].set(`${g.t('btc')} ${n.btc}`); }; count();
     const bring = () => { cur = queue.shift(); const B = cur; make(); settle(); B.live = false; crossings = 0; g.move(B, table, 0.2, { hop: 1.1, scale: SZ }).then(() => { if (cur !== B || B.live) return; ready(B); }).catch(() => {}); };
     const ready = B => { B.live = true; B.position.copy(table); B.scale.setScalar(SZ); H.lay(B, SZ); g.sfx('drop'); if (B.untag) { chip.visible = true; tap.enabled = true; chip.scale.setScalar(0.01); g.pop(chip, 1, 0.22).catch(() => {}); tip.show(shown++ < 4); } }; let shown = 0;
     const putTag = () => { const B = cur; if (!g.live || !B?.live || !B.untag) return; B.untag = false; tap.enabled = false; chip.visible = false; B.plate.children[0].visible = true; B.plate.children[1].visible = false; B.setGlow(0.6); g.sfx('lock'); g.burst(B, PAL.sysLight, 22, { speed: 3 }); g.points += 50 * g.mult; g._show(); H.q = 0.86; lock = null; };
     /** the lantern leaves the anvil by one of the two sides */
-    const fly = (B, s, net) => { const c = net === 'sys' ? lm.cS : lm.cB, q = c.dock(), a = B.position.clone(), m = V3((a.x + q.x) / 2 + s * 0.8, Math.max(a.y, q.y) + (port ? 0.6 : 1.4), 2.2), v = V3(0, 0, 0), sc = B.scale.x; B.setColor(net === 'sys' ? PAL.sys : PAL.btc); B.setGlow(1.25); B.plate.visible = false; g.tween(0.46, k => { const u = 1 - k; v.set(u * u * a.x + 2 * u * k * m.x + k * k * q.x, u * u * a.y + 2 * u * k * m.y + k * k * q.y, u * u * a.z + 2 * u * k * m.z + k * k * q.z); B.position.copy(v); B.rotation.z = -s * k * 4.2; B.scale.setScalar(sc + (0.8 - sc) * k); if (Math.random() < 0.6) g.fx.emit(g.world(v), net === 'sys' ? PAL.sysLight : PAL.btcLight, { v: [0, 0.4, 0], life: 0.45, size: 0.3, k: 1.6 }); }, 'inout').then(() => { B.visible = false; c.push(1); n[net]++; count(); tags[net === 'sys' ? 0 : 1].cls(`big ${net}`); g.burst(q, net === 'sys' ? PAL.sysLight : PAL.btcLight, 14, { speed: 3 }); }).catch(() => {}); };
+    const fly = (B, s, net) => { const c = net === 'sys' ? lm.cS : lm.cB, q = c.dock(), a = B.position.clone(), m = V3((a.x + q.x) / 2 + s * 0.8, Math.max(a.y, q.y) + (port ? 0.6 : 1.4), 2.2), v = V3(0, 0, 0), sc = B.scale.x; B.setColor(net === 'sys' ? PAL.sys : PAL.btc); B.setGlow(1.25); B.plate.visible = false; g.tween(0.46, k => { const u = 1 - k; v.set(u * u * a.x + 2 * u * k * m.x + k * k * q.x, u * u * a.y + 2 * u * k * m.y + k * k * q.y, u * u * a.z + 2 * u * k * m.z + k * k * q.z); B.position.copy(v); B.rotation.z = -s * k * 4.2; B.scale.setScalar(sc + (0.8 - sc) * k); if (Math.random() < 0.6) g.fx.emit(g.world(v), net === 'sys' ? PAL.sysLight : PAL.btcLight, { v: [0, 0.4, 0], life: 0.45, size: 0.3, k: 1.6 }); }, 'inout').then(() => { B.visible = false; c.push(1); n[net]++; count(); tags[net === 'sys' ? 0 : 1].cls(`num ${net}`); g.burst(q, net === 'sys' ? PAL.sysLight : PAL.btcLight, 14, { speed: 3 }); }).catch(() => {}); };
     const lose = B => { B.setColor('#5d5876'); B.setGlow(0.02); hiss(g, 0.45, 0.06); const s = B.n % 2 ? 1 : -1, a = B.position.clone(), sc = B.scale.x; for (let i = 0; i < 5; i++) g.fx.emit(g.world(a), '#d9ccd8', { v: [(Math.random() - 0.5) * 2, 1.4, 0.8], life: 0.9, size: 0.9, k: 0.7, kind: 4, add: 0, grow: 1.6, drag: 1.4 }); g.tween(0.6, (k, r) => { B.position.set(a.x + s * 2.4 * r, a.y + 2.6 * r - 7.2 * r * r, a.z + 2.6 * r); B.rotation.set(r * 5, 0, -s * r * 6); B.scale.setScalar(sc * (1 - 0.35 * r)); }, 'linear').then(() => { B.visible = false; }).catch(() => {}); };
 
     // the needle and the zone
     let ph = -PI / 2, P = PACE[0][1], since = 0, blocks = 0, scale = 1, c0 = 0, c1 = 0, turn = 0, crowd = 0, step = 0, lock = null, cool = 0, wasIn = false, late = 0, lit = false;
     const ang = p => Math.sin(p) * SWING, half = () => (WIDE + (NARROW - WIDE) * clamp(g.k * 1.15)) * scale;
     /** how far from the middle was the needle at the moment the finger came down? Screens and fingers are late by a few hundredths of a second */
-    const read = () => { let best = 9, a = 0; for (let i = 0; i <= 8; i++) { const x = ang(ph + PI / P * (0.012 - 0.067 * i / 8)), e = Math.abs(x - D.c); if (e < best) { best = e; a = x; } } return [best, a]; };
+    const read = () => { let best = 9, a = 0; for (let i = 0; i <= 8; i++) { const x = ang(ph + PI / P * (0.01 - 0.055 * i / 8)), e = Math.abs(x - D.c); if (e < best) { best = e; a = x; } } return [best, a]; };
     const strike = () => {
       const B = cur; if (!B?.live || cool > 0) return; const [e, a] = read(), q = e <= D.b ? 2 : e <= D.s ? 1 : 0; cool = 0.12; B.live = false; lock = null; const p = V3(AN.x, AN.top + 1.7, AN.z + 1), bareNow = B.untag; tap.enabled = false; chip.visible = false; D.mark(a, bareNow ? 0 : q);
       if (H.on === B) H.on = null; const good = q && !bareNow, power = good ? (q === 2 ? 2.1 : 1.1) + H.heat * 0.4 : 0.6;
@@ -65,14 +66,14 @@ export const defi = {
       bring(); if (good && blocks >= 8) adjust();
     };
     /** the network measures how long the last blocks took, then moves the target by a factor kept between 0.8 and 1.25 */
-    const adjust = () => { const f = clamp(since / (8 * 1.55), 0.8, 1.25), o = scale; scale = clamp(scale * f, 0.82, 1.12); blocks = 0; since = 0; step++; c0 = D.c; c1 = g.k > 0.22 ? centre[step % 24] * side0 * (0.6 + 0.5 * g.k) : 0; turn = 0; g.ui.pop(g.t(scale < o || scale === 0.82 ? 'harder' : 'easier'), { kind: 'great', x: innerWidth / 2, y: innerHeight * (port ? 0.62 : 0.72) }); g.sfx('lock'); D.wave('#ffffff', 0.7); lock = null; };
+    const adjust = () => { const f = clamp(since / (8 * 1.55), 0.8, 1.25), o = scale; scale = clamp(scale * f, 0.82, 1.12); blocks = 0; since = 0; step++; c0 = D.c; c1 = g.k > 0.18 ? centre[step % 24] * side0 * (0.22 + 0.5 * g.k) : 0; /* a zone that is not in the middle gives an uneven beat: short, then long */ turn = 0; g.ui.pop(g.t(scale < o || scale === 0.82 ? 'harder' : 'easier'), { kind: 'great', x: innerWidth / 2, y: innerHeight * (port ? 0.62 : 0.72) }); g.sfx('lock'); D.wave('#ffffff', 0.7); lock = null; };
     g.gesture(d => { if (d === 'tap') strike(); else if (cur?.untag) putTag(); });
     bring(); let said = 0; const N0 = Math.sign(ang(ph)); let side = N0;
     g.on((dt, t) => {
       if (chip.visible) { chip.rotation.y = Math.sin(t * 2.4) * 0.25; chip.position.y = 2.35 + Math.sin(t * 3) * 0.07; halo.material.opacity = 0.35 + 0.2 * Math.sin(t * 6); } H.heat = damp(H.heat, g.live ? 0.15 + (g.mult - 1) * 0.22 : 0.4, 3, dt); if (!g.live || g.paused) return;
       cool -= dt; since += dt; const k = g.k; if (!crowd && k > 0.45) { crowd = 1; say('crowd'); g.act(null, 'joy'); lm.pump(0.5); } if (crowd === 1 && k > 0.62) { crowd = 2; adjust(); } if (!said && k > 0.72) { said = 1; say('drift'); }
       const want = at(PACE, k) * (crowd === 1 ? 0.86 : 1); P = damp(P, want, 1.5, dt); ph += PI / P * dt; if (ph > PI * 4) ph -= PI * 2; const o = D.n; D.n = ang(ph); D.v = (D.n - o) / Math.max(dt, 1e-3);
-      turn = Math.min(1, turn + dt / 0.7); const ez = turn * turn * (3 - 2 * turn), sway = k > 0.72 ? Math.sin((k - 0.72) * g.total * 1.05) * 0.2 * clamp((k - 0.72) * 12) : 0; D.c = c0 + (c1 - c0) * ez; if (turn >= 1) c0 = c1; D.c = clamp(D.c + sway, -0.62, 0.62); D.s = damp(D.s, half() * (crowd === 1 ? 1.12 : 1), 5, dt); D.b = D.s * HEART;
+      turn = Math.min(1, turn + dt / 0.7); const ez = turn * turn * (3 - 2 * turn), sway = k > 0.72 ? Math.sin((k - 0.72) * g.total * 1.05) * 0.2 * clamp((k - 0.72) * 12) : 0; D.c = c0 + (c1 - c0) * ez; if (turn >= 1) c0 = c1; D.c = clamp(D.c + sway, -0.74, 0.74); D.s = damp(D.s, half() * (crowd === 1 ? 1.12 : 1), 5, dt); D.b = D.s * HEART;
       const s = Math.sign(D.v); if (s !== side) { side = s; g.sfx('tick', { pitch: s > 0 ? 0 : 2 }); lm.pump(P); }
       // a lantern that nobody strikes gets old
       const inz = Math.abs(D.n - D.c) < D.s; if (wasIn && !inz && cur?.live) { crossings++; if (!cur.untag) cur.setGlow(0.45 - 0.1 * crossings); if (crossings >= (g.elapsed < 9 ? 6 : 4)) { const B = cur; B.live = false; H.on = null; tap.enabled = false; chip.visible = false; g.miss('stale', { at: V3(AN.x, AN.top + 1.7, AN.z + 1), cost: 2 }); lose(B); bring(); } } wasIn = inz;
@@ -85,10 +86,3 @@ export const defi = {
     const { lm, H } = g; lm.dial.light(0.35); g.act(null, 'joy'); const port = g.portrait; g.cam.frame(port ? { at: [0, 6.6, 0], w: 11.5, h: 18, yaw: -0.12, pitch: 0.04 } : { at: [0, 6.6, -1], w: 27, h: 15, yaw: -0.16, pitch: 0.05 }, 1.3); await H.strike({ power: 2.8, wind: 0.35, fall: 0.1, hold: 0.12, rise: 1 }); for (const c of [lm.cS, lm.cB]) { c.wave = 0; g.burst(c.dock(), c === lm.cS ? PAL.sysLight : PAL.btcLight, 40, { speed: 5 }); } await g.wait(0.9);
   },
 };
-
-/** the little enamel plate of the sys tag, and the empty place that waits for it */
-let PLATES; function platePair() {
-  if (!PLATES) { const b = new Builder(); b.add(G.rbox(0.74, 0.5, 0.09, 0.05, 1), '#f6c64c', null, 'brass'); b.add(G.box(0.64, 0.4, 0.05), '#1748d6', xf(0, 0, 0.035), 'plain'); const on = b.build({ cast: false }), l = new THREE.Mesh(logoGeo(0.36, 0.03), glowMat('#ffffff', 1.1)); l.position.z = 0.07; const A = new THREE.Group(); A.add(on, l); const c = new Builder(); for (const s of [-1, 1]) { c.glow(G.box(0.74, 0.05, 0.05), '#ff6a5a', xf(0, s * 0.24, 0), 1.5); c.glow(G.box(0.05, 0.5, 0.05), '#ff6a5a', xf(s * 0.36, 0, 0), 1.5); } c.add(G.box(0.68, 0.44, 0.03), '#3a1a2c', xf(0, 0, -0.02), 'plain'); const B = c.build({ cast: false }); PLATES = [A, B]; }
-  return PLATES.map(p => p.clone());
-}
-void mesh; void newMat;

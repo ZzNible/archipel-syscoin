@@ -1,5 +1,5 @@
 // The strike: the brass dial and its needle, the steam hammer, the sparks, the two chains. Shared by the story of the forge and by its challenge.
-import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, glow, lum } from '../core/kit.js';
+import { THREE, G, Builder, xf, newMat, glowMat, glow, lum, logoGeo } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
 
 /** the anvil: x, z of its axis, height of its table, height of the raised hammer */
@@ -30,7 +30,7 @@ void main(){
   vec2 q = vec2((a - uC) * r, r - (R0 + R1) * 0.5); float dia = abs(q.x) + abs(q.y) * 0.75; c = mix(c, vec3(1.0, 0.97, 0.86) * 1.6, on * AA(0.115 - dia) * step(0.09, uB * r)); 
   float tr = d * sign(uV); float trail = tr < 0.0 ? exp(tr * 2.6) : exp(-tr * 16.0); c += vec3(1.0, 0.70, 0.36) * trail * 0.26 * on * abs(clamp(uV, -1.0, 1.0));
   float cover = max(band, inB);
-  for (int i = 0; i < 3; i++) { float m = (a - uM[i].x) * r, g = uM[i].z; vec3 mc = uM[i].y > 1.5 ? vec3(1.0, 0.80, 0.35) : uM[i].y > 0.5 ? vec3(0.65, 0.82, 1.0) : vec3(1.0, 0.28, 0.22); float ln = AA(0.045 - abs(m)) * AA(r - R0 + 0.05) * AA(R1 + 0.05 - r); c = mix(c, mc * 2.0, ln * g); c += mc * exp(-m * m * 26.0) * g * 0.22; }
+  for (int i = 0; i < 3; i++) { float m = (a - uM[i].x) * r, g = uM[i].z; vec3 mc = uM[i].y > 1.5 ? vec3(1.0, 0.80, 0.35) : uM[i].y > 0.5 ? vec3(0.65, 0.82, 1.0) : vec3(1.0, 0.28, 0.22); float ln = AA(0.03 - abs(m)) * AA(r - R0 + 0.05) * AA(R1 + 0.05 - r); c = mix(c, mc * 1.6, ln * g); c += mc * exp(-m * m * 40.0) * g * g * 0.12; }
   c += uWc * uW * (0.06 + 0.20 * exp(-ac * ac * 0.6)); // the wave of a strike
   c *= uTone; if (cover < 0.01) discard; gl_FragColor = vec4(c, cover);
   #include <tonemapping_fragment>
@@ -56,7 +56,7 @@ export function dial(uniforms) {
     /** turns the dial on or off */
     light(k) { g.want = k; },
     clear() { M.forEach(m => m.set(9, 0, 0)); },
-    tick(dt) { g.on = damp(g.on, g.want, 5, dt); U.uOn.value = g.on; U.uC.value = g.c; U.uS.value = g.s; U.uB.value = g.b; U.uN.value = g.n; U.uV.value = damp(U.uV.value, clamp(g.v / 1.4, -1, 1), 14, dt); U.uW.value = damp(U.uW.value, 0, 5, dt); for (const m of M) m.z = damp(m.z, 0, 0.9, dt); blade.visible = g.on > 0.04; nd.rotation.z = -g.n; nd.scale.setScalar(0.6 + 0.4 * g.on); tip.material.opacity = 0.6 * g.on; },
+    tick(dt) { g.on = damp(g.on, g.want, 5, dt); U.uOn.value = g.on; U.uC.value = g.c; U.uS.value = g.s; U.uB.value = g.b; U.uN.value = g.n; U.uV.value = damp(U.uV.value, clamp(g.v / 1.4, -1, 1), 14, dt); U.uW.value = damp(U.uW.value, 0, 5, dt); for (const m of M) m.z = damp(m.z, 0, 2.4, dt); blade.visible = g.on > 0.04; nd.rotation.z = -g.n; nd.scale.setScalar(0.6 + 0.4 * g.on); tip.material.opacity = 0.6 * g.on; },
   }); return g;
 }
 
@@ -102,6 +102,12 @@ export class Hammer {
   }
   /** steam from the cylinder */
   puff(k = 1) { const c = this.ctx, n = c.app.quality === 'low' ? 2 : 5; for (const s of [-1, 1]) for (let i = 0; i < n; i++) c.fx.emit(c.world([AN.x + s * 1.35, 10.6 + Math.random() * 0.3, AN.z + 0.5]), '#f2e8f0', { v: [s * (1.4 + Math.random() * 2.2) * k, 0.5 + Math.random() * 0.9, 0.5], life: 0.7 + Math.random() * 0.6, size: 0.85, k: 0.75, kind: 4, add: 0, grow: 1.8, drag: 1.6, rot: Math.random() * 6 }); }
+  /** the smith gives the beat: the arm goes up before a blow and falls with it. keep: the arm stays up between two blows */
+  smith(p, keep = false) {
+    const J = p.joints, me = J.root.parent, f = me.onBeforeRender; let last = -1, a = 0, w = 0; if (typeof f !== 'function') return;
+    me.onBeforeRender = (...q) => { f.apply(me, q); if (this.ctx.time === last) return; const dt = last < 0 ? 0 : Math.min(0.1, this.ctx.time - last); last = this.ctx.time; const down = this.st === 'fall' || this.st === 'hold', busy = down || this.st === 'wind' || this.st === 'rise' && this.t < 0.5; w = damp(w, keep || busy ? 1 : 0, busy ? 14 : 5, dt); a = down ? damp(a, -0.55, 40, dt) : damp(a, -2.45, this.st === 'wind' ? 16 : 9, dt); if (w < 0.01) return; const A = J.armR.rotation, E = J.foreR.rotation; A.x += (a - A.x) * w; A.z += (-0.3 - A.z) * w; E.x += ((down ? -0.15 : -0.75) - E.x) * w; J.chest.rotation.x += (down ? 0.2 : -0.08) * w; };
+    this.ctx.offs.push(() => { me.onBeforeRender = f; });
+  }
   /** puts something on the anvil. size: its normal scale */
   lay(o, size = o.scale.x) { this.on = o; this.size = size; this.q = 1; this.qv = 0; return o; }
   tick(dt) {
@@ -121,6 +127,13 @@ export class Hammer {
 export function boom(ctx, k = 1) { const A = ctx.audio; if (!A.ctx || !A.live?.()) return; const t = A.ctx.currentTime; A.tone(t, 92, 34, 0.24 + 0.16 * k, 0.2 + 0.13 * k); A.noise(t, 0.09 + 0.05 * k, 3400, 500, 0.12 + 0.05 * k); if (k > 1.2) { A.noise(t + 0.05, 0.9, 420, 110, 0.12 * k, 'lowpass', 0.7); A.tone(t + 0.02, 1180, 1172, 1.1, 0.022 * k, 'triangle'); A.tone(t + 0.02, 1766, 1758, 0.8, 0.014 * k, 'triangle'); } }
 /** hiss of steam or water */
 export function hiss(ctx, d = 0.5, v = 0.09, at = 0) { const A = ctx.audio; if (!A.ctx || !A.live?.()) return; A.noise(A.ctx.currentTime + at, d, 5200, 2100, v, 'highpass', 0.5); }
+
+// ---------- the sys tag ----------
+/** the little enamel plate of the sys tag, and the empty place that waits for it: [plate, empty] */
+let PLATES; export function platePair() {
+  if (!PLATES) { const b = new Builder(); b.add(G.rbox(0.74, 0.5, 0.09, 0.05, 1), '#f6c64c', null, 'brass'); b.add(G.box(0.64, 0.4, 0.05), '#1748d6', xf(0, 0, 0.035), 'plain'); const on = b.build({ cast: false }), l = new THREE.Mesh(logoGeo(0.36, 0.03), glowMat('#ffffff', 1.1)); l.position.z = 0.07; const A = new THREE.Group(); A.add(on, l); const c = new Builder(); for (const s of [-1, 1]) { c.glow(G.box(0.74, 0.05, 0.05), '#ff6a5a', xf(0, s * 0.24, 0), 1.5); c.glow(G.box(0.05, 0.5, 0.05), '#ff6a5a', xf(s * 0.36, 0, 0), 1.5); } c.add(G.box(0.68, 0.44, 0.03), '#3a1a2c', xf(0, 0, -0.02), 'plain'); PLATES = [A, c.build({ cast: false })]; }
+  return PLATES.map(p => p.clone());
+}
 
 // ---------- the two chains ----------
 let links; const linkGeo = () => links ||= (() => { // a lantern: four posts, two plates, glass that is brighter at the top, a flame, a ring towards the next one
@@ -151,4 +164,3 @@ export class Chain {
   }
 }
 const tan = V3(0, 0, 0), white = new THREE.Color('#fff');
-export { mesh, newMat };

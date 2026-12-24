@@ -1,7 +1,6 @@
 // The forge of the archipelago: the hall in the flank of the volcano, the great steam hammer and its dial, the two gates, the two chains, the workbench that rises from the floor.
 import { THREE, PAL, G, Builder, xf, newMat, glowMat, glow, lum, arch, rope, banner, logoGeo, villager } from '../core/kit.js';
 import { uniforms } from '../core/env.js';
-import { damp } from '../core/noise.js';
 import { energyMat, crystal, gate, gear, crates, crate, barrel } from './_props.js';
 import { AN, DIAL, V3, dial, Chain } from './forge_strike.js';
 
@@ -10,6 +9,8 @@ const IRON = '#4a4672', IRON_L = '#6d6896', BRASS = '#c98b4a', BRASS_L = '#e0a85
 export const ROUTE = { sys: [[-8.2, 7.2, 1], [-10.6, 8.6, -0.6], [-13.4, 11.4, -4], [-15.2, 15.6, -8.5], [-13, 21, -13], [-8, 27, -17]], btc: [[8.2, 7.2, 1], [10.6, 8.6, -0.6], [13.4, 11.4, -4], [15.2, 15.6, -8.5], [13, 21, -13], [8, 27, -17]] };
 /** the workbench: its place, its size, how deep it waits under the paving */
 export const LIFT = { z: 5.6, w: 8, d: 3.2, down: -1.75 };
+/** the step behind the workbench: the smith comes up with it, and stays in sight above the capsule */
+export const STEP = { x: -1.35, y: 1.35, z: 2.95 };
 export const GATES = { sys: [-7.5, 0, 1.0, 0.4], btc: [7.5, 0, 1.0, -0.4] };
 
 /** cast-iron leg of the hammer: a curved outline with three holes, seen from the front. s: -1 left, 1 right */
@@ -74,7 +75,7 @@ export function landmark() {
   const bel = new THREE.Group(); { const h = new Builder(), S = new THREE.Shape(); S.moveTo(-0.2, 0.0); S.lineTo(-1.15, 1.0); S.quadraticCurveTo(0, 3.6, 1.15, 1.0); S.lineTo(0.2, 0); S.closePath(); h.add(new THREE.ExtrudeGeometry(S, { depth: 0.16, bevelEnabled: false, curveSegments: 8 }).rotateX(-Math.PI / 2), PAL.wood, null, 'wood'); h.add(new THREE.TorusGeometry(0.2, 0.06, 5, 12), BRASS, xf(0, 0.12, -2.3), 'brass'); bel.add(h.build()); } bel.position.set(-6.1, 1.7, -3.9); const bag = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.9, 1, 14, 5, true).translate(0, 0.5, 0), newMat('#7a4a34', { kind: 'leather', side: THREE.DoubleSide })); { const p = bag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 - 0.13 * (Math.round(y * 5) % 2); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } bag.geometry.computeVertexNormals(); } bag.position.set(-6.1, 0.7, -5.3); bag.castShadow = true; bag.scale.set(1.0, 1, 1.15); g.add(bel, bag);
   // the workbench: a steam lift brings it up through the hatch
   const table = new THREE.Group(); { const h = new Builder(), W = LIFT.w, D = LIFT.d; h.add(G.rbox(W, 0.34, D, 0.06, 1), '#8d6250', xf(0, 1.2, 0), 'wood'); h.add(G.rbox(W + 0.24, 0.14, D + 0.24, 0.05, 1), '#b98a5e', xf(0, 1.43, 0), 'wood'); for (const q of [-1, 1]) h.add(G.box(W + 0.26, 0.1, 0.08), BRASS, xf(0, 1.4, q * (D / 2 + 0.12)), 'brass'); for (const x of [-1, 1]) for (const z of [-1, 1]) { h.add(G.slab(0.42, 3.2, 0.42), PAL.woodD, xf(x * (W / 2 - 0.5), -1.9, z * (D / 2 - 0.45)), 'wood'); h.add(G.box(0.5, 0.16, 0.5), BRASS, xf(x * (W / 2 - 0.5), 0.75, z * (D / 2 - 0.45)), 'brass'); } for (const x of [-1.1, 1.1]) h.add(G.cyl(0.24, 0.24, 3, 10), '#c9c6e4', xf(x, -1.9, 0), 'metal'); h.add(G.box(W - 1, 0.18, 0.18), PAL.woodD, xf(0, 0.55, D / 2 - 0.45), 'wood');
-    h.add(G.cyl(0.22, 0.26, 0.46, 10), BRASS, xf(-W / 2 + 0.4, 1.5, -D / 2 + 0.4), 'brass'); for (let i = 0; i < 3; i++) h.add(G.cyl(0.03, 0.03, 0.8, 5), i % 2 ? IRON_L : PAL.wood, xf(-W / 2 + 0.4 + (i - 1) * 0.08, 1.75, -D / 2 + 0.4, 0.2 * (i - 1), 0, 0.2 * (i - 1)), i % 2 ? 'iron' : 'wood'); crate(h, 0.46, xf(W / 2 - 0.45, 1.5, -D / 2 + 0.4, 0, 0.3)); table.add(h.build()); }
+    h.add(G.cyl(0.22, 0.26, 0.46, 10), BRASS, xf(-W / 2 + 0.4, 1.5, -D / 2 + 0.4), 'brass'); for (let i = 0; i < 3; i++) h.add(G.cyl(0.03, 0.03, 0.8, 5), i % 2 ? IRON_L : PAL.wood, xf(-W / 2 + 0.4 + (i - 1) * 0.08, 1.75, -D / 2 + 0.4, 0.2 * (i - 1), 0, 0.2 * (i - 1)), i % 2 ? 'iron' : 'wood'); crate(h, 0.46, xf(W / 2 - 0.45, 1.5, -D / 2 + 0.4, 0, 0.3)); h.add(G.rbox(3.2, 0.22, 1.5, 0.05, 1), '#a06d4e', xf(STEP.x, STEP.y - 0.11, STEP.z - LIFT.z), 'wood'); h.add(G.box(3.3, 0.1, 0.08), BRASS, xf(STEP.x, STEP.y - 0.1, STEP.z - LIFT.z + 0.76), 'brass'); for (const x of [-1.4, 1.4]) for (const z of [-0.55, 0.55]) h.add(G.slab(0.22, 3, 0.22), PAL.woodD, xf(STEP.x + x, STEP.y - 3.1, STEP.z - LIFT.z + z), 'wood'); table.add(h.build()); }
   table.position.set(0, LIFT.down, LIFT.z); table.visible = false; g.add(table);
   const emb = new THREE.Mesh(logoGeo(0.92, 0.06), glowMat(PAL.sysLight, 0.35)); emb.position.set(ax, 10.05, az + 1.12); g.add(emb);
   const D = dial(uniforms); g.add(D); const gS = gate(PAL.sys), gB = gate(PAL.btc); for (const [q, p] of [[gS, GATES.sys], [gB, GATES.btc]]) { q.position.set(p[0], 0, p[2]); q.rotation.y = p[3]; g.add(q); q.setOpen(0.25); }
@@ -94,7 +95,7 @@ export function landmark() {
     /** the stage as it was found: called when the player leaves */
     reset() { O.route(); O.gates(); table.visible = false; table.position.y = LIFT.down; D.want = 0; D.clear(); D.c = 0; D.n = 0; pump = 0; O.setLit(lit); fire = 0; },
     update(dt, t) {
-      g1.rotation.z += dt * (0.25 + lit * 0.35 + fire * 0.8); g2.rotation.z -= dt * (0.25 + lit * 0.35 + fire * 0.8) * 1.72; heat.material.opacity = 0.22 + Math.sin(t * 3.1) * 0.05 + Math.sin(t * 7.7) * 0.03 + fire * 0.07 + flash * 0.12; L.position.lerpVectors(L0, L1, Math.min(1, flash * 1.4)); L.intensity = 190 * (1 + Math.sin(t * 5.3) * 0.05 + Math.sin(t * 11.9) * 0.04) + fire * 70 + flash * 70; lava.material.uniforms.uO.value = 1;
+      g1.rotation.z += dt * (0.25 + lit * 0.35 + fire * 0.8); g2.rotation.z -= dt * (0.25 + lit * 0.35 + fire * 0.8) * 1.72; heat.material.opacity = 0.12 + Math.sin(t * 3.1) * 0.05 + Math.sin(t * 7.7) * 0.03 + fire * 0.05 + flash * 0.05; L.position.lerpVectors(L0, L1, Math.min(1, flash * 1.4)); L.intensity = 190 * (1 + Math.sin(t * 5.3) * 0.05 + Math.sin(t * 11.9) * 0.04) * (1 - 0.62 * flash) + fire * 45; lava.material.uniforms.uO.value = 1;
       const T = pump || 2.4; beat += dt; if (!pump && beat > T) beat = 0; const u = Math.min(1, beat / T), a = u < 0.45 ? Math.sin(u / 0.45 * Math.PI / 2) : Math.cos((u - 0.45) / 0.55 * Math.PI / 2); bag.scale.y = 1.75 - a * 1.05; bel.position.y = 0.72 + bag.scale.y; bel.rotation.x = -0.05 - (1 - a) * 0.12;
       lights.forEach((c, i) => { if (!c.visible) return; c.rotation.y = t * 0.8 + i; c.position.y = 22.2 + Math.sin(t + i * 2) * 0.3; }); D.tick(dt); cS.tick(dt, t); cB.tick(dt, t);
     } }; O.setLit(0); return O;
@@ -105,6 +106,3 @@ export function crew(ctx, { ferro = [-5.6, 0, 4.2, 0.6], mate = [4.7, 0, 3.0, -0
   const M = mate && put(villager('#6a5aa8', { hat: 'helmet', scale: 1.2, lantern: false, seed: 41 }), mate), B = bellow && !lite && put(villager('#a8703a', { hat: 'bun', scale: 1.15, lantern: false, seed: 77 }), bellow); if (M) all.push(M); if (B) all.push(B);
   return { ferro: F, mate: M, bellow: B, all };
 }
-/** arms that work: turns the right arm of a person after its own animation. pose(joints, t) */
-export function work(p, pose) { const me = p.joints.root.parent, f = me.onBeforeRender; let T = 0; me.onBeforeRender = (...a) => { f?.apply(me, a); T = uniforms.uTime.value; pose(p.joints, T); }; return () => { me.onBeforeRender = f; }; }
-export { damp };
