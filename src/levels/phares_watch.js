@@ -70,7 +70,7 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
   S.pass = (sealed, next) => { S.sealed = true; S.chain.unshift({ sealed, h: S.high, fresh: sealed ? 1 : 0 }); S.pushing = true; g.tween(0.55, k => { S.shift = k; }).then(() => { S.shift = 0; S.pushing = false; next(); S.cur.scale.setScalar(0.01); g.pop(S.cur, 1, 0.5).catch(() => {}); }).catch(() => {}); };
   /** the seal closes: everything turns gold and a wave of light runs over the sea */
   S.close3 = all => {
-    S.sealed = true; S.numT.material.color.set('#6b3300'); S.cur.setColor(GOLD); S.cur.setGlow(1); S.arcs.tint(GOLD, 0.6); S.arcs.halo.material.color.set('#ff8a1e'); S.arcs.halo.material.opacity = 0.36; g.sfx('lock'); g.cam.shake(0.35); const w = g.world(S.sky.position, new V3()); app.post?.pulse?.(app.reduced ? 0.25 : S.storm ? all ? 1 : 0.7 : 0.55, w); for (const c of S.chain) if (!c.sealed) { c.sealed = true; c.fresh = 1; }
+    S.sealed = true; S.numT.material.color.set('#6b3300'); S.cur.setColor(GOLD); S.cur.setGlow(1); S.arcs.tint(GOLD, 0.6); S.arcs.halo.material.color.set('#ff8a1e'); S.arcs.halo.material.opacity = 0.36; g.sfx('lock'); g.cam.shake(0.35); const w = g.world(S.sky.position, new V3()); app.post?.pulse?.(app.reduced ? 0.25 : all ? 0.5 : 0.35, w); for (const c of S.chain) if (!c.sealed) { c.sealed = true; c.fresh = 1; }
     Object.assign(S.wave, { r: 1, k: all ? 1.5 : 1 }); fx.burst(w, [GOLD, '#fff4d0', WARM], 46, { speed: S.size * 2.4, size: S.size * 0.22, life: 1.2, grav: -S.size * 0.5, up: S.size * 0.4 }); S.vega.emote(all ? 'joy' : 'proud'); S.flare = 1; const hm = S.arcs.halo.material; g.tween(1.5, k => { if (S.sealed) hm.opacity = 0.36 - 0.3 * k; }, 'out').catch(() => {}); return g.tween(0.5, k => { S.arcs.clamp(k); S.arcs.scale.setScalar(0.64 + 0.24 * (1 - k)); S.arcs.rotation.y = 0.3 + (1 - k) * 3; }, 'out').catch(() => {});
   };
 
@@ -82,7 +82,7 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
     L.tu = clamp(g0[0] + (g1[0] - g0[0]) * e + x * P.R / S.w, P.field[0], P.field[1]); L.tv = clamp(g0[1] + (g1[1] - g0[1]) * e + Math.sin(Math.PI * e) * (L.f % 2 ? 0.09 : -0.07) * P.sq + y * P.R / S.h, P.field[2], P.field[3]);
   };
   const chainAt = (j, o) => { const [a, b] = S.P.step; return o.copy(S.sky.position).addScaledVector(S.right, -S.size * j * (a + 0.12)).addScaledVector(S.fwd, S.size * b * (j + 0.1 * j * j)).setY(S.sky.position.y + S.size * (0.34 * Math.sin(j * 0.9 + g.time * 0.5) * Math.min(1, j) + 0.1 * j)); };
-  const spark = (from, to, color) => trail.push({ a: from.clone(), b: to.clone(), t: 0, c: color, h: from.distanceTo(to) * 0.16 });
+  const spark = (from, to, color) => trail.push({ a: from.clone(), b: to.clone(), t: 0, c: color, h: from.distanceTo(to) * 0.07 });
   const light = L => {
     const F = S.groups[L.f]; L.lit = 1; L.pop = 1; F.lit++; on.light?.(L, F); spark(L.p, S.lights[L.f].sign, FLEET[L.f].c); if (F.lit < NEED || F.done) return;
     F.done = true; const n = S.groups.filter(f => f.done).length; g.sfx('lamp', { pitch: n }); S.lights[L.f].pop = 1; for (const o of S.L) if (o.f === L.f && !o.lit) { o.lit = 1; o.pop = 0.6; } const Ar = S.arcs.arcs[n - 1]; if (Ar) { Ar.visible = true; Ar.userData.m.emissive.set(FLEET[L.f].c); Ar.userData.m.emissiveIntensity = 0.5; g.tween(0.5, q => { Ar.k = q; }, 'out').catch(() => {}); } on.group?.(L.f, n);
