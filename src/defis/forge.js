@@ -8,13 +8,13 @@ import { AN, V3, Hammer, hiss, platePair } from '../levels/forge_strike.js';
 const text = {
   fr: {
     _title: 'Une frappe, deux mondes', _rule: 'Forge un maximum de blocs : un seul coup peut servir Syscoin **et** Bitcoin.', _how: 'Touche l’écran, ou Espace, quand l’aiguille passe dans le **bleu**. Au cœur **orange**, le coup compte pour les deux.',
-    _learn: 'Un seul calcul, deux juges : chaque réseau compare le même hash à **sa propre cible**. Dans une vraie mine, c’est le hasard qui tient le marteau.',
+    _learn: 'Un seul calcul, deux juges : chaque réseau compare le même hash à **sa propre cible**. Dans une vraie mine, le hasard tient le marteau, et Syscoin réajuste sa cible tous les 144 blocs. Ici, tous les 8.',
     high: 'Au-dessus des deux cibles : travail perdu.', notag: 'Sans étiquette sys, Syscoin refuse ce bloc.', stale: 'Trop tard : ce candidat Syscoin est périmé.',
     both: 'Deux mondes !', tagtip: 'Pose l’étiquette', tagkey: 'Pose l’étiquette (clic ou ←)', tag: 'sys', harder: 'Ajustement : cible plus basse', easier: 'Ajustement : cible plus haute', crowd: 'Des mineurs arrivent : tout s’accélère', drift: 'Le cadran glisse, suis-le', sys: 'Syscoin', btc: 'Bitcoin', fire: 'Forge en feu !',
   },
   en: {
     _title: 'One strike, two worlds', _rule: 'Forge as many blocks as you can: a single blow can serve Syscoin **and** Bitcoin.', _how: 'Tap the screen, or Space, when the needle crosses the **blue**. In the **orange** heart, the blow counts for both.',
-    _learn: 'One computation, two judges: each network compares the same hash with **its own target**. In a real mine, chance holds the hammer.',
+    _learn: 'One computation, two judges: each network compares the same hash with **its own target**. In a real mine, chance holds the hammer, and Syscoin adjusts its target every 144 blocks. Here, every 8.',
     high: 'Above both targets: the work is lost.', notag: 'Without its sys tag, Syscoin refuses this block.', stale: 'Too late: this Syscoin candidate is stale.',
     both: 'Two worlds!', tagtip: 'Put the tag on', tagkey: 'Put the tag on (click or ←)', tag: 'sys', harder: 'Adjustment: lower target', easier: 'Adjustment: higher target', crowd: 'More miners join in: everything speeds up', drift: 'The dial is sliding, follow it', sys: 'Syscoin', btc: 'Bitcoin', fire: 'The forge is on fire!',
   },
