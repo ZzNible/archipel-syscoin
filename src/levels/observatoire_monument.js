@@ -28,10 +28,10 @@ function halos(app, list) {
   const n = list.length, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Float32Array(n * 3), s = new Float32Array(n), k = new Float32Array(n), c = new THREE.Color();
   list.forEach((h, i) => { pos.set(h.p, i * 3); c.set(h.c); col.set([c.r, c.g, c.b], i * 3); s[i] = h.s; k[i] = h.k ?? 1; });
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('size', new THREE.BufferAttribute(s, 1)); g.setAttribute('k', new THREE.BufferAttribute(k, 1));
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: glowTex() }, uS: app?.fx?.mat.uniforms.uS || { value: 700 }, uTime: uniforms.uTime },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: glowTex() }, uS: app?.fx?.mat.uniforms.uS || { value: 700 }, uTime: uniforms.uTime, uL: { value: 1 } },
     vertexShader: 'attribute float size,k; attribute vec3 color; varying vec3 vC; uniform float uS,uTime; void main(){ vec4 m=modelViewMatrix*vec4(position,1.0); float f=0.9+0.1*sin(uTime*2.3+position.x*3.0+position.y); vC=color*k*f; gl_PointSize=min(size*uS/max(-m.z,0.1),260.0); gl_Position=projectionMatrix*m; }',
-    fragmentShader: 'uniform sampler2D map; varying vec3 vC; void main(){ vec4 t=texture2D(map,gl_PointCoord); gl_FragColor=vec4(vC,t.a*0.8);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 4; p.raycast = () => {}; p.setK = (i, v) => { if (k[i] !== v) { k[i] = v; g.attributes.k.needsUpdate = true; } }; return p;
+    fragmentShader: 'uniform sampler2D map; uniform float uL; varying vec3 vC; void main(){ vec4 t=texture2D(map,gl_PointCoord); gl_FragColor=vec4(vC,t.a*0.8*uL);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 4; p.raycast = () => {}; p.soft = v => { m.uniforms.uL.value = v; }; p.setK = (i, v) => { if (k[i] !== v) { k[i] = v; g.attributes.k.needsUpdate = true; } }; return p;
 }
 
 function building(I, H) {
@@ -123,7 +123,7 @@ export function landmark(I, app) {
     update(dt, t, active) {
       L.open = damp(L.open, L.wantOpen, 2.6 * L.rate, dt); L.yaw = damp(L.yaw, L.wantYaw, 1.1 * L.rate, dt); L.elev = damp(L.elev, L.wantElev, 1.3 * L.rate, dt); L.ext = damp(L.ext, L.wantExt, 1.2 * L.rate, dt);
       D.g.rotation.y = L.yaw; D.sh[0].position.x = -L.open * 2.2; D.sh[1].position.x = L.open * 2.2; D.el.rotation.x = -L.elev; D.ex.position.z = 3.1 + L.ext * 5.6; D.sc.visible = D.im.visible = L.open > 0.02; D.seam.visible = L.open < 0.03; D.im.material.color.setScalar(0.25 + 0.75 * L.open);
-      halo.setK(HD, L.open * 0.5); L._dim = damp(L._dim, L.dim, 1.8, dt); wall.color.setScalar(L._dim); light.intensity = 105 * L._dim;
+      halo.soft(app?.quality === 'low' ? 0.5 : 1); /* without the lens nothing tames a sum of lights */ halo.setK(HD, L.open * 0.5); L._dim = damp(L._dim, L.dim, 1.8, dt); wall.color.setScalar(L._dim); light.intensity = 105 * L._dim;
       arm.children[0].rotation.y = Math.sin(t * 0.13) * 0.5; rings[0].rotation.y = 0.9 + Math.sin(t * 0.27) * 0.9; rings[1].rotation.x = -t * 0.5; core.rotation.y = t * 0.6; core.setGlow(1 + 0.25 * Math.sin(t * 1.7) + 0.4 * L.lit);
       const night = uniforms.uNight.value; c.set(L.lit ? '#79a8ff' : '#ffc98a').multiplyScalar(0.55 + 1.5 * night * (0.6 + 0.4 * L.lit) + 0.2 * Math.sin(t * 1.3)); D.cons.material.color.copy(c);
       const st = app?.progress?.stars || {}; for (let i = 0; i < 8; i++) { const k = L.lamps ? L.lamps[i] : st[LAMP_ORDER[i]] ? 1 : 0; if (Math.abs((L['_k' + i] ?? -1) - k) > 0.002) { L['_k' + i] = k; c.copy(lum(LAMP_COL[LAMP_ORDER[i]], 1.9)); glass.setColorAt(i, new THREE.Color().copy(dark).lerp(c, k)); glass.instanceColor.needsUpdate = true; halo.setK(N0 + i, 0.9 * k); } }
