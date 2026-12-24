@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export class Input {
   constructor(dom, app) {
     this.dom = dom; this.app = app; this.keys = new Set(); this.ptr = { x: 0, y: 0, down: false, id: -1, sx: 0, sy: 0, moved: 0, type: 'mouse' }; this.ndc = new THREE.Vector2(); this.ray = new THREE.Raycaster(); this.items = []; this.active = null; this.hover = null; this.joy = null;
-    this.boostBtn = false; this.want = null; this.tap2 = {}; this.kx = this.ky = 0; this.pad = null; this.padPrev = []; this.used = 'keys'; this.invert = false;
+    this.boostBtn = false; this.want = null; this.tap2 = {}; this.kx = this.ky = 0; this.pad = null; this.padPrev = []; this.used = matchMedia('(pointer:coarse)').matches ? 'touch' : 'keys'; this.invert = false;
     dom.style.touchAction = 'none';
     dom.addEventListener('pointerdown', e => this.down(e)); addEventListener('pointermove', e => this.move(e)); addEventListener('pointerup', e => this.up(e)); addEventListener('pointercancel', e => this.up(e, true)); dom.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('keydown', e => { if (e.target.closest?.('input,textarea')) return; if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key) && e.target.tagName !== 'BUTTON') e.preventDefault(); if (!e.repeat) { this.used = 'keys'; this.app.onKey?.(e.key, e); this.figureKey(e.code); } this.keys.add(e.code); });
