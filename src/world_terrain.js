@@ -96,5 +96,6 @@ export function archGeo(pts, seed = 1, { n = 26, s = 10, amp = 0.5 } = {}) {
 export const topOf = (g, x, z, r = 2.4) => { const p = g.attributes.position; let y = -99; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - x, p.getZ(i) - z) < r) y = Math.max(y, p.getY(i)); return y; };
 /** boulders: a merged geometry from a list [x, y, z, size, seed] */
 export function boulders(list, d = 2) { d = Math.min(d, FINE.level + (FINE.level ? 1 : 0), 2); return mergeRocks(list.map(([x, y, z, s, q, sy = 0.8]) => { const g = ico(s, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.42 * noise3(p.getX(i) / s * 1.3 + q * 7, p.getY(i) / s * 1.3, p.getZ(i) / s * 1.3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * sy, p.getZ(i) * k); } g.deleteAttribute('normal'); g.rotateY(q * 2.3); g.translate(x, y, z); return rockAttrs(g, { cap: 0.5 }); })); }
-export function mergeRocks(L) { return mergeGeometries(L.filter(Boolean).map(g => g.index ? g.toNonIndexed() : g)); }
+/** one geometry out of several; nothing to merge gives an empty geometry, which draws nothing */
+export function mergeRocks(L) { const G = L.filter(Boolean).map(g => g.index ? g.toNonIndexed() : g); return G.length ? mergeGeometries(G) : new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)); }
 export { smooth, segDist };

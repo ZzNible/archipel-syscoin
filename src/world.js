@@ -68,8 +68,13 @@ export function buildWorld(scene, quality) {
   for (const k in ISLET_POS) fish.push([ISLET_POS[k][0], ISLET_POS[k][1], 21, 10, 0.16, 0.8, '#16395c']); awaken(W, level, { fish: fish.concat(W.fish), crabs, deep: (x, z) => heightAt(x, z) < -6 });
   W.group.add(farRing(760, 95, 3.1, '#5a5f9e', 0.8), farRing(980, 170, 8.4, '#666bb0', 0.95));
   // height map for the sea shader: depth of the water, height of the shore
-  const N = 768, ext = 260, data = new Uint16Array(N * N), F = THREE.DataUtils.toHalfFloat; data.fill(F(-10)); const px = v => clamp(Math.round((v / (2 * ext) + 0.5) * N), 0, N), fill = (cx, cz, r) => { for (let j = px(cz - r); j < px(cz + r); j++) for (let i = px(cx - r); i < px(cx + r); i++) { const x = (i / N - 0.5) * 2 * ext, z = (j / N - 0.5) * 2 * ext; if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) data[j * N + i] = F(Math.min(6, heightAt(x, z))); } };
-  for (const k in ISLES) fill(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.41); for (const k in ISLET_POS) fill(ISLET_POS[k][0], ISLET_POS[k][1], 26); for (const s of STACKS) fill(s.x, s.z, s.r * 1.8 + 2);
+  const N = 832, ext = 282, data = new Uint16Array(N * N), F = THREE.DataUtils.toHalfFloat, D = new Float32Array(N * N).fill(-10), px = v => clamp(Math.round((v / (2 * ext) + 0.5) * N), 0, N), at = i => (i / N - 0.5) * 2 * ext;
+  // round each land the bed goes on beyond its grid and sinks slowly, at a pace that changes along the coast: the shallows end like water, not like a plate
+  const shelf = (cx, cz, r, soft) => { const R = r + soft, A = 512, rim = Float32Array.from({ length: A }, (_, k) => { const a = k / A * Math.PI * 2; return Math.min(-0.9, heightAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)); });
+    for (let j = px(cz - R); j < px(cz + R); j++) for (let i = px(cx - R); i < px(cx + R); i++) { const x = at(i), z = at(j), d = Math.hypot(x - cx, z - cz), o = j * N + i; if (d >= R || d >= r && D[o] > -1) continue;
+      const h = d < r ? Math.min(6, heightAt(x, z)) : rim[Math.round((Math.atan2(z - cz, x - cx) / Math.PI / 2 + 1) * A) % A]; if (h > -0.6 || d < r - soft * 0.85) { D[o] = Math.max(D[o], h); continue; }
+      const m = clamp(0.5 + 0.9 * fbm(x * 0.021 + 7, z * 0.021 - 3, 3)), from = r - soft * 0.85 * (1 - m), to = r + soft * (0.25 + 0.75 * m); D[o] = Math.max(D[o], lerp(h, -10, smooth(from, to, d) * Math.max(smooth(-0.6, -2.2, h), smooth(r - 3, r, d)))); } };
+  for (const k in ISLES) shelf(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.4, 34); for (const k in ISLET_POS) shelf(ISLET_POS[k][0], ISLET_POS[k][1], gridOf(k).ext * 0.985, 20); for (const s of STACKS) shelf(s.x, s.z, s.r * 1.55, 5); D.forEach((h, i) => { const u = i % N, v = i / N | 0; data[i] = F(lerp(-10, h, smooth(0, 16, Math.min(u, v, N - 1 - u, N - 1 - v)))); }); // open sea all around: the last row goes on for ever
   const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; W.depthTex = tex; W.extent = ext;
   /** every frame: wind, level of detail, everything that moves on land */
   // houses and small trees too far away to be told apart in the waves are left out of the reflection
@@ -86,9 +91,15 @@ export function buildWorld(scene, quality) {
   return W;
 }
 
-/** Glowing causeway of blocks drawn between two completed islands. */
+/**
+ * Glowing causeway of blocks drawn between two completed islands. It belongs to the journey: it steps aside during a chapter or a
+ * challenge, where a second chain would read as part of the puzzle, and stays for the last chapter, whose ride follows it.
+ */
+const cm = new THREE.Matrix4(), ce = new THREE.Euler(), cq = new THREE.Quaternion(), cp = new THREE.Vector3(), cs = new THREE.Vector3();
 export class LightChain {
-  constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); this.links = []; }
+  constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); this.links = []; this.k = 1; /** null: decided by the game mode */ this.hush = null; }
+  /** rest(true) hides the chain, rest(false) shows it, rest() gives the choice back to the game mode */
+  rest(v = null) { this.hush = v; }
   link(a, b, instant = false) {
     const A = a.clone(), B = b.clone(), d = A.distanceTo(B), n = Math.max(6, Math.round(d / 7)), pts = [], dir = B.clone().sub(A).normalize();
     A.addScaledVector(dir, 20); B.addScaledVector(dir, -20);
@@ -97,15 +108,15 @@ export class LightChain {
     const geo = new THREE.OctahedronGeometry(0.75, 0), m = new THREE.InstancedMesh(geo, mat(PAL.sys, { emissive: PAL.sys, ei: 1.4 }), pts.length); m.frustumCulled = false; L.mesh = m; L.pts = pts;
     const curve = new THREE.CatmullRomCurve3(pts), tube = new THREE.Mesh(new THREE.TubeGeometry(curve, n * 3, 0.07, 5), new THREE.MeshBasicMaterial({ color: new THREE.Color(PAL.sysLight).multiplyScalar(1.6), transparent: true, opacity: 0.85 })); L.tube = tube; tube.geometry.setDrawRange(0, 0);
     const spark = glow(PAL.sysLight, 7, 0.9); L.spark = spark; L.curve = curve;
-    this.g.add(m, tube, spark); this.links.push(L); this.update(0, 0); return L;
+    this.g.add(m, tube, spark); this.links.push(L); this.draw(L, 0, 0); return L;
   }
   clear() { for (const L of this.links) for (const o of [L.mesh, L.tube, L.spark]) { o.removeFromParent(); o.geometry?.dispose?.(); } this.links = []; }
   update(dt, time) {
-    const m4 = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion();
-    for (const L of this.links) {
-      L.t = Math.min(1, L.t + dt * 0.35); const c = L.tube.geometry.index.count; L.tube.geometry.setDrawRange(0, Math.floor(c * L.t / 6) * 6);
-      L.pts.forEach((p, i) => { const k = clamp(L.t * L.pts.length - i), s = k * (1 + 0.12 * Math.sin(time * 2 + i)); m4.compose(new THREE.Vector3(p.x, p.y + Math.sin(time * 0.9 + i * 0.7) * 0.25, p.z), q.setFromEuler(e.set(0, time * 0.5 + i, 0)), new THREE.Vector3(s, s * 1.35, s)); L.mesh.setMatrixAt(i, m4); }); L.mesh.instanceMatrix.needsUpdate = true;
-      const u = L.t < 1 ? L.t : (time * 0.11 + L.pts[0].x * 0.01) % 1; L.spark.position.copy(L.curve.getPoint(Math.abs(u) % 1)); L.spark.material.opacity = 0.9 * Math.sin(Math.PI * clamp(Math.abs(u) % 1));
-    }
+    const g = globalThis.__game, off = this.hush ?? (g?.mode === 'level' && (g.level?.id !== 'observatoire' || !!g.ctx?.defi)); this.k = clamp(this.k + (off ? -dt * 2.2 : dt * 1.1)); this.g.visible = this.k > 0; if (this.g.visible) for (const L of this.links) this.draw(L, dt, time);
+  }
+  draw(L, dt, time) {
+    const w = smooth(0, 1, this.k); L.t = Math.min(1, L.t + dt * 0.35); const c = L.tube.geometry.index.count; L.tube.geometry.setDrawRange(0, Math.floor(c * L.t / 6) * 6); L.tube.material.opacity = 0.85 * w;
+    L.pts.forEach((p, i) => { const s = clamp(L.t * L.pts.length - i) * (1 + 0.12 * Math.sin(time * 2 + i)) * w; cm.compose(cp.set(p.x, p.y + Math.sin(time * 0.9 + i * 0.7) * 0.25, p.z), cq.setFromEuler(ce.set(0, time * 0.5 + i, 0)), cs.set(s, s * 1.35, s)); L.mesh.setMatrixAt(i, cm); }); L.mesh.instanceMatrix.needsUpdate = true;
+    const u = L.t < 1 ? L.t : (time * 0.11 + L.pts[0].x * 0.01) % 1; L.curve.getPoint(Math.abs(u) % 1, L.spark.position); L.spark.material.opacity = 0.9 * w * Math.sin(Math.PI * clamp(Math.abs(u) % 1));
   }
 }

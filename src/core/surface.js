@@ -108,7 +108,8 @@ const FPARS = q => /* glsl */`
 #define SQ ${q}
 uniform sampler2D uSurfN; uniform vec2 uSid;
 flat varying vec4 vSid; varying vec4 vSu; varying vec4 vSn;
-float sSpec = 0.0, sPow = 24.0, sWrap = 0.0, sSky = 0.0, sMetal = 0.0; vec3 sSss = vec3(0.0);
+float sSpec = 0.0, sPow = 24.0, sWrap = 0.0, sSky = 0.0, sMetal = 0.0, sCalm = 0.0; vec3 sSss = vec3(0.0);
+vec3 sMild(vec3 c){ return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), sCalm); } // the same light with less colour in it
 float sH1(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 /** courses of bricks, planks or tiles that always fit the piece. returns: distance to the joint (m), id of the piece */
 vec2 sCourse(vec2 U, vec2 H, vec2 size, float shift, out vec2 toJoint){
@@ -122,8 +123,8 @@ vec2 sCourse(vec2 U, vec2 H, vec2 size, float shift, out vec2 toJoint){
 const LIGHT = /* glsl */`
 #ifdef LAMBERT
 void RE_Direct_Surface( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
-  float nl = dot( geometryNormal, directLight.direction ); vec3 irr = saturate( ( nl + sWrap ) / ( 1.0 + sWrap ) ) * directLight.color;
-  reflectedLight.directDiffuse += irr * BRDF_Lambert( material.diffuseColor ) + sSss * directLight.color * smoothstep( -0.45, 0.15, nl ) * smoothstep( 0.65, 0.05, nl ) * 0.3183;
+  float nl = dot( geometryNormal, directLight.direction ); vec3 lit = sMild( directLight.color ), irr = saturate( ( nl + sWrap ) / ( 1.0 + sWrap ) ) * lit;
+  reflectedLight.directDiffuse += irr * BRDF_Lambert( material.diffuseColor ) + sSss * lit * smoothstep( -0.45, 0.15, nl ) * smoothstep( 0.65, 0.05, nl ) * 0.3183;
   if ( sSpec > 0.0 ) { vec3 hv = directLight.direction + geometryViewDir; float nh = saturate( dot( geometryNormal, hv * inversesqrt( max( dot( hv, hv ), 1e-6 ) ) ) ); reflectedLight.directSpecular += directLight.color * mix( vec3( 1.0 ), material.diffuseColor * 1.8, sMetal ) * ( pow( max( nh, 1e-4 ), sPow ) * sSpec * ( sPow + 8.0 ) * 0.0125 * saturate( nl * 5.0 ) ); }
 }
 #undef RE_Direct
@@ -150,7 +151,7 @@ const MAIN = /* glsl */`
       vec4 A = vec4(0.5);
     #endif
     #if SQ > 1
-      vec4 D = texture(uSurfN, U * (wood ? vec2(0.32, 2.1) : brass || iron || metal ? vec2(0.5, 5.0) : hair || straw ? vec2(0.7, 6.0) : vec2(0.93, 0.87)) + off.yx);
+      vec4 D = texture(uSurfN, U * (wood ? vec2(0.32, 2.1) : brass || iron || metal ? vec2(0.5, 5.0) : hair || straw ? vec2(0.7, 6.0) : vec2(0.93, 0.87)) + off.yx, stone || plaster ? 1.25 : 0.0); // the grain of stone is read a little softer than it is, so that its relief is never a pixel wide
     #else
       vec4 D = A;
     #endif
@@ -201,7 +202,7 @@ const MAIN = /* glsl */`
     } else if (leaf) {
       col *= 0.80 + 0.42 * A.r; col = mix(col, col * vec3(1.16, 1.06, 0.78), smoothstep(0.52, 0.8, D.r) * 0.6); col *= 1.0 + (D.g - 0.5) * 0.4 * fin; sWrap = 0.38; sSss = col * vec3(0.30, 0.34, 0.12);
     } else if (skin) {
-      col *= 1.02 + 0.05 * A.r; col += (vec3(0.30, 0.17, 0.12) - col) * 0.35 * smoothstep(0.30, 0.0, col.g); sWrap = 0.62; sSss = col * vec3(0.42, 0.20, 0.15); sSpec = 0.10; sPow = 14.0;
+      col *= 1.02 + 0.05 * A.r; col += (vec3(0.30, 0.17, 0.12) - col) * 0.35 * smoothstep(0.30, 0.0, col.g); sWrap = 0.62; sSss = col * vec3(0.42, 0.20, 0.15); sSpec = 0.10; sPow = 14.0; sCalm = 0.72; // an orange sun on a warm skin gives a brick: faces take the light of the evening, not all its colour
     } else if (hair) {
       col *= 0.70 + 0.66 * D.a; sSpec = 0.32; sPow = 16.0; sWrap = 0.2;
     } else if (leather) {
@@ -227,7 +228,7 @@ const MAIN = /* glsl */`
       if (det > 1e-20) {
         det = inversesqrt(det); vec3 nn = normal + (T * push.x + Bt * push.y) * det;
         #if SQ > 1
-          float hk = mid * 1.0; vec3 gr = a1 * dFdx(hgt) + a0 * dFdy(hgt); float dq = dot(q0, a1); nn -= clamp(gr / (abs(dq) > 1e-9 ? dq : 1e-9), vec3(-0.35), vec3(0.35)) * hk;
+          float hk = 1.0 - smoothstep(0.005, 0.024, px); vec3 gr = a1 * dFdx(hgt) + a0 * dFdy(hgt); float dq = dot(q0, a1); nn -= clamp(gr / (abs(dq) > 1e-9 ? dq : 1e-9), vec3(-0.35), vec3(0.35)) * hk;
         #endif
         float nl2 = dot(nn, nn); if (nl2 > 1e-6) normal = nn * inversesqrt(nl2);
       }
@@ -258,7 +259,7 @@ export function surface(mat, { kind = 0, soft = false, force = false } = {}) {
     sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', `#include <color_pars_vertex>\n${VPARS}`).replace('#include <normal_vertex>', '#include <normal_vertex>\n vSid = aS; vSu = aU; vSn = vec4(transformedNormal, position.y);');
     let f = sh.fragmentShader.replace('#include <color_pars_fragment>', `#include <color_pars_fragment>\n${FPARS(q)}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${MAIN}`);
     if (f.includes('#include <lights_lambert_pars_fragment>')) f = f.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${LIGHT}`);
-    if (f.includes('vec3 skyBase') && f.includes('vWP')) f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${TAIL(q)}`); sh.fragmentShader = f;
+    if (f.includes('vec3 skyBase') && f.includes('vWP')) f = f.replace('#include <lights_fragment_end>', `#if defined( RE_IndirectDiffuse )\n if (sCalm > 0.0) irradiance = sMild(irradiance);\n#endif\n#include <lights_fragment_end>\n${TAIL(q)}`); sh.fragmentShader = f;
   };
   mat.customProgramCacheKey = () => `${key0 ? key0.call(mat) : ''}|surf${LEVEL}`;
   return mat;
