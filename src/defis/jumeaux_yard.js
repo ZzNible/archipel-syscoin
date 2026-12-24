@@ -79,8 +79,9 @@ export class Pour {
     this.mark = new THREE.Group(); const k = new Builder(); k.glow(G.tor(0.62, 0.05, 6, 28).rotateX(Math.PI / 2), PAL.sysLight, xf(), 2.2); for (const s of [-1, 1]) k.glow(new THREE.ConeGeometry(0.17, 0.34, 4).rotateZ(s * Math.PI / 2), PAL.sysLight, xf(s * 0.92, 0, 0), 2.2); this.mark.add(k.build()); o.add(this.mark); this.gl = glow('#ffb655', 4, 0); this.gl.position.set(0, 1.2, 0.3); o.add(this.gl);
     this.coins = [0, 1].map(() => { const c = coinGeo(); c.visible = false; g.add(c); return c; });
   }
-  start(y, amount, rate) {
-    const g = this.g; this.on = true; this.n++; this.t = 0; this.lvl = 0; this.done = null; this.amount = amount; this.goal = amount / 100; this.rate = rate; this.y = y; this.o.visible = true; this.mark.position.y = this.h * this.goal; this.coins[0].visible = true; this.coins[0].userData.fly = null; g.audio.play('whoosh'); this.tag = g.tag([0, 0, 1.6], g.t('pay', { n: amount }), { cls: 'sys num' }); this.tag.e.style.display = 'none'; return g._p(ok => { this.ok = ok; });
+  /** calm: the first tube of a game says what to do */
+  start(y, amount, rate, calm = false) {
+    const g = this.g; this.on = true; this.n++; this.t = 0; this.lvl = 0; this.done = null; this.amount = amount; this.goal = amount / 100; this.rate = rate; this.y = y; this.o.visible = true; this.mark.position.y = this.h * this.goal; this.coins[0].visible = true; this.coins[0].userData.fly = null; g.audio.play('whoosh'); this.tag = g.tag([0, 0, 1.6], g.t(calm ? 'cue' : 'pay', { n: amount }), { cls: calm ? 'sys' : 'sys num' }); this.tag.e.style.display = 'none'; return g._p(ok => { this.ok = ok; });
   }
   stop() { if (!this.on || this.done || this.t < 0.5) return; const d = this.lvl - this.goal, a = Math.abs(d), q = a <= 0.04 ? 'perfect' : a <= 0.085 ? 'great' : a <= 0.15 ? 'good' : null; this.close(q ? { q } : { key: d < 0 ? 'less' : 'more' }); }
   close(res) {
@@ -92,7 +93,7 @@ export class Pour {
   tick(dt, t) {
     this.coins.forEach((c, i) => { const f = c.userData.fly; if (!f) return; f.t += dt; const k = f.t / 0.7; c.position.set(f.s * k * (i ? 1.6 : 3.4), this.y + 0.6 + k * 5 * (i ? 1.5 : 0.8) - k * k * (i ? 0 : 5), 1.4); c.rotation.y = f.t * 9; c.scale.setScalar(Math.max(0.01, 0.9 - k * 0.35)); if (k >= 1) { c.visible = false; c.userData.fly = null; } }); if (!this.on) return;
     this.t += dt; const o = this.o, h = this.h, inn = clamp(this.t / 0.28); let s = inn * (1 + Math.sin(inn * Math.PI) * 0.18); if (this.done) { this.te += dt; s *= 1 - clamp((this.te - 0.28) / 0.22); if (this.te > 0.5) { this.on = false; o.visible = false; return; } }
-    o.position.set(0, this.y - 0.9 + Math.sin(t * 2) * 0.03, 0.9); o.scale.setScalar(Math.max(0.001, s)); if (this.tag) this.tag.pos.set(0, o.position.y + this.mark.position.y + 0.5, 1.9);
+    o.position.set(0, this.y - 0.9 + Math.sin(t * 2) * 0.03, 0.9); o.scale.setScalar(Math.max(0.001, s)); if (this.tag) this.tag.pos.set(0, o.position.y - 1.05, 1.9); // under the foot of the tube: on a small screen anything higher hides the mark
     const c = this.coins[0]; if (!this.done) { const k = clamp((this.t - 0.1) / 0.4); c.position.set(0, this.y + h + 1.2 - k * k * 1.7, 0.9); c.scale.setScalar(k < 1 ? 1 : 0.001); c.visible = k < 1; c.rotation.y = t * 6; if (this.t > 0.5) { if (!this.lvl) { this.liq.material.color.copy(lum('#ffab4a', 1.35)); this.g.audio.play('charge', { d: 1 }); } this.lvl += this.rate * dt; if (this.lvl >= 1) { this.lvl = 1; this.close({ key: 'more' }); } } }
     this.liq.scale.y = Math.max(0.001, this.lvl * h); this.jet.visible = !this.done && this.t > 0.5; this.jet.scale.set(1 + Math.sin(t * 40) * 0.15, Math.max(0.01, h * (1 - this.lvl) + 0.3), 1); const near = clamp(1 - Math.abs(this.lvl - this.goal) / 0.18); this.mark.scale.setScalar(1 + near * 0.12); this.gl.material.opacity = 0.25 + 0.3 * this.lvl;
   }
