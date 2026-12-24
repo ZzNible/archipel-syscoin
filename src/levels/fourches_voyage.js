@@ -17,9 +17,9 @@ function line() {
 
 /** o: { right(fork), wrong(fork), pay(n), sealed(n) }: what the chapter says at each step. Resolves when the payment is sealed and the cart has slowed down */
 export async function voyage(ctx, o = {}) {
-  const D = line(), app = ctx.app, ride = new Ride(ctx, { ...D, seed: 5, start: { phi: -2.36, r: 238, y: 14 }, blend: app.reduced ? 0.6 : 2.9, wait: true, speed: r => (r.cur ? 12.5 : 11) }); ctx._ride = ride; ride.line.show(ride.s, 110); const lay = ctx.on(() => { if (!ride.line.next()) lay(); });
+  const D = line(), app = ctx.app, ride = new Ride(ctx, { ...D, seed: 5, start: { phi: -2.36, r: 238, y: 14 }, wait: true, speed: r => (r.cur ? 12.5 : 11) }); ctx._ride = ride; ride.line.show(ride.s, 110); const lay = ctx.on(() => { if (!ride.line.next()) lay(); });
   ride.shot = { a: -2.45, d: 7.8, h: 2.4, la: 0.4, lh: 1.7, side: 0, fov: 46 }; ride.cam = { ...ride.shot }; ride.gas = 0.9; ride.nova.look('camera');
-  const press = d => { const f = ride.forks[ride.fi]; if (ctx.dead || !ride.go || ctx.ui.$('#card')) return; const r = ride.press(d); if (r === 'fork' && f) f.done = f.lane === f.win; }, down = e => { if (e.isPrimary && !app.input.active) press(e.clientX < innerWidth / 2 ? -1 : 1); }, key = e => { if (e.repeat) return; if (e.key === 'ArrowLeft') press(-1); else if (e.key === 'ArrowRight') press(1); };
+  const press = d => { const f = ride.forks[ride.fi]; if (ctx.dead || !ride.go || ctx.ui.$('#card')) return; const r = ride.press(d); if (r === 'fork' && f) f.done = f.lane === f.win; }, down = e => { if (!app.input.active) press(e.clientX < innerWidth / 2 ? -1 : 1); }, key = e => { if (e.repeat) return; if (e.key === 'ArrowLeft') press(-1); else if (e.key === 'ArrowRight') press(1); };
   const dom = app.input.dom; dom.addEventListener('pointerdown', down); addEventListener('keydown', key); const off = () => { dom.removeEventListener('pointerdown', down); removeEventListener('keydown', key); }; ctx.offs.push(off);
   let sealed; const end = new Promise(r => { sealed = r; });
   Object.assign(ride.on, {
@@ -33,6 +33,6 @@ export async function voyage(ctx, o = {}) {
   const side = d => ctx.stage.worldToLocal(ride.C.side(ride.s + 9, d * 3.4, 1.6)).toArray();
   ctx.hint = () => { const f = ride.forks[ride.fi]; if (!ride.go) return { wait: true }; if (f?.shown && !f.state) { if (f.lane === f.win) return { wait: true }; const d = f.lanes[f.win].side; return { point: side(d), do: () => press(d) }; } const p = ride.near(-1) || ride.near(1); return p ? { point: side(p.side), do: () => press(p.side) } : { wait: true }; };
   ctx.on(() => { const f = ride.forks[ride.fi], ask = ride.go && f?.shown && !f.state && f.lane == null, p = !ask && ride.go && ride.pi < 2 ? ride.pays.slice(0, 2).find(q => !q.got && q.s > ride.s && q.s - ride.s < 9) : null; ride.tip = p ? p.side : 0; });
-  await ctx.wait(app.reduced ? 0.8 : 3);
+  await ctx.wait(0.25);
   return { ride, start() { ride.go = true; ride.shotTo(null, 1.6); ride.nova.look(null); }, end, /** the postcard: the camera turns around the cart */ async bow() { off(); ctx.hint = null; ride.parade({ a: 2.05, d: 6.6, h: 2, la: 1, lh: 1.7, side: 0, fov: 44 }, 2.2); await quiet(ctx.wait(0.1)); }, off };
 }
