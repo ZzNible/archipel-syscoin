@@ -137,8 +137,9 @@ export const LAYOUT = {
 };
 export const layoutOf = ctx => ctx.portrait ? LAYOUT.port : innerHeight < 520 ? LAYOUT.short : LAYOUT.wide;
 export const WINDOW = 5;
-/** smoke, steam and veils of mist drift right through a camera that stands so close to the plaza: they rest while the island plays (kinds 1, 3 and 10 of world_life.js) */
-export function calm(ctx) { ctx.app.scene.traverse(o => { const b = o.geometry?.attributes?.aB, a = o.geometry?.attributes?.aA; if (!b || !a || !o.geometry.isInstancedBufferGeometry ) return; const p = ctx.stage.getWorldPosition(V3()), keep = []; for (let i = 0; i < b.count; i++) if ([1, 3, 10].includes(b.getX(i)) && Math.hypot(a.getX(i) - p.x, a.getZ(i) - p.z) < 60) { keep.push([i, b.getW(i)]); b.setW(i, 0); } if (!keep.length) return; b.needsUpdate = true; ctx.offs.push(() => { for (const [i, v] of keep) b.setW(i, v); b.needsUpdate = true; }); }); }
+
+/** the short explanations leave the middle of the screen: below the pond on an upright phone, in the right column elsewhere */
+export function aside(ctx, L) { const e = ctx.app.ui.$('#toast'); if (!e?.style) return; const old = e.style.cssText, s = L === LAYOUT.short; e.style.cssText = L === LAYOUT.port ? 'top:auto;bottom:calc(18px + var(--sb))' : `left:auto;transform:none;right:calc(12px + var(--sr));top:calc(${s ? 66 : 84}px + var(--st));justify-items:end;width:${s ? 226 : 330}px`; ctx.offs.push(() => { e.style.cssText = old; }); }
 
 /**
  * The set and its rules. The caller decides when batches arrive and what a success is worth.

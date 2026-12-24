@@ -1,18 +1,18 @@
 // "Le ballet des preuves": sealed batches drift in on the pond, each prover needs time for its proof, each proof settles its own batch, in order.
 import { THREE, PAL, glow, villager, G, Builder, xf, canvasTex } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
-import { Ballet, calm, forger, SIGS, WATER, LAYOUT } from '../levels/genesis_pond.js';
+import { Ballet, aside, forger, SIGS, WATER, LAYOUT } from '../levels/genesis_pond.js';
 
 const text = {
   fr: {
     _title: 'Le ballet des preuves', _rule: 'Règle le plus de lots possible, **dans l’ordre**, chacun avec sa propre preuve.', _how: 'Touche un lot pour le confier à un prouveur, puis sa preuve dès que la fleur s’ouvre.', _learn: 'Plus de prouveurs, c’est plus rapide. Mais chaque preuve est vérifiée, et chaque lot se règle à son tour.',
     raw: 'Pas encore mûre : Core refuse une preuve inachevée.', far: 'Trop en avance : le lot {n} doit passer d’abord.', fake: 'Fausse preuve : son empreinte n’est pas celle du lot {n}.', full: 'File pleine : confie vite un lot à un prouveur.', left: 'Le bac est parti. Core ne garde pas les données pour toujours.', busy: 'Tous les prouveurs travaillent. Un lot à la fois.',
-    more: 'Un prouveur de plus !', kept: 'Copie gardée', seen: 'Bien vu !', run: 'Cascade ×{n}', heavy: 'Lot lourd : sa preuve prend deux fois plus de temps.', forger: 'Compare l’**empreinte** : ce prouveur-là triche.', ferry: 'Touche le bac pour garder une copie des données.',
+    more: '+1 prouveur', kept: 'Copié !', seen: 'Bien vu !', run: 'Cascade ×{n}', heavy: 'Lot lourd : sa preuve prend deux fois plus de temps.', forger: 'Compare l’**empreinte** : ce prouveur-là triche.', ferry: 'Touche le bac pour garder une copie des données.',
   },
   en: {
     _title: 'Ballet of proofs', _rule: 'Settle as many batches as you can, **in order**, each with its own proof.', _how: 'Tap a batch to hand it to a prover, then tap its proof as soon as the flower opens.', _learn: 'More provers means more speed. Yet every proof is checked, and every batch waits its turn to settle.',
     raw: 'Not ripe yet: Core refuses an unfinished proof.', far: 'Too far ahead: batch {n} has to go first.', fake: 'Forged proof: this is not the fingerprint of batch {n}.', full: 'Queue full: hand a batch to a prover, quickly.', left: 'The ferry has left. Core does not keep data forever.', busy: 'Every prover is busy. One batch at a time.',
-    more: 'One more prover!', kept: 'Copy kept', seen: 'Well spotted!', run: 'Cascade ×{n}', heavy: 'Heavy batch: its proof takes twice as long.', forger: 'Compare the **fingerprint**: this prover is cheating.', ferry: 'Tap the ferry to keep a copy of the data.',
+    more: '+1 prover', kept: 'Copied!', seen: 'Spotted!', run: 'Cascade ×{n}', heavy: 'Heavy batch: its proof takes twice as long.', forger: 'Compare the **fingerprint**: this prover is cheating.', ferry: 'Tap the ferry to keep a copy of the data.',
   },
 };
 
@@ -41,8 +41,9 @@ let markT = null; const markTex = () => markT ||= canvasTex(128, 128, x => { x.s
 export const defi = {
   id: 'genesis', status: 'integration', seconds: 70, medals: [2500, 6000, 10000], text,
   async setup(g) {
-    const D = g.D = draw(g), lm = g.isle.landmark; calm(g); lm.drive(0.1, 0.35, 0); lm.riders(false); g.offs.push(() => lm.release()); g.env.target = Math.max(g.env.target, 0.56); g.done = 0;
+    const D = g.D = draw(g), lm = g.isle.landmark; lm.drive(0.1, 0.35, 0); lm.riders(false); g.offs.push(() => lm.release()); g.env.target = Math.max(g.env.target, 0.56); g.done = 0;
     const ring = g.ring; g.ring = (at, c, o) => ring.call(g, at, c, o || { size: 2, normal: [0, 0.3, 1], dur: 0.5, width: 0.09 }); // small rings: the pond must stay readable
+    const xy = g._xy; g._xy = at => { const p = xy.call(g, at), m = Math.min(130, innerWidth * 0.31); p.x = clamp(p.x, m, innerWidth - m); return p; }; // words that pop up never leave the screen
     const beat = () => g.ramp(1.2, 0.8);
     const B = g.B = new Ballet(g, { first: 24, cap: 5, fresh: FRESH, beat, list: n => D.items[n - 24], on: {
       feed: b => { g.sfx('tick', { pitch: 2 + (b.n % 5) }); if (b.big && !g.told1) { g.told1 = true; g.toast('heavy'); } }, busy: b => { g.sfx('hover'); if (!g.told2) { g.told2 = true; g.toast('busy'); } void b; },
@@ -50,7 +51,7 @@ export const defi = {
       settle: (sl, chain, at) => { const q = sl.age < 0.45 ? 'perfect' : sl.age < 1.15 ? 'great' : 'good', c = Math.min(4, chain); g.done++; g.hit(q, { at, base: BASE * (sl.big ? 1.5 : 1) * (1 + 0.35 * c) }); if (chain >= 2) { g.ui.pop(g.t('run', { n: chain + 1 }), { kind: 'great', ...g._xy([0, B.L.rack.y - 1.9, B.L.rack.z]) }); g.act('zelie', 'joy'); } lm.drive(0.1 + 0.9 * clamp(g.done / 60), 0.35 + 0.65 * clamp(g.done / 45), 0); },
       refuse: (k, s, vars) => g.miss(k, { at: [s.x, 1.6, s.z], cost: k === 'raw' ? 1 : 2, vars }),
     } });
-    const say = g.app.ui.$('#toast'); if (say) { const old = say.style.cssText; say.style.cssText = `top:auto;bottom:calc(${B.L === LAYOUT.port ? 18 : 6}px + var(--sb))`; g.offs.push(() => { say.style.cssText = old; }); }
+    aside(g, B.L);
     const L = B.L, z = villager('#17907a', { hat: 'bun', scale: L === LAYOUT.port ? 1.5 : 1.4 }), port = L === LAYOUT.port, zp = port ? [-3.6, 0.5, -3] : L === LAYOUT.short ? [-9.9, 0.5, -1.4] : [-8.4, 0.5, 4.2]; { const b = new Builder(); b.add(G.cyl(0.95, 1.1, 0.5, 9), '#8d8cb8', null, 'stone'); b.add(G.cyl(1, 1, 0.08, 9), '#ddd6e2', xf(0, 0.48, 0), 'stone'); const o = b.build(); o.position.set(zp[0], 0, zp[2]); g.add(o); } z.position.set(zp[0], 0.56, zp[2]); z.rotation.y = 0.5; g.add(z); g.z = z;
     g.fg = forger(g, B, { taken: (n, sl) => g.miss('fake', { at: B.at(sl), vars: { n } }), gone: b => { if (g.live) g.hit('good', { at: b, base: BASE, word: 'seen' }); } }); g.fy = ferry(g, B);
     const m = g.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex(), color: '#fff1c4', transparent: true, opacity: 0, depthWrite: false, depthTest: false })); m.renderOrder = 7; g.add(m);
