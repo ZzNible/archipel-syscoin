@@ -2,41 +2,204 @@
 
 [![Archipel Syscoin](assets/card.jpg)](https://zznible.github.io/archipel-syscoin/)
 
-**[Jouer / Play](https://zznible.github.io/archipel-syscoin/)**
+**[Jouer / Play](https://zznible.github.io/archipel-syscoin/)** · [English below](#english)
 
-Un jeu 3D d'exploration, jouable dans le navigateur, pour comprendre comment fonctionne Syscoin : minage fusionné avec Bitcoin (AuxPoW), Sentry Nodes et ChainLocks, règle du plus grand travail, UTXO, synchronisation Core et NEVM, Pali Wallet, et zkSYS Genesis (testnet public).
+Un jeu 3D d'exploration, dans le navigateur, pour comprendre comment fonctionne la blockchain Syscoin sans rien en savoir au départ.
 
-Le jeu montre aussi ce qui est encore en intégration, donc pas actif sur le mainnet : ChainLocks post-quantiques, BTCPREV et BTCC, vérification des preuves zkSYS par Core, comptes Frame.
+**Projet communautaire, non officiel.** Il n'est ni un produit de Syscoin, ni affilié à ses équipes. Il ne vend rien, ne connecte aucun wallet et ne demande jamais de clé.
 
-Français et anglais, ordinateur et téléphone, environ 25 minutes. Projet pédagogique communautaire, non officiel.
+## Le jeu
 
-A 3D browser game that teaches how Syscoin works, in French and English. Unofficial community project. Each mechanism shows its real status: live on mainnet, on the public testnet, in integration or in research.
+La chaîne de l'archipel s'est éteinte. À la barre de la Luciole, une petite barque volante, tu rallumes huit îles. Chacune abrite un rouage de Syscoin, et tu le fais tourner de tes mains :
 
-Tout tient dans un seul fichier : code, polices, sons (synthétisés) et images (dessinées par le code). Le jeu n'appelle aucun serveur et garde ta progression seulement dans ton navigateur.
+| Île | Ce que tu y comprends |
+| --- | --- |
+| La Forge | minage fusionné avec Bitcoin (AuxPoW) |
+| Les Phares | Sentry Nodes et ChainLocks |
+| L'Ancre | le lien vers Bitcoin que préparent BTCPREV et BTCC |
+| Les Fourches | règle du plus grand travail et UTXO |
+| Les Jumeaux | Core et NEVM, deux chaînes qui avancent ensemble |
+| La Serre Genesis | lots et preuves de zkSYS |
+| Le Jardin de Pali | wallet, signatures, réseaux |
+| L'Observatoire | le voyage complet d'un paiement |
 
-## Modifier
+- **L'histoire** : huit chapitres, environ 25 minutes, à ton rythme. La partie se garde toute seule dans ton navigateur.
+- **Les défis** : un jeu d'adresse d'une minute par île, avec trois médailles, et un défi du jour au même tirage pour tout le monde. Un code ou un lien permet de lancer une partie à quelqu'un.
+- **Le vol** : neuf régates, des éclats de savoir à cueillir, un chantier naval pour la barque.
+- **Le codex** : chaque mot expliqué, avec son statut réel et sa source publique. Le carnet « Pour de vrai » propose sept vérifications à faire hors du jeu.
+
+Chaque mécanisme affiche son statut : en service sur le mainnet, sur le testnet public, en intégration ou en recherche. Ce qui n'est pas encore actif est dit clairement. Les nombres simplifiés pour le jeu sont signalés dans les fiches de fin de chapitre.
+
+## Commandes
+
+| | Ordinateur | Téléphone |
+| --- | --- | --- |
+| Barrer | flèches, ZQSD ou WASD | glisser le doigt |
+| Accélérer | Espace | bouton d'élan |
+| Se poser | E, ou pilote automatique | bouton |
+| Carte, codex | M, K | boutons du haut |
+| Pause | Échap | bouton du haut |
+
+Français et anglais, ordinateur et téléphone, debout ou couché. Les réglages offrent un vol facile, de grands textes, une disposition pour gauchers et moins de mouvement.
+
+## L'intégrer dans une page
+
+Une île ou un défi peut s'ouvrir seul dans une autre page, sans écran titre ni introduction :
+
+```html
+<iframe
+  src="https://zznible.github.io/archipel-syscoin/?embed=1&lang=fr#forge"
+  title="Archipel Syscoin : la Forge"
+  width="100%" height="640" style="border:0;border-radius:12px"
+  allow="fullscreen; clipboard-write" loading="lazy"></iframe>
+```
+
+| Adresse | Ce qui s'ouvre |
+| --- | --- |
+| `?embed=1#forge` | le chapitre d'une île |
+| `?embed=1#defi=forge` | le défi d'une île |
+| `?embed=1#defi=forge.123.4500` | le même défi, avec le tirage 123 et 4500 points à battre |
+
+Îles : `forge`, `phares`, `ancre`, `fourches`, `jumeaux`, `genesis`, `pali`, `observatoire`. Langue : `lang=fr` ou `lang=en`.
+
+À la fin d'un chapitre ou d'un défi, le jeu envoie un message à la page qui le contient, et rien d'autre :
+
+```js
+addEventListener('message', e => {
+  if (e.data?.source !== 'archipel-syscoin' || e.data.type !== 'done') return;
+  // id : l'île. Chapitre : stars (1 à 3). Défi : medal (0 à 3) et points. Ce qui ne s'applique pas vaut null.
+  const { id, stars, medal, points } = e.data;
+});
+```
+
+Pour plus de sûreté, vérifie aussi que `e.origin` est bien l'adresse du jeu.
+
+## Construire
 
 ```bash
 npm install
-npm run dev     # reconstruit dist/index.html à chaque changement
+npm run dev      # reconstruit dist/index.html à chaque changement
 npm run build
-npm test        # un robot joue tous les chapitres (demande Playwright : npm install --no-save playwright)
+npm run pages    # construit le site dans site/, à publier tel quel
 ```
 
-- `src/world.js` : l'archipel. `src/core/` : ciel, mer, voilier, caméra, sons, interface.
-- `src/levels/` : un fichier par chapitre, avec ses textes en français et en anglais.
-- `src/content/codex.js` : le glossaire, avec le statut réel de chaque mécanisme et sa source publique.
+Tout tient dans un seul fichier : code, polices, sons (synthétisés) et images (dessinées par le code). Le jeu n'appelle aucun serveur.
 
-## Mettre en ligne
+Les robots de test demandent Playwright (`npm install --no-save playwright`) :
 
-`npm run pages` construit le site dans `site/`. Ce dossier est publié sur la branche `gh-pages`, que GitHub Pages sert telle quelle.
+```bash
+npm test                     # joue les huit chapitres
+node tools/defi.mjs forge    # joue le défi d'une île avec trois niveaux d'adresse
+node tools/voyage.mjs        # du titre à la deuxième île rallumée, avec de vrais clics
+```
+
+- `src/world.js` : l'archipel. `src/core/` : ciel, mer, barque, caméra, sons, interface.
+- `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. Les textes sont à l'intérieur, en français et en anglais.
+- `src/content/codex.js` : le glossaire. `src/content/field.js` : les vérifications à faire soi-même.
 
 ## Exactitude
 
-Chaque mécanisme affiche son statut : en service sur le mainnet, sur le testnet public, en intégration ou en recherche. Les faits ont été vérifiés dans la documentation et le code publics de Syscoin en décembre 2026. Les nombres simplifiés pour le jeu sont signalés dans les fiches de fin de chapitre.
+Les faits ont été vérifiés dans la documentation et le code publics de Syscoin en décembre 2026. Une erreur ou une nouveauté ? Ouvre une issue avec la source publique.
 
-## Licences des composants
+---
 
-Three.js (MIT), Syne et Figtree (SIL Open Font License) : voir `THIRD_PARTY.md`.
+## English
+
+A 3D exploration game, in the browser, to understand how the Syscoin blockchain works, starting from zero.
+
+**Unofficial community project.** It is not a Syscoin product and is not affiliated with its teams. It sells nothing, connects to no wallet and never asks for a key.
+
+### The game
+
+The chain of the archipelago has gone dark. At the helm of the Firefly, a small flying skiff, you relight eight islands. Each one holds one working part of Syscoin, and you run it with your own hands:
+
+| Island | What you understand there |
+| --- | --- |
+| Forge | merged mining with Bitcoin (AuxPoW) |
+| Lighthouses | Sentry Nodes and ChainLocks |
+| Anchor | the link to Bitcoin that BTCPREV and BTCC prepare |
+| Forks | the most-work rule and UTXO |
+| Twins | Core and NEVM, two chains that move together |
+| Genesis Greenhouse | zkSYS batches and proofs |
+| Pali Garden | wallet, signatures, networks |
+| Observatory | the whole journey of a payment |
+
+- **The story**: eight chapters, about 25 minutes, at your own pace. Your progress stays in your browser.
+- **The challenges**: a one-minute game of skill on each island, with three medals, and a daily challenge with the same draw for everyone. A code or a link lets you dare somebody.
+- **The flight**: nine regattas, shards of knowledge to pick up, a shipyard for the skiff.
+- **The codex**: every word explained, with its real status and its public source. The "For real" notebook offers seven checks to do outside the game.
+
+Each mechanism shows its status: live on mainnet, on the public testnet, in integration or in research. What is not active yet is said plainly. Numbers simplified for the game are pointed out on the card at the end of each chapter.
+
+### Controls
+
+| | Computer | Phone |
+| --- | --- | --- |
+| Steer | arrows or WASD | drag a finger |
+| Speed up | Space | boost button |
+| Land | E, or autopilot | button |
+| Map, codex | M, K | buttons at the top |
+| Pause | Esc | button at the top |
+
+French and English, computer and phone, upright or sideways. The settings offer an easy flight, large text, a left-handed layout and less motion.
+
+### Embed it in a page
+
+One island or one challenge can open alone inside another page, with no title screen and no introduction:
+
+```html
+<iframe
+  src="https://zznible.github.io/archipel-syscoin/?embed=1&lang=en#forge"
+  title="Archipel Syscoin: the Forge"
+  width="100%" height="640" style="border:0;border-radius:12px"
+  allow="fullscreen; clipboard-write" loading="lazy"></iframe>
+```
+
+| Address | What opens |
+| --- | --- |
+| `?embed=1#forge` | the chapter of an island |
+| `?embed=1#defi=forge` | the challenge of an island |
+| `?embed=1#defi=forge.123.4500` | the same challenge, with draw 123 and 4500 points to beat |
+
+Islands: `forge`, `phares`, `ancre`, `fourches`, `jumeaux`, `genesis`, `pali`, `observatoire`. Language: `lang=fr` or `lang=en`.
+
+At the end of a chapter or a challenge, the game sends one message to the page that holds it, and nothing else:
+
+```js
+addEventListener('message', e => {
+  if (e.data?.source !== 'archipel-syscoin' || e.data.type !== 'done') return;
+  // id: the island. Chapter: stars (1 to 3). Challenge: medal (0 to 3) and points. Whatever does not apply is null.
+  const { id, stars, medal, points } = e.data;
+});
+```
+
+To be safer, also check that `e.origin` is the address of the game.
+
+### Build
+
+```bash
+npm install
+npm run dev      # rebuilds dist/index.html at every change
+npm run build
+npm run pages    # builds the site into site/, ready to publish as it is
+```
+
+Everything fits in one file: code, fonts, sounds (synthesized) and pictures (drawn by the code). The game calls no server.
+
+The test robots need Playwright (`npm install --no-save playwright`): `npm test` plays the eight chapters, `node tools/defi.mjs forge` plays the challenge of an island with three levels of skill, and `node tools/voyage.mjs` goes from the title to the second island relit, with real clicks.
+
+- `src/world.js`: the archipelago. `src/core/`: sky, sea, skiff, camera, sounds, interface.
+- `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. The texts are inside, in French and in English.
+- `src/content/codex.js`: the glossary. `src/content/field.js`: the checks to do yourself.
+
+### Accuracy
+
+The facts were checked in Syscoin's public documentation and code in December 2026. A mistake or something new? Open an issue with the public source.
+
+---
+
+## Licences
+
+Three.js (MIT), Syne et Figtree / Syne and Figtree (SIL Open Font License) : [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 Le nom et le logo Syscoin appartiennent à leurs propriétaires. Ce projet communautaire n'est pas un produit officiel de Syscoin. / The Syscoin name and logo belong to their owners. This community project is not an official Syscoin product.
