@@ -12,7 +12,7 @@ export const onDial = (a, r = 3, dz = 0.1) => V3(AN.x + Math.sin(a) * r, DIAL.y 
 
 // ---------- the dial ----------
 const FACE = /* glsl */`
-uniform float uTime, uOn, uC, uS, uB, uN, uV, uW, uTone; uniform vec3 uWc; uniform vec3 uM[3]; varying vec2 vP;
+uniform float uTime, uOn, uC, uS, uB, uE, uH, uN, uV, uW, uTone; uniform vec3 uWc; uniform vec3 uM[3]; varying vec2 vP;
 const float R0 = ${DIAL.r0.toFixed(2)}, R1 = ${DIAL.r1.toFixed(2)}, A = ${DIAL.A.toFixed(2)};
 void main(){
   float r = length(vP), a = atan(vP.x, vP.y), px = max(fwidth(r), 0.001), ac = abs(a - uC) * r, d = (a - uN) * r;
@@ -21,13 +21,14 @@ void main(){
   vec3 c = mix(vec3(0.014, 0.010, 0.050), vec3(0.050, 0.036, 0.120), u * u);
   float k6 = 0.1047, t = abs(fract(a / k6 + 0.5) - 0.5) * k6 * r, big = step(abs(fract(a / (k6 * 3.0) + 0.5) - 0.5) * 3.0, 0.5); // engraved ticks
   c += vec3(0.95, 0.62, 0.28) * AA(0.012 + 0.012 * big - t) * AA(u - (big > 0.5 ? 0.58 : 0.78)) * (0.35 + 0.35 * uOn);
-  float s = uS * r - ac, b = uB * r - ac, on = uOn;
+  float ah = abs(a - uC - uE) * r, s = uS * r - ac, b = uB * r - ah, on = uOn;
   vec3 blue = vec3(0.030, 0.125, 0.95), org = vec3(1.0, 0.235, 0.012);
   float inS = AA(s) * on, edge = AA(0.055 - abs(s - 0.055)) * on, hatch = 0.80 + 0.20 * smoothstep(0.35, 0.65, abs(fract((a * 3.0 * 3.1 + u * 0.75)) - 0.5) * 2.0);
   c = mix(c, blue * (0.70 + 0.35 * u) * hatch, inS); c = mix(c, vec3(0.50, 0.70, 1.0) * 1.25, edge * AA(s));
-  float tall = AA(r - (R0 - 0.10)) * AA((R1 + 0.17 - max(0.0, ac - uB * r * 0.35) * 0.5) - r), inB = AA(b) * on * tall; // the heart is taller than the rest: seen without its colour
+  c += vec3(0.10, 0.34, 1.0) * uH * (0.75 + 0.45 * sin(uTime * 9.0)) * (inS + 0.30 * exp(-max(0.0, -s) * 3.0) * on); // the wide zone calls out
+  float tall = AA(r - (R0 - 0.10)) * AA((R1 + 0.17 - max(0.0, ah - uB * r * 0.35) * 0.5) - r), inB = AA(b) * on * tall; // the heart is taller than the rest: seen without its colour
   c = mix(c, org * (0.98 + 0.12 * sin(uTime * 5.0)), inB); c = mix(c, vec3(1.0, 0.86, 0.50) * 1.5, inB * AA(0.03 - abs(b - 0.03)));
-  vec2 q = vec2((a - uC) * r, r - (R0 + R1) * 0.5); float dia = abs(q.x) + abs(q.y) * 0.75; c = mix(c, vec3(1.0, 0.97, 0.86) * 1.6, on * AA(0.115 - dia) * step(0.09, uB * r)); 
+  vec2 q = vec2((a - uC - uE) * r, r - (R0 + R1) * 0.5); float dia = abs(q.x) + abs(q.y) * 0.75; c = mix(c, vec3(1.0, 0.97, 0.86) * 1.6, on * AA(0.115 - dia) * step(0.09, uB * r)); 
   float tr = d * sign(uV); float trail = tr < 0.0 ? exp(tr * 2.6) : exp(-tr * 16.0); c += vec3(1.0, 0.70, 0.36) * trail * 0.26 * on * abs(clamp(uV, -1.0, 1.0));
   float cover = max(band, inB);
   for (int i = 0; i < 3; i++) { float m = (a - uM[i].x) * r, g = uM[i].z; vec3 mc = uM[i].y > 1.5 ? vec3(1.0, 0.80, 0.35) : uM[i].y > 0.5 ? vec3(0.65, 0.82, 1.0) : vec3(1.0, 0.28, 0.22); float ln = AA(0.03 - abs(m)) * AA(r - R0 + 0.05) * AA(R1 + 0.05 - r); c = mix(c, mc * 1.6, ln * g); c += mc * exp(-m * m * 40.0) * g * g * 0.12; }
@@ -38,17 +39,17 @@ void main(){
 }`;
 /**
  * The dial of the hammer. The middle of the bright zone is the lowest hash; the farther the needle, the higher the number.
- * .c .s .b: middle, half width of the wide zone (Syscoin), half width of the heart (Bitcoin), in radians; .n: angle of the needle; .on: 0..1
+ * .c .s .b: middle, half width of the wide zone (Syscoin), half width of the heart (Bitcoin), in radians; .e: how far the heart sits from the middle; .n: angle of the needle; .help 0..1: the wide zone lights up; .on: 0..1
  */
 export function dial(uniforms) {
   const g = new THREE.Group(); g.position.set(AN.x, DIAL.y, DIAL.z); const M = [0, 1, 2].map(() => V3(9, 0, 0));
-  const U = { uTime: uniforms.uTime, uOn: { value: 0 }, uC: { value: 0 }, uS: { value: 0.4 }, uB: { value: 0.13 }, uN: { value: 0 }, uV: { value: 0 }, uW: { value: 0 }, uWc: { value: new THREE.Color('#fff') }, uM: { value: M }, uTone: { value: 1 } };
+  const U = { uTime: uniforms.uTime, uOn: { value: 0 }, uC: { value: 0 }, uS: { value: 0.4 }, uB: { value: 0.13 }, uE: { value: 0 }, uH: { value: 0 }, uN: { value: 0 }, uV: { value: 0 }, uW: { value: 0 }, uWc: { value: new THREE.Color('#fff') }, uM: { value: M }, uTone: { value: 1 } };
   const w = (DIAL.r1 + 0.3) * 2, face = new THREE.Mesh(new THREE.PlaneGeometry(w, DIAL.r1 + 0.3).translate(0, (DIAL.r1 + 0.3) / 2, 0), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FACE })); face.position.z = 0.09; face.renderOrder = 2; face.userData.noPick = true; g.add(face);
   // the needle: a white-hot blade, a diamond at its tip
   const nd = new THREE.Group(), b = new Builder(), kite = new THREE.Shape(); kite.moveTo(0, 1.0); kite.lineTo(-0.095, 1.5); kite.lineTo(-0.028, DIAL.r1 + 0.02); kite.lineTo(0.028, DIAL.r1 + 0.02); kite.lineTo(0.095, 1.5); kite.closePath();
   b.glow(new THREE.ExtrudeGeometry(kite, { depth: 0.05, bevelEnabled: false }), '#fff3d6', xf(0, 0, 0.12), 1.5); b.glow(G.oct(0.17), '#fff3d6', xf(0, DIAL.r1 + 0.16, 0.14, 0, 0, 0, 0.8, 1.35, 0.6), 1.9); const blade = b.build({ cast: false, receive: false }); nd.add(blade); const tip = glow('#ffd58a', 1.5, 0); tip.position.set(0, DIAL.r1 + 0.1, 0.22); nd.add(tip); g.add(nd); blade.visible = false;
   Object.assign(g, {
-    c: 0, s: 0.4, b: 0.13, n: 0, v: 0, on: 0, want: 0, U, needle: nd,
+    c: 0, s: 0.4, b: 0.13, e: 0, help: 0, n: 0, v: 0, on: 0, want: 0, U, needle: nd,
     /** leaves a mark where the blow fell. kind: 2 both worlds, 1 one world, 0 nothing */
     mark(a, kind) { M.unshift(M.pop()); M[0].set(a, kind, 1); },
     /** a wave of light runs over the dial */
@@ -56,7 +57,7 @@ export function dial(uniforms) {
     /** turns the dial on or off */
     light(k) { g.want = k; },
     clear() { M.forEach(m => m.set(9, 0, 0)); },
-    tick(dt) { g.on = damp(g.on, g.want, 5, dt); U.uOn.value = g.on; U.uC.value = g.c; U.uS.value = g.s; U.uB.value = g.b; U.uN.value = g.n; U.uV.value = damp(U.uV.value, clamp(g.v / 1.4, -1, 1), 14, dt); U.uW.value = damp(U.uW.value, 0, 5, dt); for (const m of M) m.z = damp(m.z, 0, 2.4, dt); blade.visible = g.on > 0.04; nd.rotation.z = -g.n; nd.scale.setScalar(0.6 + 0.4 * g.on); tip.material.opacity = 0.6 * g.on; },
+    tick(dt) { g.on = damp(g.on, g.want, 5, dt); U.uOn.value = g.on; U.uC.value = g.c; U.uS.value = g.s; U.uB.value = g.b; U.uE.value = g.e; U.uH.value = damp(U.uH.value, g.help, 7, dt); U.uN.value = g.n; U.uV.value = damp(U.uV.value, clamp(g.v / 1.4, -1, 1), 14, dt); U.uW.value = damp(U.uW.value, 0, 5, dt); for (const m of M) m.z = damp(m.z, 0, 2.4, dt); blade.visible = g.on > 0.04; nd.rotation.z = -g.n; nd.scale.setScalar(0.6 + 0.4 * g.on); tip.material.opacity = 0.6 * g.on; },
   }); return g;
 }
 

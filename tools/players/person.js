@@ -18,14 +18,18 @@ window.HUMAN = function (P, seed) {
       if (id === 'observatoire') { const C = g.crown, f = C.settled() ? C.front() : null; if (f?.active) { st.acts++; if (f.kind === 'choice') f.choose(R() < 0.5 ? 1 : -1); else if (f.kind === 'hold') { if (f.held) { if (f.t > 1.6) f.release(); } else f.press(); } else f.press(); } else { const h = hint(); if (h.do) h.do(); } return; }
       X[P.mode]?.(); };
   }
-  // ---------------------------------------------------------------- forge: rhythm
+  // ---------------------------------------------------------------- forge: rhythm, and a choice: the safe middle of the blue, or the heart near its edge
   else if (id === 'forge') {
-    let cur = null, plan = null, readyT = 0; const D = g.lm.dial; let seenTag = 0;
+    let cur = null, plan = null, off = 0, heart = false, readyT = 0, seenTag = 0; const D = g.lm.dial, cdf = z => 1 / (1 + Math.exp(-1.7 * z)), pr = (a, b) => Math.max(0, cdf((b - P.bias) / P.sd) - cdf((a - P.bias) / P.sd)); // the blue forgives 45 ms late and 10 ms early, the heart 20 ms late
+    /** what this hand can expect from each aim: 350 for the heart, 100 for the blue. A miss costs three seconds and half the streak, about 1000 */
+    const better = v => { const b = D.b / v, s = D.s / v, e = Math.abs(D.e) / v, H = pr(-b, b + 0.02), B = (pr(-s - e - 0.01, s - e + 0.045) + pr(-s + e - 0.01, s + e + 0.045)) / 2, H0 = (pr(e - b, e + b + 0.02) + pr(-e - b, b - e + 0.02)) / 2, B0 = pr(-s - 0.01, s + 0.045); return H * 350 + (B - H) * 100 - (1 - B) * 1000 > H0 * 350 + (B0 - H0) * 100 - (1 - B0) * 1000; };
     think = () => { const h = hint(); if (h.wait) { cur = null; plan = null; return; } const tagged = String(h.id).startsWith('tag'), n = tagged ? h.id : 'hit';
       if (tagged) { if (cur !== n) { cur = n; plan = null; const notice = R() < 0.35 + 0.62 * K - (seenTag ? 0 : 0.05); seenTag++; const t = now() + react(1.25) + (P.touch ? 0.32 : 0.4) + nov('tag', 0.9); at(t, notice ? () => { st.acts++; h.do(); } : () => key('tap')); } return; }
       if (cur !== n) { cur = n; readyT = now() + react(0.7) + nov('hit', 0.8) - 0.1; plan = null; }
+      const e = heart ? h.heart : h.in;
       if (plan == null && now() >= readyT) { // aim at the next passage that leaves enough time to prepare
-        const lead = Math.max(0.16, P.rt * 0.75); let e = h.in; if (e < lead) return; const sloppy = R() < (1 - K) * 0.45; const halfT = D.s / (1.2 * Math.PI / 1.2); plan = now() + e + tim(1) + (sloppy ? N() * halfT * 0.55 : 0); at(plan, () => { key('tap'); plan = null; cur = null; }); } };
+        heart = R() < K ? better(h.v) : R() < 0.65; const e1 = heart ? h.heart : h.in; if (e1 < Math.max(0.16, P.rt * 0.75)) return; const sloppy = R() < (1 - K) * 0.45; off = tim(1) + (sloppy ? N() * D.s / Math.PI * 0.55 : 0); plan = { t: now() + e1 + off, id: h.id }; st[heart ? 'heart' : 'blue'] = (st[heart ? 'heart' : 'blue'] || 0) + 1; }
+      else if (plan) { if (plan.id === h.id && plan.t - now() > 0.15) plan.t = now() + e + off; /* the eye follows the needle until the hand is on its way */ if (now() >= plan.t) { plan = null; cur = null; key('tap'); } } };
   }
   // ---------------------------------------------------------------- phares: aim
   else if (id === 'phares') {
