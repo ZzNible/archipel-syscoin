@@ -1,3 +1,4 @@
+// Every word of the interface, in both languages. Same keys on both sides.
 export const UI = {
   fr: {
     title: 'Archipel Syscoin', tagline: 'Ce soir, un paiement doit devenir irréversible. Rallume la chaîne, île après île, et tu sauras comment fonctionne Syscoin.',
@@ -11,6 +12,20 @@ export const UI = {
     all: 'Tout', codexIntro: 'Chaque fiche dit clairement ce qui tourne déjà et ce qui est encore en préparation.', locked: 'À découvrir', mapIntro: 'Toutes les îles sont ouvertes. L’ordre conseillé suit la construction de la chaîne.',
     shareTitle: 'Tu as rallumé tout l’archipel', shareSome: 'La coupole est ouverte. Voici ton archipel', copy: 'Copier mon résultat', copied: 'Copié', stars: 'lanternes', replay: 'Explorer encore', result: 'Mon résultat', leftShards: 'Tout est rallumé. Éclats de savoir encore à attraper en vol : {n}', quality: 'Qualité', q_high: 'Haute', q_medium: 'Moyenne', q_low: 'Légère', settings: 'Réglages', loading: 'L’archipel sort de la brume', nowebgl: 'Ton navigateur n’arrive pas à ouvrir la 3D (WebGL 2). Essaie avec une version récente de Chrome, Edge, Firefox ou Safari.', crash: 'Le jeu n’a pas réussi à démarrer. Recharge la page, ou essaie avec un autre navigateur.',
     resetSure: 'Effacer la progression', shardsFound: 'éclats de savoir trouvés en vol',
+    // title, pause, settings
+    startSub: 'Première étape : {isle}', resumeSub: 'Prochaine étape : {isle}', endSub: 'Tout l’archipel brille', fresh: 'Nouveau voyage', freshSure: 'Effacer mes lanternes et repartir', freshText: 'Tes lanternes et tes éclats de savoir seront effacés sur cet appareil. Tes réglages restent.', keep: 'Garder mon voyage',
+    challenges: 'Défis', challengesIntro: 'Des épreuves courtes, à rejouer pour décrocher une médaille.', pause: 'Pause', back: 'Reprendre', backTitle: 'Retour', settingsIntro: 'Tout s’applique tout de suite et reste enregistré sur cet appareil.',
+    set_lang: 'Langue', set_sound: 'Son', set_music: 'Musique', set_fx: 'Effets et ambiance', set_text: 'Taille du texte', set_motion: 'Mouvements réduits', set_motion_d: 'Moins de secousses, de flou et de balancements.', set_easy: 'Vol facile', set_easy_d: 'Le bateau tourne plus doucement et t’aide à garder l’altitude.', set_hand: 'Boutons à gauche', set_hand_d: 'Les commandes passent du côté de la main gauche.', set_quality_d: 'Si l’image saccade, choisis un niveau plus léger.', t_s: 'Normale', t_m: 'Grande', t_l: 'Très grande', on: 'Activé', off: 'Désactivé', play: 'Voyage', show: 'Image', access: 'Confort', langHere: 'Changer de langue relance l’île en cours.',
+    // dialogue and play
+    log: 'Relire les dernières bulles', logTitle: 'Dernières paroles', logIntro: 'Ce qui vient d’être dit, de la plus récente à la plus ancienne.', logEmpty: 'Personne n’a encore parlé.', g_tap: 'À toucher', g_drag: 'À faire glisser', g_hold: 'Appui maintenu', g_pick: 'À choisir', g_eye: 'Observe', statusAsk: 'Où en est ce mécanisme ?', step: 'Étape {n} sur {of}',
+    // map
+    mapTitle: 'Carte de l’archipel', sail: 'Mettre le cap', enter: 'Débarquer', again: 'Y retourner', here: 'Tu es ici', lit: 'Île rallumée', dark: 'Île encore éteinte', lanternsOf: '{n} lanternes sur {t}', islesOf: '{n} îles rallumées sur {t}', shardsOf: '{n} éclats sur {t}', best: 'Record', with: 'Avec {name}', legend: 'La chaîne de lumière relie les îles rallumées',
+    // codex
+    search: 'Chercher un mot', noResult: 'Aucune fiche ne correspond. Essaie un autre mot.', fam_all: 'Toutes', fam_base: 'Les bases', fam_bitcoin: 'Minage et Bitcoin', fam_sentries: 'Sentries et finalité', fam_core: 'Core et NEVM', fam_zksys: 'zkSYS', fam_pali: 'Pali et comptes', fam_shards: 'Éclats de savoir', gotIt: 'Acquis', gotOn: 'Acquis sur l’île : {isle}', learnOn: 'S’apprend sur l’île : {isle}', gotCount: '{n} fiches acquises sur {t}', seeAlso: 'Voir aussi', toIsle: 'Aller sur cette île', filterBy: 'Où ça tourne', backList: 'Toutes les fiches', shardMissing: 'Encore quelque part au-dessus de la mer', openBook: 'Ouvrir la fiche',
+    // result
+    postcard: 'Carte postale de l’archipel', savePic: 'Enregistrer l’image', sharePic: 'Partager', saved: 'Image enregistrée', cardLine: 'J’ai rallumé l’Archipel Syscoin', cardSub: 'Un jeu communautaire pour comprendre Syscoin', perfect: 'Toutes les lanternes brillent',
+    // challenges
+    rank0: 'Pas encore de médaille', rank1: 'Médaille de bronze', rank2: 'Médaille d’argent', rank3: 'Médaille d’or', record: 'Nouveau record', goNow: 'C’est parti !', boost: 'Vent arrière', timeLeft: 'Temps', key_enter: 'Entrée', key_space: 'Espace', north: 'N', south: 'S', east: 'E', west: 'O', compass: 'Boussole',
   },
   en: {
     title: 'Syscoin Archipelago', tagline: 'Tonight, one payment must become irreversible. Relight the chain, island after island, and you will know how Syscoin works.',
@@ -24,5 +39,19 @@ export const UI = {
     all: 'All', codexIntro: 'Each entry says plainly what already runs and what is still in preparation.', locked: 'To be discovered', mapIntro: 'Every island is open. The suggested order follows how the chain is built.',
     shareTitle: 'You relit the whole archipelago', shareSome: 'The dome is open. Here is your archipelago', copy: 'Copy my result', copied: 'Copied', stars: 'lanterns', replay: 'Keep exploring', result: 'My result', leftShards: 'Everything is lit. Shards of knowledge still to catch in flight: {n}', quality: 'Quality', q_high: 'High', q_medium: 'Medium', q_low: 'Low', settings: 'Settings', loading: 'The archipelago rises from the mist', nowebgl: 'Your browser could not open 3D graphics (WebGL 2). Try a recent Chrome, Edge, Firefox or Safari.', crash: 'The game could not start. Reload the page, or try another browser.',
     resetSure: 'Erase progress', shardsFound: 'shards of knowledge found while flying',
+    // title, pause, settings
+    startSub: 'First stop: {isle}', resumeSub: 'Next stop: {isle}', endSub: 'The whole archipelago is shining', fresh: 'New journey', freshSure: 'Erase my lanterns and start again', freshText: 'Your lanterns and shards of knowledge will be erased on this device. Your settings stay.', keep: 'Keep my journey',
+    challenges: 'Challenges', challengesIntro: 'Short trials to replay until you earn a medal.', pause: 'Paused', back: 'Resume', backTitle: 'Back', settingsIntro: 'Everything applies right away and is saved on this device.',
+    set_lang: 'Language', set_sound: 'Sound', set_music: 'Music', set_fx: 'Effects and ambience', set_text: 'Text size', set_motion: 'Reduced motion', set_motion_d: 'Less shaking, blur and swaying.', set_easy: 'Easy flight', set_easy_d: 'The boat turns more gently and helps you hold your altitude.', set_hand: 'Buttons on the left', set_hand_d: 'The controls move to the left-hand side.', set_quality_d: 'If the picture stutters, pick a lighter level.', t_s: 'Normal', t_m: 'Large', t_l: 'Very large', on: 'On', off: 'Off', play: 'Journey', show: 'Picture', access: 'Comfort', langHere: 'Changing the language restarts the current island.',
+    // dialogue and play
+    log: 'Read the last lines again', logTitle: 'Last words', logIntro: 'What was just said, latest first.', logEmpty: 'Nobody has spoken yet.', g_tap: 'Tap', g_drag: 'Drag', g_hold: 'Press and hold', g_pick: 'Choose', g_eye: 'Watch', statusAsk: 'How far along is this mechanism?', step: 'Step {n} of {of}',
+    // map
+    mapTitle: 'Map of the archipelago', sail: 'Set course', enter: 'Go ashore', again: 'Go back', here: 'You are here', lit: 'Island relit', dark: 'Island still dark', lanternsOf: '{n} lanterns out of {t}', islesOf: '{n} islands relit out of {t}', shardsOf: '{n} shards out of {t}', best: 'Best', with: 'With {name}', legend: 'The chain of light joins the islands you relit',
+    // codex
+    search: 'Look up a word', noResult: 'No entry matches. Try another word.', fam_all: 'All', fam_base: 'The basics', fam_bitcoin: 'Mining and Bitcoin', fam_sentries: 'Sentries and finality', fam_core: 'Core and NEVM', fam_zksys: 'zkSYS', fam_pali: 'Pali and accounts', fam_shards: 'Shards of knowledge', gotIt: 'Learned', gotOn: 'Learned on: {isle}', learnOn: 'Taught on: {isle}', gotCount: '{n} entries learned out of {t}', seeAlso: 'See also', toIsle: 'Go to this island', filterBy: 'Where it runs', backList: 'All entries', shardMissing: 'Still somewhere above the sea', openBook: 'Open the entry',
+    // result
+    postcard: 'Postcard from the archipelago', savePic: 'Save the picture', sharePic: 'Share', saved: 'Picture saved', cardLine: 'I relit the Syscoin Archipelago', cardSub: 'A community game to understand Syscoin', perfect: 'Every lantern is shining',
+    // challenges
+    rank0: 'No medal yet', rank1: 'Bronze medal', rank2: 'Silver medal', rank3: 'Gold medal', record: 'New best', goNow: 'Go!', boost: 'Tailwind', timeLeft: 'Time', key_enter: 'Enter', key_space: 'Space', north: 'N', south: 'S', east: 'E', west: 'W', compass: 'Compass',
   },
 };
