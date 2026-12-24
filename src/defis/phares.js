@@ -32,7 +32,7 @@ function round(g, S, n) {
 const grain = (g, base, at) => { const p = Math.round(base * g.mult / 10) * 10, { x, y } = g._xy(at); g.points += p; g.ui.pop(`+${p}`, { kind: 'good', x, y }); g._show(); };
 
 export const defi = {
-  id: 'phares', status: 'mainnet', seconds: 70, medals: [5000, 12500, 15000], gesture: 'drag', turns: true, text,
+  id: 'phares', status: 'mainnet', seconds: 70, medals: [5000, 12000, 16000], gesture: 'drag', turns: true, text,
   async setup(g) {
     const { app, cam } = g; app.post?.look('storm'); app.env.target = 1; app.audio.setMood(1); g.isle.landmark.dark?.(); g.messages('low'); let told = {}, seals = 0, offer = null; const drop = () => { offer?.remove(); offer = null; };
     /** the bargain, written on the block and above the last group during the first three seals: seal now, or dare the fourth lighthouse */
@@ -45,7 +45,7 @@ export const defi = {
       },
       /* the more of the tide is left, the more a seal is worth: x3 with three lighthouses, x5 with four */
       seal(all) { const left = Math.max(0, 1 - S.t / S.T); S.tell(null); drop(); seals++; g.hit(all ? 'perfect' : 'great', { at: S.sky.position.toArray(), base: 40 + left * 300, quiet: true }); g.sfx(all ? 'perfect' : 'great', { pitch: Math.min(9, g.combo) }); S.close3(all); g.wait(0.42).then(() => S.pass(true, () => { round(g, S, S.n + 1); g.fresh(); })).catch(() => {}); },
-      late() { S.tell(null); drop(); g.miss('late', { at: S.sky.position.toArray(), cost: 3 }); S.pass(false, () => { round(g, S, S.n + 1); g.wait(1).then(() => g.ui.unsay('bad')).catch(() => {}); }); },
+      late() { S.tell(null); drop(); g.miss('late', { at: S.tipSky.toArray(), cost: 3 }); S.pass(false, () => { round(g, S, S.n + 1); g.wait(1).then(() => g.ui.unsay('bad')).catch(() => {}); }); },
       twin(at) { g.miss('twin', { at, cost: 3 }); },
       snuff(L) { g.miss('snuff', { at: L.p.toArray(), cost: 0 }); },
       ship() { g.sfx('alarm'); if (told.ship) return; told.ship = 1; const T = S.twin, t = g.tag([0, 0, 0], g.t('dark'), { cls: 'bad' }), off = g.on(() => { if (S.twin !== T || T.t > 4.5 || S.sealed) { off(); t.remove(); return; } t.pos.copy(S.ship.position).y += 21 * S.ship.scale.x; }); },

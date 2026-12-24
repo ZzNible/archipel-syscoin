@@ -11,11 +11,11 @@ const V3 = THREE.Vector3, UP = new V3(0, 1, 0), ease = k => k * k * (3 - 2 * k);
 export const PER = 5, NEED = 3;
 const ARC = 0.52; // size of the seal around the block: it closes inside the ring of the tide
 
-/** one picture for each shape of screen. dwell: a small screen asks for a little more patience, since its lanterns are closer to each other; sky: the block (u, v, size in pixels); field: u0 u1 v0 v1 of the sea in play; grid: where the four groups gather */
+/** one picture for each shape of screen. dwell: a small screen asks for a little more patience, since one beam covers more lanterns there; sky: the block (u, v, size in pixels); field: u0 u1 v0 v1 of the sea in play; grid: where the four groups gather */
 const plan = () => {
   const W = innerWidth, H = innerHeight, a = W / H;
-  if (a < 0.95) return { fov: 58, hz: 0.41, R: W * 0.138, dwell: 1.25, sky: [0.5, 0.315, W * 0.165], field: [0.12, 0.88, 0.5, 0.815], grid: [[0.28, 0.565], [0.72, 0.555], [0.29, 0.735], [0.72, 0.745]], sq: 0.86, lights: [0.1, 0.33, 0.73, 0.92], step: [1.1, 1.9], lamp: [0.5, 0.955, 8.4], vega: [0.85, 0.915, 10.4], tall: true };
-  if (H < 520) return { fov: 46, hz: 0.45, R: H * 0.142, dwell: 1.32, sky: [0.72, 0.335, H * 0.158], field: [0.07, 0.93, 0.6, 0.87], grid: [[0.17, 0.72], [0.4, 0.75], [0.62, 0.72], [0.84, 0.74]], sq: 0.6, lights: [0.09, 0.27, 0.46, 0.94], step: [1.7, 1.0], lamp: [0.5, 1.0, 9], vega: [0.66, 0.95, 10.4], low: true };
+  if (a < 0.95) return { fov: 58, hz: 0.41, R: W * 0.142, dwell: 1, sky: [0.5, 0.315, W * 0.165], field: [0.12, 0.88, 0.5, 0.815], grid: [[0.28, 0.565], [0.72, 0.555], [0.29, 0.735], [0.72, 0.745]], sq: 0.86, lights: [0.1, 0.33, 0.73, 0.92], step: [1.1, 1.9], lamp: [0.5, 0.955, 8.4], vega: [0.85, 0.915, 10.4], tall: true };
+  if (H < 520) return { fov: 46, hz: 0.45, R: H * 0.142, dwell: 1.2, sky: [0.72, 0.335, H * 0.158], field: [0.07, 0.93, 0.6, 0.87], grid: [[0.17, 0.72], [0.4, 0.75], [0.62, 0.72], [0.84, 0.74]], sq: 0.6, lights: [0.09, 0.27, 0.46, 0.94], step: [1.7, 1.0], lamp: [0.5, 1.0, 9], vega: [0.66, 0.95, 10.4], low: true };
   return { fov: 48, hz: 0.425, R: H * 0.094, dwell: 0.9, sky: [0.5, 0.355, H * 0.118], field: [0.07, 0.93, 0.545, 0.86], grid: [[0.17, 0.71], [0.39, 0.65], [0.61, 0.72], [0.83, 0.66]], sq: 0.8, lights: [0.12, 0.31, 0.69, 0.88], step: [1.7, 1.05], lamp: [0.5, 0.985, 9], vega: [0.66, 0.945, 10.4] };
 };
 /** five places of a group, in widths of the beam */
