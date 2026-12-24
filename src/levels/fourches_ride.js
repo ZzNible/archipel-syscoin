@@ -226,6 +226,12 @@ export class Ride {
   }
   storm(on) { this.darkTo = on ? 1 : 0; const { app } = this; if (!on) this.relit = 0.01; if (app.post) app.post.lookId = on ? 'storm' : null; app.env.stormTarget = on ? 0.95 : 0; }
 
+  /** the last picture: the cart brakes at the next spot where no lamp, post or wall stands between it and the camera, and Nova waves */
+  parade(shot, dur) {
+    const from = this.s + this.v / 2.6 + 3, f = this.forks[this.fi], end = Math.max(from, Math.min(from + 30, f && !f.state ? f.s - 14 : this.C.L - 36)), gap = this.level ? 18 : 36, posts = this.pays.map(p => [p.s, p.side]); for (let n = Math.floor(from / gap); n * gap < end + 10; n++) posts.push([n * gap, n % 2 ? 1 : -1]);
+    let best = null; for (let s = from; s <= end; s++) for (const sd of [1, -1]) { const z = this.line.zone(s).type, cost = posts.filter(p => p[1] === sd && p[0] > s - 4 && p[0] < s + 7).length * 10 + ({ tunnel: 40, gorge: 6, quay: 3 }[z] || 0) + (s - from) * 0.15; if (!best || cost < best.cost) best = { s, sd, cost }; }
+    this.done = true; this.tip = 0; this.o.speed = r => clamp((best.s - r.s) * 1.1, 0, 9); this.nova.look('camera'); this.nova.emote('joy'); this.shotTo({ ...shot, a: shot.a * best.sd }, dur);
+  }
   // ---------- the camera ----------
   /** null = back behind the cart */
   shotTo(s, dur = 1) { this.camFrom = { ...this.cam }; this.shot = s || { a: 0, d: 6.6, h: 3.15, la: 9, lh: 1.35, side: 0, fov: 0 }; this.camK = 0; this.camD = dur; if (Math.abs(this.camFrom.a - this.shot.a) > Math.PI) this.camFrom.a -= Math.sign(this.camFrom.a) * TAU; }
