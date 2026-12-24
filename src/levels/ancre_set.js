@@ -94,7 +94,9 @@ export function landmark(I) {
     group: g, main, tail, chain: O, hook: lay, HOOK, scope, swing,
     setGlow(k) { O.glow = k; paint(); inlayM.color.copy(lum(PAL.sysLight, 0.25 + 1.45 * clamp(k * 3 - 2))); },
     setLit(k) { O.lit = k; A.setGlow(k); lights.forEach(c => { c.visible = k > 0; }); },
-    reset() { main.visible = true; lay(HOOK); A.setGlow(O.lit); },
+    /** the great anchor and its chain, seen or not: they leave the picture while another chain is being read */
+    hang(v) { chain.visible = aura.visible = shackle.visible = swing.visible = v; },
+    reset() { main.visible = true; A.hang(true); lay(HOOK); A.setGlow(O.lit); },
     update(dt, t) { swing.rotation.z = Math.sin(t * 0.55) * 0.022; swing.rotation.y = 0.16 + Math.sin(t * 0.31) * 0.07; g1.rotation.z += dt * 0.35; g2.rotation.z -= dt * 0.55; if (main.visible) main.position.y = Math.sin(t * 0.5) * 0.14; scope.rotation.y = -0.5 + Math.sin(t * 0.16) * 0.22; lights.forEach((c, i) => { c.rotation.y = t * 0.8 + i; c.position.y = c.userData.y + Math.sin(t + i * 2) * 0.2; }); },
   }; return A;
 }
@@ -122,12 +124,6 @@ export function parentStand(hash) {
   slotPlate(b, 1.4, 0, 1.12, 1); b.add(G.box(0.26, 0.6, 0.16), BRD, xf(0, 0.3, 0.86)); g.add(b.build());
   const ring = slotRing(1.4, '#ff7d1c', 1.25); ring.position.set(0, 1.12, 1); g.add(ring); const B = block('btc', 1.4, { opacity: 0.36 }); B.position.set(0, 2.75, -0.35); B.setGlow(0.35); g.add(B); const plate = new THREE.Group(); plate.position.set(0, 1.12, 1.07); g.add(plate);
   const P = { g, B, plate, ring, set(h) { plate.clear(); plate.add(glyphMesh(h, 1.34, PAL.btcLight, 1.6)); P.hash = h; } }; P.set(hash); return P;
-}
-/** the small receipt of a certificate: a stamped ticket with its own drawing */
-export function receipt(hash, color, size = 1) {
-  const g = new THREE.Group(), s = new THREE.Shape(), w = 0.62, h = 0.8; s.moveTo(-w, h - 0.12); s.quadraticCurveTo(-w, h, -w + 0.12, h); s.lineTo(w - 0.12, h); s.quadraticCurveTo(w, h, w, h - 0.12); s.lineTo(w, -h); for (let i = 1; i <= 6; i++) { const x = w - i * w / 3; s.lineTo(x + w / 6, -h + 0.13); s.lineTo(x, -h); } s.closePath();
-  g.add(mesh(new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false, curveSegments: 4 }).translate(0, 0, -0.05), newMat('#fff0cf', { emissive: '#ffdba6', ei: 0.8 })));
-  const f = glyphMesh(hash, 0.86, '#43296b', 1); f.position.set(0, -0.12, 0.07); g.add(f); g.add(mesh(G.box(w * 2 + 0.02, 0.24, 0.14), glowMat(color, 1.15), { cast: false, receive: false, pos: [0, h - 0.26, 0] })); const a = glow(color, 2.7, 0.32); a.position.z = -0.2; g.add(a); g.scale.setScalar(size); return g;
 }
 /** drum that holds the rope of the probe */
 export function winch() { const b = new Builder(); b.add(G.slab(1.9, 0.24, 1.2), PAL.woodD, xf()); for (const s of [-1, 1]) { b.add(G.slab(0.18, 1.15, 0.5), BR, xf(s * 0.72, 0.2, 0)); b.add(new THREE.CylinderGeometry(0.56, 0.56, 0.1, 14).rotateZ(Math.PI / 2), BRL, xf(s * 0.55, 1, 0)); } b.add(new THREE.CylinderGeometry(0.4, 0.4, 1.05, 12).rotateZ(Math.PI / 2), '#d8b48a', xf(0, 1, 0)); for (let i = 0; i < 5; i++) b.add(new THREE.TorusGeometry(0.42, 0.05, 4, 12).rotateY(Math.PI / 2), '#b98f62', xf(-0.4 + i * 0.2, 1, 0)); return b.build(); }
