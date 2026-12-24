@@ -1,7 +1,8 @@
 // The railway of the forks: a line on trestles that leaves the gorge, crosses the open sea around the archipelago and comes back
 // towards the sunset. This file only knows about ground and wood: the line itself (Course), its rails, bridges, cliffs, tunnels and trees.
 // Everything is written in world coordinates, in slices of 50 metres that are built little by little and shown only when they are near.
-import { THREE, PAL, Builder, G, xf, KIND, matFlat, rope, banner, glow } from '../core/kit.js';
+import { THREE, PAL, Builder, G, xf, KIND, rope, banner, glow } from '../core/kit.js';
+import { surface } from '../core/surface.js';
 import { patch, uniforms, SKY_GLSL } from '../core/env.js';
 import { clamp, lerp, smooth, noise2, noise3, rng } from '../core/noise.js';
 import { PAINT, rockAttrs, stackGeo, archGeo, boulders, mergeRocks, FINE } from '../world_terrain.js';
@@ -57,7 +58,7 @@ export class Slab {
   }
   /** a beam between two points */
   bar(a, b, w, t, col, kind = KIND.wood, up = Y1) { _z.subVectors(b, a); const l = _z.length(); if (l < 1e-3) return; _z.divideScalar(l); _x.crossVectors(up, _z); if (_x.lengthSq() < 1e-4) _x.set(1, 0, 0); _x.normalize(); _y.crossVectors(_z, _x); this.box(_c.copy(a).lerp(b, 0.5), _x, _y, _z, w / 2, t / 2, l / 2, col, kind); }
-  build(mat) { if (!this.p.length) return null; const g = new THREE.BufferGeometry(), F = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); F('position', this.p, 3); F('normal', this.n, 3); F('color', this.c, 3); F('aU', this.U, 4); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(this.S), 4)); g.setIndex(this.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat || matFlat()); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }
+  build(mat) { if (!this.p.length) return null; const g = new THREE.BufferGeometry(), F = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); F('position', this.p, 3); F('normal', this.n, 3); F('color', this.c, 3); F('aU', this.U, 4); g.setAttribute('aS', new THREE.BufferAttribute(new Uint8Array(this.S), 4)); g.setIndex(this.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat || timberMat()); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }
 }
 const Y1 = V(0, 1, 0), _x = V(), _y = V(), _z = V(), _c = V(), _a = V(), _b = V();
 const RAIL = C('#c9c3d6'), TIE = [C('#8a5c46'), C('#7a4e3e'), C('#94664c')], POST = C('#7b4d3b'), BRACE = C('#63403a'), DARK = C('#4a4566');
@@ -86,10 +87,12 @@ export function track(b, gw, C0, s0, s1, off = null, { fine = 1, line = '#3f7bff
 export const fill = { value: 1 }; let gorge = null;
 const gorgeMat = () => {
   if (gorge) return gorge; const m = groundMat({ ...PAINT.fourches, rock: ['#d98a62', '#9a5a72'] }), before = m.onBeforeCompile, key = m.customProgramCacheKey;
-  m.onBeforeCompile = (sh, r) => { before.call(m, sh, r); sh.uniforms.uGorge = fill; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGorge;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * uGorge * mix(vec3(0.16, 0.13, 0.24), vec3(0.52, 0.31, 0.26), smoothstep(-4.0, 15.0, vTW.y)) + vec3(1.0, 0.50, 0.26) * uGorge * 0.30 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0) * smoothstep(2.0, 12.0, vTW.y);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'gorge|' + key.call(m); return gorge = m;
+  m.onBeforeCompile = (sh, r) => { before.call(m, sh, r); sh.uniforms.uGorge = fill; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGorge;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * uGorge * (1.0 - 0.85 * smoothstep(0.10, 0.62, dot(outgoingLight, vec3(0.3, 0.5, 0.2)))) * mix(vec3(0.16, 0.13, 0.24), vec3(0.52, 0.31, 0.26), smoothstep(-4.0, 15.0, vTW.y)) + vec3(1.0, 0.50, 0.26) * uGorge * 0.30 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0) * smoothstep(2.0, 12.0, vTW.y);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'gorge|' + key.call(m); return gorge = m;
 };
+/** wood, houses, carts: the same light bounces on them, so that nothing is a black shape in front of the sunset */
+let timber = null; export const timberMat = () => timber ||= surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { key: 'timber', uni: { uGorge: fill }, pars: 'uniform float uGorge;', extraFrag: 'outgoingLight += diffuseColor.rgb * uGorge * (1.0 - 0.7 * smoothstep(0.10, 0.62, dot(outgoingLight, vec3(0.3, 0.5, 0.2)))) * vec3(0.52, 0.36, 0.36);' }));
 /** layers of the walls: a pale one here and there, as in a real canyon */
-const BEDS = [[1.05, 0.98, 1.02], [1.5, 1.34, 1.2], [0.92, 0.86, 1], [1.24, 1.04, 0.96], [1.9, 1.74, 1.52], [1.08, 0.94, 1.06], [1.34, 1.12, 1]];
+const BEDS = [[1.05, 0.98, 1.02], [1.36, 1.24, 1.14], [0.92, 0.86, 1], [1.24, 1.04, 0.96], [1.58, 1.46, 1.32], [1.08, 0.94, 1.06], [1.34, 1.12, 1]];
 const beds = g => { const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), l = (y + 40 + noise2(x * 0.03, z * 0.03) * 3.4) / 1.9, a = BEDS[Math.floor(l) % 7]; c.setXYZ(i, c.getX(i) * a[0], c.getY(i) * a[1], c.getZ(i) * a[2]); } return g; };
 /** falling water: clear green threads, white where it leaves the edge and where it lands. aF = (metres from the top, across 0..1, metres to the foot, speed) */
 let fm = null; const fallMat = () => fm ||= new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { ...uniforms, uNz: { value: noiseTex() } },
@@ -166,7 +169,7 @@ export class Line {
     for (const z of this.zones) { const u0 = Math.max(s0, z.s0), u1 = Math.min(s1, z.s1); if (u1 - u0 > 1) this[z.type]?.(z, u0, u1, { b, w, B, rocks, trees, R, g }); }
     for (const p of this.pays) if (p.s >= s0 && p.s < s1) this.crane(b, w, p); this.lamps(b, w, s0, s1);
     own(b.build()); const gm = w.build(lineGlow()); if (gm) { gm.castShadow = gm.receiveShadow = false; own(gm); }
-    if (B.g.length || B.e.length) { const q = B.build(); q.children.forEach(m => { m.userData.own = true; if (m === q.userData.glow) m.material = lineGlow(); }); g.add(q); }
+    if (B.g.length || B.e.length) { const q = B.build({ material: timberMat() }); q.children.forEach(m => { m.userData.own = true; if (m === q.userData.glow) m.material = lineGlow(); }); g.add(q); }
     const solid = rocks.filter(Boolean); if (solid.length) /* a slice where the cliffs stay under the sea has no rock at all */ { const m = own(new THREE.Mesh(beds(mergeRocks(solid)), gorgeMat())); m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); }
     for (const t in trees) { const L = trees[t], im = new THREE.InstancedMesh(plantGeo(t, level > 1 ? 1 : 0), leafMat(), L.length), m = new THREE.Matrix4(), c = new THREE.Color(); L.forEach(([p, s, y], j) => { m.compose(p, _q.setFromAxisAngle(Y1, y), _a.setScalar(s)); im.setMatrixAt(j, m); im.setColorAt(j, c.setScalar(0.85 + R() * 0.35)); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); }
     return g;

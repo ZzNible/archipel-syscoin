@@ -8,13 +8,13 @@ const text = {
     _title: 'La course des branches', _rule: 'À chaque aiguillage, prends la branche valide qui porte le plus de [[work|travail]].', _how: 'Flèches gauche et droite, ou un clic d’un côté ou de l’autre : tu attrapes les paiements et tu choisis ta voie.', _how_touch: 'Touche à gauche ou à droite : tu attrapes les paiements et tu choisis ta voie.',
     _learn: 'Un nœud suit la branche valide qui cumule le plus de [[work|travail]]. Il refuse toute branche qui oublie un bloc [[chainlock|verrouillé]]. Les poids sont exagérés pour le jeu.',
     light: 'Trop légère : un nœud suit le plus de travail.', long: 'Plus longue, mais moins de travail.', lock: 'Elle oublie le bloc verrouillé : refusée.', bad: 'Un bloc invalide : toute la branche est refusée.', late: 'Trop tard : choisis avant l’aiguillage.',
-    seal: '{n} scellés', dark: 'Sentries éteintes : le travail décide', lit: 'Les Sentries signent de nouveau', load: 'à sceller',
+    seal: '{n} protégés', dark: 'Sentries éteintes : le travail décide', lit: 'Les Sentries signent de nouveau', load: 'à protéger',
   },
   en: {
     _title: 'The branch race', _rule: 'At every switch, take the valid branch that carries the most [[work|work]].', _how: 'Left and right arrows, or a click on either side: you grab payments and you choose your track.', _how_touch: 'Tap left or right: you grab payments and you choose your track.',
     _learn: 'A node follows the valid branch with the most cumulative [[work|work]]. It rejects any branch that leaves out a [[chainlock|locked]] block. The weights are exaggerated for the game.',
     light: 'Too light: a node follows the most work.', long: 'Longer, but with less work.', lock: 'It leaves out the locked block: rejected.', bad: 'One invalid block: the whole branch is rejected.', late: 'Too late: choose before the switch.',
-    seal: '{n} sealed', dark: 'Sentries out: work decides', lit: 'The Sentries are signing again', load: 'to seal',
+    seal: '{n} protected', dark: 'Sentries out: work decides', lit: 'The Sentries are signing again', load: 'to protect',
   },
 };
 
@@ -66,7 +66,7 @@ export const defi = {
     const more = g.on(() => { if (!ride.line.next()) more(); }); // the rest of the line is laid while the rule is read
   },
   async run(g) {
-    const ride = g.ride, { forks, pays, dark } = g.plan, P = []; ride.go = true; ride.shotTo(null, 1.4); g.sfx('go'); let storm = false;
+    const ride = g.ride, { forks, pays, dark } = g.plan; ride.go = true; ride.shotTo(null, 1.4); g.sfx('go'); let storm = false;
     // one line under the cart: the payments that wait for a lock, or a short piece of news
     const flat = innerWidth / innerHeight > 1.95, chip = g.tag(ride.car, '', { cls: 'num', dy: flat ? 0 : g.portrait ? -1.5 : -0.9 }); chip.show(false); ride.chip = chip; let news = 0; const at = w => { if (flat) chip.dx = w; }; /* beside the cart when there is no room under it */ const tell = () => { if (news > 0) return; const n = ride.bank.length; chip.show(n > 0); chip.cls('num'); at(108); if (n) chip.set(`**${n}** ${g.t('load')}`); }, say = (k, cls, s = 2.6, vars) => { news = s; chip.show(true); chip.cls(cls); at(k === 'seal' ? 108 : 190); chip.set(g.t(k, vars)); };
     // what is won is won on the cart, not left behind on the line
@@ -85,7 +85,7 @@ export const defi = {
     g.gesture(d => { if (d === 'left' || d === 'right') ride.press(d === 'left' ? -1 : 1); }, { sides: true });
     g.on(dt => {
       if (!g.live) return; if (news > 0 && (news -= dt) <= 0) tell(); const s = ride.s, on = s > dark[0] && s < dark[1]; if (on !== storm) { storm = on; ride.storm(on); g.sfx(on ? 'thunder' : 'boost'); say(on ? 'dark' : 'lit', on ? 'num bad' : 'num good', 3); }
-      g.hint = think(g, ride, forks, pays); ride.tip = (g.elapsed < 16 || g.helping) && !g.hint.wait && (g.hint.in ?? 9) < 0.9 ? (g.hint.key === 'left' ? -1 : 1) : 0; void P;
+      g.hint = think(g, ride, forks, pays); ride.tip = (g.elapsed < 16 || g.helping) && !g.hint.wait && (g.hint.in ?? 9) < 0.9 ? (g.hint.key === 'left' ? -1 : 1) : 0;
     });
     await g.until(() => !g.live); ride.tip = 0;
   },

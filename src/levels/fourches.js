@@ -33,7 +33,7 @@ const text = {
     n5: '**61 blocs** couvrent nos 80 SYS. L’observatoire veut un paiement que son nœud ne pourra plus annuler. Il ouvre ?', a_open: 'Oui, il ouvre', a_wait: 'Non, il attend un verrou', w_open: 'Refaire 61 blocs coûterait très cher, mais resterait possible. Rien ne le garantit.',
     j7: 'Les Sentries reviennent ! Touche un **feu** : la relève passe de l’un à l’autre',
     o13: 'Un seul verrou récent suffit : tout ce qu’il y a dessous est protégé, nos 80 SYS compris.', o15: 'À chaque aiguillage, **penche-toi** vers la branche que ton nœud suivrait.', j8: 'Touche à **gauche** ou à **droite** pour te pencher',
-    v_long: 'Plus longue, mais plus légère. Un nœud suit le **travail**.', v_bad: 'Un bloc **invalide** : toute la branche est refusée, même la plus lourde.', v_lock: 'Plus lourde, mais elle oublie le bloc **verrouillé** : refusée.', r_long: 'Deux enclumes contre cinq plumes : le **travail** décide.', r_bad: 'Bien vu : un seul bloc invalide, et la branche ne compte plus.', r_lock: 'Le **verrou** passe avant le travail.', v_seal: '{n} paiements scellés',
+    v_long: 'Plus longue, mais plus légère. Un nœud suit le **travail**.', v_bad: 'Un bloc **invalide** : toute la branche est refusée, même la plus lourde.', v_lock: 'Plus lourde, mais elle oublie le bloc **verrouillé** : refusée.', r_long: 'Deux enclumes contre cinq plumes : le **travail** décide.', r_bad: 'Bien vu : un seul bloc invalide, et la branche ne compte plus.', r_lock: 'Le **verrou** passe avant le travail.', v_seal: '{n} paiements protégés',
     q: 'Une branche plus lourde arrive, mais elle oublie le bloc verrouillé. Que fait ton nœud ?', q1: 'Il la suit : elle a plus de travail', q2: 'Il la refuse : le verrou passe avant le travail', q3: 'Il attend l’avis d’un mineur', why: 'Un nœud qui applique le verrou ne compare que les branches qui contiennent le bloc verrouillé. Entre celles-là, le travail décide.',
   }),
   en: {
@@ -60,7 +60,7 @@ const text = {
     n5: '**61 blocks** cover our 80 SYS. The observatory wants a payment its node can no longer undo. Does it open?', a_open: 'Yes, it opens', a_wait: 'No, it waits for a lock', w_open: 'Redoing 61 blocks would be very expensive, but still possible. Nothing guarantees it.',
     j7: 'The Sentries are back! Touch a **fire**: the signal runs from one to the next',
     o13: 'One recent lock is enough: everything below it is protected, our 80 SYS included.', o15: 'At every switch, **lean** towards the branch your node would follow.', j8: 'Tap **left** or **right** to lean',
-    v_long: 'Longer, but lighter. A node follows the **work**.', v_bad: 'One **invalid** block: the whole branch is rejected, even the heaviest.', v_lock: 'Heavier, but it leaves out the **locked** block: rejected.', r_long: 'Two anvils against five feathers: **work** decides.', r_bad: 'Well spotted: one invalid block, and the branch no longer counts.', r_lock: 'The **lock** comes before the work.', v_seal: '{n} payments sealed',
+    v_long: 'Longer, but lighter. A node follows the **work**.', v_bad: 'One **invalid** block: the whole branch is rejected, even the heaviest.', v_lock: 'Heavier, but it leaves out the **locked** block: rejected.', r_long: 'Two anvils against five feathers: **work** decides.', r_bad: 'Well spotted: one invalid block, and the branch no longer counts.', r_lock: 'The **lock** comes before the work.', v_seal: '{n} payments protected',
     q: 'A heavier branch arrives, but it leaves out the locked block. What does your node do?', q1: 'It follows it: it has more work', q2: 'It rejects it: the lock comes before the work', q3: 'It waits for a miner’s opinion', why: 'A node that enforces the lock only compares branches that contain the locked block. Between those, work decides.',
   },
 };
@@ -235,4 +235,4 @@ async function play(ctx) {
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 1, why: 'why' });
 }
 
-export const level = { id: 'fourches', steps: 8, dock: [13.2, 5.6, 9.6], cast: { orso: { fr: 'Orso, garde de la gorge', en: 'Orso, gorge ranger', color: '#2f7358' } }, where: [['mainnet', '_w1'], ['timeless', '_w2'], ['integration', '_w3']], text, landmark, play };
+export const level = { id: 'fourches', steps: 8, dock: [17.5, 5.1, 19.5], cast: { orso: { fr: 'Orso, garde de la gorge', en: 'Orso, gorge ranger', color: '#2f7358' } }, where: [['mainnet', '_w1'], ['timeless', '_w2'], ['integration', '_w3']], text, landmark, play };
