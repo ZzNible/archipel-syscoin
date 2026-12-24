@@ -128,8 +128,8 @@ function tick() {
   timer = 0; if (dead || !job && !wish.length) return; const g = app(), r = g?.renderer; if (!r || !g.mode || document.hidden) return later(600);
   if (!job) { if (!trusted() || !r.extensions?.has?.('EXT_color_buffer_float') && !r.extensions?.has?.('EXT_color_buffer_half_float') || /[?&]nr\b/.test(location.search)) { dead = true; return; } }
   if (r.getContext().isContextLost()) { if (job) wish.push(job.role); job = null; kit?.free(); return later(1500); } if (!calm(g)) return later(400);
-  // only faces that are already in the world or that somebody asked for: building the others would cost a hitch for nothing
-  let at = wish.length - 1; if (!job) { while (at >= 0 && !met(wish[at]) && !asked.has(wish[at])) at--; if (at < 0) { kit?.free(); return later(1500); } }
+  // only faces that are already in the world or that somebody asked for: building the others now would be work for nothing
+  let at = wish.length - 1; if (!job) { while (at >= 0 && !met(wish[at]) && !asked.has(wish[at])) at--; if (at < 0) return later(1500); }
   const rush = awaited(), t0 = performance.now(), room = (rush ? 9 : 2) + Math.min(40, Math.max(0, t0 - due - 50) * 0.3); let s; // a slow device shows few pictures a second: more work fits between two of them
   try { if (!job) { const [role] = wish.splice(at, 1); job = { role, g: photograph(role, r) }; } do s = job.g.next(); while (!s.done && s.value !== 'wait' && performance.now() - t0 < room); } catch (e) { console.warn('portraits: the drawings stay.', e?.message || e); dead = true; job = null; kit?.free(); return; }
   if (!s.done) return later(s.value === 'wait' ? 12 : rush ? 4 : 28);
