@@ -190,4 +190,4 @@ async function play(ctx) {
   await ctx.wait(3.2); await ctx.say('n5'); ctx.sfx('star'); await ctx.wait(1.8);
 }
 
-export const level = { id: 'observatoire', steps: 8, finale: true, dock: [19.5, 1.6, 8.5], cast: { astra: { fr: 'Astra, astronome', en: 'Astra, astronomer', color: '#5a3fc0' } }, where: [['mainnet', '_w1'], ['testnet', '_w2'], ['integration', '_w3'], ['timeless', '_w4']], text, landmark, play };
+export const level = { id: 'observatoire', steps: 8, dock: [19.5, 1.6, 8.5], cast: { astra: { fr: 'Astra, astronome', en: 'Astra, astronomer', color: '#5a3fc0' } }, where: [['mainnet', '_w1'], ['testnet', '_w2'], ['integration', '_w3'], ['timeless', '_w4']], text, landmark, play };
