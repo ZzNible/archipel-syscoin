@@ -16,7 +16,7 @@ const text = {
     f3: 'Ce dessin est l’empreinte du bloc Bitcoin, son [[hash|hash]]. Le mineur la grave **avant** de miner : c’est [[btcprev|BTCPREV]]. Chaque nœud peut comparer.',
     f5: 'Mais ce bloc pourrait être **inventé** ou abandonné. Pour le savoir, il faut regarder Bitcoin : c’est le travail des [[sentry|Sentries]]. Embarque !',
     b_keep: 'GARDER', s_keep: 'KEEP', b_adv: 'AVANCER', s_adv: 'ADVANCE', o4: 'Ton vote : **AVANCER** si tout est sain, **GARDER** au moindre doute', o42: 'Le mineur a choisi **ce bloc-là**. Quel est ton vote ?', o43: 'Deux branches si proches : quel est ton vote ?', o_grp: '8 voix pareilles ferment un groupe, **3 groupes** ferment le verrou', t_ref: 'Repère actuel', t_tip: 'Dernier bloc Bitcoin', t_c: 'Bloc à juger',
-    g1: 'Tu votes comme un Sentry, avec **ton propre** nœud Bitcoin. Ce bloc est sur la chaîne allumée, sans rivale : **AVANCER** !', w1: 'Chaîne allumée, aucune rivale : tout est sain, l’ancre peut avancer.',
+    g1: 'Tu votes comme un Sentry, avec **ton propre** nœud Bitcoin. Ce bloc est sur la chaîne allumée, sans rivale : **AVANCER** !', w1: 'Prudent : rien de perdu. Mais la chaîne est saine, sans rivale : l’ancre peut avancer.',
     g3: 'Trois groupes sur quatre ont signé pareil : le [[pqchainlock|verrou (ChainLock)]] se ferme. L’ancre tient un **nouveau repère Bitcoin**, le [[btcc|BTCC]].',
     r0: 'Parfois, deux blocs naissent en même temps et la chaîne **fourche**. Une seule branche survivra.', t_orph: 'Branche abandonnée', w2: 'Bitcoin a abandonné cette branche : l’ancre n’y tient pas.', g5: '**GARDER** n’est pas un échec : le verrou se ferme aussi. L’ancien repère tient, et Syscoin continue.',
     r1: 'Attends… une deuxième branche rattrape la première !', t_rival: 'Rivale : {n} blocs derrière', w3: 'À 2 blocs l’une de l’autre, chaque branche peut encore gagner. Au moindre doute, **GARDER**.', g6: 'Avant toi, 4 AVANCER et 7 GARDER ne fermaient rien : les deux piles ne s’**additionnent jamais**. Ta voix a fait le huitième GARDER.',
@@ -36,7 +36,7 @@ const text = {
     f3: 'This pattern is the fingerprint of the Bitcoin block, its [[hash|hash]]. The miner engraves it **before** mining: that is [[btcprev|BTCPREV]]. Any node can compare.',
     f5: 'But that block could be **made up** or abandoned. To know, someone must look at Bitcoin: the job of the [[sentry|Sentries]]. Come aboard!',
     b_keep: 'KEEP', s_keep: 'old reference', b_adv: 'ADVANCE', s_adv: 'new reference', o4: 'Your vote: **ADVANCE** if all is healthy, **KEEP** at the slightest doubt', o42: 'The miner chose **that block**. What is your vote?', o43: 'Two branches so close: what is your vote?', o_grp: '8 matching voices close a group, **3 groups** close the lock', t_ref: 'Current reference', t_tip: 'Latest Bitcoin block', t_c: 'Block to judge',
-    g1: 'You vote like a Sentry, with **your own** Bitcoin node. This block is on the bright chain, with no rival: **ADVANCE**!', w1: 'Bright chain, no rival: all is healthy, the anchor can move forward.',
+    g1: 'You vote like a Sentry, with **your own** Bitcoin node. This block is on the bright chain, with no rival: **ADVANCE**!', w1: 'Careful: nothing lost. But the chain is healthy, with no rival: the anchor can advance.',
     g3: 'Three groups out of four signed the same thing: the [[pqchainlock|lock (ChainLock)]] closes. The anchor holds a **new Bitcoin reference**, the [[btcc|BTCC]].',
     r0: 'Sometimes two blocks are born together and the chain **forks**. Only one branch will survive.', t_orph: 'Abandoned branch', w2: 'Bitcoin has abandoned this branch: the anchor cannot hold there.', g5: '**KEEP** is not a failure: the lock closes too. The old reference holds, and Syscoin goes on.',
     r1: 'Wait… a second branch is catching up with the first!', t_rival: 'Rival: {n} blocks behind', w3: 'Within 2 blocks of each other, either branch can still win. At the slightest doubt, **KEEP**.', g6: 'Before you, 4 ADVANCE and 7 KEEP closed nothing: the two piles are **never added together**. Your voice was the eighth KEEP.',
@@ -116,7 +116,7 @@ async function play(ctx) {
         else { X.keep(v === 'rival' ? 'none' : v); ctx.sfx('dock'); ctx.ring(X.spot('ref'), PAL.sysLight, { size: 3.2, dur: 0.5, normal: X.facing() }); await ctx.wait(0.35); rest(); }
         await ctx.wait(0.5); P.dim(0, 0); return;
       }
-      ctx.mistake(why); if (d === 'right') { pilot.emote('surprise', 1.4); await X.slip(v); } else X.keep('none'); await ctx.wait(1.7); P.dim(0, 0);
+      if (d === 'right') { ctx.mistake(why); pilot.emote('surprise', 1.4); await X.slip(v); } else { ctx.sfx('step'); ctx.toast(why); X.keep('none'); await ctx.wait(0.6); } /* careful for nothing is not a mistake */ await ctx.wait(1.7); P.dim(0, 0);
     }
   };
   /** the other Sentries answer, group by group, and the lock closes. The rule stays in sight all along */
