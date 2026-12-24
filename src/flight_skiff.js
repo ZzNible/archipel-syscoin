@@ -159,6 +159,8 @@ export function skiff() {
     if (o.lamp) { lampC = o.lamp; if (LAMPS[o.lamp] !== 'aurora') { LAMP.value.set(LAMPS[o.lamp] || PAL.lamp); tint(LAMP.value); } }
     if (o.flag) { const F = FLAG[o.flag] || FLAG.chaine; for (let i = 0; i < 8; i++) fm.setColorAt(i, C(F[i])); fm.instanceColor.needsUpdate = true; }
   };
+  /** modest devices, seen from behind: the face and the name plates are not drawn */
+  g.lite = v => { if (!g._fine) { g._fine = []; g.traverse(m => { if (!m.isMesh || m.castShadow) return; const n = (m.geometry.index?.count || m.geometry.attributes.position.count) / 3; if (n < 61 && n > 2 || (m.material.isMeshLambertMaterial && n < 260)) g._fine.push(m); }); } if (g._lite !== v) { g._lite = v; for (const m of g._fine) m.visible = !v; } };
   g.lampColor = LAMP.value; g.dress({ hull: 'bois', lamp: 'ambre' }); g.animate(0.01, 0); return g;
 }
 
