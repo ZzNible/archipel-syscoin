@@ -2,7 +2,7 @@
 // The rule of the game is the rule of the chain: one Core block, one NEVM block, forward together and backward together.
 import { THREE, PAL, villager } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
-import { crane, FLOOR as H } from '../levels/jumeaux_stack.js';
+import { crane, FLOOR as H, skyLanterns } from '../levels/jumeaux_stack.js';
 import { Yard, Pour } from './jumeaux_yard.js';
 
 const text = {
@@ -35,6 +35,7 @@ async function setup(g) {
   // the archipelago stays, without the grass and the creepers of the other islands, which nobody can see from here; ours goes once it is below the frame
   const veil = { far: [], near: [] }; for (const id in app.world?.isles || {}) app.world.isles[id].land?.traverse(o => { if (o.userData.veg === 'tuft') veil[app.world.isles[id] === g.isle ? 'near' : 'far'].push([o, o.layers.mask]); });
   const show = (L, on) => L.forEach(([o, m]) => { o.layers.mask = on ? m : 0; }); show(veil.far, false); g.grass = on => { if (g.green !== on) show(veil.near, g.green = on); }; g.offs.push(() => { show(veil.far, true); show(veil.near, true); });
+  const lan = skyLanterns(app, g.world([0, 0, 0])); lan(0); g.offs.push(() => lan(1));
   app.env.target = Math.max(0.62, app.env.target); app.env.setShadowSpan(34); app.focusOverride = new THREE.Vector3();
   Object.assign(g, { floors: [], top0: 2, camY: 2 * H, craneY: 2 * H, zoom: 0, view: 'play' });
   for (let i = 0; i < 2; i++) g.floors.push({ r: D, w: W0, lamp: 0.9, seed: 0.13 + i * 0.31, gold: 0, best: true, t: 9 });

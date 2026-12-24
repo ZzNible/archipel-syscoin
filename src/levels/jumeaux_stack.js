@@ -100,3 +100,9 @@ export function crane({ reach = 5.6, basket = true, balloon = true, lite = false
     tick(dt, t) { if (bal) { bal.rotation.y = Math.sin(t * 0.23) * 0.12; bal.position.x = Math.sin(t * 0.41) * 0.12; bal.scale.setScalar(1 + Math.sin(t * 0.9) * 0.006); } if (nest) { nest.rotation.z = Math.sin(t * 0.7) * 0.012; nest.position.y = 1.18 + Math.sin(t * 0.93) * 0.035; } } };
   api.set(reach * 0.6, 2.2); return api;
 }
+
+/** The sky lanterns of the island can drift right in front of the eye. set(0) puts them out, set(1) gives them back. `at` = middle of the island. */
+export function skyLanterns(app, at) {
+  const A = app.scene.getObjectByName('air')?.geometry?.attributes, L = []; if (A?.aA && A.aB) for (let i = 0; i < A.aB.count; i++) if (Math.round(A.aB.getX(i)) === 9 && Math.hypot(A.aA.getX(i) - at.x, A.aA.getZ(i) - at.z) < 45) L.push([i, A.aB.getW(i)]);
+  return k => { for (const [i, s] of L) A.aB.setW(i, s * k); if (L.length) A.aB.needsUpdate = true; };
+}
