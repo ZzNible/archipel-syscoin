@@ -42,7 +42,7 @@ export const SHAPES = {
     paths: [[1.2, [0, 15], [3, 24], [10, 31], [19, 35]], [1, [-14, 6], [-20, 12], [-27, 17]]], pads: [[-28, 19, 4], [23, 21, 3], [30, 25, 2.6]] },
 
   jumeaux: { R: 44, seed: 47, plaza: 17, coast: 0.92, rough: 0.09, lobes: [[-140, 26, 8], [130, 26, 8], [60, 16, 4], [-30, 16, 5], [90, 14, -4]], coves: [[34, 37, 9], [-46, 6, 9], [2, -46, 12]], spits: [[9, 36, 20, 52, 3.6, 0.9], [40, -6, 52, 2, 3.6, 1.3]], beach: 12, shelf: 10,
-    cliff: (x, z) => smooth(-26, -36, z) * 0.9, relief: (x, z, n) => mesa(x, z, -25, -27, 5, 16, 9.5) + mesa(x, z, 28, -25, 7, 14, 6.5) + n * 2.6 + hill(x, z, 0, -36, 16, 4, 1), streams: [[1.1, 0.7, [-26, -13], [-31, -6], [-31, 3], [-28, 12], [-34, 19], [-40, 25], [-46, 30]]], ponds: [[-28, 13, 4.6, 3.55]],
+    cliff: (x, z) => smooth(-26, -36, z) * 0.9, relief: (x, z, n) => mesa(x, z, -25, -27, 5, 16, 9.5) + mesa(x, z, 28, -25, 7, 14, 6.5) + n * 2.6 + hill(x, z, 0, -36, 16, 4, 1), streams: [[1.1, 0.7, [-26, -13], [-31, -6], [-31, 3], [-28, 12], [-34, 19], [-40, 25], [-46, 30]]], ponds: [[-28, 13, 4.6, 1.7]],
     paths: [[1.2, [0, 17], [3, 27], [9, 36], [13, 43]], [1, [-16, 4], [-21, -4], [-21, -14], [-24, -21]], [1, [16, 5], [24, 7], [30, 13], [30, 18]], [0.8, [17, -4], [24, -12], [27, -20]]], pads: [[-25, -27, 4], [31, 18, 4], [24, 23, 3], [-22, 9, 3], [28, -25, 6]] },
 
   genesis: { R: 44, seed: 53, plaza: 17, coast: 0.94, rough: 0.1, lobes: [[165, 30, 8], [100, 20, 6], [-55, 18, 5], [-125, 20, 4], [20, 14, 3]], coves: [[34, 34, 14], [-12, 49, 10], [-20, -47, 9]], spits: [[-26, 33, -40, 41, 3.4, 0.9], [44, 2, 56, 10, 3.4, 1.2]], beach: 10, shelf: 10,
@@ -116,7 +116,10 @@ export function sampleIsland(k, cell = 0.75) {
   const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), top = S.roof ? new Float32Array(N * N).fill(-99) : null, raw = S.roof ? new Float32Array(N * N).fill(-10) : null, at = i => -ext + i * cell;
   const base = (x, z) => rawHeight(S, x, z); const dens = stats(S);
   const paths = (S.paths || []).map(p => { const q = dens(p.slice(1)), y = q.map(([x, z]) => Math.max(base(x, z), 0.5)), ys = y.map((_, i) => { let s = 0, c = 0; for (let j = -3; j <= 3; j++) if (y[i + j] != null) { s += y[i + j]; c++; } return s / c; }); return { w: p[0], q, y: ys }; });
-  const streams = (S.streams || []).map(p => { const q = dens(p.slice(2)); let y = 99; const y0 = q.map(([x, z]) => y = Math.min(y, base(x, z))), ys = y0.map((_, i) => { let a = 0, c = 0; for (let j = -3; j <= 3; j++) { const u = y0[clamp(i + j, 0, y0.length - 1)]; a += u; c++; } return a / c; }); return { w: p[0], dig: p[1], q, y: ys }; });
+  const streams = (S.streams || []).map(p => { const q = dens(p.slice(2)); let y = 99; const y0 = q.map(([x, z]) => y = Math.min(y, base(x, z))), ys = y0.map((_, i) => { let a = 0, c = 0; for (let j = -3; j <= 3; j++) { const u = y0[clamp(i + j, 0, y0.length - 1)]; a += u; c++; } return a / c; });
+    // the water: level with every pond on the way, and never uphill
+    const f = p[1] - 0.32, pond = q.map(([x, z]) => (S.ponds || []).find(o => hyp(x - o[0], z - o[1]) < o[2] * 0.96)?.[3]); let lv = -99; for (let i = q.length - 1; i >= 0; i--) { if (pond[i] != null) lv = pond[i]; ys[i] = pond[i] != null ? lv + f : Math.max(ys[i], lv + f); } for (let i = 1; i < q.length; i++) ys[i] = Math.min(ys[i], ys[i - 1]);
+    return { w: p[0], dig: p[1], q, y: ys }; });
   const pads = (S.pads || []).map(([x, z, r]) => ({ x, z, r, y: Math.max(1.3, (base(x, z) * 2 + base(x + r * 0.6, z) + base(x - r * 0.6, z) + base(x, z + r * 0.6) + base(x, z - r * 0.6)) / 6) }));
   const cw = S.canyonW;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -124,8 +127,14 @@ export function sampleIsland(k, cell = 0.75) {
     if ((S.wild || r > S.plaza - 1) && h > -3) {
       for (const p of pads) { const d = hyp(x - p.x, z - p.z); if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
       for (const p of paths) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const dx = p.q[q][0] - x, dz = p.q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], [d1, k1] = segDist(x, z, A[0], A[1], M[0], M[1]), [d2, k2] = segDist(x, z, M[0], M[1], B[0], B[1]), f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], smooth(w + 0.5, w - 0.35, d)); } }
-      for (const p of streams) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const d = hyp(p.q[q][0] - x, p.q[q][1] - z); if (d < b) { b = d; bi = q; } } if (b < p.w + 3) { const j = clamp(bi, 1, p.q.length - 2), A = p.q[j - 1], B = p.q[j + 1], [d, k] = segDist(x, z, A[0], A[1], B[0], B[1]), yb = lerp(p.y[j - 1], p.y[j + 1], k) - p.dig; h = lerp(Math.min(yb, Math.max(h, yb - 0.6)), h, smooth(p.w * 0.95, p.w + 2, Math.min(b, d + 0.2))); if (d < p.w + 0.5) h = Math.max(h, yb - 0.05); } }
-      for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
+      let wet = false;
+      for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
+      for (const p of streams) {
+        let b = 1e9, bi = 0; const Q = p.q; for (let q = 0; q < Q.length; q++) { const d = hyp(Q[q][0] - x, Q[q][1] - z); if (d < b) { b = d; bi = q; } } if (b >= p.w + 3) continue;
+        const a = Math.max(0, bi - 1), c = Math.min(Q.length - 1, bi + 1), [d1, k1] = segDist(x, z, Q[a][0], Q[a][1], Q[bi][0], Q[bi][1]), [d2, k2] = segDist(x, z, Q[bi][0], Q[bi][1], Q[c][0], Q[c][1]), first = d1 < d2, d = Math.min(d1, d2, b), y0 = p.y[first ? a : bi], y1 = p.y[first ? bi : c], drop = (p.y[a] - p.y[c]) / (hyp(Q[a][0] - Q[c][0], Q[a][1] - Q[c][1]) || 1);
+        const yb = lerp(y0, y1, first ? k1 : k2) - p.dig - clamp((drop - 0.4) * 1.1, 0, 2.2); // steep water hangs in front of the rock
+        h = lerp(wet ? Math.min(h, yb) : Math.min(yb, Math.max(h, yb - 0.6)), h, smooth(p.w * 1.1, p.w + 2, d)); if (d < p.w + 0.5 && !wet) h = Math.max(h, yb - 0.05);
+      }
     }
     if (raw) raw[id] = h; if (S.canyon) { const [d, u] = poly(x, z, S.canyon), w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } }
     if (r > S.R * 1.13 && h > -3) h = lerp(h, -3.2, smooth(S.R * 1.13, S.R * 1.3, r + noise2(x * 0.12, z * 0.12) * 1.5)); // sand banks sink before the end of the mesh
