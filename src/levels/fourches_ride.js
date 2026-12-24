@@ -239,7 +239,10 @@ export class Ride {
     const fk = this.forks[this.fi]; this.upK = damp(this.upK || 0, fk?.shown && !fk.state && !c.a ? 1 : 0, 3.4, dt);
     const a = C0.at(this.s + c.la, this._a ||= {}); L.copy(a.p).addScaledVector(a.r, this.offC * (c.la > 5 ? 0.85 : 1) + c.side).addScaledVector(Y1, c.lh + this.upK * (port ? 2.6 : 1.9)); if (this.shakeK === undefined) this.shakeK = 0; const rig = app.rig; if (rig.shakeK > 0.001) { const s = rig.shakeK * (red ? 0.12 : 1), x = t * 38; v3.copy(q.r).multiplyScalar((Math.sin(x) + Math.sin(x * 1.7 + 2) * 0.5) * 0.35 * s); P.add(v3); P.y += (Math.sin(x * 1.23 + 1) + Math.sin(x * 2.1) * 0.5) * 0.35 * s; rig.shakeK *= Math.exp(-5 * dt); }
     if (!red && this.go) { P.y += Math.sin(this.s * 1.9) * 0.012 * sp; }
-    this.roll = damp(this.roll, red ? 0 : (q.b * 0.54 + this.lean * 0.2 + (this.yaw || 0) * 0.16) * w, 6.5, dt); cam.up.copy(Y1); cam.position.copy(P); cam.lookAt(L); if (Math.abs(this.roll) > 1e-4) cam.rotateZ(-this.roll);
+    this.roll = damp(this.roll, red ? 0 : (q.b * 0.54 + this.lean * 0.2 + (this.yaw || 0) * 0.16) * w, 6.5, dt); cam.up.copy(Y1); cam.position.copy(P); cam.lookAt(L);
+    // whatever the bend, the cart stays in the middle part of the picture
+    { v3.copy(this.g.position).sub(P).applyQuaternion(q4.copy(cam.quaternion).invert()); const an = Math.atan2(v3.x, -v3.z), lim = Math.atan(Math.tan((this.fv ?? 60) * Math.PI / 360) * A) * (port ? 0.36 : 0.5), m = clamp(an, -lim, lim); if (w > 0.01 && an !== m) cam.rotateOnWorldAxis(Y1, (m - an) * w); }
+    if (Math.abs(this.roll) > 1e-4) cam.rotateZ(-this.roll);
     const base = port ? 74 : A > 1.95 ? 50 : 57, run = base + (red ? 0 : sp * (port ? 9 : 14) + this.pump * 5), f = lerp(run, c.fov * (port ? 1.28 : 1), c.own ?? 0); this.fv = damp(this.fv ?? f, f, 5, dt); cam.fov = this.fv;
     if (this.mix < 1) { this.mix = Math.min(1, this.mix + dt / this.o.blend); const e = ease(this.mix); cam.position.lerpVectors(this.from.p, v1.copy(cam.position), e); cam.position.y += Math.sin(Math.min(1, e * 1.06) * Math.PI) * 25; cam.quaternion.copy(q4.copy(this.from.q).slerp(cam.quaternion, ease(e))); cam.fov = lerp(this.from.f, this.fv, e); }
     cam.clearViewOffset(); cam.updateProjectionMatrix(); rig.pos.copy(P); rig.look.copy(L);
