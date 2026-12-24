@@ -58,7 +58,7 @@ export function draw(g) {
 }
 
 export const defi = {
-  id: 'fourches', status: 'mainnet', gesture: 'tap', seconds: SECONDS, medals: [1800, 7000, 11500], text,
+  id: 'fourches', status: 'mainnet', gesture: 'tap', seconds: SECONDS, medals: [1800, 7000, 11000], text,
   async setup(g) {
     // three wrong branches in a row: the cart slows down until the next right one
     const D = draw(g); let calm = 1; g.on(dt => { calm += ((g.helping ? 0.7 : 1) - calm) * Math.min(1, dt * 1.5); }); const base = () => (plan(g.elapsed) + Math.min(4, (g.mult - 1) * 1.9) * (g.app.reduced ? 0.6 : 1)) * calm; g.plan = D; g.env.target = 0.3; g.messages('side');
