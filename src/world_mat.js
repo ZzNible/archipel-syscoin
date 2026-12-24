@@ -50,7 +50,7 @@ export function groundMat(p, detail = 1) {
       // worn ways: earth and flat stones
       float kP = smoothstep(0.34, 0.62, vM.w + jag * 0.45); vec3 cp = uPa * (0.80 + 0.30 * smoothstep(0.05, 0.22, texture2D(uNz, g * 0.075).b)) * (0.88 + 0.24 * n3.r); cc = mix(cc, cp, kP * 0.92); gR *= 1.0 - kP;
       cc = mix(cc, vec3(0.86, 0.91, 1.0), smoothstep(uFx.x, uFx.x + 5.0, vTW.y + jag * 9.0) * smoothstep(0.42, 0.68, vNy + jag * 0.25));
-      gHot = uFx.y * smoothstep(17.0, 34.0, vTW.y) * smoothstep(0.075, 0.0, gCk) * gR;
+      gHot = uFx.y * smoothstep(9.0, 34.0, vTW.y) * smoothstep(0.075, 0.0, gCk) * gR;
       diffuseColor.rgb *= cc; }`,
     normal: `{ vec3 fN = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); normal = normalize(mix(normal, fN, gR * 0.8 + 0.12)); }`,
     light: `outgoingLight += vec3(2.4, 0.62, 0.12) * gHot * (0.7 + 0.3 * sin(uTimeW * 1.4 + vTW.x)); ${detail ? 'if (uFx.z > 0.5) { vec4 q = texture2D(uNz, vTW.xz * 0.19); outgoingLight += uGl * smoothstep(0.70, 0.86, q.r) * smoothstep(0.55, 0.8, q.g) * (0.12 + 1.1 * uNightW) * (0.6 + 0.4 * sin(uTimeW * 0.9 + q.b * 30.0)) * (1.0 - gR); }' : ''}`,
