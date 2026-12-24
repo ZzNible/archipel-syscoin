@@ -157,7 +157,7 @@ export class Ballet {
     this.rack(); ctx.offs.push(() => this.free()); ctx.on((dt, t) => this.update(dt, t));
   }
   free() { for (const q of this.queue) q.free(); for (const s of this.st) { s.hold?.free(); s.job?.free?.(); } for (const s of this.slots.values()) { s.face.free(); s.gem?.free(); } }
-  /** a handle that answers when the finger lands; the hint button and the robot use the same function */
+  /** a handle that answers when the finger lands; the hint button uses the same function */
   press(obj, fn, tol = 40, up = 0) { let done = false; const h = this.ctx.item(obj, { tol, onDown: () => { done = true; fn(h); }, onUp: () => queueMicrotask(() => { done = false; }), onTap: () => { if (!done) fn(h); } }); h.center = new THREE.Vector3(0, up, 0); return h; }
   proxy(w, hh, d, y = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d).translate(0, y, 0), PROXY); return m; }
 

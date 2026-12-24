@@ -75,7 +75,7 @@ export const defi = {
       g.app.rig.leanTo = Math.min(1, g.combo / 14);
     });
     const feed0 = B.on.feed; B.on.feed = (...a) => { acts++; feed0(...a); }; const send0 = B.on.send; B.on.send = (...a) => { acts++; send0(...a); };
-    /** the best thing to do now, for the ring, the hint and the robot */
+    /** the best thing to do now, for the ring and the hint */
     const plan = () => {
       const raw = B.st.filter(s => s.state === 'work' && s.left > 0.5).sort((a, b) => a.left - b.left)[0], bad = g.fg.on && !g.fg.out && g.fg.h ? { tap: g.fg.h } : raw ? { tap: raw.h } : { do: () => {} };
       const ripe = B.st.filter(s => s.state === 'ripe' && B.slots.has(s.hold.n)).sort((a, b) => a.hold.n - b.hold.n)[0]; if (ripe) return { tap: ripe.h, in: 0, id: 'h' + ripe.hold.n, bad };
