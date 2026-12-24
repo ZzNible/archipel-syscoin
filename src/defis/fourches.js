@@ -57,7 +57,7 @@ export function draw(g) {
 }
 
 export const defi = {
-  id: 'fourches', status: 'mainnet', seconds: SECONDS, medals: [1000, 3000, 9000], text,
+  id: 'fourches', status: 'mainnet', seconds: SECONDS, medals: [1000, 3000, 9500], text,
   async setup(g) {
     const D = draw(g), base = r => plan(g.elapsed) + Math.min(4, (g.mult - 1) * 0.95) * (g.app.reduced ? 0.6 : 1); g.plan = D;
     const ride = g.ride = new Ride(g, { ...D, seed: g.seed % 997, start: { phi: -2.36, r: 238, y: 15, R: 288 }, speed: base }); ride.line.show(ride.s, 120);
