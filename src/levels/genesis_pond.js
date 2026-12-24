@@ -143,7 +143,7 @@ export const WINDOW = 5;
 export function calm(ctx) { ctx.app.scene.traverse(o => { const g = o.geometry, b = g?.attributes?.aB, a = g?.attributes?.aA; if (!b || !a || !g.isInstancedBufferGeometry) return; const p = ctx.stage.getWorldPosition(V3()), keep = []; for (let i = 0; i < b.count; i++) if (b.getX(i) === 10 && Math.hypot(a.getX(i) - p.x, a.getZ(i) - p.z) < 60) { keep.push([i, b.getW(i)]); b.setW(i, 0); } if (!keep.length) return; b.needsUpdate = true; ctx.offs.push(() => { for (const [i, v] of keep) b.setW(i, v); b.needsUpdate = true; }); }); }
 
 /** the short explanations leave the middle of the screen: below the pond on an upright phone, in the right column elsewhere */
-export function aside(ctx, L) { const e = ctx.app.ui.$('#toast'); if (!e?.style) return; const old = e.style.cssText, s = L === LAYOUT.short; e.style.cssText = L === LAYOUT.port ? 'top:auto;bottom:calc(18px + var(--sb))' : `left:auto;transform:none;right:calc(12px + var(--sr));top:calc(${s ? 66 : 84}px + var(--st));justify-items:end;width:${s ? 268 : 330}px`; ctx.offs.push(() => { e.style.cssText = old; }); }
+export const aside = ctx => ctx.messages('side');
 
 /**
  * The set and its rules. The caller decides when batches arrive and what a success is worth.

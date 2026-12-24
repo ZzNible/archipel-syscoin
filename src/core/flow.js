@@ -116,6 +116,8 @@ export class Ctx {
   hush() { this.ui.hush(); this._quiet(); }
   speaker(w) { if (w === 'nova') return { name: 'Nova', color: '#1f5eff' }; const c = this.level.cast?.[w] || {}; return { name: c[this.lang] || c.fr || w, color: c.color || '#8a4b2f' }; }
   objective(key, vars) { this.ui.objective(key ? this.t(key, vars) : null); }
+  /** where the messages unroll from now on, see Interface.messages */
+  messages(at) { this.ui.messages(at); }
   toast(key, { kind = '', vars } = {}) { this.ui.toast(this.t(key, vars), kind); }
   /** a gauge under the objective. Returns {set(v, text?), remove()} */
   meter({ label, max = 1, value = 0, color = PAL.sys, mark = null, fmt = null, bar = true }) { return this.ui.meter({ label: this.t(label), max, value, color, mark, fmt, bar }); }

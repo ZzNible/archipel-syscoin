@@ -18,7 +18,7 @@ export const Play = {
   /** ui.score(value, { combo, label } | null): the figure rolls up to its value, the combo burns */
   score(v, o) {
     if (v == null) { this._sc = null; return this.gone('score'); } const { combo = 0, label = '' } = o || {}, e = this.part('score', '<small></small><b>0</b><span class="cb"><i></i><b></b></span>'), S = this._sc ||= { to: v, at: v, combo: 0 }; if (v > S.to) again(e.querySelector('b'), 'bump .32s'); S.to = v; if (this.calm) S.at = v; const s = e.querySelector('small'); if (s.textContent !== label) s.textContent = label; s.hidden = !label;
-    if (combo !== S.combo) { const c = e.querySelector('.cb'); c.querySelector('b').textContent = '×' + combo; c.classList.toggle('on', combo > 1); c.style.setProperty('--k', Math.min(1, combo / 10)); if (combo > S.combo && combo > 1) again(c, 'combo .4s'); S.combo = combo; } if (S.shown === undefined) this.roll();
+    if (combo !== S.combo) { const c = e.querySelector('.cb'); c.querySelector('b').textContent = '×' + combo.toLocaleString(this.app.lang === 'fr' ? 'fr-FR' : 'en-US'); c.classList.toggle('on', combo > 1); c.style.setProperty('--k', Math.min(1, (combo - 1) / 2)); if (combo > S.combo && combo > 1) again(c, 'combo .4s'); S.combo = combo; } if (S.shown === undefined) this.roll();
   },
   roll() { const S = this._sc; if (!S) return; if (Math.abs(S.to - S.at) > 0.5) S.at += (S.to - S.at) * 0.18; else S.at = S.to; const t = Math.round(S.at).toLocaleString(this.app.lang === 'fr' ? 'fr-FR' : 'en-US'); if (t !== S.shown) { S.shown = t; const b = this.$('#score > b'); if (b) b.textContent = t; } },
   /** ui.pop('+50', { kind: 'good' | 'great' | 'perfect' | 'miss', x, y }): a word that jumps out of the action */

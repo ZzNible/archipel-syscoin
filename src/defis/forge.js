@@ -65,7 +65,7 @@ export const defi = {
       const B = cur; if (!B?.live || cool > 0) return; const [e, a] = read(), q = e <= D.b ? 2 : e <= D.s ? 1 : 0; cool = 0.12; B.live = false; lock = null; const p = V3(AN.x, AN.top + 1.7, AN.z + 1), bareNow = B.untag; tap.enabled = false; chip.visible = false; D.mark(a, bareNow ? 0 : q);
       if (H.on === B) H.on = null; const good = q && !bareNow, power = good ? (q === 2 ? 2.1 : 1.1) + H.heat * 0.4 : 0.6;
       H.lay(B, SZ); H.strike({ power, wind: 0, lean: true, fall: 0.045, hold: 0.05, rise: 0.24, color: q === 2 ? '#ffe9b8' : q ? '#a9c4ff' : '#b8b0c8' }).then(() => { H.on = null; if (!good) return lose(B); D.wave(q === 2 ? PAL.btcLight : PAL.sys, q === 2 ? 1.2 : 0.6); fly(B, -1, 'sys'); if (q === 2) { const T = g.pool.find(b => !b.visible); if (T) { T.visible = true; T.position.copy(table); T.scale.setScalar(SZ); T.rotation.set(0, 0, 0); fly(T, 1, 'btc'); } } }).catch(() => {});
-      if (good) { blocks++; g.hit(q === 2 ? 'perfect' : 'good', { at: p, word: q === 2 && g.perfects === 0 ? 'both' : null }); if (g.mult === 5 && !lit) { lit = true; g.ui.pop(g.t('fire'), { kind: 'perfect', x: innerWidth / 2, y: innerHeight * 0.3 }); g.sfx('burst'); g.act(null, 'joy'); } else if (g.combo % 8 === 0) g.act(null, 'joy'); } else { g.miss(bareNow ? 'notag' : 'high', { at: p, cost: bareNow ? 2 : 3 }); lit = false; }
+      if (good) { blocks++; g.hit(q === 2 ? 'perfect' : 'good', { at: p, word: q === 2 && g.perfects === 0 ? 'both' : null }); if (g.mult >= 3 && !lit) { lit = true; g.ui.pop(g.t('fire'), { kind: 'perfect', x: innerWidth / 2, y: innerHeight * 0.3 }); g.sfx('burst'); g.act(null, 'joy'); } else if (g.combo % 8 === 0) g.act(null, 'joy'); } else { g.miss(bareNow ? 'notag' : 'high', { at: p, cost: bareNow ? 2 : 3 }); lit = false; }
       bring(); if (good && blocks >= 8) adjust();
     };
     /** the network measures how long the last blocks took, then moves the target by a factor kept between 0.8 and 1.25 */
@@ -73,7 +73,7 @@ export const defi = {
     g.gesture(d => { if (d === 'tap') strike(); else if (cur?.untag) putTag(); });
     bring(); let said = 0; const N0 = Math.sign(ang(ph)); let side = N0;
     g.on((dt, t) => {
-      if (chip.visible) { chip.rotation.y = Math.sin(t * 2.4) * 0.25; chip.position.y = 2.35 + Math.sin(t * 3) * 0.07; halo.material.opacity = 0.35 + 0.2 * Math.sin(t * 6); } H.heat = damp(H.heat, g.live ? 0.15 + (g.mult - 1) * 0.22 : 0.4, 3, dt); if (!g.live || g.paused) return;
+      if (chip.visible) { chip.rotation.y = Math.sin(t * 2.4) * 0.25; chip.position.y = 2.35 + Math.sin(t * 3) * 0.07; halo.material.opacity = 0.35 + 0.2 * Math.sin(t * 6); } H.heat = damp(H.heat, g.live ? 0.15 + (g.mult - 1) * 0.44 : 0.4, 3, dt); if (!g.live || g.paused) return;
       cool -= dt; since += dt; const k = g.k; if (!crowd && k > 0.45) { crowd = 1; say('crowd'); g.act(null, 'joy'); lm.pump(0.5); } if (crowd === 1 && k > 0.62) { crowd = 2; adjust(); } if (!said && k > 0.72) { said = 1; say('drift'); }
       const want = at(PACE, k) * (crowd === 1 ? 0.86 : 1); P = damp(P, want, 1.5, dt); ph += PI / P * dt; if (ph > PI * 4) ph -= PI * 2; const o = D.n; D.n = ang(ph); D.v = (D.n - o) / Math.max(dt, 1e-3);
       turn = Math.min(1, turn + dt / 0.7); const ez = turn * turn * (3 - 2 * turn), sway = k > 0.72 ? Math.sin((k - 0.72) * g.total * 1.05) * 0.2 * clamp((k - 0.72) * 12) : 0; D.c = c0 + (c1 - c0) * ez; if (turn >= 1) c0 = c1; D.c = clamp(D.c + sway, -0.74, 0.74); D.s = damp(D.s, half() * (crowd === 1 ? 1.12 : 1), 5, dt); D.b = D.s * HEART;

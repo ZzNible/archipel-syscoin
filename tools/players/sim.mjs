@@ -1,0 +1,32 @@
+// Sets the medals with people in mind: modelled players (beginner, average, good, very good; from their 1st to their 10th game) play the real rules, without a browser.
+// node tools/players/sim.mjs <island|all> [--seeds 4] [--size 1280x720] [--mobile] [--jobs 2] [--exploit mash|left|right|alt|up] [--medals 3000,7000,12000]
+// Aim: bronze for 7 beginners in 10 during their first three games; silver for 6 average players in 10 after three games, hardly ever at the first; gold for about 4 in 10 of the very good ones, under 1 in 10 of the average ones.
+import fs from 'node:fs'; import vm from 'node:vm'; import { fork } from 'node:child_process'; import { bundle, boot } from './env.mjs'; import { slot } from '../slot.mjs';
+const here = new URL('.', import.meta.url).pathname, root = here + '../../', A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, mobile = A.includes('--mobile'), [W, H] = (opt('size') || (mobile ? '390x844' : '1280x720')).split('x').map(Number), exploit = opt('exploit');
+const ISLES = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'], LV = { beg: { rt: [0.4, 0.34], sd: [0.085, 0.062], bias: [0.03, 0.015], lapse: [0.08, 0.05], know: [0.3, 0.8] }, avg: { rt: [0.32, 0.28], sd: [0.06, 0.044], bias: [0.02, 0.008], lapse: [0.045, 0.03], know: [0.55, 0.94] }, good: { rt: [0.27, 0.245], sd: [0.042, 0.033], bias: [0.012, 0.004], lapse: [0.025, 0.012], know: [0.8, 0.985] }, top: { rt: [0.24, 0.22], sd: [0.03, 0.022], bias: [0.006, 0], lapse: [0.012, 0.005], know: [0.9, 1] } };
+const CONDS = exploit ? ['beg:1'] : ['beg:1', 'beg:2', 'beg:3', 'avg:1', 'avg:3', 'avg:5', 'avg:10', 'good:5', 'top:10'], seeds = +opt('seeds', 4);
+if (process.send) { // one child plays its share of the games
+  process.on('unhandledRejection', () => {}); const tick = () => new Promise(r => setImmediate(r));
+  process.on('message', async ({ id, jobs, gf }) => {
+    const js = fs.readFileSync(gf, 'utf8'), person = fs.readFileSync(here + 'person.js', 'utf8'), { G } = boot(js, { W, H, mobile, hash: `#defi=${id}.1` }), mute = U => { U.briefing = (d, ok) => { setTimeout(ok, 0); }; U.countdown = () => Promise.resolve(); U.result = () => new Promise(() => {}); };
+    const t0 = Date.now(); while (!G.__game?.ctx?.defi) { if (G.__game?.ui) mute(G.__game.ui); if (G.__lastError || Date.now() - t0 > 90000) { process.send({ err: 'boot ' + G.__lastError }); process.exit(1); } await new Promise(r => setTimeout(r, 1)); }
+    const g = G.__game, U = g.ui; g.loop = () => {}; g.step = () => {}; mute(U); U.update = () => {}; for (const k of ['toast', 'pop', 'timer', 'score', 'objective', 'hush', 'unsay', 'messages']) U[k] = () => {}; U.closeCard?.(); vm.runInContext(person, G); const lite = dt => { g.time += dt; g.frameNo = (g.frameNo || 0) + 1; g.ctx.tick(dt); g.rig.apply(dt, g.time); g.camera.updateMatrixWorld(); };
+    for (const j of jobs) try {
+      const [lv, n] = j.c.split(':'), L = 1 - Math.exp(-(n - 1) / 2.2), P = { exp: n - 1 }; for (const [k, [a, b]] of Object.entries(LV[lv])) P[k] = a + (b - a) * L; if (mobile) P.touch = 1; if (exploit) P.mode = exploit;
+      g.startDefi(id, { seed: j.s * 37 + +n }); const c = g.ctx; for (let i = 0; i < 1800 && !c.live; i++) { lite(1 / 60); g.scene.updateMatrixWorld(); await tick(); } if (!c.live) throw new Error('never starts, seed ' + (j.s * 37 + +n)); c.stage.updateWorldMatrix?.(true, true); G.HUMAN(P, j.s * 101 + n * 7 + lv.length);
+      for (let i = 0; !c.over && i < 9000; i++) { lite(1 / 60); if (i % 2 === 0) c.stage.updateMatrixWorld(); await tick(); } const st = G.__st; process.send({ c: j.c, s: j.s, pts: c.points, hits: c.hits, misses: c.misses, top: c.top, time: +c.elapsed.toFixed(1), miss: st.miss });
+    } catch (e) { process.send({ c: j.c, s: j.s, err: String(e?.stack || e).slice(0, 400) }); }
+    process.exit(0);
+  });
+} else {
+  await slot(); fs.mkdirSync(root + 'shots', { recursive: true }); const gf = root + `shots/players-${process.pid}.js`; await bundle(gf); const list = A[0] === 'all' ? ISLES : A[0].split(','), q = (L, p) => { L = [...L].sort((a, b) => a - b); const k = p * (L.length - 1), i = Math.floor(k); return L.length ? L[i] + ((L[i + 1] ?? L[i]) - L[i]) * (k - i) : 0; }, near = x => { const s = x < 3000 ? 100 : 500; return Math.round(x / s) * s; };
+  for (const id of list) {
+    const jobs = CONDS.flatMap(c => Array.from({ length: seeds }, (_, s) => ({ c, s: s + 1 }))), n = Math.min(3, +opt('jobs', 2)), R = [], t0 = Date.now();
+    await Promise.all(Array.from({ length: n }, (_, i) => new Promise(res => { const p = fork(here + 'sim.mjs', A, { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] }); p.on('message', m => { if (m.err) console.log('ERROR', id, m.c, m.s, m.err); else R.push(m); }); p.on('exit', res); p.send({ id, jobs: jobs.filter((_, k) => k % n === i), gf }); })));
+    const src = fs.readFileSync(root + `src/defis/${id}.js`, 'utf8'), M = opt('medals') ? opt('medals').split(',').map(Number) : /medals: \[([^\]]+)\]/.exec(src)[1].split(',').map(Number), P = (...c) => R.filter(r => c.includes(r.c)).map(r => r.pts), pc = (L, x) => (L.length ? Math.round(100 * L.filter(v => v >= x).length / L.length) : 0) + ' %';
+    console.log(`\n=== ${id} ${W}x${H}${exploit ? ' · ' + exploit : ''} · medals ${M} · ${R.length} games in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    for (const c of CONDS) { const L = R.filter(r => r.c === c), miss = {}; for (const r of L) for (const [k, v] of Object.entries(r.miss || {})) miss[k] = (miss[k] || 0) + v; if (L.length) console.log(c.padEnd(7), 'points', String(Math.round(q(L.map(r => r.pts), 0.5))).padStart(6), `(${Math.min(...L.map(r => r.pts))} to ${Math.max(...L.map(r => r.pts))})`.padEnd(18), 'good', q(L.map(r => r.hits), 0.5).toFixed(0), 'wrong', q(L.map(r => r.misses), 0.5).toFixed(1), 'time', q(L.map(r => r.time), 0.5).toFixed(0), JSON.stringify(miss)); }
+    if (!exploit) { const b = P('beg:1', 'beg:2', 'beg:3'), a = P('avg:3', 'avg:5', 'avg:10'), t = P('good:5', 'top:10'); console.log(`bronze: beginners ${pc(b, M[0])} | silver: average, 1st game ${pc(P('avg:1'), M[1])}, later ${pc(a, M[1])}, beginners ${pc(b, M[1])} | gold: average later ${pc(a, M[2])}, good ${pc(P('good:5'), M[2])}, very good ${pc(P('top:10'), M[2])}\nsuggested: ${near(q(b, 0.3))} / ${near(q(a, 0.4))} / ${near(q(t, 0.6))}`); }
+  }
+  fs.rmSync(gf, { force: true }); process.exit(0);
+}

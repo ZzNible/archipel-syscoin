@@ -68,7 +68,7 @@ export class Interface {
   // ---------- layout ----------
   /** where there is no room on its left, the status badge sits under the objective (also after a rotation) */
   place() { const s = this.$('#stat'), narrow = innerWidth <= 720; if (narrow !== (s.parentNode === this.goal)) { if (narrow) this.goal.append(s); else this.goal.after(s); } }
-  measure() { this.place(); this.stale(); const ot = this.$('#obj .ot'); if (ot && this._iw !== innerWidth) { this._iw = innerWidth; this.hug(ot); } this.fitCard(); const d = this.$('#dlg'), h = d ? d.offsetHeight + 14 : 0; this.dh = h; this.el.style.setProperty('--dh', h + 'px'); this.$('#acts').classList.toggle('up', !!d); }
+  measure() { this.place(); this.stale(); this.layMessages(); const ot = this.$('#obj .ot'); if (ot && this._iw !== innerWidth) { this._iw = innerWidth; this.hug(ot); } this.fitCard(); const d = this.$('#dlg'), h = d ? d.offsetHeight + 14 : 0; this.dh = h; this.el.style.setProperty('--dh', h + 'px'); this.$('#acts').classList.toggle('up', !!d); }
   /** share of the screen hidden by the bottom panel: the camera frames the scene above it */
   viewShift() { return Math.min(0.2, (this.dh || 0) / innerHeight * 0.46); }
   /** on a phone, the side chips move up to leave room for the action buttons */
@@ -117,8 +117,17 @@ export class Interface {
   scale(s, at) { const L = this.L, R = ['research', 'integration', 'testnet', 'mainnet']; this.popover(null); const d = document.createElement('div'); d.id = 'pop'; d.className = 'scale'; d.setAttribute('role', 'dialog'); d.innerHTML = `<b>${L.statusAsk}</b>${s === 'timeless' ? '' : `<div class="road">${R.map((r, i) => `<i class="${r} ${i < R.indexOf(s) ? 'past' : r === s ? 'cur' : ''}">${icon(r)}</i>`).join('')}</div>`}<strong class="st-${s}">${icon(s)}${L['st_' + s]}</strong><p>${L[`st_${s}_d`]}</p>`; this.hang(d, at); }
   /** a frame that fits its text: balanced lines are narrower than the box the browser gives them */
   hug(s) { s.style.width = ''; const r = document.createRange(); r.selectNodeContents(s); const b = [...r.getClientRects()].filter(q => q.width); if (!b.length) return; const k = s.getBoundingClientRect().width / s.offsetWidth || 1, w = Math.ceil((Math.max(...b.map(q => q.right)) - Math.min(...b.map(q => q.left))) / k) + 2; if (w < s.offsetWidth - 3) s.style.width = w + 'px'; }
+  /**
+   * Where the messages unroll in this chapter or challenge (forgotten at the end of it): 'mid' (default), 'side' (narrow column under the round buttons; at the bottom on an upright phone),
+   * 'low' (bottom centre, above the buttons and the bubble) or a number (percent of the height). One value, or { wide, flat, port }: wide screen, phone held sideways, upright phone.
+   */
+  messages(at = null) { this._msg = at; this.$('#toast').style.top = ''; this.layMessages(); }
+  layMessages() { const w = this.$('#toast'), m = this._msg; if (m == null) { w.dataset.at = 'mid'; return; } const a = (typeof m === 'object' ? m[innerWidth < innerHeight * 0.95 ? 'port' : innerHeight < 480 ? 'flat' : 'wide'] : m) ?? 'mid', n = typeof a === 'number'; w.dataset.at = n ? 'mid' : a; w.style.top = n ? `calc(${a}% + var(--st))` : ''; }
+  /** takes messages away: all of them, or one kind ('bad', 'good') */
+  unsay(kind) { for (const o of [...this.$('#toast').children]) if (!kind || o.classList.contains(kind)) o.remove(); }
+  /** in a challenge: one short message at a time */
   toast(t, kind = '') {
-    const w = this.$('#toast'); for (const o of [...w.children]) if (o.dataset.t === t || (kind === 'good' && o.classList.contains('bad'))) o.remove(); const d = document.createElement('div'); d.className = kind; d.dataset.t = t; d.innerHTML = `<i>${icon(kind === 'good' ? 'check' : kind === 'bad' ? 'fresh' : 'hint')}</i><span>${rich(t)}</span>`; w.append(d); this.hug(d.lastChild); while (w.children.length > 2) w.firstChild.remove(); const ms = 2800 + plain(t).length * 40; later(() => d.classList.add('out'), ms); later(() => d.remove(), ms + 420);
+    const w = this.$('#toast'), quick = !!this.app.ctx?.live; for (const o of [...w.children]) if (o.dataset.t === t || (kind === 'good' && o.classList.contains('bad'))) o.remove(); const d = document.createElement('div'); d.className = kind; d.dataset.t = t; d.innerHTML = `<i>${icon(kind === 'good' ? 'check' : kind === 'bad' ? 'fresh' : 'hint')}</i><span>${rich(t)}</span>`; w.append(d); this.hug(d.lastChild); while (w.children.length > (quick ? 1 : 2)) w.firstChild.remove(); const ms = quick ? Math.min(2600, 1400 + plain(t).length * 16) : 2800 + plain(t).length * 40; later(() => d.classList.add('out'), ms); later(() => d.remove(), ms + 420);
   }
   meter({ label, max, value, color, mark, fmt, bar = true }) {
     const d = document.createElement('div'); d.className = bar ? 'meter' : 'meter nobar'; d.style.setProperty('--c', color); d.innerHTML = `<span><span>${rich(label)}</span><em></em></span><div><b></b>${mark != null ? `<u style="left:${mark / max * 100}%"></u>` : ''}</div>`; this.$('#meters').append(d); const b = d.querySelector('div b'), e = d.querySelector('em'); let last = null;
@@ -130,7 +139,7 @@ export class Interface {
   /** "Space to speed up": the names of the keys become key caps */
   dressHelp() { const h = this.$('#flyhelp'), t = h.textContent; if (h.querySelector('.fh') || !t) return; const caps = this.app.touch ? esc(t) : esc(t).replace(/ZQSD|WASD/g, m => [...m].map(c => `<kbd>${c}</kbd>`).join('')).replace(/Flèches|Arrow keys/g, '<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>').replace(/Espace|Space|Maj|Shift/g, '<kbd class="lg">$&</kbd>'); h.innerHTML = `<span class="fh">${icon(this.app.touch ? 'drag' : 'helm')}<span>${caps}</span></span>`; }
   focusAt(x, y) { const f = this.$('#focus'); if (x == null) { f.hidden = true; return; } f.hidden = false; f.style.transform = `translate(${x}px,${y}px)`; clearTimeout(this._ft); this._ft = later(() => { f.hidden = true; }, 5000); }
-  clearLevel() { this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
+  clearLevel() { this.messages(); this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
   cine(v) { this.el.classList.toggle('cine', v); }
   /** hides a jump of the camera: dark for an instant, then the picture comes back */
   blink() { const v = this.$('#veil'); if (v.classList.contains('on')) return; v.style.transition = 'none'; v.classList.add('on'); void v.offsetWidth; v.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }
