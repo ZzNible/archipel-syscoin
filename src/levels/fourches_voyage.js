@@ -1,7 +1,6 @@
 // The last act of the chapter: Nova rides the cart that carries the payment. Three forks, no clock: at each of them the cart
 // waits for an answer, and a wrong one is played to the end before the cart is put back on the right branch.
 import { PAL } from '../core/kit.js';
-import { clamp } from '../core/noise.js';
 import { Ride } from './fourches_ride.js';
 
 const W = (...L) => L.map(w => (typeof w === 'number' ? { w } : w)), quiet = p => p.catch(() => {});
@@ -26,13 +25,14 @@ export async function voyage(ctx, o = {}) {
   Object.assign(ride.on, {
     pay(p) { ctx.sfx('ring', { pitch: ride.bank.length }); ctx.burst(ride.spot(p.from), PAL.sysLight, 14, { speed: 3 }); o.pay?.(ride.bank.length); },
     right(f) { ctx.sfx('perfect', { pitch: ride.fi * 2 }); ctx.burst(ride.car, PAL.lamp, 26, { speed: 5 }); ride.nova.emote('joy'); ride.pump = 0.6; o.right?.(f); },
-    wrong(f) { ctx.mistake(f.key); o.wrong?.(f); }, gate(f, c, j) { if (!c.b.lock) ctx.sfx('tick', { pitch: j }); },
+    wrong(f) { ctx.mistake(f.key); o.wrong?.(f); },
+    // back on the right branch: the next blocks take the payments again, and the last branch still has its lock to cross
+    land(f) { const n = ride.regain(); if (n) ctx.sfx('good'); if (f.lanes[f.win].blocks.some(b => b.lock)) ctx.wait(0.5).then(() => ride.lock(f, { u: 0.98 }), () => {}); }, gate(f, c, j) { if (!c.b.lock) ctx.sfx('tick', { pitch: j }); },
     lock(n) { ctx.burst(ride.car, PAL.lock, 60, { speed: 7 }); app.post?.pulse?.(app.reduced ? 0.3 : 1); o.sealed?.(n); sealed(); },
   });
   const side = d => ctx.stage.worldToLocal(ride.C.side(ride.s + 9, d * 3.4, 1.6)).toArray();
   ctx.hint = () => { const f = ride.forks[ride.fi]; if (!ride.go) return { wait: true }; if (f?.shown && !f.state) { if (f.lane === f.win) return { wait: true }; const d = f.lanes[f.win].side; return { point: side(d), do: () => press(d) }; } const p = ride.near(-1) || ride.near(1); return p ? { point: side(p.side), do: () => press(p.side) } : { wait: true }; };
   ctx.on(() => { const f = ride.forks[ride.fi], ask = ride.go && f?.shown && !f.state && f.lane == null, p = !ask && ride.go && ride.pi < 2 ? ride.pays.slice(0, 2).find(q => !q.got && q.s > ride.s && q.s - ride.s < 9) : null; ride.tip = p ? p.side : 0; });
   await ctx.wait(app.reduced ? 0.8 : 2.6);
-  return { ride, start() { ride.go = true; ride.shotTo(null, 1.6); ride.nova.look(null); }, end, /** the postcard: the camera turns around the cart, the sunset behind */ async bow() { off(); ctx.hint = null; ride.tip = 0; ride.o.speed = () => 5; ride.nova.look('camera'); ride.nova.emote('joy'); await quiet(ctx.wait(0.1)); ride.shotTo({ a: 2.5, d: 6.6, h: 2, la: 1, lh: 1.7, side: 0, fov: 44 }, 2.2); }, off };
+  return { ride, start() { ride.go = true; ride.shotTo(null, 1.6); ride.nova.look(null); }, end, /** the postcard: the camera turns around the cart, the sunset behind */ async bow() { off(); ctx.hint = null; ride.tip = 0; ride.o.speed = r => Math.min(5, Math.max(0, (r.C.L - 36 - r.s) * 0.4)); ride.nova.look('camera'); ride.nova.emote('joy'); await quiet(ctx.wait(0.1)); ride.shotTo({ a: 2.5, d: 6.6, h: 2, la: 1, lh: 1.7, side: 0, fov: 44 }, 2.2); }, off };
 }
-export { clamp };
