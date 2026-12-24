@@ -137,7 +137,7 @@ let PLATES; export function platePair() {
 
 // ---------- the two chains ----------
 let links; const linkGeo = () => links ||= (() => { // a lantern: four posts, two plates, glass that is brighter at the top, a flame, a ring towards the next one
-  const b = new Builder(5), s = 0.44; for (const x of [-s, s]) for (const z of [-s, s]) b.add(G.box(0.1, 0.9, 0.1), '#fff', xf(x, 0, z), 'metal'); for (const y of [-s, s]) b.add(G.box(1.02, 0.12, 1.02), '#fff', xf(0, y, 0), 'metal'); b.add(new THREE.TorusGeometry(0.2, 0.055, 5, 9), '#fff', xf(0.74, 0, 0, Math.PI / 2), 'metal'); const g = b.build().userData.lit.geometry;
+  const b = new Builder(5), s = 0.44; for (const x of [-s, s]) for (const z of [-s, s]) b.add(G.box(0.1, 0.9, 0.1), '#fff', xf(x, 0, z), 'metal'); for (const y of [-s, s]) b.add(G.box(1.02, 0.12, 1.02), '#fff', xf(0, y, 0), 'metal'); b.add(new THREE.TorusGeometry(0.2, 0.055, 3, 7), '#fff', xf(0.74, 0, 0, Math.PI / 2), 'metal'); const g = b.build().userData.lit.geometry;
   for (let i = 0; i < 4; i++) { const m = new THREE.Matrix4().makeRotationY(i * Math.PI / 2), P = (w, h, y, z) => new THREE.PlaneGeometry(w, h).translate(0, y, z).applyMatrix4(m), side = i % 2 ? 0.72 : 1; b.glow(P(0.8, 0.8, 0, 0.415), new THREE.Color(0.42 * side, 0.42 * side, 0.42 * side), null, 1); b.glow(P(0.44, 0.44, 0, 0.425).applyMatrix4(new THREE.Matrix4()), new THREE.Color(side, side, side), null, 1); } return [g, b.build().userData.glow.geometry]; })();
 /** a chain of small lanterns that follows a path from the forge to the sky. push() forges one more link; the others move up by one */
 export class Chain {

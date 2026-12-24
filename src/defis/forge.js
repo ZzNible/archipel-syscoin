@@ -2,6 +2,7 @@
 import { THREE, PAL, block, glow } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
 import { crew } from '../levels/forge_set.js';
+import { emitter } from '../levels/_props.js';
 import { AN, V3, Hammer, hiss, platePair } from '../levels/forge_strike.js';
 
 const text = {
@@ -29,9 +30,9 @@ export const defi = {
     const lm = g.lm = g.isle.landmark, port = g.portrait; lm.reset(); g.offs.push(() => lm.reset()); const D = lm.dial, ring = g.ring.bind(g); g.ring = (at, c, o = { size: 2, dur: 0.26 }) => ring(at, c, o); // blows follow each other: short rings only
      g.H = new Hammer(g, lm); g.H.heat = 0.15;
     if (port) { lm.gates([-3.5, 0, -3.4, 0.35], [3.5, 0, -3.4, -0.35], 0.72); lm.route([[-3.35, 8.3, 0.6], [-3.5, 9.9, -0.6], [-3.3, 12.5, -3], [-3.6, 17, -7], [-5, 22, -12]], [[3.35, 8.3, 0.6], [3.5, 9.9, -0.6], [3.3, 12.5, -3], [3.6, 17, -7], [5, 22, -12]]); } else lm.route([[-7.1, 6.9, 1.2], [-8.6, 7.7, 0.6], [-11.4, 10, -2], [-14.4, 15, -7], [-13, 21, -13]], [[7.1, 6.9, 1.2], [8.6, 7.7, 0.6], [11.4, 10, -2], [14.4, 15, -7], [13, 21, -13]]); lm.cS.fill(4, 0.55); lm.cB.fill(4, 0.55); lm.gS.setOpen(0.6); lm.gB.setOpen(0.6);
-    g.crew = crew(g, { ferro: port ? [-3.05, 0, 3.3, 0.6] : [-5.0, 0, 3.4, 0.7], mate: null }); g.H.smith(g.crew.ferro, true); D.c = 0; D.s = WIDE; D.b = WIDE * HEART; D.n = -SWING; D.light(1);
-    // six lanterns are enough for the whole game: they come back to the queue
-    g.pool = []; const plate = platePair(); for (let i = 0; i < 7; i++) { const B = block(WORK, 1, { logo: false }), p = new THREE.Group(); p.add(plate[0].clone(), plate[1].clone()); p.position.z = 0.56; B.add(p); B.plate = p; B.visible = false; g.add(B); g.pool.push(B); }
+    g.crew = crew(g, { ferro: port ? [-3.05, 0, 3.3, 0.6] : [-5.0, 0, 3.4, 0.7], mate: null }); g.H.smith(g.crew.ferro, true); if (g.app.quality !== 'low') { emitter(g, V3(0, 1.6, -8.6), '#ffb14a', { rate: 9, spread: 3.2, v: [0, 2, 0.8], life: 2.2, size: 0.15 }); for (const s of [-1, 1]) emitter(g, V3(s * 9.1, 20.4, -11.2), '#ff9a4a', { rate: 5, spread: 0.6, v: [0.5, 2.6, 0], life: 2.4, size: 0.26 }); } D.c = 0; D.s = WIDE; D.b = WIDE * HEART; D.n = -SWING; D.light(1);
+    // nine lanterns are enough for the whole game: they come back to the queue
+    g.pool = []; const plate = platePair(); for (let i = 0; i < 9; i++) { const B = block(WORK, 1, { logo: false }), p = new THREE.Group(); p.add(plate[0].clone(), plate[1].clone()); p.position.z = 0.56; B.add(p); B.plate = p; B.visible = false; g.add(B); g.pool.push(B); }
     g.frame = port ? { at: [0, 5.15, 0], w: 8.5, h: 13.4, yaw: 0, pitch: 0.05 } : { at: [0, 4.75, 0], w: 16, h: 8.6, yaw: 0, pitch: 0.05, fov: 42 }; await g.cam.frame(g.frame, 1.3);
   },
   async run(g) {
@@ -54,7 +55,7 @@ export const defi = {
     const lose = B => { B.setColor('#5d5876'); B.setGlow(0.02); hiss(g, 0.45, 0.06); const s = B.n % 2 ? 1 : -1, a = B.position.clone(), sc = B.scale.x; for (let i = 0; i < 5; i++) g.fx.emit(g.world(a), '#d9ccd8', { v: [(Math.random() - 0.5) * 2, 1.4, 0.8], life: 0.9, size: 0.9, k: 0.7, kind: 4, add: 0, grow: 1.6, drag: 1.4 }); g.tween(0.6, (k, r) => { B.position.set(a.x + s * 2.4 * r, a.y + 2.6 * r - 7.2 * r * r, a.z + 2.6 * r); B.rotation.set(r * 5, 0, -s * r * 6); B.scale.setScalar(sc * (1 - 0.35 * r)); }, 'linear').then(() => { B.visible = false; }).catch(() => {}); };
 
     // the needle and the zone
-    let ph = -PI / 2, P = PACE[0][1], since = 0, blocks = 0, scale = 1, c0 = 0, c1 = 0, turn = 0, crowd = 0, step = 0, lock = null, cool = 0, wasIn = false, late = 0, lit = false;
+    let ph = -PI / 2, P = PACE[0][1], since = 0, blocks = 0, scale = 1, c0 = 0, c1 = 0, turn = 0, crowd = 0, step = 0, lock = null, cool = 0, wasIn = false, late = 0, lit = false, zone = 0;
     const ang = p => Math.sin(p) * SWING, half = () => (WIDE + (NARROW - WIDE) * clamp(g.k * 1.15)) * scale;
     /** how far from the middle was the needle at the moment the finger came down? Screens and fingers are late by a few hundredths of a second */
     const read = () => { let best = 9, a = 0; for (let i = 0; i <= 8; i++) { const x = ang(ph + PI / P * (0.01 - 0.055 * i / 8)), e = Math.abs(x - D.c); if (e < best) { best = e; a = x; } } return [best, a]; };
@@ -75,10 +76,12 @@ export const defi = {
       const want = at(PACE, k) * (crowd === 1 ? 0.86 : 1); P = damp(P, want, 1.5, dt); ph += PI / P * dt; if (ph > PI * 4) ph -= PI * 2; const o = D.n; D.n = ang(ph); D.v = (D.n - o) / Math.max(dt, 1e-3);
       turn = Math.min(1, turn + dt / 0.7); const ez = turn * turn * (3 - 2 * turn), sway = k > 0.72 ? Math.sin((k - 0.72) * g.total * 1.05) * 0.2 * clamp((k - 0.72) * 12) : 0; D.c = c0 + (c1 - c0) * ez; if (turn >= 1) c0 = c1; D.c = clamp(D.c + sway, -0.74, 0.74); D.s = damp(D.s, half() * (crowd === 1 ? 1.12 : 1), 5, dt); D.b = D.s * HEART;
       const s = Math.sign(D.v); if (s !== side) { side = s; g.sfx('tick', { pitch: s > 0 ? 0 : 2 }); lm.pump(P); }
+      // the lantern itself answers the needle: warm in the blue, white-hot in the heart. At the beginning a small bell marks the heart too
+      const far = Math.abs(D.n - D.c), z = far < D.b ? 2 : far < D.s ? 1 : 0; if (z !== zone) { if (cur?.live && !cur.untag) cur.setGlow(z === 2 ? 1.25 : z ? 0.8 : 0.42 - 0.09 * crossings); if (z === 2 && made < 9) g.sfx('tick', { pitch: 9 }); zone = z; }
       // a lantern that nobody strikes gets old
-      const inz = Math.abs(D.n - D.c) < D.s; if (wasIn && !inz && cur?.live) { crossings++; if (!cur.untag) cur.setGlow(0.45 - 0.1 * crossings); if (crossings >= (g.elapsed < 9 ? 6 : 4)) { const B = cur; B.live = false; H.on = null; tap.enabled = false; chip.visible = false; g.miss('stale', { at: V3(AN.x, AN.top + 1.7, AN.z + 1), cost: 2 }); lose(B); bring(); } } wasIn = inz;
+      const inz = z > 0; if (wasIn && !inz && cur?.live) { crossings++; if (crossings >= (g.elapsed < 9 ? 6 : 4)) { const B = cur; B.live = false; H.on = null; tap.enabled = false; chip.visible = false; g.miss('stale', { at: V3(AN.x, AN.top + 1.7, AN.z + 1), cost: 2 }); lose(B); bring(); } } wasIn = inz;
       // what a good player does now
-      if (!cur) g.hint = { wait: true }; else if (cur.untag) g.hint = cur.live ? { do: putTag, id: 'tag' + cur.n, bad: { key: 'tap' } } : { wait: true }; else { late = lock ? lock.t - g.time : 0; if (!lock || late < -0.25) { const a = Math.asin(clamp(D.c / SWING, -1, 1)), w = PI / P; let best = 1e9; for (const x of [a, PI - a]) for (let i = -1; i < 5; i++) { const d = (x + i * 2 * PI - ph) / w; if (d > 0.5 && d < best) best = d; } lock = { t: g.time + best, id: (lock?.id || 0) + 1 }; } g.hint = { key: 'tap', in: lock.t - g.time, id: 'hit' + lock.id }; }
+      if (!cur) g.hint = { wait: true }; else if (cur.untag) g.hint = cur.live ? { do: putTag, id: 'tag' + cur.n, bad: { key: 'tap' } } : { wait: true }; else { late = lock ? lock.t - g.time : 0; const c = turn < 1 ? c1 : D.c, a = Math.asin(clamp(c / SWING, -1, 1)), w = PI / P, L = []; for (const x of [a, PI - a]) for (let i = -2; i < 5; i++) L.push((x + i * 2 * PI - ph) / w); if (!lock || late < -0.25) lock = { t: g.time + Math.min(...L.filter(d => d > 0.5)), id: (lock?.id || 0) + 1 }; else { let b = 9; for (const d of L) if (Math.abs(d - late) < Math.abs(b - late)) b = d; if (Math.abs(b - late) < 0.25) lock.t = g.time + b; } g.hint = { key: 'tap', in: lock.t - g.time, id: 'hit' + lock.id }; }
     });
     await g.until(() => !g.live); tap.enabled = false; chip.visible = false;
   },

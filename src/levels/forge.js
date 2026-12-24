@@ -54,7 +54,7 @@ function findRun(tag, stop, ok) { for (let s = 0; s < 4000; s++) { const h = hea
 function table(tag, n = 420) { const h = header(tag), L = []; for (let i = 0; i < n; i++) L.push({ n: i, v: hashNo(h, i) }); L.sort((a, b) => a.v - b.v); return { h, near(v) { let b = L[0]; for (const q of L) if (Math.abs(q.v - v) < Math.abs(b.v - v)) b = q; return b; } }; }
 
 async function play(ctx) {
-  const { cam } = ctx, lm = ctx.isle.landmark, D = lm.dial, port = ctx.portrait, low = !port && innerHeight < 480, nf = n => num(n, ctx.lang), quietToasts = () => ctx.ui.$('#toast')?.replaceChildren(); lm.reset(); ctx.offs.push(() => lm.reset());
+  const { cam } = ctx, lm = ctx.isle.landmark, D = lm.dial, port = ctx.portrait, low = !port && innerHeight < 480, nf = n => num(n, ctx.lang), quietToasts = () => ctx.ui.$('#toast')?.replaceChildren(); lm.reset(); ctx.offs.push(() => lm.reset()); lm.cS.fill(7, 0); lm.cB.fill(11, 0.75);
   // ---------- the shots ----------
   const STRIKE = { at: [0, 4.3, 0], w: 17.6, h: 9.8, yaw: -0.1, pitch: 0.06, fov: 42, portrait: { at: [0, 4.2, 0], w: 9.4, h: 14, yaw: -0.1, pitch: 0.1 } }, BENCH = { at: [0, 2.55, LIFT.z], w: 10.8, h: 5.6, pitch: 0.3, portrait: { at: [0, 3.0, LIFT.z], w: 8.7, h: 7, pitch: 0.36 } }, DIALS = { at: [0, 4.0, 0], w: 13.5, h: 7.7, pitch: 0.05, portrait: { at: [0, 4.0, 0], w: 8.9, h: 11, pitch: 0.08 } }, DOORS = { at: [0, 3.7, 1.5], w: 20.6, h: 8.6, pitch: 0.12, portrait: { at: [0, 3.8, 1.5], w: 13.4, h: 12, pitch: 0.12 } };
   if (port) { lm.gates([-5.0, 0, 2.4, 0.4], [5.0, 0, 2.4, -0.4], 0.74); lm.route([[-5.0, 5.4, 1.8], [-5.2, 7.4, 0.8], [-4.8, 10, -1.5], [-4.6, 14, -6], [-6, 20, -12]], [[5.0, 5.4, 1.8], [5.2, 7.4, 0.8], [4.8, 10, -1.5], [4.6, 14, -6], [6, 20, -12]]); }
