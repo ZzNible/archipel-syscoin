@@ -1,12 +1,12 @@
 // The railway of the forks: a line on trestles that leaves the gorge, crosses the open sea around the archipelago and comes back
 // towards the sunset. This file only knows about ground and wood: the line itself (Course), its rails, bridges, cliffs, tunnels and trees.
 // Everything is written in world coordinates, in slices of 50 metres that are built little by little and shown only when they are near.
-import { THREE, PAL, Builder, G, xf, KIND, matFlat, rope, banner } from '../core/kit.js';
-import { patch, uniforms } from '../core/env.js';
+import { THREE, PAL, Builder, G, xf, KIND, matFlat, rope, banner, glow } from '../core/kit.js';
+import { patch, uniforms, SKY_GLSL } from '../core/env.js';
 import { clamp, lerp, smooth, noise2, noise3, rng } from '../core/noise.js';
-import { paintOf, rockAttrs, stackGeo, archGeo, boulders, mergeRocks, FINE } from '../world_terrain.js';
+import { PAINT, rockAttrs, stackGeo, archGeo, boulders, mergeRocks, FINE } from '../world_terrain.js';
 import { plantGeo } from '../world_flora.js';
-import { leafMat, flowMat } from '../world_mat.js';
+import { leafMat, groundMat, noiseTex } from '../world_mat.js';
 import { heightAt } from '../world.js';
 
 const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
@@ -82,18 +82,42 @@ export function track(b, gw, C0, s0, s1, off = null, { fine = 1, line = '#3f7bff
 }
 
 // ---------- the land ----------
+/** the stone of the line: the red rock of the island, with the evening light that bounces between the walls and a warm edge. fill: 1, less in the storm */
+export const fill = { value: 1 }; let gorge = null;
+const gorgeMat = () => {
+  if (gorge) return gorge; const m = groundMat({ ...PAINT.fourches, rock: ['#d98a62', '#9a5a72'] }), before = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = (sh, r) => { before.call(m, sh, r); sh.uniforms.uGorge = fill; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGorge;').replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * uGorge * mix(vec3(0.16, 0.13, 0.24), vec3(0.52, 0.31, 0.26), smoothstep(-4.0, 15.0, vTW.y)) + vec3(1.0, 0.50, 0.26) * uGorge * 0.30 * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0) * smoothstep(2.0, 12.0, vTW.y);\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'gorge|' + key.call(m); return gorge = m;
+};
+/** layers of the walls: a pale one here and there, as in a real canyon */
+const BEDS = [[1.05, 0.98, 1.02], [1.5, 1.34, 1.2], [0.92, 0.86, 1], [1.24, 1.04, 0.96], [1.9, 1.74, 1.52], [1.08, 0.94, 1.06], [1.34, 1.12, 1]];
+const beds = g => { const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), l = (y + 40 + noise2(x * 0.03, z * 0.03) * 3.4) / 1.9, a = BEDS[Math.floor(l) % 7]; c.setXYZ(i, c.getX(i) * a[0], c.getY(i) * a[1], c.getZ(i) * a[2]); } return g; };
+/** falling water: clear green threads, white where it leaves the edge and where it lands. aF = (metres from the top, across 0..1, metres to the foot, speed) */
+let fm = null; const fallMat = () => fm ||= new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { ...uniforms, uNz: { value: noiseTex() } },
+  vertexShader: 'attribute vec4 aF; varying vec4 vF; varying vec3 vP; void main(){ vF = aF; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `${SKY_GLSL}
+    uniform sampler2D uNz; varying vec4 vF; varying vec3 vP;
+    void main(){ float t = uTime * vF.w, x = vF.y; vec4 a = texture2D(uNz, vec2(x * 0.34, vF.x * 0.022 - t * 0.10)), b = texture2D(uNz, vec2(x * 1.05 + 0.3, vF.x * 0.030 - t * 0.17));
+      float th = smoothstep(0.50, 0.74, a.r * 0.55 + b.g * 0.5), foam = max(smoothstep(1.5, 0.1, vF.x + (a.g - 0.5) * 1.6), smoothstep(4.6, 0.2, vF.z + (b.r - 0.5) * 4.0)), white = clamp(th * 0.55 + foam, 0.0, 1.0);
+      float side = smoothstep(0.0, 0.22, x + (a.g - 0.5) * 0.26) * smoothstep(1.0, 0.78, x + (b.r - 0.5) * 0.26); vec3 c = mix(mix(vec3(0.10, 0.42, 0.50), vec3(0.26, 0.66, 0.70), a.b), vec3(0.90, 0.98, 1.0), white) * mix(vec3(0.82, 0.86, 1.0), uLow * 0.45 + 0.62, 0.45) * (1.0 - 0.42 * uNight); float al = side * mix(0.50, 0.93, white) * smoothstep(-0.6, 0.5, vF.z);
+      vec3 V = cameraPosition - vP; float dist = length(V); V /= max(dist, 1e-4); float fa = 1.0 - exp(-pow(dist * uFog, 1.55)); c = mix(c, skyBase(normalize(vec3(-V.x, max(-V.y, 0.015), -V.z))), clamp(fa, 0.0, 1.0));
+      gl_FragColor = vec4(c, al);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
 const grid = (rows, cols, at) => { const p = [], idx = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const v = at(j / rows, i / cols, j, i); p.push(v.x, v.y, v.z); } for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1; if ((i + j) % 2) idx.push(a, c, b, b, c, d); else idx.push(a, c, d, a, d, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
 /** turns the faces so that vertex i looks along (x, y, z) */
 const face = (g, i, x, y, z) => { const n = g.attributes.normal; return n.getX(i) * x + n.getY(i) * y + n.getZ(i) * z < 0 ? flip(g) : g; };
 const flip = g => { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const t = I[i]; I[i] = I[i + 1]; I[i + 1] = t; } g.computeVertexNormals(); return g; };
 const lit = (g, y0, y1, o = {}) => rockAttrs(g, { cap: 0.95, shade: (x, y, z) => lerp(0.62, 1.32, smooth(y0, y1, y)) + noise2(y * 1.3, 3) * 0.08 + (y > 0 ? Math.sin(y * 2.3 + noise2(x * 0.08, z * 0.08) * 3) * 0.07 : 0), ...o });
 
+/** where the face of a cliff stands: metres from the middle of the line, at height y above the sea. top: height of the edge */
+const wall = (s, y, sd, w, top) => { const k = Math.pow(clamp((y + 3) / Math.max(0.5, top + 3)), 1 / 0.92), l = (y + noise2(s * 0.07, sd * 2) * 1.6) / 2.7, f = l - Math.floor(l), le = f > 0.72 ? (f - 0.72) / 0.28 : 0, st = noise2(y * 0.55 + sd * 9, 2) * 1.0 + noise2(y * 1.7, sd * 4) * 0.35 + (hash(Math.floor(l) * 7 + sd) - 0.5) * 1.1 + le * (hash(Math.floor(l + 1) * 7 + sd) - hash(Math.floor(l) * 7 + sd)) * 1.1; return Math.max(w - 0.5, w + 1.6 * (1 - k) + st + noise3(s * 0.16, y * 0.13, sd * 7) * 2.2 + (k > 0.86 ? (k - 0.86) * 5 : 0)); };
 const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 /** a cliff along the line. sd: side (-1, 1); clear(s): free width; tall(s): height above the rails, under -2 = nothing there */
 function cliff(C0, s0, s1, sd, clear, tall) {
   const fine = FINE.level, rows = Math.round((s1 - s0) / (fine > 1 ? 1.35 : fine ? 2 : 3.4)), F = fine > 1 ? 18 : fine ? 11 : 7, P = 4, B = 3, N = F + P + B, out = V(); let any = false;
   const g = grid(rows, N, (a, b, j, i) => { const s = lerp(s0, s1, a), q = C0.y(s), w = clear(s), T = tall(s), H = Math.max(-3, q + T) , top = H; if (H > -2) any = true; let d, y;
-    if (i <= F) { const k = i / F; y = lerp(-3, top, Math.pow(k, 0.92)); const yb = y + noise2(s * 0.07, sd * 2) * 1.6, l = yb / 2.7, le = (l - Math.floor(l) > 0.72 ? (l - Math.floor(l) - 0.72) / 0.28 : 0), st = noise2(y * 0.55 + sd * 9, 2) * 1.0 + noise2(y * 1.7, sd * 4) * 0.35 + (hash(Math.floor(l) * 7 + sd) - 0.5) * 1.1 + le * (hash(Math.floor(l + 1) * 7 + sd) - hash(Math.floor(l) * 7 + sd)) * 1.1; d = w + 1.6 * (1 - k) + st + noise3(s * 0.16, y * 0.13, sd * 7) * 2.2 + (k > 0.86 ? (k - 0.86) * 5 : 0); d = Math.max(w - 0.5, d); }
+    if (i <= F) { y = lerp(-3, top, Math.pow(i / F, 0.92)); d = wall(s, y, sd, w, top); }
     else if (i <= F + P) { const k = (i - F) / P; d = w + 1.4 + k * (9 + 3 * noise2(s * 0.05, sd)) + noise3(s * 0.1, k, sd) * 1.2; y = top + 0.5 * Math.sin(k * 3) + noise2(s * 0.13 + sd * 5, k * 2) * 1.1; }
     else { const k = (i - F - P) / B; d = w + 11 + k * 7 + noise3(s * 0.1, k * 2, sd * 3) * 2; y = lerp(top, -3.2, Math.pow(k, 0.7)); }
     return C0.side(s, sd * d, y - q, true, out); });
@@ -143,7 +167,7 @@ export class Line {
     for (const p of this.pays) if (p.s >= s0 && p.s < s1) this.crane(b, w, p); this.lamps(b, w, s0, s1);
     own(b.build()); const gm = w.build(lineGlow()); if (gm) { gm.castShadow = gm.receiveShadow = false; own(gm); }
     if (B.g.length || B.e.length) { const q = B.build(); q.children.forEach(m => { m.userData.own = true; if (m === q.userData.glow) m.material = lineGlow(); }); g.add(q); }
-    const solid = rocks.filter(Boolean); if (solid.length) /* a slice where the cliffs stay under the sea has no rock at all */ { const m = own(new THREE.Mesh(mergeRocks(solid), paintOf('fourches'))); m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); }
+    const solid = rocks.filter(Boolean); if (solid.length) /* a slice where the cliffs stay under the sea has no rock at all */ { const m = own(new THREE.Mesh(beds(mergeRocks(solid)), gorgeMat())); m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); }
     for (const t in trees) { const L = trees[t], im = new THREE.InstancedMesh(plantGeo(t, level > 1 ? 1 : 0), leafMat(), L.length), m = new THREE.Matrix4(), c = new THREE.Color(); L.forEach(([p, s, y], j) => { m.compose(p, _q.setFromAxisAngle(Y1, y), _a.setScalar(s)); im.setMatrixAt(j, m); im.setColorAt(j, c.setScalar(0.85 + R() * 0.35)); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); }
     return g;
   }
@@ -152,7 +176,7 @@ export class Line {
   lamps(b, w, s0, s1) { const { C0 } = this, gap = this.level ? 18 : 36; for (let s = Math.ceil(s0 / gap) * gap; s < s1; s += gap) { const sd = Math.round(s / gap) % 2 ? 1 : -1, o = sd * (this.forks.some(f => s > f.s - 3 && s < f.s + f.len + 3) ? 7.6 : 3.2); if (this.pays.some(p => Math.abs(p.s - s) < 2 && p.side === sd)) continue; const a = C0.side(s, o, -1.4, true), t = C0.side(s, o, 2.7, true); b.bar(a, t, 0.14, 0.14, DARK, KIND.iron); const q = C0.at(s, {}); b.box(_c.copy(t).addScaledVector(Y1, 0.42), q.r, Y1, _z.crossVectors(q.r, Y1).clone(), 0.24, 0.05, 0.24, DARK, KIND.iron); w.box(_c.copy(t).addScaledVector(Y1, 0.18), q.r, Y1, _z.clone(), 0.15, 0.2, 0.15, LAMP, 0); if (Math.abs(o) < 4) b.bar(C0.side(s, sd * 1.0, -0.3), C0.side(s, o, -0.3), 0.12, 0.12, BRACE); } }
   tree(T, kind, p, s, R) { (T[kind] ||= []).push([p, s, R() * TAU]); }
   /** trees on the edge of a cliff */
-  wood(T, s0, s1, tall, R, n) { const { C0 } = this; for (let j = 0; j < n; j++) { const s = lerp(s0, s1, R()), sd = R() < 0.5 ? -1 : 1, h = tall(s, sd), d = this.clear(s) + 2.6 + R() * 6; if (h < 3) continue; const p = C0.side(s, sd * d, h - 0.35, true); this.tree(T, R() < 0.5 ? 'spruce' : R() < 0.55 ? 'maple' : 'birch', p, 0.75 + R() * 0.75, R); } }
+  wood(T, s0, s1, tall, R, n) { const { C0 } = this; for (let j = 0; j < n; j++) { const s = lerp(s0, s1, R()), sd = R() < 0.5 ? -1 : 1, h = tall(s, sd), d = this.clear(s) + 2.6 + R() * 6; if (h < 3) continue; const p = C0.side(s, sd * d, h - 0.35, true); this.tree(T, R() < 0.34 ? 'spruce' : R() < 0.62 ? 'maple' : 'birch', p, 0.75 + R() * 0.75, R); } }
 
   quay(z, s0, s1, o) { const { C0, level } = this, { rocks, R, trees } = o; const env = s => ease((s - z.s0 - 14) / 24); for (const sd of [-1, 1]) rocks.push(cliff(C0, s0, s1, sd, s => this.clear(s) + 3, s => env(s) * (5 + 3 * noise2(s * 0.06, sd)) - (1 - env(s)) * 40)); if (level) this.wood(trees, s0, s1, (s, sd) => env(s) * (5 + 3 * noise2(s * 0.06, sd)) - (1 - env(s)) * 40, R, 4); }
   gorge(z, s0, s1, o) {
@@ -161,9 +185,22 @@ export class Line {
     // footbridges and strings of flags from one edge to the other
     for (let s = Math.ceil(s0 / 34) * 34; s < s1; s += 34) { const hl = tall(s, -1), hr = tall(s, 1); if (hl < 6 || hr < 6 || this.forks.some(f => s > f.s - 14 && s < f.s + f.len)) continue; const h = Math.min(hl, hr, 10.5), w = this.clear(s) + 1.6, A = C0.side(s, -w, h, true), D = C0.side(s, w, h, true); if (R() < 0.55) this.foot(B, A, D); else { rope(B, A.toArray(), D.toArray(), 0.7, 0.035); for (let j = 1; j < 12; j++) { const k = j / 12, p = V().lerpVectors(A, D, k); p.y -= 4 * 0.7 * k * (1 - k); B.add(G.cone(0.22, 0.55, 3), ['#3f7bff', '#ffb655', '#e8605a', '#fff4df'][j % 4], xf(p.x, p.y, p.z, Math.PI, R() * 6, 0), 'cloth'); } } }
     if (level) for (let j = 0; j < (level > 1 ? 12 : 5); j++) { const s = lerp(s0, s1, R()), sd = R() < 0.5 ? -1 : 1, h = tall(s, sd); if (h < 5 || this.forks.some(f => s > f.s && s < f.s + f.len + 34)) continue; const y = 0.5 + R() * (h - 2.5); this.tree(trees, R() < 0.6 ? 'bush' : 'fern', C0.side(s, sd * (this.clear(s) + 0.9 + R() * 0.8), y, true), 0.7 + R() * 0.9, R); }
-    if (level > 1) for (const sd of [-1, 1]) if (R() < 0.62) { const s = lerp(s0 + 6, s1 - 6, R()), h = tall(s, sd); if (h > 7.5) this.home(o, s, sd, 1.2 + R() * Math.min(3.4, h - 6.5)); }
-    if (level > 1 && R() < 0.75) { const s = lerp(s0, s1, 0.3 + R() * 0.4), sd = R() < 0.5 ? -1 : 1, h = tall(s, sd); if (h > 6) this.fall(o.g, s, sd, h); }
+    // somebody lives here: every ten metres or so the wall holds a house, windows cut in the rock, a ladder, lanterns, a banner or a fall
+    const gap = [25, 16.7, 12.5][level], wet = level && R() < 0.8 ? Math.floor(R() * 4) : -1; let n = Math.floor(R() * 5), k = 0;
+    for (const sd of [-1, 1]) for (let s = s0 + gap * (sd > 0 ? 0.3 : 0.7); s < s1 - 2; s += gap) {
+      const h = tall(s, sd), j = k++; if (h < 4.6) continue; if (j === wet && h > 6) { this.fall(o.g, s, sd, h); continue; }
+      const kind = ['home', 'panes', 'glim', 'ladder', 'flag', 'panes', 'glim'][n++ % 7]; if (kind === 'home' && h > 7.5 && level > 1) this.home(o, s, sd, 1.2 + R() * Math.min(3.4, h - 6.5)); else this[kind === 'home' ? 'panes' : kind](o, s, sd, h);
+    }
   }
+  /** a point on the face of the wall, h metres above the rails: x runs along the line, z comes out of the rock */
+  face(s, sd, h, top) { const q = this.C0.at(s, {}), p = this.C0.side(s, sd * wall(s, q.p.y + h, sd, this.clear(s), q.p.y + top), h, true), m = new THREE.Matrix4().makeRotationY(Math.atan2(Math.sin(q.h) * sd, -Math.cos(q.h) * sd)).setPosition(p); return (...a) => m.clone().multiply(xf(...a)); }
+  /** windows cut in the rock */
+  panes({ B, R }, s, sd, top) { const n = 2 + (R() < 0.5), h = 1.4 + R() * Math.min(3.6, top - 3.6), c = ['#4563b8', '#b5523f', '#3f7a7a'][Math.floor(R() * 3)]; for (let i = 0; i < n; i++) { const at = this.face(s + (i - (n - 1) / 2) * 1.75, sd, h + (i % 2) * 0.55, top); B.add(G.box(1.05, 1.35, 1.7), '#e8d3bd', at(0, 0, -0.55), 'plaster'); B.glow(G.box(0.66, 0.92, 0.06), PAL.lamp, at(0, -0.02, 0.31), 1.5); B.add(G.box(0.07, 0.92, 0.09), '#63403a', at(0, -0.02, 0.33), 'wood'); B.add(G.box(0.66, 0.07, 0.09), '#63403a', at(0, 0.1, 0.33), 'wood'); B.add(G.box(1.35, 0.14, 0.9), c, at(0, 0.82, 0.42, 0.42), 'tile'); B.add(G.box(1.2, 0.12, 0.5), '#8a5c46', at(0, -0.72, 0.42), 'wood'); } }
+  /** lanterns that hang from a beam */
+  glim({ B, R }, s, sd, top) { const h = Math.min(top - 1, 3.4 + R() * 2.4); for (let i = 0; i < 3; i++) { const at = this.face(s + (i - 1) * 1.5, sd, h + (i % 2) * 0.7, top), l = 0.55 + (i % 2) * 0.35; B.add(G.box(0.14, 0.14, 1.9), '#63403a', at(0, 0, 0.35), 'wood'); B.add(G.cyl(0.018, 0.018, l, 4), '#4a4566', at(0, -l, 1.15), 'iron'); B.glow(G.oct(0.3), i === 1 ? '#ff9a5a' : PAL.lamp, at(0, -l - 0.36, 1.15, 0, 0, 0, 1, 1.25, 1), 2.1); B.add(G.cone(0.24, 0.16, 6), '#4a4566', at(0, -l - 0.04, 1.15), 'iron'); } }
+  /** a ladder and the ledge of somebody who came to see the carts go by */
+  ladder({ B, R }, s, sd, top) { const h = Math.min(top - 1.6, 3.2 + R() * 1.6), at = this.face(s, sd, h, top), W = '#a8745a'; B.add(G.box(3, 0.2, 2.6), '#8a5c46', at(0, 0, 0.2), 'floor'); for (const x of [-1.3, 1.3]) { B.add(G.box(0.12, 0.9, 0.12), '#63403a', at(x, 0.5, 1.4), 'wood'); B.add(G.box(0.16, 2, 0.16), '#63403a', at(x, -0.8, 0.5, -0.8), 'wood'); } B.add(G.box(2.7, 0.1, 0.1), '#63403a', at(0, 0.92, 1.4), 'wood'); for (const x of [-0.32, 0.32]) B.add(G.box(0.1, 5, 0.1), W, at(x - 0.8, -2.2, 1.55, 0.06), 'wood'); for (let i = 0; i < 9; i++) B.add(G.box(0.66, 0.08, 0.08), W, at(-0.8, -4.4 + i * 0.52, 1.42 + i * 0.03), 'wood'); B.glow(G.oct(0.22), PAL.lamp, at(1.3, 1.25, 1.4), 2.1); this.folk(B, at(0.5, 0.1, 0.9), ['#d9694a', '#4563b8', '#e0a03f'][Math.floor(R() * 3)], 1); }
+  flag({ B, R }, s, sd, top) { const at = this.face(s, sd, Math.min(top - 0.8, 5.6 + R() * 2), top); B.add(G.box(0.12, 0.12, 2.8), '#63403a', at(0, 0.1, 0.5), 'wood'); banner(B, 1.5, 3.4, ['#3558c8', '#c8503f', '#d99a3a'][Math.floor(R() * 3)], at(0, 0, 1.05, 0, Math.PI / 2)); }
   /** somebody small, far away, with one arm in the air */
   folk(B, m, c, k = 1) { const at = (...a) => m.clone().multiply(xf(...a)); B.add(G.cone(0.3 * k, 0.95 * k, 8), c, at(0, 0.4 * k, 0), 'cloth'); B.add(G.sph(0.21 * k, 8, 6), '#e6ab84', at(0, 1.02 * k, 0), 'skin'); B.add(G.cone(0.3 * k, 0.3 * k, 8), '#8a5c46', at(0, 1.18 * k, 0), 'cloth'); B.add(G.box(0.1 * k, 0.52 * k, 0.1 * k), c, at(0.28 * k, 1.0 * k, 0.04, 0, 0, -0.5), 'cloth'); }
   /** a small house that holds on to the face of the cliff: a lit window, a balcony, somebody who waves */
@@ -176,7 +213,11 @@ export class Line {
   }
   foot(B, A, D) { const d = V().subVectors(D, A), n = Math.round(d.length() / 0.55), ry = Math.atan2(d.x, d.z), at = k => { const p = V().lerpVectors(A, D, k); p.y -= 4 * 0.8 * k * (1 - k); return p; }; for (let j = 0; j < n; j++) { const p = at((j + 0.5) / n); B.add(G.box(1.3, 0.08, 0.42), j % 3 ? '#8a5c46' : '#9d6d50', xf(p.x, p.y, p.z, 0, ry, 0), 'wood'); } for (const e of [-0.65, 0.65]) { const x = Math.cos(ry) * e, z = -Math.sin(ry) * e; rope(B, [A.x + x, A.y + 1, A.z + z], [D.x + x, D.y + 1, D.z + z], 0.8, 0.04); } if (this.level > 1) for (const [k, c] of [[0.38, '#d9694a'], [0.55, '#4563b8']]) { const p = at(k); this.folk(B, new THREE.Matrix4().makeRotationY(ry + Math.PI / 2).setPosition(p.x, p.y + 0.05, p.z), c); } }
   /** a waterfall on the face of the cliff */
-  fall(g, s, sd, h) { const { C0 } = this, w = 1.7, d = this.clear(s) + 0.1, p = [], f = [], c = [], I = [], n = 9, y = C0.y(s), top = h + 0.1; for (let j = 0; j <= n; j++) for (const k of [0, 1]) { const q = C0.side(s + (k - 0.5) * 2 * w, sd * (d - 0.9 * Math.sin(j / n * 1.5) + (j ? 0 : 1.6)), lerp(top, -y + 0.05, j / n), true); p.push(q.x, q.y, q.z); f.push(j * (h + y) / n, k, 2, 1.5); c.push(0.62, 0.86, 0.95); } for (let j = 0; j < n; j++) { const a = j * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const q = new THREE.BufferGeometry(), F = (k, a, m) => q.setAttribute(k, new THREE.Float32BufferAttribute(a, m)); F('position', p, 3); F('aF', f, 4); F('color', c, 3); q.setIndex(I); q.computeVertexNormals(); const m = new THREE.Mesh(q, flowMat()); m.userData.own = true; g.add(m); (this.falls ||= []).push({ s, p: C0.side(s, sd * (d - 1), -y + 0.4, true) }); }
+  fall(g, s, sd, h) {
+    const { C0 } = this, w = 1.15, d = this.clear(s) + 0.1, p = [], f = [], I = [], n = 10, m = 4, y = C0.y(s), top = h + 0.1, H = h + y; for (let j = 0; j <= n; j++) for (let k = 0; k <= m; k++) { const u = j / n, x = (k / m - 0.5) * 2 * w * (1 + u * 0.35), q = C0.side(s + x, sd * (d - 0.9 * Math.sin(u * 1.5) + (j ? 0 : 1.6) + Math.abs(k / m - 0.5) * 0.7), lerp(top, -y + 0.05, u), true); p.push(q.x, q.y, q.z); f.push(u * H, k / m, (1 - u) * H, 1.5); }
+    for (let j = 0; j < n; j++) for (let k = 0; k < m; k++) { const a = j * (m + 1) + k, b = a + m + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('aF', new THREE.Float32BufferAttribute(f, 4)); q.setIndex(I); const M = new THREE.Mesh(q, fallMat()); M.userData.own = true; g.add(M);
+    const foot = C0.side(s, sd * (d - 1), -y + 0.4, true), mist = glow('#cfeef4', 7.5, 0.3); mist.scale.y = 4.4; mist.position.copy(foot).setY(1.5); g.add(mist); (this.falls ||= []).push({ s, p: foot });
+  }
   tunnel(z, s0, s1, o) {
     const { C0 } = this, { b, w, B, rocks, R } = o; if (z.s0 >= s0 - 0.01 && z.s0 < s0 + SLICE && !z.made) { z.made = true; rocks.push(...hill(C0, z.s0, z.s1)); }
     for (let s = Math.ceil(s0 / 8) * 8; s < s1; s += 8) { const q = C0.at(s, {}), up = Y1; for (let j = 0; j < 9; j++) { const a0 = j / 9 * Math.PI, a1 = (j + 1) / 9 * Math.PI, P = a => C0.side(s, Math.cos(a) * 4.75, 1.3 + Math.sin(a) * 4.6, true); b.bar(P(a0), P(a1), 0.42, 0.3, POST, KIND.wood, q.f); if (!j || j === 8) { const sd = j ? -1 : 1; b.bar(j ? P(a1) : P(a0), C0.side(s, sd * 6.6, 0.2, true), 0.42, 0.3, POST, KIND.wood, q.f); b.bar(j ? P(a1 - 0.5) : P(a0 + 0.5), C0.side(s, sd * 6.4, 3.2, true), 0.2, 0.2, POST, KIND.wood, q.f); } if (j === 4) w.box(P(Math.PI / 2).addScaledVector(up, -0.35), q.r, up, _z.crossVectors(q.r, up).clone(), 0.4, 0.1, 0.12, LAMP, 0); } }
@@ -191,7 +232,7 @@ export class Line {
   /** a little boat with its lamp, out for the evening */
   boat({ B, R }, p) { const m = new THREE.Matrix4().makeRotationY(R() * TAU).setPosition(p), at = (...a) => m.clone().multiply(xf(...a)), k = 1 + R() * 0.5, c = ['#fff4df', '#ffb655', '#e8705a', '#6f9bff'][Math.floor(R() * 4)]; m.scale(_a.set(k, k, k)); B.add(new THREE.SphereGeometry(1, 10, 5, 0, TAU, Math.PI / 2, Math.PI / 2).scale(0.75, 0.7, 2), '#7a4e3e', at(0, 0.5, 0), 'wood'); B.add(G.box(1.2, 0.1, 3.2), '#b98258', at(0, 0.5, 0), 'floor'); B.add(G.cyl(0.05, 0.07, 3.8, 6), '#63403a', at(0, 0.4, 0.2), 'wood'); const sh = new THREE.BufferGeometry(); sh.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 0.15, 0, 4.1, 0.15, 0.25, 1.1, -1.7, 0, 1, 0.15, 0.25, 1.1, -1.7, 0, 4.1, 0.15], 3)); sh.computeVertexNormals(); B.add(sh, c, at(), 'cloth'); B.glow(G.oct(0.2), PAL.lamp, at(0, 1.15, 1.75), 2.2); }
   dark(z, s0, s1, o) { this.sea(z, s0, s1, o, true); for (let s = Math.ceil(s0 / 62) * 62 + 20; s < s1; s += 62) this.tower(o, s, Math.round(s / 62) % 2 ? 1 : -1); }
-  arches(z, s0, s1, o) { const { C0 } = this; this.sea(z, s0, s1, o); for (let s = Math.ceil((s0 + 4) / 19) * 19; s < s1 - 3; s += 19) { /* never between the eye and a sign: only where payments are taken */ if (s - (this.lastArch ?? -99) < 30 || this.forks.some(f => s > f.s - (f.read || 2) * (z.pace || 27) - 3 && s < f.s + f.len + 3)) continue; this.lastArch = s; const w = this.clear(s) + 3.4, y = C0.y(s), P = (d, h, r) => { const p = C0.side(s + (o.R() - 0.5) * 3, d, h, true); return [p.x, p.y, p.z, r]; }; o.rocks.push(outward(archGeo([P(-w - 1.5, -y - 2, 3.2), P(-w, 3.5, 2.2), P(-w * 0.45, 9.8, 1.7), P(w * 0.45, 10.2, 1.7), P(w, 3.6, 2.2), P(w + 1.8, -y - 2, 3.2)], s, { n: 24, s: 9 }))); } for (let s = Math.ceil(s0 / 74) * 74 + 12; s < s1; s += 74) this.tower(o, s, Math.round(s / 74) % 2 ? 1 : -1); }
+  arches(z, s0, s1, o) { const { C0 } = this; this.sea(z, s0, s1, o); for (let s = Math.ceil((s0 + 4) / 19) * 19; s < s1 - 3; s += 19) { /* never between the eye and a sign: only where payments are taken */ if (s - (this.lastArch ?? -99) < 30 || this.forks.some(f => s > f.s - (f.read || 2) * (z.pace || 27) - 3 && s < f.s + f.len + 3)) continue; this.lastArch = s; (this.arcs ||= []).push(s); const w = this.clear(s) + 3.4, y = C0.y(s), P = (d, h, r) => { const p = C0.side(s + (o.R() - 0.5) * 3, d, h, true); return [p.x, p.y, p.z, r]; }; o.rocks.push(outward(archGeo([P(-w - 1.5, -y - 2, 3.2), P(-w, 3.5, 2.2), P(-w * 0.45, 9.8, 1.7), P(w * 0.45, 10.2, 1.7), P(w, 3.6, 2.2), P(w + 1.8, -y - 2, 3.2)], s, { n: 24, s: 9 }))); } for (let s = Math.ceil(s0 / 74) * 74 + 12; s < s1; s += 74) this.tower(o, s, Math.round(s / 74) % 2 ? 1 : -1); }
   /** a light of the Sentries on its rock */
   tower({ B, rocks }, s, sd) {
     const { C0 } = this, p = C0.side(s, sd * (this.clear(s) + 8), 0, true), h = Math.max(3, C0.y(s) - 5), q = stackGeo(3.3, h, Math.floor(s), { waist: 0.2 }); q.translate(p.x, 0, p.z); rocks.push(q); const T = (x, y, z) => xf(p.x + x, h + y, p.z + z);

@@ -5,14 +5,14 @@ import { Ride } from '../levels/fourches_ride.js';
 
 const text = {
   fr: {
-    _title: 'La course des branches', _rule: 'À chaque aiguillage, prends la branche valide qui porte le plus de travail.', _how: 'Touche à gauche ou à droite (ou les flèches) : tu te penches, tu attrapes les paiements, tu choisis ta voie.',
-    _learn: 'Un nœud suit la branche valide qui cumule le plus de travail, et refuse toute branche qui oublie un bloc verrouillé. Les poids sont exagérés pour le jeu.',
+    _title: 'La course des branches', _rule: 'À chaque aiguillage, prends la branche valide qui porte le plus de [[work|travail]].', _how: 'Flèches gauche et droite, ou un clic d’un côté ou de l’autre : tu attrapes les paiements et tu choisis ta voie.', _how_touch: 'Touche à gauche ou à droite : tu attrapes les paiements et tu choisis ta voie.',
+    _learn: 'Un nœud suit la branche valide qui cumule le plus de [[work|travail]]. Il refuse toute branche qui oublie un bloc [[chainlock|verrouillé]]. Les poids sont exagérés pour le jeu.',
     light: 'Trop légère : un nœud suit le plus de travail.', long: 'Plus longue, mais moins de travail.', lock: 'Elle oublie le bloc verrouillé : refusée.', bad: 'Un bloc invalide : toute la branche est refusée.', late: 'Trop tard : choisis avant l’aiguillage.',
     seal: '{n} scellés', dark: 'Sentries éteintes : le travail décide', lit: 'Les Sentries signent de nouveau', load: 'à sceller',
   },
   en: {
-    _title: 'The branch race', _rule: 'At every switch, take the valid branch that carries the most work.', _how: 'Tap left or right (or use the arrows): you lean, you grab payments, you choose your track.',
-    _learn: 'A node follows the valid branch with the most cumulative work, and rejects any branch that leaves out a locked block. The weights are exaggerated for the game.',
+    _title: 'The branch race', _rule: 'At every switch, take the valid branch that carries the most [[work|work]].', _how: 'Left and right arrows, or a click on either side: you grab payments and you choose your track.', _how_touch: 'Tap left or right: you grab payments and you choose your track.',
+    _learn: 'A node follows the valid branch with the most cumulative [[work|work]]. It rejects any branch that leaves out a [[chainlock|locked]] block. The weights are exaggerated for the game.',
     light: 'Too light: a node follows the most work.', long: 'Longer, but with less work.', lock: 'It leaves out the locked block: rejected.', bad: 'One invalid block: the whole branch is rejected.', late: 'Too late: choose before the switch.',
     seal: '{n} sealed', dark: 'Sentries out: work decides', lit: 'The Sentries are signing again', load: 'to seal',
   },
@@ -40,8 +40,9 @@ export function draw(g) {
       const o = mix([0, 1, 2]); if (o[1] === 0 && R.chance(0.6)) [o[0], o[1]] = [o[1], o[0]]; L = o.map(i => X[i]); win = o.indexOf(0); }
     return { kind, win, late, lanes: L.map((blocks, i) => ({ side: L.length > 2 ? i - 1 : i ? 1 : -1, blocks })) };
   };
-  // six forks to learn, three in the storm (no lock there), then the lights come back: everything at once
-  const order = ['first', 'feather', 'lock', 'work', 'bad', 'late', 'work', R.chance(0.5) ? 'three' : 'three-bad', 'late', 'lock', 'three-lock', R.any(['bad', 'late']), 'three-bad', R.any(['lock', 'late']), 'three-lock', 'bad', 'late', 'lock', 'three-bad'];
+  // five forks to learn the rules. Then bags of four, shuffled by the seed: a lock, an invalid block, a surprise, a plain weighing, never the same twice in a row. The storm (7th to 9th fork) has no lock
+  const order = ['first', 'feather', 'lock', 'work', 'bad'], bag = m => ({ lock: m > 1 ? R.any(['lock', 'three-lock']) : 'lock', bad: m ? R.any(['bad', 'three-bad']) : 'bad', twist: m === 1 ? 'late' : R.any(['late', 'three']), work: 'work' });
+  for (let m = 0, before = 'bad'; m < 4; m++) { const B = bag(m), L = m ? mix(['lock', 'bad', 'twist', 'work']) : ['lock', ...mix(['bad', 'twist', 'work'])]; if (L[0] === before) L.push(L.shift()); before = L[3]; order.push(...L.map(f => B[f])); }
   go(26, { y: 15 }); t += 26 / V0; let i = 0; const at = [];
   while (i < order.length) {
     const k = clamp(t / SECONDS), v = plan(t), kind = order[i], n = i < 1 ? 2 : i < 3 ? 3 : R.int(2, 4), beat = lerp(0.7, 0.4, k), lead = i ? lerp(0.6, 0.45, k) : 0.9, free = lead + (n - 1) * beat + lerp(0.45, 0.3, k), s0 = s, len = free * v; let sd = R.chance(0.5) ? 1 : -1;
@@ -57,24 +58,26 @@ export function draw(g) {
 }
 
 export const defi = {
-  id: 'fourches', status: 'mainnet', seconds: SECONDS, medals: [1000, 3000, 9500], text,
+  id: 'fourches', status: 'mainnet', gesture: 'tap', seconds: SECONDS, medals: [1000, 3000, 9500], text,
   async setup(g) {
-    const D = draw(g), base = r => plan(g.elapsed) + Math.min(4, (g.mult - 1) * 1.9) * (g.app.reduced ? 0.6 : 1); g.plan = D;
+    // three wrong branches in a row: the cart slows down until the next right one
+    const D = draw(g); let calm = 1; g.on(dt => { calm += ((g.helping ? 0.7 : 1) - calm) * Math.min(1, dt * 1.5); }); const base = () => (plan(g.elapsed) + Math.min(4, (g.mult - 1) * 1.9) * (g.app.reduced ? 0.6 : 1)) * calm; g.plan = D; g.env.target = 0.3; g.messages('side');
     const ride = g.ride = new Ride(g, { ...D, seed: g.seed % 997, start: { phi: -2.36, r: 238, y: 15, R: 288 }, speed: base }); ride.line.show(ride.s, 120);
     const more = g.on(() => { if (!ride.line.next()) more(); }); // the rest of the line is laid while the rule is read
   },
   async run(g) {
     const ride = g.ride, { forks, pays, dark } = g.plan, P = []; ride.go = true; ride.shotTo(null, 1.4); g.sfx('go'); let storm = false;
     // one line under the cart: the payments that wait for a lock, or a short piece of news
-    const flat = innerWidth / innerHeight > 1.95, chip = g.tag(ride.car, '', { cls: 'num', dy: flat ? 0 : g.portrait ? -1.5 : -0.9 }); chip.show(false); ride.chip = chip; let news = 0; const at = w => { if (flat) chip.dx = w; }; if (flat) { const T = g.ui.$('#toast'); T.style.top = '27.5%'; g.offs.push(() => { T.style.top = ''; }); } /* beside the cart when there is no room under it */ const tell = () => { if (news > 0) return; const n = ride.bank.length; chip.show(n > 0); chip.cls('num'); at(108); if (n) chip.set(`**${n}** ${g.t('load')}`); }, say = (k, cls, s = 2.6, vars) => { news = s; chip.show(true); chip.cls(cls); at(k === 'seal' ? 108 : 190); chip.set(g.t(k, vars)); };
+    const flat = innerWidth / innerHeight > 1.95, chip = g.tag(ride.car, '', { cls: 'num', dy: flat ? 0 : g.portrait ? -1.5 : -0.9 }); chip.show(false); ride.chip = chip; let news = 0; const at = w => { if (flat) chip.dx = w; }; /* beside the cart when there is no room under it */ const tell = () => { if (news > 0) return; const n = ride.bank.length; chip.show(n > 0); chip.cls('num'); at(108); if (n) chip.set(`**${n}** ${g.t('load')}`); }, say = (k, cls, s = 2.6, vars) => { news = s; chip.show(true); chip.cls(cls); at(k === 'seal' ? 108 : 190); chip.set(g.t(k, vars)); };
     // what is won is won on the cart, not left behind on the line
     const mul = { [PAL.lamp]: 1.5 }; g.burst = (at, c, n) => { if (at?.isObject3D) ride.puff(c, n, at.side || 0, mul[c] || 1); }; g.ring = () => {};
     Object.assign(ride.on, {
       pay(p, q) { const e = ride.spot(p.from); e.side = p.side; g.hit(q, { at: e, base: 20 }); tell(); },
       // a payment left on its post costs nothing, but the streak cools down a little
       miss() { if (g.combo) { g.combo = Math.max(0, g.combo - 3); g._show?.(); } },
-      choose(f) { f.tapId = f.id; },
-      right(f) { const e = ride.spot(ride.g.position); e.side = 0; const r = f.touched ? f.at - f.born : 9, q = r < f.read * 0.4 ? 'perfect' : r < f.read * 0.7 ? 'great' : 'good'; g.hit(q, { at: e, base: 60 }); ride.pump = 1; g.cam.shake(0.1); },
+      reveal() { g.fresh(); },
+      choose(f, i, same) { f.tapId = f.id; if (!same) f.turns = (f.turns || 0) + 1; },
+      right(f) { const e = ride.spot(ride.g.position); e.side = 0; const r = f.touched ? f.at - f.born : 9, sure = (f.turns || 0) <= (f.late?.done ? 2 : 1), q = !sure ? 'good' : r < f.read * 0.4 ? 'perfect' : r < f.read * 0.7 ? 'great' : 'good'; /* swinging from one lane to the other is not reading */ g.hit(q, { at: e, base: 60 }); ride.pump = 1; g.cam.shake(0.1); },
       wrong(f) { const l = f.lanes[f.took], w = f.lanes[f.win], key = !f.touched ? 'late' : l.blocks.some(b => b.bad) ? 'bad' : w.blocks.some(b => b.lock) ? 'lock' : l.blocks.length > w.blocks.length ? 'long' : 'light'; g.miss(key, { at: ride.spot(ride.g.position), cost: 3 }); tell(); },
       gate(f, c, j) { if (!c.b.lock) g.sfx('tick', { pitch: j }); },
       lock(n) { if (n) { const e = ride.spot(ride.g.position); e.side = 0; g.hit('great', { at: e, base: 16 * n, quiet: true }); say('seal', 'num btc', 1.8, { n }); } ride.puff(PAL.lock, 30, 0, 1.8); g.app.post?.pulse?.(g.app.reduced ? 0.3 : 0.9); },
@@ -82,7 +85,7 @@ export const defi = {
     g.gesture(d => { if (d === 'left' || d === 'right') ride.press(d === 'left' ? -1 : 1); }, { sides: true });
     g.on(dt => {
       if (!g.live) return; if (news > 0 && (news -= dt) <= 0) tell(); const s = ride.s, on = s > dark[0] && s < dark[1]; if (on !== storm) { storm = on; ride.storm(on); g.sfx(on ? 'thunder' : 'boost'); say(on ? 'dark' : 'lit', on ? 'num bad' : 'num good', 3); }
-      g.hint = think(g, ride, forks, pays); ride.tip = g.elapsed < 16 && !g.hint.wait && (g.hint.in ?? 9) < 0.9 ? (g.hint.key === 'left' ? -1 : 1) : 0; void P;
+      g.hint = think(g, ride, forks, pays); ride.tip = (g.elapsed < 16 || g.helping) && !g.hint.wait && (g.hint.in ?? 9) < 0.9 ? (g.hint.key === 'left' ? -1 : 1) : 0; void P;
     });
     await g.until(() => !g.live); ride.tip = 0;
   },

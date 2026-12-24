@@ -2,20 +2,22 @@
 // Shared by the chapter (three slow forks, no clock) and by the challenge (as fast as you can hold on).
 import { THREE, PAL, Builder, G, xf, KIND, logoGeo, glow } from '../core/kit.js';
 import { person } from '../core/people.js';
-import { patch } from '../core/env.js';
+import { patch, uniforms } from '../core/env.js';
 import { Ribbon, KIND as FX } from '../core/fx.js';
 import { clamp, lerp } from '../core/noise.js';
-import { Course, Line, Slab, track, spread, lineGlow, ease } from './fourches_rail.js';
+import { Course, Line, Slab, track, spread, lineGlow, ease, fill } from './fourches_rail.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), Y1 = V(0, 1, 0), TAU = Math.PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const C0at = (r, s) => r.C.at(s, r._gq ||= {}), ROT = new THREE.Matrix4();
 const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v1 = V(), v2 = V(), v3 = V(), v4 = V(), c1 = C('#fff'), BAS = new THREE.Matrix4();
-export const SIZE = { 1: 1.35, 2: 2.05, 4: 2.95 }, CAGE = { 1: 2.9, 2: 3.5, 4: 4.3 }, BREAK = 0.43, LAND = 0.82; let BEAM = 13.2; // height of the scales above the rails
+export const SIZE = { 1: 1.35, 2: 2.05, 4: 2.95 }, CAGE = { 1: 2.9, 2: 3.5, 4: 4.3 }, BREAK = 0.43, LAND = 0.82; let BEAM = 10.9; // height of the scales above the rails
 const TINT = { 1: C('#c3d8ff'), 2: C('#5f93ff'), 4: C('#2a50e0') }, GOLD = C('#ffc53a'), RED = C('#c8283c'), GREY = C('#6d7086'), BLUE = C('#3f7bff');
 
 /** colour in full light, never quite dark: a sign must be read in a storm */
 const signMat = () => patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { rim: 0.25, key: 'sign', extraFrag: 'outgoingLight += diffuseColor.rgb * 0.62;' });
-const cubeGeo = fine => { const b = new Builder(), w = '#ffffff'; b.add(G.rbox(1, 1, 1, 0.1, fine ? 2 : 1), (x, y) => (y > 0.42 ? '#ffffff' : y < -0.42 ? '#8f8fa8' : '#d9dcea'), null, 'plain'); if (fine) for (const s of [1, -1]) b.add(logoGeo(0.66, 0.05), w, xf(0, 0, 0.485 * s, 0, s > 0 ? 0 : Math.PI, 0), 'plain'); return strip(b.build().userData.lit.geometry); };
+const cubeGeo = fine => { const b = new Builder(); b.add(G.rbox(1, 1, 1, 0.1, fine ? 2 : 1), (x, y) => (y > 0.42 ? '#ffffff' : y < -0.42 ? '#8f8fa8' : '#d9dcea'), null, 'plain'); return strip(b.build().userData.lit.geometry); };
+/** the sign of Syscoin on the face that looks at the cart: its own mesh, so that it never takes the colour of the block */
+const signGeo = () => strip(new Builder().add(logoGeo(0.68, 0.05), '#ffffff', xf(0, 0, 0.5), 'plain').build().userData.lit.geometry), INK = { 1: C('#2647c9'), 2: C('#ffffff'), 4: C('#ffd24f') };
 const strip = g => { for (const k of ['aS', 'aU', 'uv']) if (g.attributes[k]) g.deleteAttribute(k); return g; };
 const beltGeo = () => { const b = new Builder(); for (const [w, h, x, z] of [[1.1, 0.12, 0, 0.53], [1.1, 0.12, 0, -0.53]]) b.add(G.box(w, h, 0.06), '#ffffff', xf(x, 0, z), 'plain'); for (const x of [-0.53, 0.53]) b.add(G.box(0.06, 0.12, 1.0), '#ffffff', xf(x, 0, 0), 'plain'); return strip(b.build().userData.lit.geometry); };
 const padGeo = () => { const b = new Builder(); b.add(G.rbox(1, 0.84, 0.36, 0.12, 2), '#ffffff', xf(0, -0.2, 0), 'plain'); b.add(new THREE.TorusGeometry(0.33, 0.1, 8, 14, Math.PI), '#fff1c0', xf(0, 0.2, 0), 'plain'); b.add(G.cyl(0.11, 0.11, 0.1, 10), '#7a4a10', xf(0, -0.12, 0.17, Math.PI / 2), 'plain'); b.add(G.box(0.09, 0.26, 0.06), '#7a4a10', xf(0, -0.3, 0.2), 'plain'); return strip(b.build().userData.lit.geometry); };
@@ -67,7 +69,7 @@ export class Ride {
     if (o.station !== false) { this.dock = station(C0, this.s + 1, 1); W.add(this.dock); }
     // pools
     const sm = signMat(), pool = (geo, n, mat = sm, cast = false) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = cast; m.count = 0; m.setColorAt(0, C('#fff')); m.instanceColor.setUsage(THREE.DynamicDrawUsage); W.add(m); return m; };
-    this.cubes = pool(cubeGeo(level > 0), 60, sm, true); this.belts = pool(beltGeo(), 80); this.pads = pool(padGeo(), 10); this.cross = pool(crossGeo(), 8); this.cages = pool(cageGeo(), 60); this.gems = pool(gemGeo(), this.pays.length + 16); this.ropes = pool(strip(new Builder().add(G.box(0.07, 1, 0.07), '#ffffff', xf(0, -0.5, 0), 'plain').build().userData.lit.geometry), 12);
+    this.cubes = pool(cubeGeo(level > 0), 60, sm, true); if (level) this.logos = pool(signGeo(), 40); this.belts = pool(beltGeo(), 80); this.pads = pool(padGeo(), 10); this.cross = pool(crossGeo(), 8); this.cages = pool(cageGeo(), 60); this.gems = pool(gemGeo(), this.pays.length + 16); this.ropes = pool(strip(new Builder().add(G.box(0.07, 1, 0.07), '#ffffff', xf(0, -0.5, 0), 'plain').build().userData.lit.geometry), 12);
     this.lamps = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.62, 0).scale(1, 1.2, 1), new THREE.MeshBasicMaterial({ color: '#fff' }), 24); this.lamps.frustumCulled = false; this.lamps.count = 0; W.add(this.lamps); this.rays = [];
     // the ring that closes on a payment: its size tells when to lean
     this.aim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.055, 5, 40), new THREE.MeshBasicMaterial({ color: C(PAL.lamp).multiplyScalar(1.7), transparent: true, depthWrite: false })); this.aim.visible = false; W.add(this.aim);
@@ -76,7 +78,7 @@ export class Ride {
     this.way = new THREE.InstancedMesh(this.chevron(), new THREE.MeshBasicMaterial({ color: C(PAL.lamp).multiplyScalar(1.8), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }), 14); this.way.frustumCulled = false; this.way.count = 0; W.add(this.way);
     if (level) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.28, 1.0, 0, 0.02, 0, 0, -0.22, 1.0, 0, 0.02, 1.75, -0.1, -0.35, 0.85, 0, -0.2], 3)); wg.computeVertexNormals(); this.gulls = new THREE.InstancedMesh(wg, new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#8f86a8', side: THREE.DoubleSide }), 26); this.gulls.frustumCulled = false; this.gullK = 0; W.add(this.gulls); }
     this.trails = [-1, 1].map(() => new Ribbon(app.scene, '#4f8dff', { n: 30, width: 0.13, k: 1.5 })); this.spots = Array.from({ length: 8 }, () => { const e = new THREE.Object3D(); W.add(e); return e; }); this.spotN = 0;
-    BEAM = innerWidth / innerHeight > 1.95 ? 11.7 : 13.2; /* a phone held sideways: the scales hang lower, clear of the score */ this.mix = o.blend ? 0 : 1; this.from = { p: app.camera.position.clone(), q: app.camera.quaternion.clone(), f: app.camera.fov };
+    BEAM = innerWidth / innerHeight > 1.95 ? 9.8 : 10.9; /* a phone held sideways: the scales hang lower, clear of the score */ this.mix = o.blend ? 0 : 1; this.from = { p: app.camera.position.clone(), q: app.camera.quaternion.clone(), f: app.camera.fov };
     this.shot = { a: -2.45, d: 7.8, h: 2.4, la: 0.4, lh: 1.7, side: 0, fov: 46 }; this.cam = { ...this.shot }; this.k = 0; this.camY = null; this.roll = 0; this.pump = 0;
     // the camera of a runner is its own: it leans, which the shared rig does not do
     const rig = app.rig; this.focus = V(); app.focusOverride = this.focus; app.env.setShadowSpan?.(34); if (app.post) app.post.miniature = false; this.look = V(); this.pos = V(); this.active = true;
@@ -85,11 +87,11 @@ export class Ride {
   }
   chevron() { const s = new THREE.Shape(); s.moveTo(-0.5, 0.75); s.lineTo(-0.05, 0.75); s.lineTo(0.62, 0); s.lineTo(-0.05, -0.75); s.lineTo(-0.5, -0.75); s.lineTo(0.16, 0); s.closePath(); return new THREE.ShapeGeometry(s); }
   dispose() {
-    if (this.gone) return; this.gone = true; this.active = false; const { app } = this; delete app.rig.apply; app.focusOverride = null; if (app.post) { app.post.miniature = true; app.post.speed(0); if (app.post.lookId === 'storm') app.post.lookId = null; } app.env.stormTarget = 0; app.env.setShadowSpan?.(this.ctx.level.shadow || 46); app.audio.wind?.(0); if (this.jump) app.ambient.whale.visible = false; lineGlow().color.setScalar(1);
+    if (this.gone) return; this.gone = true; this.active = false; const { app } = this; delete app.rig.apply; app.focusOverride = null; if (app.post) { app.post.miniature = true; app.post.speed(0); if (app.post.lookId === 'storm') app.post.lookId = null; } app.env.stormTarget = 0; app.env.setShadowSpan?.(this.ctx.level.shadow || 46); app.audio.wind?.(0); fill.value = 1; if (this.jump) app.ambient.whale.visible = false; lineGlow().color.setScalar(1);
     for (const r of this.trails) { r.m.removeFromParent(); r.m.geometry.dispose(); r.m.material.dispose(); } this.line.dispose(); this.W.removeFromParent();
   }
   /** what a fork shows and where its branches go */
-  prep(f) { f.shown = false; f.lane = null; f.state = 0; const three = f.lanes.length > 2; f.x = three ? 6.2 : 5.1; f.d = three ? 6.3 : 5.2; f.z = 1; const tall = Math.max(...f.lanes.map((l, i) => l.blocks.concat(f.late?.lane === i ? [f.late] : []).reduce((a, b) => a + SIZE[b.w] + 0.3, 1))); f.z = Math.min(1, (three ? 11.4 : 10.6) / tall); f.lanes.forEach((l, i) => { l.i = i; l.sum = l.blocks.reduce((a, b) => a + b.w, 0); l.drop = 0; l.dv = 0; this.hang(l, f.z); l.cages = l.blocks.map((b, j) => ({ b, u: lerp(0.17, this.home(f, i) ? 0.66 : 0.4, l.blocks.length > 1 ? j / (l.blocks.length - 1) : 0.5), on: 0 })); }); f.tilt = 0; f.tiltV = 0; f.tiltTo = 0; }
+  prep(f) { f.shown = false; f.lane = null; f.state = 0; const three = f.lanes.length > 2; f.x = three ? 6.2 : 5.1; f.d = three ? 6.3 : 5.2; f.z = 1; const tall = Math.max(...f.lanes.map((l, i) => l.blocks.concat(f.late?.lane === i ? [f.late] : []).reduce((a, b) => a + SIZE[b.w] + 0.3, 1))); f.z = Math.min(1, (three ? 9.1 : BEAM - 2.4) / tall); f.lanes.forEach((l, i) => { l.i = i; l.sum = l.blocks.reduce((a, b) => a + b.w, 0); l.drop = 0; l.dv = 0; this.hang(l, f.z); l.cages = l.blocks.map((b, j) => ({ b, u: lerp(0.17, this.home(f, i) ? 0.66 : 0.4, l.blocks.length > 1 ? j / (l.blocks.length - 1) : 0.5), on: 0 })); }); f.tilt = 0; f.tiltV = 0; f.tiltTo = 0; }
   hang(l, k) { let y = 1.05; for (const b of l.blocks) { const z = SIZE[b.w] * k; b.ty = y + z / 2; y += z + 0.3 * k; b.y ??= -0.5; b.v ??= 0; } l.h = y; }
   /** does this branch come back to the middle? Until the end nobody knows, when a block is still to fall */
   home(f, i) { return i === f.win || !!f.late; }
@@ -176,14 +178,14 @@ export class Ride {
 
   /** hanging blocks, cages along the branches, payments: everything that is drawn many times */
   signs(dt) {
-    let nc = 0, nb = 0, np = 0, nx = 0, nk = 0, ng = 0, nr = 0; const T = this.t, set = (m, i, p, q, s, c) => { if (i >= m.instanceMatrix.count) return; m.setMatrixAt(i, m4.compose(p, q, typeof s === 'number' ? v3.setScalar(s) : s)); m.setColorAt(i, c); };
+    let nc = 0, nl = 0, nb = 0, np = 0, nx = 0, nk = 0, ng = 0, nr = 0; const T = this.t, set = (m, i, p, q, s, c) => { if (i >= m.instanceMatrix.count) return; m.setMatrixAt(i, m4.compose(p, q, typeof s === 'number' ? v3.setScalar(s) : s)); m.setColorAt(i, c); };
     for (let i = Math.max(0, this.fi - 1); i < Math.min(this.forks.length, this.fi + 2); i++) {
       const f = this.forks[i]; if (!f.g) continue; const near = f.s - this.s < 235 && this.s - f.s - f.len < 24; f.g.visible = near; if (!near) continue;
       const h = Math.min(dt, 0.03); f.tiltV += ((f.tiltTo - f.tilt) * 60 - f.tiltV * 5) * h; f.tilt += f.tiltV * h; if (f.beam) { f.beam.quaternion.copy(f.Q).multiply(q4.setFromAxisAngle(v1.set(0, 0, 1), -f.tilt)); }
       f.lanes.forEach((l, j) => {
         l.dv += (((l.to || 0) - l.drop) * 60 - l.dv * 6) * h; l.drop += l.dv * h; const three = !f.beam, x = l.side * f.x, y0 = (three ? BEAM + 0.6 : BEAM - Math.sin(f.tilt) * x) - l.drop, top = v1.copy(f.P).addScaledVector(f.R, three ? x : x * Math.cos(f.tilt)); const base = top.clone(); base.y += y0; const chosen = f.lane === j, sw = Math.sin(T * 1.7 + j * 2 + i) * 0.025 + f.tiltV * 0.03; let far = 0.4;
         for (const b of l.blocks) { if (f.shown) { b.v += 46 * h; b.y += b.v * h; if (b.y > b.ty) { if (b.v > 5 && b.late === 1) { b.late = 2; this.thud = 1; } b.y = b.ty; b.v *= -0.32; } if (Math.abs(b.ty - b.y) < 0.02 && Math.abs(b.v) < 0.8) { b.y = b.ty; b.v = 0; } } const z = SIZE[b.w] * f.z, p = v2.copy(base); p.y -= b.y; p.addScaledVector(f.R, sw * b.y); far = Math.max(far, b.y); if (!f.shown) continue; const col = b.lock ? GOLD : b.bad ? RED : TINT[b.w]; c1.copy(col); if (chosen) c1.multiplyScalar(1.3 + 0.12 * Math.sin(T * 10)); else if (f.lane != null) c1.multiplyScalar(0.72); if (l.fade) c1.lerp(GREY, 0.8);
-          set(this.cubes, nc++, p, f.Q, z, c1); const bl = b.w === 4 ? [-0.37, 0.37] : b.w === 2 ? [-0.37] : []; if (!b.lock && !b.bad) for (const e of bl) { c1.copy(GOLD).multiplyScalar(chosen ? 1.25 : f.lane != null ? 0.75 : 1); set(this.belts, nb++, v4.copy(p).addScaledVector(Y1, e * z), f.Q, z, c1); }
+          set(this.cubes, nc++, p, f.Q, z, c1); if (this.logos && !b.lock && !b.bad) { c1.copy(INK[b.w]); if (l.fade) c1.lerp(GREY, 0.7); else if (f.lane != null && !chosen) c1.multiplyScalar(0.75); set(this.logos, nl++, p, f.Q, z, c1); } const bl = b.w === 4 ? [-0.37, 0.37] : b.w === 2 ? [-0.37] : []; if (!b.lock && !b.bad) for (const e of bl) { c1.copy(GOLD).multiplyScalar(chosen ? 1.25 : f.lane != null ? 0.75 : 1); set(this.belts, nb++, v4.copy(p).addScaledVector(Y1, e * z), f.Q, z, c1); }
           if (b.lock) { c1.set('#fff0b8'); set(this.pads, np++, v4.copy(p).addScaledVector(f.F, -z * 0.62), f.Q, z * 0.72, c1); } if (b.bad) { c1.set('#ffd8d0'); set(this.cross, nx++, v4.copy(p).addScaledVector(f.F, -z * 0.55), f.Q, z * 0.8, c1); } }
         c1.set('#d8b98a'); set(this.ropes, nr++, base, f.Q, v3.set(1, f.shown ? far : 0.9, 1).clone(), c1);
         // the same blocks again, lying along the rails: the cart rolls through them
@@ -199,14 +201,14 @@ export class Ride {
     if (this.flush) { const F = this.flush; F.t += dt; let alive = false; F.list.slice(0, 24).forEach((p, i) => { const k = clamp((F.t - i * 0.035) / 0.42); if (k >= 1) return; alive = true; const from = this.tilt.localToWorld(v2.set(((i % 3) - 1) * 0.42, 1.4, 0.6)).clone(), to = v1.copy(F.p).addScaledVector(Y1, 2.2 + k * 3).addScaledVector(this.q.f, this.v * F.t); from.lerp(to, ease(k)); q4.setFromAxisAngle(Y1, T * 8 + i); c1.set('#ffdf8a').multiplyScalar(1.7); set(this.gems, ng++, from, q4, 0.8 * (1 - k * 0.6), c1); }); if (!alive) this.flush = null; }
     // the ring that closes, and the arrow of the first times
     const A = this.aim, cam = this.app.camera; A.visible = !!best && this.go && !this.cur && !this.done; if (A.visible) { const k = clamp(1 - (best.d - 0.1) / 1.0); A.position.copy(best.w); A.quaternion.copy(cam.quaternion); A.scale.setScalar(lerp(3.1, 0.78, k)); A.material.opacity = clamp(k * 1.5) * 0.95; } const w = this.tip, R = this.arrow; R.visible = !!w; if (w) { R.quaternion.copy(cam.quaternion); R.position.copy(this.g.position).addScaledVector(this.q.u, 1.5).addScaledVector(this.q.r, w * (cam.aspect < 0.95 ? 1.5 : 1.9) * (1 + 0.1 * Math.sin(T * 9))); R.scale.set(w * 0.7, 0.7, 0.7); }
-    for (const [m, n] of [[this.cubes, nc], [this.belts, nb], [this.pads, np], [this.cross, nx], [this.cages, nk], [this.gems, ng], [this.ropes, nr]]) { m.count = Math.min(n, m.instanceMatrix.count); m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const [m, n] of [[this.cubes, nc], ...(this.logos ? [[this.logos, nl]] : []), [this.belts, nb], [this.pads, np], [this.cross, nx], [this.cages, nk], [this.gems, ng], [this.ropes, nr]]) { m.count = Math.min(n, m.instanceMatrix.count); m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     const O = this.hoop; if (O.visible) { O.t += dt * 3; if (O.t >= 1) O.visible = false; else { O.scale.setScalar((0.5 + ease(O.t) * 1.5) * O.big); O.material.opacity = (1 - O.t) * 0.9; } }
     if (this.thud) { this.thud = 0; this.ctx.sfx('hammer'); this.ctx.cam.shake(0.12); }
   }
 
   /** wind, storm, lights of the Sentries */
   dress(dt) {
-    const { app } = this, sp = clamp((this.v - 12) / 18), red = app.reduced; app.post?.speed?.(red ? 0 : this.go ? sp * 0.62 + this.pump * 0.2 : 0); app.audio.wind?.(this.go ? 0.25 + sp * 0.75 : 0); this.dark = damp(this.dark, this.darkTo, 2.2, dt); lineGlow().color.setScalar(lerp(1, 0.09, this.dark));
+    const { app } = this, sp = clamp((this.v - 12) / 18), red = app.reduced; app.post?.speed?.(red ? 0 : this.go ? sp * 0.62 + this.pump * 0.2 : 0); app.audio.wind?.(this.go ? 0.25 + sp * 0.75 : 0); this.dark = damp(this.dark, this.darkTo, 2.2, dt); lineGlow().color.setScalar(lerp(1, 0.09, this.dark)); fill.value = lerp(1, 0.34, this.dark);
     const L = this.line.towers || [], m = this.lamps; let n = 0; for (const w of L) { if (Math.abs(w.s - this.s) > 300 || n >= 24) continue; const k = w.on = damp(w.on ?? 1, this.dark > 0.5 || (this.relit && w.s > this.s + this.relit * 180) ? 0 : 1, 6, dt); m.setMatrixAt(n, m4.compose(w.p, q4.setFromAxisAngle(Y1, this.t), v3.setScalar(0.8 + 0.4 * k))); m.setColorAt(n, c1.set(k > 0.5 ? '#ffd27a' : '#3a4058').multiplyScalar(lerp(0.5, 3, k))); n++; } if (this.relit) this.relit += dt; m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
     // gulls that keep the cart company over the water
     if (this.gulls) { const z = this.line.zone(this.s + 20).type, K = this.gullK = damp(this.gullK, z === 'tunnel' || z === 'dark' ? 0 : 1, 1.2, dt), g = this.gulls, T = this.t; g.visible = K > 0.03; if (g.visible) { const c = C0at(this, this.s + 34 + Math.sin(T * 0.21) * 9), n0 = 13, yw = Math.PI / 2 - c.h; for (let i = 0; i < n0; i++) { const row = Math.ceil(i / 2), sd = i % 2 ? 1 : -1, x = 9 * Math.sin(T * 0.17 + 1) + sd * row * 2.3 + Math.sin(T * 0.7 + i * 2) * 0.7, y = 11.5 + Math.sin(T * 0.4 + i) * 0.8 + row * 0.25, zz = -row * 2.1 + Math.sin(T * 0.5 + i * 1.7) * 0.9, fl = Math.sin(T * (6.5 + (i % 3) * 0.7) + i * 1.9) * (Math.sin(T * 0.6 + i) > -0.3 ? 0.62 : 0.12); v1.copy(c.p).addScaledVector(c.r, x).addScaledVector(c.f, zz); v1.y += y; for (const w of [1, -1]) { q4.setFromAxisAngle(Y1, yw); g.setMatrixAt(i * 2 + (w > 0 ? 0 : 1), m4.compose(v1, q4, v3.set(w * 1.15 * K, 1.15 * K, 1.15 * K)).multiply(ROT.makeRotationZ(fl + 0.12))); } } g.instanceMatrix.needsUpdate = true; } }
@@ -226,11 +228,12 @@ export class Ride {
   }
   storm(on) { this.darkTo = on ? 1 : 0; const { app } = this; if (!on) this.relit = 0.01; if (app.post) app.post.lookId = on ? 'storm' : null; app.env.stormTarget = on ? 0.95 : 0; }
 
-  /** the last picture: the cart brakes at the next spot where no lamp, post or wall stands between it and the camera, and Nova waves */
+  /** the last picture: the cart brakes where no lamp, post or wall stands between it and the camera, under an arch if there is one, with the setting sun behind it. Nova waves */
   parade(shot, dur) {
-    const from = this.s + this.v / 2.6 + 3, f = this.forks[this.fi], end = Math.max(from, Math.min(from + 30, f && !f.state ? f.s - 14 : this.C.L - 36)), gap = this.level ? 18 : 36, posts = this.pays.map(p => [p.s, p.side]); for (let n = Math.floor(from / gap); n * gap < end + 10; n++) posts.push([n * gap, n % 2 ? 1 : -1]);
-    let best = null; for (let s = from; s <= end; s++) for (const sd of [1, -1]) { const z = this.line.zone(s).type, cost = posts.filter(p => p[1] === sd && p[0] > s - 4 && p[0] < s + 7).length * 10 + ({ tunnel: 40, gorge: 6, quay: 3 }[z] || 0) + (s - from) * 0.15; if (!best || cost < best.cost) best = { s, sd, cost }; }
-    this.done = true; this.tip = 0; this.o.speed = r => clamp((best.s - r.s) * 1.1, 0, 9); this.nova.look('camera'); this.nova.emote('joy'); this.shotTo({ ...shot, a: shot.a * best.sd }, dur);
+    const from = this.s + this.v / 2.6 + 3, f = this.forks[this.fi], end = Math.max(from, Math.min(from + 34, f && !f.state ? f.s - 14 : this.C.L - 36)), gap = this.level ? 18 : 36, posts = this.pays.map(p => [p.s, p.side]); for (let n = Math.floor(from / gap); n * gap < end + 10; n++) posts.push([n * gap, n % 2 ? 1 : -1]);
+    const sun = uniforms.uSunDir.value, to = Math.atan2(sun.z, sun.x), turn = s => { const a = this.C.at(s, {}).h - to, w = Math.atan2(Math.sin(a), Math.cos(a)); return Math.sign(w || 1) * clamp(Math.abs(w), 0.55, 2.5); };
+    let best = null; for (let s = from; s <= end; s++) { const a = turn(s), sd = Math.sign(a), ahead = Math.abs(a) < 1.57 ? 1 : -1, z = this.line.zone(s).type, arch = (this.line.arcs || []).some(q => (q - s) * ahead > 8 && (q - s) * ahead < 24), cost = posts.filter(p => p[1] === sd && p[0] > s - 4 && p[0] < s + 7).length * 10 + ({ tunnel: 60, gorge: 20, quay: 3 }[z] || 0) + (s - from) * 0.12 - (arch ? 7 : 0); if (!best || cost < best.cost) best = { s, a, cost }; }
+    this.done = true; this.tip = 0; this.o.speed = r => clamp((best.s - r.s) * 1.1, 0, 9); this.nova.look('camera'); this.nova.emote('joy'); this.shotTo({ ...shot, a: best.a }, dur);
   }
   // ---------- the camera ----------
   /** null = back behind the cart */
@@ -243,7 +246,7 @@ export class Ride {
     v3.subVectors(P, this.g.position); const near = v3.length(), min = Math.min(d, 5.4); if (near < min) P.copy(this.g.position).addScaledVector(v3.normalize(), min);
     this.camY = this.camY == null ? P.y : damp(this.camY, P.y, 7, dt); this.camY = clamp(this.camY, P.y - 1.5, P.y + 1.5); P.y = this.camY;
     const fk = this.forks[this.fi]; this.upK = damp(this.upK || 0, fk?.shown && !fk.state && !c.a ? 1 : 0, 3.4, dt);
-    const a = C0.at(this.s + c.la, this._a ||= {}); L.copy(a.p).addScaledVector(a.r, this.offC * (c.la > 5 ? 0.85 : 1) + c.side).addScaledVector(Y1, c.lh + this.upK * (port ? 2.6 : A > 1.95 ? 3.1 : 2.1)); if (this.shakeK === undefined) this.shakeK = 0; const rig = app.rig; if (rig.shakeK > 0.001) { const s = rig.shakeK * (red ? 0.12 : 1), x = t * 38; v3.copy(q.r).multiplyScalar((Math.sin(x) + Math.sin(x * 1.7 + 2) * 0.5) * 0.35 * s); P.add(v3); P.y += (Math.sin(x * 1.23 + 1) + Math.sin(x * 2.1) * 0.5) * 0.35 * s; rig.shakeK *= Math.exp(-5 * dt); }
+    const a = C0.at(this.s + c.la, this._a ||= {}); L.copy(a.p).addScaledVector(a.r, this.offC * (c.la > 5 ? 0.85 : 1) + c.side).addScaledVector(Y1, c.lh + this.upK * (port ? 3 : A > 1.95 ? 3.7 : 3.1)); if (this.shakeK === undefined) this.shakeK = 0; const rig = app.rig; if (rig.shakeK > 0.001) { const s = rig.shakeK * (red ? 0.12 : 1), x = t * 38; v3.copy(q.r).multiplyScalar((Math.sin(x) + Math.sin(x * 1.7 + 2) * 0.5) * 0.35 * s); P.add(v3); P.y += (Math.sin(x * 1.23 + 1) + Math.sin(x * 2.1) * 0.5) * 0.35 * s; rig.shakeK *= Math.exp(-5 * dt); }
     if (!red && this.go) { P.y += Math.sin(this.s * 1.9) * 0.012 * sp; }
     this.roll = damp(this.roll, red ? 0 : (q.b * 0.54 + this.lean * 0.2 + (this.yaw || 0) * 0.16) * w, 6.5, dt); cam.up.copy(Y1); cam.position.copy(P); cam.lookAt(L);
     // whatever the bend, the cart stays in the middle part of the picture
