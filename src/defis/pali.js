@@ -41,7 +41,7 @@ const SUMS = [12, 15, 18, 24, 25, 32, 36, 45, 48, 52, 64, 75, 85, 96, 120, 140, 
 function otherSum(n, r, lvl) { const s = String(n), q = r(); if (lvl === 0 || q < 0.3) return n * 10; if (lvl === 2 && q > 0.62) { const d = Math.max(1, Math.floor(r() * 6)); return (n % 10) + d < 10 ? n + d : n - d; } if (s[0] !== s[1] && s[1] !== '0') return +(s[1] + s[0] + s.slice(2)); return n + 100; }
 
 export const defi = {
-  id: 'pali', status: 'mainnet', seconds: 75, medals: [3500, 10000, 23000], text,
+  id: 'pali', status: 'mainnet', seconds: 75, medals: [3500, 10000, 20000], text,
   async setup(g) {
     const P = g.portrait, S = !P && innerHeight < 480, R = g.room = { P }, lm = g.isle.landmark, L = wordsOf(g), door = lm.lock; R.lm = lm; R.door = door; R.key = 0;
     door.setHash(KEYS[0]); door.open(0); door.setGlow(0.35); lm.swell(0.1); g.offs.push(() => { lm.swell(0); door.open(0); door.setHash(hashOf('pali key 7')); door.userData.wheel.rotation.z = 0; door.setGlow(g.app.progress.stars.pali ? 2.1 : 1); g.app.post?.focus?.(null); R.sheets.forEach(s => s.dispose()); });
