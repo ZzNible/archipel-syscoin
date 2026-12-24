@@ -16,7 +16,7 @@ const done = async what => { const g = await clock(); log.push(`${what.padEnd(34
 const until = async (f, what, s = 40) => { const end = Date.now() + s * 1000; for (;;) { const r = await js(f); if (r) return r; if (errs.length || await js('window.__lastError||""')) throw new Halt('stopped while waiting for: ' + what); if (Date.now() > end || Date.now() - t0 > max * 1000) throw new Halt('never came: ' + what); await wait(70); } };
 /** a real click, only where a real finger could press: on screen and not covered by something else */
 const press = async sel => { const r = await until(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e||e.disabled)return 0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);return r.width&&x>0&&y>0&&x<innerWidth&&y<innerHeight&&(e===o||e.contains(o))?{x,y}:0})()`, 'a free button ' + sel, 15); await M.move(r.x, r.y); await M.down(); await M.up(); };
-const boot = async () => { await p.goto('file://' + path.resolve('dist/' + out) + `?q=low&nr=1&lang=${lang}`); await p.waitForFunction('window.__game?.clock||window.__lastError', null, { timeout: 90000 }); await js(`__game.noRender=true;__game.fast=${fast}`); await until("document.querySelector('#title [data-x=go]')", 'the title'); };
+const boot = async () => { await p.goto('file://' + path.resolve('dist/' + out) + `?q=low&lang=${lang}`); await p.waitForFunction('window.__game?.clock||window.__lastError', null, { timeout: 90000 }); await js(`__game.noRender=true;__game.fast=${fast}`); await until("document.querySelector('#title [data-x=go]')", 'the title'); };
 /** plays a chapter with the hint of the moment, as tools/playtest.mjs does */
 const play = async () => {
   let still = 0, last = ''; for (;;) {
