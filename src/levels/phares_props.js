@@ -22,8 +22,6 @@ function lantern(b, L, roof, stone) {
   const M = new THREE.Matrix4().makeRotationY(L.ry).setPosition(x, h, z).multiply(xf(0, 0, HALO_OUT)); L.M = M; const at = m => M.clone().multiply(m);
   b.add(G.tor(HR + 0.26, 0.075, 3, 40), BRASS, at(xf())); b.add(G.tor(HR - 0.26, 0.055, 3, 36), '#a87638', at(xf())); for (let i = 0; i < 20; i++) b.add(G.box(0.06, 0.56, 0.06), '#a87638', at(new THREE.Matrix4().makeRotationZ(i / 20 * TAU).multiply(xf(0, HR, 0))));
   for (const a of [0.785, 2.356, 3.927, 5.498]) { const p = new V3(Math.cos(a) * (HR - 0.2), Math.sin(a) * (HR - 0.2), 0).applyMatrix4(M), q = new V3(Math.cos(a) * 1.5, Math.sin(a) * 1, -HALO_OUT + 0.5).applyMatrix4(M); bar(b, p.toArray(), q.toArray(), 0.05, BRASS, 4); }
-  // brass notch at 267 out of 400
-  const an = Math.PI / 2 - 267 / 400 * TAU; b.add(G.cone(0.26, 0.55, 4), '#ffd98f', at(new THREE.Matrix4().makeRotationZ(an + Math.PI / 2).multiply(xf(0, -HR - 0.92, 0))));
 }
 const win = (b, x, y, z, ry = 0, s = 1) => { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); b.add(G.box(0.62 * s, 0.98 * s, 0.14), DARK, M.clone().multiply(xf(0, 0, 0))); b.glow(G.box(0.4 * s, 0.74 * s, 0.1), PAL.lamp, M.clone().multiply(xf(0, 0, 0.05)), 1.7); };
 function striped(b, L) { // red and white classic
@@ -90,6 +88,8 @@ export function landmark() {
   const lensB = new Builder(); [[0.3, 0.42, -0.72], [0.48, 0.58, -0.4], [0.62, 0.62, -0.08], [0.58, 0.48, 0.26], [0.42, 0.28, 0.58]].forEach(([a, c, y]) => lensB.add(G.cyl(a, c, 0.24, 8), '#fff', xf(0, y, 0))); const lens = new THREE.InstancedMesh(lensB.build().userData.lit.geometry, patch(new THREE.MeshBasicMaterial(), { rim: 0 }), 4), top = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.5, 0).scale(0.75, 1.3, 0.75), patch(new THREE.MeshBasicMaterial(), { rim: 0 }), 4); lens.frustumCulled = top.frustumCulled = false; g.add(lens, top);
   LH.forEach((L, i) => { lens.setMatrixAt(i, xf(L.x, L.h + 0.1, L.z)); lens.setColorAt(i, col.set('#fff')); top.setColorAt(i, col.set('#fff')); });
   const gb = new Builder(); LH.forEach(L => gb.add(new THREE.CylinderGeometry(0.98, 0.98, 1.6, 12, 1, true), '#fff', xf(L.x, L.h, L.z))); g.add(mesh(gb.build().userData.lit.geometry, newMat('#cfe0ff', { opacity: 0.16, rough: 0.1, emissive: '#8fb4ff', ei: 0.25, side: THREE.DoubleSide }), { cast: false, receive: false }));
+  // a brass notch on each ring: how many signatures the lighthouse needs, out of 400
+  const notches = new THREE.InstancedMesh(G.cone(0.3, 0.66, 4), patch(new THREE.MeshBasicMaterial({ color: lum('#ffd98f', 1.25) }), { rim: 0 }), 4), notch = n => { const an = Math.PI / 2 - n / 400 * TAU; LH.forEach((L, i) => notches.setMatrixAt(i, L.M.clone().multiply(new THREE.Matrix4().makeRotationZ(an + Math.PI / 2)).multiply(xf(0, -HR - 1, 0)))); notches.instanceMatrix.needsUpdate = true; }; notches.frustumCulled = false; notch(240); g.add(notches);
   // Sentries: small lantern boats all around the reef
   const NB = 56, R = rng(5), bb = new Builder(); bb.add(new THREE.SphereGeometry(1, 7, 3, 0, TAU, Math.PI / 2, Math.PI / 2).scale(0.7, 0.62, 1.5), '#5b4a78', xf(0, 0.42, 0)); bb.add(G.cyl(1.07, 1.02, 0.12, 7).scale(0.7, 1, 1.5), BRASS, xf(0, 0.38, 0)); bb.add(G.slab(0.1, 1.9, 0.1), PAL.woodD, xf(0, 0.2, 0)); bb.add(G.cone(0.45, 0.4, 4), DARK, xf(0, 2.5, 0));
   const hull = new THREE.InstancedMesh(bb.build().userData.lit.geometry, newMat('#ffffff', { rough: 0.7 }), NB), fire = new THREE.InstancedMesh(G.box(0.48, 0.62, 0.48), patch(new THREE.MeshBasicMaterial(), { rim: 0 }), NB); hull.material.vertexColors = true; hull.frustumCulled = fire.frustumCulled = false;
@@ -99,6 +99,9 @@ export function landmark() {
   const paint = i => { const t = T[i]; for (let k = 0; k < LAMPS; k++) { const f = Math.max(0, Math.min(1, t.n - k)); lamps.setColorAt(i * LAMPS + k, f > 0.02 ? lum(t.nCol, 0.5 + 2.3 * f) : col.set(t.off || '#544f7c')); } lamps.instanceColor.needsUpdate = true; };
   const lm = {
     group: g, T, boats,
+    notch,
+    /** hide the small boats when another fleet is on the water */
+    harbor(on) { hull.visible = fire.visible = on; },
     /** number of lamps lit on ring i (0..40) */
     count(i, n, color) { const t = T[i]; if (color) t.nCol = color; t.n = n; paint(i); },
     power(i, on, color) { const t = T[i]; t.want = on; if (color) t.colW.set(color); },
@@ -172,13 +175,6 @@ export function ship() {
   // the quantum computer
   const q = new THREE.Group(); q.position.set(0.4, 11.4, 0); g.add(q); const qb = new Builder(); [[2.4, 0], [2.05, -1.5], [1.7, -2.9], [1.3, -4.2], [0.95, -5.4]].forEach(([r, y], i) => { qb.add(G.cyl(r, r, 0.24, 18), '#ffc766', xf(0, y, 0)); qb.add(G.cyl(r * 0.9, r * 0.9, 0.1, 18), '#a8703a', xf(0, y - 0.1, 0)); if (i < 4) for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + i * 0.3; qb.add(G.cyl(0.07, 0.07, 1.5, 4), '#ffe0a0', xf(Math.cos(a) * r * 0.62, y - 1.45, Math.sin(a) * r * 0.62)); } }); qb.glow(G.cyl(0.5, 0.3, 0.9, 8), PAL.bad, xf(0, -6.4, 0), 2.6); q.add(qb.build({ receive: false }));
   const bell = mesh(new THREE.CylinderGeometry(3, 3.2, 7.6, 20, 1, true), newMat('#ff9aa0', { opacity: 0.13, flat: false, side: THREE.DoubleSide, emissive: PAL.bad, ei: 0.35 }), { cast: false, receive: false }); bell.position.y = -2.9; const cap = mesh(G.dome(3, 20, 6), bell.material, { cast: false, receive: false }); cap.position.y = 0.9; q.add(bell, cap); const h = glow(PAL.bad, 26, 0.55); h.position.y = -3; q.add(h); g.q = q; g.halo = h; g.gun = new THREE.Object3D(); g.gun.position.set(0.4, 5, 0); g.add(g.gun); return g;
-}
-/** sparks that travel from one point to another: the votes of the Sentries */
-export function sparks(ctx, N = 240) {
-  const geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), L = Array.from({ length: N }, () => ({ t: -1 })), v = new V3(), c = new THREE.Color(); let head = 0;
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('size', new THREE.BufferAttribute(siz, 1)); const pts = new THREE.Points(geo, ctx.fx.mat); pts.frustumCulled = false; pts.renderOrder = 5; ctx.add(pts);
-  ctx.on(dt => { L.forEach((s, i) => { if (s.t < 0) return; s.t += dt / s.dur; const k = Math.min(1, s.t), e = k * k * (3 - 2 * k); v.lerpVectors(s.a, s.b, e); v.y += Math.sin(Math.PI * k) * s.arc; v.x += Math.sin(k * 9 + i) * 0.5 * (1 - k); pos.set([v.x, v.y, v.z], i * 3); siz[i] = s.size * Math.min(1, k * 8) * (0.75 + 0.5 * k); if (k >= 1) { s.t = -1; siz[i] = 0; s.done?.(); } }); for (const a of ['position', 'color', 'size']) geo.attributes[a].needsUpdate = true; });
-  return (a, b, { dur = 0.8, color = PAL.sysLight, size = 1.1, arc = 5, k = 2, done } = {}) => { const s = L[head]; if (s.t >= 0) s.done?.(); c.set(color).multiplyScalar(k); col.set([c.r, c.g, c.b], head * 3); Object.assign(s, { t: 0, a: a.clone(), b: b.clone(), dur, size, arc, done }); head = (head + 1) % N; };
 }
 /** slanted rain around the plaza. .set(0..1) */
 export function rain(ctx, N = 420) {
