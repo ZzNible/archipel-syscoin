@@ -1,5 +1,5 @@
 import { THREE, PAL } from './kit.js';
-import { heightAt } from '../world.js';
+import { heightAt, ISLES, ORDER } from '../world.js';
 import { clamp, damp, lerp, smooth } from './noise.js';
 import { skiff, companion, TRAILS, LAMPS } from '../flight_skiff.js';
 import { Ribbon, Spray } from './fx.js';
@@ -31,7 +31,7 @@ export class Player {
   spin(dir = 1) { if (!this.trick) this.trick = { k: 'roll', t: 0, dir, dur: 0.8, free: true }; this.emit('ring'); }
   /** a figure asked by the player: 'roll' to one side, or 'loop' */
   figure(k, dir = 1) { if (this.trick || this.cool > 0) return false; this.trick = { k, t: 0, dir, dur: k === 'loop' ? 1.45 : 0.72 }; this.cool = 0.25; this.speed = Math.max(this.speed, k === 'loop' ? 32 : 28); this.emit('trick', k); return true; }
-  setFlags(done) { this.g.flags.forEach((f, i) => { f.visible = !!done[i]; }); }
+  setFlags(done) { this.g.flags.forEach((f, i) => { f.visible = !!done[i]; }); this.dark = ORDER.filter((k, i) => !done[i]).map(k => ISLES[k].p); }
   /** fly there without the player having to steer */
   autopilot(target, onArrive, o = {}) { this.auto = target ? { target, onArrive, ...o } : null; }
   refill(k) { this.gauge = clamp(this.gauge + k); }
@@ -101,7 +101,11 @@ export class Player {
     const cp = Math.cos(c.pit), dx = Math.sin(c.yaw) * cp, dy = Math.sin(c.pit), dz = Math.cos(c.yaw) * cp, want = this.camPos.set(q.x - dx * c.dist, q.y - dy * c.dist + h, q.z - dz * c.dist), L = this._a; let lift = 0, near = 1;
     for (const s of [0.3, 0.5, 0.7, 0.85, 1]) { L.lerpVectors(q, want, s); const g = Math.max(heightAt(L.x, L.z), (this.sea?.heightAt?.(L.x, L.z) || 0)) + 1.5; if (L.y < g) lift = Math.max(lift, (g - L.y) / s); if (near === 1 && s > 0.3 && this.solids?.has(L.x, L.y + 0.4, L.z)) near = Math.max(0.42, s - 0.2); }
     c.lift = damp(c.lift, lift, lift > c.lift ? 9 : 2, dt); c.off = damp(c.off, 1 - near, near < 1 - c.off ? 10 : 1.6, dt); want.y += c.lift; want.lerp(this._b.copy(q).setY(q.y + 2), c.off);
+    // an island still in the dark is just ahead: the boat steps aside, its mast must not hide the place to go to
+    let ask = 0, at = 0; if (globalThis.__game?.mode === 'fly' && !this.trick) for (const o of this.dark || []) { const ox = o[0] - p.x, oz = o[1] - p.z, sn = Math.sin(this.yaw), cs = Math.cos(this.yaw), f = ox * sn + oz * cs, l = oz * sn - ox * cs, k = smooth(128, 96, f) * smooth(26, 44, f) * smooth(40, 14, Math.abs(l)); if (k > ask) { ask = k; at = l; } }
+    if (Math.abs(c.aside || 0) < 0.05) c.dir = at > 0 ? 1 : -1; c.aside = damp(c.aside || 0, ask * (c.dir || 1), 1.5, dt); { const m = c.aside * (portrait ? 1.25 : 2.3); want.x -= Math.cos(this.yaw) * m; want.z += Math.sin(this.yaw) * m; want.y += Math.abs(c.aside) * 0.9; }
     const rx = -Math.cos(this.yaw), rz = Math.sin(this.yaw), ah = 13 + sp * 5, look = this.camLook.set(q.x + Math.sin(this.yaw) * ah + rx * c.side * (calm ? 1.4 : 3.4), q.y + Math.sin(c.pit) * ah * 1.15 + (portrait ? -1.2 : 0.1) - this.skim * 0.6 - c.lift * 0.25, q.z + Math.cos(this.yaw) * ah + rz * c.side * (calm ? 1.4 : 3.4));
+    look.x -= Math.cos(this.yaw) * c.aside * (portrait ? 1.25 : 2.3); look.z += Math.sin(this.yaw) * c.aside * (portrait ? 1.25 : 2.3);
     cam.position.copy(want); cam.up.copy(UP); cam.lookAt(look); cam.rotateZ(-this.roll * (calm ? 0.08 : 0.27)); if (this.shake > 0.002 && !this.reduced) { cam.position.x += (Math.random() - 0.5) * this.shake; cam.position.y += (Math.random() - 0.5) * this.shake; this.shake *= Math.exp(-6 * dt); } this.eye = cam.position;
     const f = (portrait ? 66 : 55) + sp * (calm ? 3 : 7) + this.boosting * (calm ? 1 : 5) + c.kick * (calm ? 0 : 4); cam.fov = damp(cam.fov, f, 5, dt); cam.updateProjectionMatrix();
   }
