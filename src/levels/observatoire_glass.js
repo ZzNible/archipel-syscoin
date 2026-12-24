@@ -78,8 +78,3 @@ export function fuses(n, r0 = 1.37, r1 = 1.5) {
   const me = new THREE.InstancedMesh(g, m, n); me.frustumCulled = false; me.raycast = () => {}; me.renderOrder = 2; for (let i = 0; i < n; i++) me.setColorAt(i, _c.set('#fff'));
   me.put = (i, p, s, c, fuse, lit) => { me.setMatrixAt(i, _m.compose(p, _q.identity(), _s.setScalar(s))); me.setColorAt(i, _c.set(c)); st.setXY(i, fuse, lit); }; me.flush = () => { me.instanceMatrix.needsUpdate = me.instanceColor.needsUpdate = st.needsUpdate = true; }; return me;
 }
-
-/** a cone of light from the lamp of the hub to the front post */
-export function ray(color = PAL.lamp) {
-  const g = new THREE.CylinderGeometry(1, 0.12, 1, 20, 1, true).translate(0, 0.5, 0), m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color(color) }, uK: { value: 0.4 }, uTime: uniforms.uTime }, vertexShader: 'varying float vY; varying vec3 vN,vV; void main(){ vY=uv.y; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.0); vV=normalize(-m.xyz); gl_Position=projectionMatrix*m; }', fragmentShader: `uniform vec3 uC; uniform float uK,uTime; varying float vY; varying vec3 vN,vV; void main(){ float a=pow(abs(dot(vN,vV)),2.0)*(1.0-vY*0.75)*(0.9+0.1*sin(uTime*2.0-vY*9.0)); gl_FragColor=vec4(uC*a*uK,1.0);${OUT}}` })); m.raycast = () => {}; m.frustumCulled = false; m.renderOrder = 3; return m;
-}

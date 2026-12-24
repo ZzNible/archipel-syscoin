@@ -1,6 +1,6 @@
 // The posts of the crown: on each dais a guardian, an instrument and one gesture. The same posts serve the story (slow, nothing to lose) and the challenge.
 // A post receives a job (post.load), wakes up when it stands in front (post.start), and answers through post.on.hit / post.on.miss.
-import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, glow, block, villager, canvasTex, logoTex, lum } from '../core/kit.js';
+import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, villager, canvasTex } from '../core/kit.js';
 import { patch } from '../core/env.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 import { dial, sealRing } from './observatoire_glass.js';
@@ -32,7 +32,7 @@ function post(ctx, K, id, who, draw) {
   P.age = () => ctx.time - (P.t0 || 0);
   /** seconds until the ideal moment, negative just after it; a new moment is chosen after a move, or when the last one is long gone. next(): seconds to the coming one */
   P.plan = next => { const now = ctx.time; if (P.tg == null || now - P.tg > 0.6) P.tg = now + next(); else if (P.tg - now > 0.05) { const e = now + next(); if (Math.abs(e - P.tg) < 0.3) P.tg = e; } return P.tg - now; };
-  P.tick = (dt, t, front) => { const want = P.dark ? 0.03 : P.active ? 1 : P.ready ? 0.75 : 0.16; P.lit = damp(P.lit, want, 9, dt); P.joy = damp(P.joy, 0, 3.4, dt); P.warm.k = 0.03 + 0.13 * P.lit + 0.16 * P.joy; P.star.k = P.ready && !P.dark ? (0.75 + 0.35 * Math.sin(t * (P.fuse < 0.35 ? 13 : 5) + P.n)) * (front ? 0.35 : 1) : 0.08; if (P.ready && !front && !P.dark) { P.wv = (P.wv || 0) - dt; if (P.wv <= 0) { P.wv = 2.4; P.who?.emote('wave'); } } P.draw(dt, t, front); };
+  P.tick = (dt, t, front) => { const want = P.dark ? 0.03 : P.active ? 1 : P.ready ? 0.75 : 0.16; P.lit = damp(P.lit, want, 9, dt); P.joy = damp(P.joy, 0, 3.4, dt); P.warm.k = 0.03 + 0.13 * P.lit + 0.1 * P.joy; P.star.k = P.ready && !P.dark ? (0.75 + 0.35 * Math.sin(t * (P.fuse < 0.35 ? 13 : 5) + P.n)) * (front ? 0.35 : 1) : 0.08; if (P.ready && !front && !P.dark) { P.wv = (P.wv || 0) - dt; if (P.wv <= 0) { P.wv = 2.4; P.who?.emote('wave'); } } P.draw(dt, t, front); };
   return P;
 }
 /** speed of a decision: seconds since the post stood in front */
@@ -108,7 +108,7 @@ export function genesis(ctx, K) {
   const poly = (n, r, a0 = 0, in0 = 0) => { const s = new THREE.Shape(); for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, q = in0 && i % 2 ? r * in0 : r; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * q, Math.cos(a) * q); } s.closePath(); return s; }, SH = [r => poly(28, r * 0.96), r => poly(4, r * 1.24, Math.PI / 4), r => poly(3, r * 1.32), r => poly(10, r * 1.3, 0, 0.5)];
   const ext = (s, d) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2), shade = (a, z1) => (x, y, z) => new THREE.Color(a).multiplyScalar(z > z1 ? 1 : 0.42 + 0.2 * (y + 0.3)), one = f => { const b = new Builder(); f(b); return b.build().userData.glow; };
   const make = (i, broken) => one(b => { b.glow(ext(SH[i](0.21), 0.14), shade(broken ? '#d96a6a' : '#46dcb8', 0.069), null, 1.05); b.glow(ext(SH[i](0.125), 0.01), broken ? '#6a1626' : '#d9fff2', xf(0, 0, 0.078), broken ? 1 : 1.25); if (broken) for (const [x, y, r] of [[-0.03, 0.13, 0.5], [0.035, 0.03, -0.6], [-0.02, -0.08, 0.5], [0.03, -0.17, -0.5]]) b.glow(G.box(0.05, 0.16, 0.03), '#1a0614', xf(x, y, 0.09, 0, 0, r), 1); });
-  const good = SH.map((_, i) => make(i, false)), bad = SH.map((_, i) => make(i, true)), holes = SH.map((f, i) => { const m = one(b => { b.glow(ext(f(0.3), 0.02), '#8ff5dc', xf(0, 0, -0.012), 1.35); b.glow(ext(f(0.25), 0.02), '#03121c', xf(0, 0, 0.004), 1); }); m.position.set(0, 0.68, 0.0); m.visible = false; P.g.add(m); void i; return m; });
+  const good = SH.map((_, i) => make(i, false)), bad = SH.map((_, i) => make(i, true)), holes = SH.map((f, i) => { const m = one(b => { b.glow(ext(f(0.3), 0.02), '#8ff5dc', xf(0, 0, -0.012), 1.35); b.glow(ext(f(0.25), 0.02), '#03121c', xf(0, 0, 0.004), 1); }); m.position.set(0, 0.68, 0.0); m.visible = false; P.g.add(m); return m; });
   const N = 5, pool = Array.from({ length: N }, () => { const m = new THREE.Mesh(good[0].geometry, good[0].material); m.visible = false; m.raycast = () => {}; P.g.add(m); return m; }); const gb = new Builder(); gb.glow(G.tor(0.36, 0.028, 6, 30), '#ffe2a0', xf(0, 0, 0), 1.3); for (const s of [-1, 1]) gb.glow(G.cone(0.08, 0.13, 3), '#ffe2a0', xf(0, s * 0.45, 0, 0, 0, s > 0 ? Math.PI : 0), 1.5); const hoop = gb.build(); hoop.position.set(0, 1.58, 0.14); P.g.add(hoop);
   const GAP = 0.86, Y = 1.58, slot = K.glows.take({ post: P, y: 0.68, z: 0.2, c: PAL.zk, s: 2.4, k: 0 }); Object.assign(P, { kind: 'press', t: 0 }); let drop = null; const X = i => P.job.v * P.t - GAP * i - P.job.x0;
   P.show = j => { P.t = 0; P.cool = 0; holes.forEach((h, i) => { h.visible = i === j.shape; }); drop = null; };
@@ -143,7 +143,7 @@ export function pali(ctx, K) {
   P.hint = () => ({ do: () => P.choose(P.job.ok ? 1 : -1), id: 'ask' + P.n, bad: { do: () => P.choose(P.job.ok ? -1 : 1) } });
   P.draw = (dt, t) => { drop = damp(drop, 0, 9, dt); if (out) { out += dt; if (out > 0.75) { card.visible = false; out = 0; askTo = 0; } } const o = Math.max(0, out - 0.2), k = smooth(0, 0.5, o); card.position.set(-0.2 + (P.bounce ? Math.sin(o * 6) * 0.4 : dir * k * 1.5), 1.08 + drop * 1.3 + k * (dir > 0 && !P.bounce ? 0.9 : -0.7) + Math.sin(t * 1.7) * 0.012, 0.2 + k * 0.5); card.rotation.set(-0.06, Math.sin(t * 0.9) * 0.05, drop * 0.5 - dir * k * 1.2); card.scale.setScalar(Math.max(0.01, 1 - k * 0.95)); if (out && mark.visible) mark.scale.setScalar(1 + Math.max(0, 0.12 - out) * 8);
     for (const s of [no, yes]) { s.k = damp(s.k || 0, 0, 8, dt); s.position.y = 0.2 - s.k * 0.12 + (P.active ? Math.abs(Math.sin(t * 3.2 + (s === yes ? 1.2 : 0))) * 0.03 : 0); s.scale.setScalar(1 + s.k * 0.2); }
-    have = damp(have, P.rem / 10, 8, dt); ask = damp(ask, askTo, 14, dt); write(Math.round(P.rem)); for (let i = 0; i < 10; i++) { const v = clamp(have - i); coins.setMatrixAt(i, m4.makeScale(1, Math.max(0.001, v), 1).setPosition(0.92, 0.17 + i * 0.116 + (1 - v) * 0.3, 0.08)); coins.setColorAt(i, col.set('#6fa0ff').multiplyScalar(v > 0.01 ? 1 : 0)); } for (let i = 0; i < 15; i++) { const v = clamp(ask - i); coins.setMatrixAt(10 + i, m4.makeScale(v > 0.01 ? 0.92 : 0.001, Math.max(0.001, v), v > 0.01 ? 0.92 : 0.001).setPosition(0.53, 0.09 + i * 0.116, 0.2)); coins.setColorAt(10 + i, col.set('#ffc06a').multiplyScalar(1.05)); } coins.instanceMatrix.needsUpdate = coins.instanceColor.needsUpdate = true; };
+    have = damp(have, P.rem / 10, 8, dt); ask = damp(ask, askTo, 14, dt); write(Math.round(P.rem)); for (let i = 0; i < 10; i++) { const v = clamp(have - i); coins.setMatrixAt(i, m4.makeScale(v > 0.01 ? 1 : 0.001, Math.max(0.001, v), v > 0.01 ? 1 : 0.001).setPosition(0.92, 0.17 + i * 0.116 + (1 - v) * 0.3, 0.08)); coins.setColorAt(i, col.set('#6fa0ff').multiplyScalar(v > 0.01 ? 1 : 0)); } for (let i = 0; i < 15; i++) { const v = clamp(ask - i); coins.setMatrixAt(10 + i, m4.makeScale(v > 0.01 ? 0.92 : 0.001, Math.max(0.001, v), v > 0.01 ? 0.92 : 0.001).setPosition(0.53, 0.09 + i * 0.116, 0.2)); coins.setColorAt(10 + i, col.set('#ffc06a').multiplyScalar(1.05)); } coins.instanceMatrix.needsUpdate = coins.instanceColor.needsUpdate = true; };
   return P;
 }
 
@@ -167,4 +167,3 @@ export function ancre(ctx, K) {
 }
 
 export const POSTS = { pali, forge, jumeaux, fourches, phares, genesis, ancre };
-void glow; void block; void logoTex; void lum;

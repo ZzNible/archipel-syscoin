@@ -13,7 +13,7 @@ const text = {
     c_pali: 'Ça tient dans le budget ? **Droite** oui, **gauche** non', c_forge: 'Frappe quand l’aiguille est **dans le bleu**', c_fourches: 'Gauche ou droite : garde **le plus de travail**', c_phares: '**Maintiens**, puis lâche à **trois feux**', c_genesis: 'Touche quand passe **la bonne forme**',
     c_phrase: 'PHRASE SECRÈTE', c_two: 'Encore un feu', c_go: 'Lâche !',
     t_dark: 'Les phares s’éteignent. Sans sceau, on continue de miner.', t_back: 'Ils reviennent : un seul sceau va couvrir tous ces blocs.', t_comet: 'La comète est au plus près : tout compte double', t_crack: 'Attention, des blocs invalides se glissent dans les branches', t_gold: 'Un bloc doré est scellé : garde toujours sa branche', t_fake: 'Attention aux preuves fendues', t_liar: 'Un groupe signe un autre bloc : il ne compte pas',
-    w_deliver: 'Livré', w_deliverN: '{n} livrés', w_two: 'Deux mondes', w_proof: 'Preuve juste',
+    w_deliverN: '{n} livrés', w_two: 'Deux mondes',
     m_out: 'Hors du bleu : ce travail ne compte pas.', m_two: 'Trop tôt : il faut trois groupes sur quatre.', m_other: 'Le groupe rouge signe un autre bloc.', m_late: 'Trop tard : un tour passé ne se signe plus.', m_long: 'Plus longue, mais moins de travail.', m_light: 'Cette branche porte moins de travail.', m_crack: 'Un bloc invalide rend sa branche invalide.', m_lock: 'Elle efface le bloc scellé : refusée.', m_fake: 'Preuve fendue : elle est rejetée.', m_batch: 'Cette preuve est celle d’un autre lot.', m_over: 'Il reste {n} SYS : le contrat refuse.', m_shy: 'Refus de trop : cela tenait dans le budget.', m_phrase: 'Une phrase secrète ne se donne jamais.',
     m_t_pali: 'Sans réponse, la demande est repartie.', m_t_forge: 'Sans travail, un bloc ne compte pas.', m_t_fourches: 'Deux branches : il fallait choisir.', m_t_phares: 'Tour manqué : les signatures n’étaient pas là.', m_t_genesis: 'Sans preuve, le lot attend.',
   },
@@ -22,7 +22,7 @@ const text = {
     c_pali: 'Within the budget? **Right** yes, **left** no', c_forge: 'Strike when the needle is **in the blue**', c_fourches: 'Left or right: keep **the most work**', c_phares: '**Hold**, then let go at **three lights**', c_genesis: 'Tap when **the right shape** passes',
     c_phrase: 'SECRET PHRASE', c_two: 'One more light', c_go: 'Let go!',
     t_dark: 'The lighthouses go dark. Without a seal, mining goes on.', t_back: 'They are back: one seal will cover all these blocks.', t_comet: 'The comet is at its closest: everything counts double', t_crack: 'Careful, invalid blocks slip into the branches', t_gold: 'A golden block is sealed: always keep its branch', t_fake: 'Watch out for cracked proofs', t_liar: 'One group signs another block: it does not count',
-    w_deliver: 'Delivered', w_deliverN: '{n} delivered', w_two: 'Two worlds', w_proof: 'Right proof',
+    w_deliverN: '{n} delivered', w_two: 'Two worlds',
     m_out: 'Outside the blue: this work does not count.', m_two: 'Too early: three groups out of four are needed.', m_other: 'The red group signs another block.', m_late: 'Too late: a past round is no longer signed.', m_long: 'Longer, but with less work.', m_light: 'This branch carries less work.', m_crack: 'One invalid block makes its branch invalid.', m_lock: 'It erases the sealed block: refused.', m_fake: 'Cracked proof: it is rejected.', m_batch: 'This proof belongs to another batch.', m_over: '{n} SYS left: the contract refuses.', m_shy: 'One no too many: it fit in the budget.', m_phrase: 'A secret phrase is never given away.',
     m_t_pali: 'No answer: the request has left.', m_t_forge: 'Without work, a block does not count.', m_t_fourches: 'Two branches: a choice was needed.', m_t_phares: 'Round missed: the signatures were not there.', m_t_genesis: 'Without a proof, the batch waits.',
   },
@@ -111,6 +111,6 @@ export const defi = {
 
   async end(g) {
     const K = g.crown, S = g.lm, port = g.portrait; if (!S?.comet) return; g.status(null); g.hush(); const c = S.comet.state; S.lamps = LAMP_ORDER.map(() => 1); S.wantOpen = 1; S.aurora = 1.1; S.setLit(1); S.rate = 1.4; g.sfx('star'); g.act(null, 'joy'); const az = port ? -0.06 : -0.5, el = port ? 0.62 : 0.4, a0 = c.az, e0 = c.el; S.wantYaw = Math.PI - az + Math.round((S.yaw - Math.PI + az) / (Math.PI * 2)) * Math.PI * 2; S.wantElev = el;
-    g.tween(3, k => { c.az = lerp(a0, az, k); c.el = lerp(e0, el, k); c.k = lerp(c.k, 1, k); K.posts.forEach(p => { p.fuse = 0; }); }, 'sine').catch(() => {}); g.cam._go(new THREE.Vector3(...(port ? [0, 3.4, 21] : [1.2, 3.4, 18.4])), new THREE.Vector3(...(port ? [0, 10.5, -6] : [-3.6, 7.8, -6])), port ? 68 : 60, 0, 2.8, 'cine', null).catch(() => {}); await g.wait(1.4); g.act(null, 'wave'); g.sfx('good'); await g.wait(1.9);
+    g.tween(3, k => { c.az = lerp(a0, az, k); c.el = lerp(e0, el, k); c.k = lerp(c.k, 1, k); K.posts.forEach(p => { p.fuse = 0; }); }, 'sine').catch(() => {}); g.cam._go(new THREE.Vector3(...(port ? [0, 3.4, 21] : [1.4, 3.5, 16.8])), new THREE.Vector3(...(port ? [0, 10.5, -6] : [-3.6, 7.8, -6])), port ? 68 : 60, 0, 2.8, 'cine', null).catch(() => {}); await g.wait(1.4); g.act(null, 'wave'); g.sfx('good'); await g.wait(1.9);
   },
 };
