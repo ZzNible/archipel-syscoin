@@ -52,7 +52,7 @@ export const defi = {
       settle: (sl, chain, at) => { const q = sl.age < 0.45 ? 'perfect' : sl.age < 1.15 ? 'great' : 'good', c = Math.min(4, chain); g.done++; g.hit(q, { at, base: BASE * (sl.big ? 1.5 : 1) * (1 + 0.35 * c) }); if (chain >= 2) { g.ui.pop(g.t('run', { n: chain + 1 }), { kind: 'great', ...g._xy([0, B.L.rack.y - 1.9, B.L.rack.z]) }); g.act('zelie', 'joy'); } lm.drive(0.1 + 0.9 * clamp(g.done / 60), 0.35 + 0.65 * clamp(g.done / 45), 0); },
       refuse: (k, s, vars) => g.miss(k, { at: [s.x, 1.6, s.z], cost: k === 'raw' ? 1 : 2, vars }),
     } });
-    aside(g, B.L);
+    aside(g);
     const L = B.L, z = villager('#17907a', { hat: 'bun', scale: L === LAYOUT.port ? 1.5 : 1.4 }), port = L === LAYOUT.port, zp = port ? [-3.6, 0.5, -3] : L === LAYOUT.short ? [-9.9, 0.5, -1.4] : [-8.4, 0.5, 4.2]; { const b = new Builder(); b.add(G.cyl(0.95, 1.1, 0.5, 9), '#8d8cb8', null, 'stone'); b.add(G.cyl(1, 1, 0.08, 9), '#ddd6e2', xf(0, 0.48, 0), 'stone'); const o = b.build(); o.position.set(zp[0], 0, zp[2]); g.add(o); } z.position.set(zp[0], 0.56, zp[2]); z.rotation.y = 0.5; g.add(z); g.z = z;
     g.fg = forger(g, B, { taken: (n, sl) => g.miss('fake', { at: B.at(sl), vars: { n } }), gone: b => { if (g.live) g.hit('good', { at: b, base: BASE, word: 'seen' }); } }); g.fy = ferry(g, B);
     const m = g.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex(), color: '#fff1c4', transparent: true, opacity: 0, depthWrite: false, depthTest: false })); m.renderOrder = 7; g.add(m);
