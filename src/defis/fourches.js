@@ -6,13 +6,13 @@ import { Ride } from '../levels/fourches_ride.js';
 const text = {
   fr: {
     _title: 'La course des branches', _rule: 'À chaque aiguillage, prends la branche valide qui porte le plus de travail.', _how: 'Touche à gauche ou à droite (ou les flèches) : tu te penches, tu attrapes les paiements, tu choisis ta voie.',
-    _learn: 'Un nœud suit la branche valide qui cumule le plus de travail, et refuse toute branche qui oublie un bloc verrouillé.',
+    _learn: 'Un nœud suit la branche valide qui cumule le plus de travail, et refuse toute branche qui oublie un bloc verrouillé. Les poids sont exagérés pour le jeu.',
     light: 'Trop légère : un nœud suit le plus de travail.', long: 'Plus longue, mais moins de travail.', lock: 'Elle oublie le bloc verrouillé : refusée.', bad: 'Un bloc invalide : toute la branche est refusée.', late: 'Trop tard : choisis avant l’aiguillage.',
     seal: '{n} scellés', dark: 'Sentries éteintes : le travail décide', lit: 'Les Sentries signent de nouveau', load: 'à sceller',
   },
   en: {
     _title: 'The branch race', _rule: 'At every switch, take the valid branch that carries the most work.', _how: 'Tap left or right (or use the arrows): you lean, you grab payments, you choose your track.',
-    _learn: 'A node follows the valid branch with the most cumulative work, and rejects any branch that leaves out a locked block.',
+    _learn: 'A node follows the valid branch with the most cumulative work, and rejects any branch that leaves out a locked block. The weights are exaggerated for the game.',
     light: 'Too light: a node follows the most work.', long: 'Longer, but with less work.', lock: 'It leaves out the locked block: rejected.', bad: 'One invalid block: the whole branch is rejected.', late: 'Too late: choose before the switch.',
     seal: '{n} sealed', dark: 'Sentries out: work decides', lit: 'The Sentries are signing again', load: 'to seal',
   },
@@ -87,7 +87,7 @@ export const defi = {
     await g.until(() => !g.live); ride.tip = 0;
   },
   async end(g) {
-    const ride = g.ride; ride.storm(false); ride.relit = 9; ride.shotTo({ a: 2.55, d: 6.2, h: 2.1, la: 1.2, lh: 1.7, side: 0, fov: 44 }, 1.5); ride.o.speed = () => 9; ride.nova.look('camera'); ride.nova.emote('joy'); await g.wait(0.7); ride.puff(PAL.lock, 40, 0, 2); g.app.fx.confetti?.(g.world(ride.car), 60); await g.wait(1.5);
+    const ride = g.ride; ride.storm(false); ride.relit = 9; ride.shotTo({ a: 2.05, d: 6.2, h: 2.1, la: 0.9, lh: 1.7, side: 0, fov: 44 }, 1.5); const f = ride.forks[ride.fi]; ride.o.speed = r => Math.min(9, f && !f.state ? Math.max(0, (f.s - 15 - r.s) * 0.8) : 9); ride.nova.look('camera'); ride.nova.emote('joy'); await g.wait(0.7); ride.puff(PAL.lock, 40, 0, 2); g.app.fx.confetti?.(g.world(ride.car), 60); await g.wait(1.5);
   },
 };
 
