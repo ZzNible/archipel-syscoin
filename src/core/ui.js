@@ -11,12 +11,16 @@ import { Play } from './ui_play.js';
 import { Defi } from './ui_defi.js';
 import { Board } from './ui_board.js';
 import { Field } from './ui_field.js';
+import { WORDS } from './ui_words.js';
 export { rich };
 const CODEX = CX.CODEX;
 /** how many objectives each chapter gives, to show the way already covered: `steps` of the level, else this table */
 const STEPS = { forge: 8, phares: 9, ancre: 7, fourches: 8, jumeaux: 9, genesis: 12, pali: 12, observatoire: 8 };
 const GESTURE = h => !h ? 'flag' : h.wait ? 'eye' : h.drag || h.move ? 'drag' : h.hold ? 'hold' : h.dom ? 'pick' : 'tap';
-const later = (f, ms) => setTimeout(f, ms);
+const later = (f, ms) => setTimeout(f, ms), TEXT = Object.fromEntries(Object.keys(UI).map(l => [l, { ...WORDS[l], ...UI[l] }]));
+/** names of keys, drawn as key caps in the flying lesson */
+const KEYS = /ZQSD|WASD|Flèches|Arrow keys|Espace|Space|Maj|Shift|Entrée|Enter|[←→↑↓]/g, cap = (k, c = '') => `<kbd class="${c}">${k}</kbd>`;
+const capOf = m => /ZQSD|WASD/.test(m) ? [...m].map(c => cap(c)).join('') : /^(Fl|Arr)/.test(m) ? [...'↑↓←→'].map(c => cap(c)).join('') : cap(m, m.length > 1 ? 'lg' : '');
 
 export class Interface {
   constructor(app) {
@@ -34,11 +38,13 @@ export class Interface {
     new MutationObserver(() => this.dressSide()).observe($('#side'), { childList: true, subtree: true, characterData: true }); new MutationObserver(() => this.dressHelp()).observe($('#flyhelp'), { childList: true, characterData: true, subtree: true });
     this.place(); document.fonts?.ready?.then?.(() => this.stale());
   }
-  get L() { return UI[this.app.lang]; }
+  get L() { return TEXT[this.app.lang]; }
   /** French puts a space before the colon, English does not */
   get colon() { return this.app.lang === 'fr' ? '\u00a0: ' : ': '; }
   get calm() { return !!(this.app.reduced || this.app.test); }
   name(k) { return this.app.levels[k]?.text[this.app.lang]._name || k; }
+  /** the same name inside a sentence: "Rallume la Forge", "Relight the Forge" */
+  the(k) { return this.name(k).replace(/^(?:La |Le |Les |L’|The )/, m => m.toLowerCase()); }
   // ---------- pointer and keyboard ----------
   click(e) {
     const t = e.target.closest('[data-term]'); if (t) { e.stopPropagation(); this.popover(t.dataset.term, t); return; }
@@ -66,9 +72,9 @@ export class Interface {
   /** a tap on the empty scene also turns the page */
   advance() { const d = this.$('#dlg'); if (!d || !this.dlg || this.$('#card') || performance.now() - this.dlg.at < 260) return; if (this.dlg.typing()) this.dlg.all(); else if (this.dlg.done) d.click(); }
   // ---------- layout ----------
-  /** where there is no room on its left, the status badge sits under the objective (also after a rotation) */
-  place() { const s = this.$('#stat'), narrow = innerWidth <= 720; if (narrow !== (s.parentNode === this.goal)) { if (narrow) this.goal.append(s); else this.goal.after(s); } }
-  measure() { this.place(); this.stale(); this.layMessages(); const ot = this.$('#obj .ot'); if (ot && this._iw !== innerWidth) { this._iw = innerWidth; this.hug(ot); } this.fitCard(); const d = this.$('#dlg'), h = d ? d.offsetHeight + 14 : 0; this.dh = h; this.el.style.setProperty('--dh', h + 'px'); this.$('#acts').classList.toggle('up', !!d); }
+  /** on an upright phone, the status badge sits under the objective (also after a rotation) */
+  place() { const s = this.$('#stat'), narrow = innerWidth <= 720 && innerHeight > 480; if (narrow !== (s.parentNode === this.goal)) { if (narrow) this.goal.append(s); else this.goal.after(s); } }
+  measure() { this.place(); this.stale(); this.layMessages(); const m = this.$('#card'); if (m?.again && m.wide !== innerWidth > 760) m.again(); /* a map is drawn for one direction of the screen */ const ot = this.$('#obj .ot'); if (ot && this._iw !== innerWidth) { this._iw = innerWidth; this.hug(ot); } this.fitCard(); const d = this.$('#dlg'), h = d ? d.offsetHeight + 14 : 0; this.dh = h; this.el.style.setProperty('--dh', h + 'px'); this.$('#acts').classList.toggle('up', !!d); }
   /** share of the screen hidden by the bottom panel: the camera frames the scene above it */
   viewShift() { return Math.min(0.2, (this.dh || 0) / innerHeight * 0.46); }
   /** on a phone, the side chips move up to leave room for the action buttons */
@@ -97,9 +103,11 @@ export class Interface {
     const end = () => { d.classList.remove('talk'); d.classList.add('ready'); }, all = () => { clearTimeout(this.typer); W.forEach(s => s.classList.add('in')); i = W.length; end(); }, step = () => { const s = W[i++]; if (!s) return end(); s.classList.add('in'); A.audio?.voice?.(role, s.textContent); if (i >= W.length) return end(); this.typer = later(step, pause(s.textContent) * k); };
     d.classList.remove('ready'); if (this.calm) all(); else { d.classList.add('talk'); this.typer = later(step, 90); }
     this.dlg = { done, all, typing: () => i < W.length, len: plain(text).length, at: performance.now() }; A.audio?.duck?.(true);
-    d.onclick = e => { if (e.target.closest('[data-term],[data-a]')) return; if (this.dlg?.typing()) return this.dlg.all(); if (done && d.id) { const f = done; this.dlg = null; this.app.audio?.play('page'); this.hush(); f(); } };
+    d.onclick = e => { if (e.target.closest('[data-term],[data-a]')) return; if (this.dlg?.typing()) return this.dlg.all(); const word = A.touch && !e.target.closest('.go') && this.wordAt(d, e.clientX, e.clientY); if (word) { e.stopPropagation(); return this.popover(word.dataset.term, word); } if (done && d.id) { const f = done; this.dlg = null; this.app.audio?.play('page'); this.hush(); f(); } };
     if (done && !A.touch && !this.$('#card')) go.focus({ preventScroll: true }); this.measure();
   }
+  /** a finger that lands just beside a word of the glossary meant the word, not the next page */
+  wordAt(d, x, y) { let best = null, low = 14; for (const t of d.querySelectorAll('.term')) for (const r of t.getClientRects()) { const s = Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom); if (s < low) { low = s; best = t; } } return best; }
   hush() { clearTimeout(this.typer); const d = this.$('#dlg'); if (d) { d.id = ''; d.classList.add('out'); d.classList.remove('talk'); if (this.calm) d.remove(); else later(() => d.remove(), 190); this.app.audio?.duck?.(false); } this.dlg = null; this.measure(); }
   /** the last lines, to read again */
   log(back) { const L = this.L, c = this.card(`<header class="hdr">${icon('log', 'big')}<h2>${L.logTitle}</h2><p>${this.lines.length ? L.logIntro : L.logEmpty}</p></header><ol class="logs">${[...this.lines].reverse().slice(0, 40).map(l => `<li style="--wc:${l.c}"><span class="pt">${portrait(l.role)}</span><div><b>${esc(l.n)}</b><p>${rich(l.t)}</p></div></li>`).join('')}</ol>`, { pause: true, back, cls: 'logc' }); return c; }
@@ -110,8 +118,8 @@ export class Interface {
     const id = this.app.level?.id, S = this._seen?.id === id && this._seen.ctx === this.app.ctx ? this._seen : this._seen = { id, ctx: this.app.ctx, set: new Set() }, sig = plain(t).replace(/[\d\s\u00a0]+/g, ''); S.set.add(sig); const of = o.of || this.app.level?.steps || (this.app.ctx?.defi ? 0 : STEPS[id]) || 0, n = o.n ?? Math.min(S.set.size, of);
     this._og = o.icon || null; this._ok = ''; e.hidden = false; e.classList.remove('ok'); e.innerHTML = `<span class="gi"></span><span class="ot">${rich(t)}</span>${of > 1 ? `<span class="pips" role="img" aria-label="${fill(this.L.step, { n, of })}">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'on' : i === n - 1 ? 'cur' : ''}"></i>`).join('')}</span>` : ''}`; this.hug(e.querySelector('.ot')); this.gesture(true); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
   }
-  /** the little hand in front of the objective shows the gesture expected right now */
-  gesture(now) { const e = this.$('#obj'); if (e.hidden || e.classList.contains('ok')) return; let h = null; try { h = this.app.getHint?.(); } catch { /* the scene is changing */ } const k = this._og || GESTURE(h); if (k === this._ok && !now) return; if (k === 'eye' && !now && this._ok !== 'eye' && (this._ew = (this._ew || 0) + 1) < 4) return; this._ew = 0; this._ok = k; const g = e.querySelector('.gi'); if (g) { g.className = 'gi ' + k; g.innerHTML = icon(k); const L = this.L['g_' + k]; g.title = L || ''; } }
+  /** the little hand in front of the objective shows the gesture expected right now. While a well-timed gesture is not due yet it stays, dimmed, with a clock: `then` of the hint ('tap', 'hold'...), or a gesture that keeps coming back */
+  gesture(now) { const e = this.$('#obj'); if (e.hidden || e.classList.contains('ok')) return; let h = null; try { h = this.app.getHint?.(); } catch { /* the scene is changing */ } if (now) this._gb = null; let k = this._og || GESTURE(h), soon = false; const B = this._gb ||= { k: '', was: '', n: 0 }; if (k !== B.was) { if (B.was === 'eye' && k === B.k) B.n++; if (k !== 'eye') B.k = k; B.was = k; } if (k === 'eye' && !this._og && (h?.then || B.n)) { k = h?.then || B.k; soon = true; } const id = k + (soon ? '…' : ''); if (id === this._ok && !now) return; if (k === 'eye' && !now && this._ok !== 'eye' && (this._ew = (this._ew || 0) + 1) < 4) return; this._ew = 0; this._ok = id; const g = e.querySelector('.gi'); if (g) { g.className = `gi ${k}${soon ? ' soon' : ''}`; g.innerHTML = icon(k) + (soon ? `<u>${icon('clock')}</u>` : ''); g.title = soon ? this.L.soon : this.L['g_' + k] || ''; } }
   /** badge: is this mechanism live? A tap opens the whole scale. */
   status(s) { const b = this.$('#stat'); if (s === this._st && !b.hidden && s) return; this._st = s; b.hidden = !s; if (!s) { if (this.popEl?.classList.contains('scale')) this.popover(null); return; } b.className = `st-${s} fresh`; b.setAttribute('aria-label', this.L['st_' + s]); clearTimeout(this._stt); this._stt = setTimeout(() => b.classList.remove('fresh'), this.calm ? 0 : 4200); b.innerHTML = `${icon(s)}<span>${this.L['st_' + s]}</span>`; b.onclick = () => (this.popEl?.classList.contains('scale') ? this.popover(null) : this.scale(s, b)); }
   scale(s, at) { const L = this.L, R = ['research', 'integration', 'testnet', 'mainnet']; this.popover(null); const d = document.createElement('div'); d.id = 'pop'; d.className = 'scale'; d.setAttribute('role', 'dialog'); d.innerHTML = `<b>${L.statusAsk}</b>${s === 'timeless' ? '' : `<div class="road">${R.map((r, i) => `<i class="${r} ${i < R.indexOf(s) ? 'past' : r === s ? 'cur' : ''}">${icon(r)}</i>`).join('')}</div>`}<strong class="st-${s}">${icon(s)}${L['st_' + s]}</strong><p>${L[`st_${s}_d`]}</p>`; this.hang(d, at); }
@@ -136,8 +144,11 @@ export class Interface {
   actions(list) { const w = this.$('#acts'); w.innerHTML = ''; if (!list) { this.room(); return null; } const R = list.map((b, i) => { const e = document.createElement('button'); e.className = 'btn ' + (b.kind || ''); e.style.setProperty('--i', i); e.dataset.act = b.id || i; e.innerHTML = rich(b.label); e.disabled = !!b.disabled; e.onclick = () => b.on(); w.append(e); return e; }); this.room(); return R; }
   side(list) { const w = this.$('#side'); w.innerHTML = ''; (list || []).forEach(b => { const e = document.createElement('button'); e.className = 'chip'; e.dataset.side = b.id; e.textContent = b.label; e.onclick = b.on; if (b.id === 'auto') e.dataset.snd = ''; w.append(e); }); }
   dressSide() { const h = this.$('[data-side=hint]'); if (h) h.classList.toggle('ask', h.textContent === this.L.hintDo); this.$('#side').querySelectorAll('.chip').forEach(b => { if (b.getAttribute('aria-label') !== b.textContent) b.setAttribute('aria-label', b.textContent); }); }
-  /** "Space to speed up": the names of the keys become key caps */
-  dressHelp() { const h = this.$('#flyhelp'), t = h.textContent; if (h.querySelector('.fh') || !t) return; const caps = this.app.touch ? esc(t) : esc(t).replace(/ZQSD|WASD/g, m => [...m].map(c => `<kbd>${c}</kbd>`).join('')).replace(/Flèches|Arrow keys/g, '<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>').replace(/Espace|Space|Maj|Shift/g, '<kbd class="lg">$&</kbd>'); h.innerHTML = `<span class="fh">${icon(this.app.touch ? 'drag' : 'helm')}<span>${caps}</span></span>`; }
+  /** "Space to speed up": the names of the keys become key caps, and a second sentence (.more) gets its own line */
+  dressHelp() {
+    const h = this.$('#flyhelp'), A = this.app, more = h.querySelector('.more'); if (h.querySelector('.fh') || !h.textContent) return; const add = more ? more.textContent : ''; more?.remove(); const t = h.textContent, used = A.input?.used, caps = s => used === 'pad' ? esc(s).replace(/\b[ABXY]\b/g, m => cap(m)) : A.touch && used !== 'keys' ? esc(s) : esc(s).replace(KEYS, capOf);
+    h.innerHTML = `<span class="fh">${icon(A.touch && used !== 'keys' ? 'drag' : 'helm')}<span>${caps(t)}${add ? `<small>${caps(add)}</small>` : ''}</span></span>`;
+  }
   focusAt(x, y) { const f = this.$('#focus'); if (x == null) { f.hidden = true; return; } f.hidden = false; f.style.transform = `translate(${x}px,${y}px)`; clearTimeout(this._ft); this._ft = later(() => { f.hidden = true; }, 5000); }
   clearLevel() { this.messages(); this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
   cine(v) { this.el.classList.toggle('cine', v); }
@@ -157,21 +168,29 @@ export class Interface {
     c.innerHTML = `<div class="sheet ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${close ? `<button class="x" data-close data-snd="close" aria-label="${this.L.close}">${icon('x')}</button>` : ''}${back ? `<button class="x bk" data-back data-snd="page" aria-label="${this.L.backTitle}">${icon('back')}</button>` : ''}${html}</div>`;
     if (close) c.addEventListener('click', e => { if (e.target === c || e.target.closest('[data-close]')) { e.stopPropagation(); if (e.target.closest('[data-close]')) this.app.audio?.play('close'); this.closeCard(); } }); if (back) c.querySelector('[data-back]').onclick = back; const h = c.querySelector('h2'); if (h) { h.id ||= 'card-h'; c.firstChild.setAttribute('aria-labelledby', h.id); }
     c.addEventListener('scroll', () => { if (this.popEl) this.popover(null); }, { passive: true, capture: true }); c.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const F = [...c.querySelectorAll('button:not([disabled]),a[href],input')].filter(x => x.offsetParent), i = F.indexOf(document.activeElement); if (!F.length) return; if (i < 0 || (e.shiftKey ? i === 0 : i === F.length - 1)) { e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); } });
-    this.el.append(c); this.fitCard(); if (!this.app.touch) (c.querySelector('[data-af],[autofocus],.nx') || c.querySelector('.foot .btn') || c.querySelector('button'))?.focus({ preventScroll: true }); if (!prev) this.app.audio?.play(cls.includes('quiet') ? '' : 'open'); return c;
+    this.el.append(c); this.fitCard(); this.fade(c.querySelector('.fams')); if (!this.app.touch) (c.querySelector('[data-af],[autofocus],.nx') || c.querySelector('.foot .btn') || c.querySelector('button'))?.focus({ preventScroll: true }); if (!prev) this.app.audio?.play(cls.includes('quiet') ? '' : 'open'); return c;
   }
-  closeCard(swap) { const c = this.$('#card'); if (!c) return; this.popover(null); if (swap || this.calm) c.remove(); else { c.id = ''; c.classList.add('bye'); c.inert = true; later(() => c.remove(), 200); } const b = this._back; this._back = null; if (b?.isConnected) b.focus({ preventScroll: true }); this.onClose?.(); }
+  closeCard(swap) { const c = this.$('#card'); if (!c) return; this.popover(null); if (swap || this.calm) c.remove(); else { c.id = ''; c.classList.add('bye'); c.inert = true; later(() => c.remove(), 200); } const b = this._back; this._back = null; if (b?.isConnected) b.focus({ preventScroll: true }); if (!swap && this.app.mode === 'level') this.app.hold?.(); }
   quiz({ q, a, ok, why }, done) {
     this.hush(); const L = this.L, ord = a.map((_, i) => i); for (let i = ord.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; } a = ord.map(i => a[i]); ok = ord.indexOf(ok); this.quizOk = ok; // the right answer is never always in the same place
     const id = this.app.level?.id, c = this.card(`<div class="seal">${id ? medallion(id) : ''}</div><h3 class="kick">${L.quizTitle}</h3><h2 class="q">${rich(q)}</h2><div class="quiz">${a.map((t, i) => `<button data-i="${i}" data-snd="" style="--i:${i}"><i>${'ABCD'[i]}</i><span>${rich(t)}</span></button>`).join('')}</div><div class="end"></div>`, { close: false, cls: 'q' });
     const bs = [...c.querySelectorAll('.quiz button')]; c.querySelector('.quiz').onclick = e => { const b = e.target.closest('[data-i]'); if (!b || b.disabled) return; const right = +b.dataset.i === ok; bs.forEach((x, i) => { x.disabled = true; if (i === ok) { x.classList.add('ok'); x.firstChild.innerHTML = icon('check'); } }); if (!right) { b.classList.add('ko'); b.firstChild.innerHTML = icon('x'); } c.classList.add('done'); this.app.audio?.play(right ? 'good' : 'bad'); if (right) this.sparkle(b); c.querySelector('.end').innerHTML = `<div class="why ${right ? 'yes' : ''}"><b>${right ? L.right : L.wrong}.</b> ${rich(why)}</div><div class="foot"><button class="btn" data-snd="page">${L.cont}${icon('next')}</button></div>`; const n = c.querySelector('.end .btn'); n.onclick = () => { this.closeCard(); done(right); }; n.focus({ preventScroll: true }); this.fitCard(); const sh = c.querySelector('.sheet'); sh.scrollTo({ top: sh.scrollHeight, behavior: this.calm ? 'auto' : 'smooth' }); };
   }
-  /** end of a chapter: the lanterns light up one after the other, then what it leads to. done('defi'): the challenge of the island is wanted right away */
+  /**
+   * End of a chapter: the lanterns light up one after the other, then what it leads to. done('defi'): the challenge of the island is wanted right away.
+   * R: { title, keep (the one thing to remember), points, where, stars, next (the question that leads to the next island), short (the last island: nothing between the player and the sky) }
+   */
   recap(R, done, again = false) {
-    const { title, points, where, stars } = R;
-    const L = this.L, id = this.app.level?.id, c = this.card(`<div class="rays"></div><div class="rk"><div class="seal xl">${id ? medallion(id) : ''}</div><p class="kick">${L.wellDone}</p></div><h2>${rich(title)}</h2><div class="stars" role="img" aria-label="${stars} ${L.of} 3 ${L.stars}">${[1, 2, 3].map(() => lantern(false)).join('')}</div><div class="cols"><section><h3>${L.learned}</h3><ul class="pts">${points.map((p, i) => `<li style="--i:${i}"><i>${icon('check')}</i><span>${rich(p)}</span></li>`).join('')}</ul></section><section class="badges"><h3>${L.where}</h3>${where.map(([s, t]) => `<div><i class="st-${s}">${icon(s)}</i><span><b>${L['st_' + s]}.</b> ${rich(t)}</span></div>`).join('')}</section></div>${id && this.app.levels[id] ? this.further(id) : ''}<div class="foot"><button class="btn" data-snd="page">${L.cont}${icon('next')}</button>${this.defiText(id) ? `<button class="btn ghost mini" data-id="defi" data-snd="page">${icon('medal')}${L.defiHere}</button>` : ''}</div>`, { close: false, wide: true, cls: `recap quiet ${again ? 'still' : ''}` });
+    const { title, keep, points, where, stars, next, short } = R, L = this.L, id = this.app.level?.id, known = id && this.app.levels[id];
+    const fold = where.map(([s, t]) => `<div class="fo"><button data-fo data-snd="page" aria-expanded="false"><i class="st-${s}">${icon(s)}</i><b>${L['st_' + s]}</b><span>${esc(plain(t))}</span>${icon('chev')}</button><p hidden>${rich(t)}</p></div>`).join('');
+    const c = this.card(`<div class="rays"></div><div class="rk"><div class="seal xl">${id ? medallion(id) : ''}</div><p class="kick">${L.wellDone}</p></div><h2>${rich(title)}</h2>${keep ? `<p class="keep"><span>${rich(keep)}</span></p>` : ''}<div class="stars" role="img" aria-label="${stars} ${L.of} 3 ${L.stars}">${[1, 2, 3].map(() => lantern(false)).join('')}</div><div class="cols"><section><h3>${L.learned}</h3><ul class="pts">${points.slice(0, 3).map((p, i) => `<li style="--i:${i}"><i>${icon('check')}</i><span>${rich(p)}</span></li>`).join('')}</ul></section><section class="badges"><h3>${L.where}</h3>${fold}</section></div>${known && !short ? this.further(id) : ''}<div class="foot">${next ? `<p class="nq">${rich(next)}</p>` : ''}<button class="btn" data-snd="page">${L.cont}${icon('next')}</button>${this.defiText(id) && !short ? `<button class="btn ghost mini" data-id="defi" data-snd="page" hidden>${icon('medal')}${L.defiHere}</button>` : ''}</div>`, { close: false, wide: true, cls: `recap quiet ${again ? 'still' : ''} ${short ? 'last' : ''}` });
     const S = [...c.querySelectorAll('.stars svg')], light = i => { S[i].classList.add('on', 'pop'); if (!this.calm) { this.app.audio?.play('lamp', { pitch: i }); this.sparkle(S[i], 7); } }; if (again) S.forEach((x, i) => x.classList.toggle('on', i < stars)); else for (let i = 0; i < stars; i++) if (this.calm) light(i); else later(() => { if (c.isConnected) light(i); }, 620 + i * 430); c.querySelector('.foot .btn').onclick = () => { this.closeCard(); done(); };
-    c.addEventListener('click', e => { const b = e.target.closest('[data-id=defi],[data-field]'); if (!b) return; if (b.dataset.field) return this.codex('field:' + b.dataset.field, () => this.recap(R, done, true), true); this.closeCard(); done('defi'); });
+    // the small button repeats the ticket of the challenge only while the ticket is out of sight
+    const T = c.querySelector('.fur [data-id=defi]'), m = c.querySelector('.mini'); if (T && m && globalThis.IntersectionObserver) new IntersectionObserver(L => { m.hidden = L[L.length - 1].intersectionRatio > 0.5; }, { root: c.firstChild, rootMargin: '0px 0px -70px 0px', threshold: [0, 0.5, 1] }).observe(T);
+    c.addEventListener('click', e => { const f = e.target.closest('[data-fo]'); if (f) { const on = f.getAttribute('aria-expanded') !== 'true'; f.setAttribute('aria-expanded', on); f.nextElementSibling.hidden = !on; return this.fitCard(); } const b = e.target.closest('[data-id=defi],[data-field]'); if (!b) return; if (b.dataset.field) return this.codex('field:' + b.dataset.field, () => this.recap(R, done, true), true); this.closeCard(); done('defi'); });
   }
+  /** a row of tabs wider than the screen fades out on the side where more is waiting */
+  fade(row) { if (!row) return; const f = () => { const m = row.scrollWidth - row.clientWidth; row.classList.toggle('mL', row.scrollLeft > 4); row.classList.toggle('mR', row.scrollLeft < m - 4); }; row.addEventListener('scroll', f, { passive: true }); const on = row.querySelector('.on,[aria-pressed=true]'); if (on) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2); f(); }
   /** a few sparks around an element of the interface */
   sparkle(el, n = 14) { if (this.calm) return; const r = el.getBoundingClientRect(), w = document.createElement('div'); w.className = 'sparks'; w.style.left = r.left + r.width / 2 + 'px'; w.style.top = r.top + r.height / 2 + 'px'; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.5, d = 0.6 + Math.random() * 0.7; w.innerHTML += `<i style="--x:${(Math.cos(a) * (r.width * 0.5 + 34) * d).toFixed(0)}px;--y:${(Math.sin(a) * (r.height * 0.5 + 40) * d).toFixed(0)}px;--d:${(Math.random() * 90).toFixed(0)}ms"></i>`; } this.el.append(w); later(() => w.remove(), 900); }
   /** a word of the glossary, explained next to it */
@@ -194,12 +213,13 @@ export class Interface {
     // two labels piled up on each other: the upper one makes room, smoothly
     placed.sort((a, b) => b.y - a.y); placed.forEach((T, i) => { let up = 0; for (let k = 0; k < i; k++) { const B = placed[k], over = Math.min(T.x + T.w / 2, B.x + B.w / 2) - Math.max(T.x - T.w / 2, B.x - B.w / 2), gap = (T.h + B.h) / 2 + 2 - (B.y - B.up - (T.y - up)); if (over > Math.min(T.w, B.w) * 0.6 && gap > 0) up += gap; } T.up = T.up === undefined ? up : T.up + (up - T.up) * 0.2; if (T.up < 0.3 && !up) T.up = 0; const s = `translate(${T.x.toFixed(1)}px,${(T.y - T.up).toFixed(1)}px) translate(-50%,-50%)`; if (s !== T.s) T.e.style.transform = T.s = s; });
     const P = this.app.player.pos, put = []; if (this.app.mode !== 'fly') { for (const m of this.marks) if (!m.off) { m.off = true; m.e.style.display = 'none'; } return; }
+    if (this.frame % 20 === 1) { const q = h < 480 && this.$('#quest'); this._qr = q ? q.getBoundingClientRect() : null; } const Q = this._qr; // on a phone held sideways, no name slides under the quest
     const hide = m => { if (!m.off) { m.off = true; m.e.style.display = 'none'; } };
     for (const m of this.marks) { // the next island comes first in the list: the other names give way to it
       const nx = m.cls === 'next', d = v.copy(m.pos).distanceTo(P); v.applyMatrix4(cam.matrixWorldInverse); const back = v.z > -0.1, right = v.x > 0; v.applyMatrix4(cam.projectionMatrix);
       let x = (v.x * 0.5 + 0.5) * w, y = (0.5 - v.y * 0.5) * h; const seen = !back && x > 10 && x < w - 10; if (d <= 30 || (!nx && (!seen || d > 300))) { hide(m); continue; }
-      if (!seen) { x = right ? w : 0; y = h * 0.5; } if (m.off !== false) { m.off = false; m.e.style.display = ''; } const o = seen ? 0 : right ? 1 : -1; if (o !== m.o) { m.o = o; m.e.classList.toggle('off', !!o); m.e.classList.toggle('left', o < 0); m.bw = 0; } m.bw ||= m.e.offsetWidth;
-      const hw = Math.max(46, m.bw / 2 + 8); x = Math.max(hw, Math.min(w - hw, x)); y = Math.max(150, Math.min(h - 150, y)); if (put.some(b => Math.abs(b.x - x) < b.hw + hw - 10 && Math.abs(b.y - y) < 74)) { hide(m); continue; } put.push({ x, y, hw });
+      if (!seen) { x = right ? w : 0; y = h * 0.5; } if (m.off !== false) { m.off = false; m.e.style.display = ''; } const o = seen ? 0 : right ? 1 : -1; if (o !== m.o) { m.o = o; m.e.classList.toggle('off', !!o); m.e.classList.toggle('left', o < 0); m.bw = 0; } if (!m.bw) { m.bw = m.e.offsetWidth; m.bh = m.e.offsetHeight; }
+      const hw = Math.max(46, m.bw / 2 + 8); x = Math.max(hw, Math.min(w - hw, x)); y = Math.max(150, Math.min(h - 150, y)); if (Q && x - hw < Q.right && x + hw > Q.left) y = Math.max(y, Q.bottom + m.bh + 4); if (put.some(b => Math.abs(b.x - x) < b.hw + hw - 10 && Math.abs(b.y - y) < 74)) { hide(m); continue; } put.push({ x, y, hw });
       const t = Math.round(d) + ' m'; if (t !== m.t) m.em.textContent = m.t = t; m.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; m.e.style.opacity = nx ? 1 : Math.max(0.66, 1.1 - d / 420).toFixed(2);
     }
   }
