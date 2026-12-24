@@ -6,7 +6,7 @@
 
 Un jeu 3D d'exploration, dans le navigateur, pour comprendre comment fonctionne la blockchain Syscoin sans rien en savoir au départ.
 
-**Projet communautaire, non officiel.** Il n'est ni un produit de Syscoin, ni affilié à ses équipes. Il ne vend rien, ne connecte aucun wallet et ne demande jamais de clé.
+**Projet communautaire, non officiel.** Il n'est ni un produit de Syscoin, ni affilié à ses équipes. Il ne vend rien, ne connecte aucun portefeuille et ne demande jamais de clé.
 
 ## Le jeu
 
@@ -18,15 +18,15 @@ La chaîne de l'archipel s'est éteinte. À la barre de la Luciole, une petite b
 | Les Phares | Sentry Nodes et ChainLocks |
 | L'Ancre | le lien vers Bitcoin que préparent BTCPREV et BTCC |
 | Les Fourches | règle du plus grand travail et UTXO |
-| Les Jumeaux | Core et NEVM, deux chaînes qui avancent ensemble |
+| Les Jumeaux | Core et NEVM, deux moitiés d'une seule chaîne |
 | La Serre Genesis | lots et preuves de zkSYS |
-| Le Jardin de Pali | wallet, signatures, réseaux |
+| Le Jardin de Pali | signatures, plafonds, clés post-quantiques, deux clés |
 | L'Observatoire | le voyage complet d'un paiement |
 
-- **L'histoire** : huit chapitres, environ 25 minutes, à ton rythme. La partie se garde toute seule dans ton navigateur.
-- **Les défis** : un jeu d'adresse d'une minute par île, avec trois médailles, et un défi du jour au même tirage pour tout le monde. Un code ou un lien permet de lancer une partie à quelqu'un.
+- **L'histoire** : huit étapes de cinq minutes environ, à ton rythme. Ta progression est gardée dans ton navigateur.
+- **Les défis** : un jeu d'adresse d'une minute environ par île, avec trois médailles, et un défi du jour au même tirage pour tout le monde. Un code ou un lien permet de lancer une partie à quelqu'un.
 - **Le vol** : neuf régates, des éclats de savoir à cueillir, un chantier naval pour la barque.
-- **Le codex** : chaque mot expliqué, avec son statut réel et sa source publique. Le carnet « Pour de vrai » propose sept vérifications à faire hors du jeu.
+- **Le codex** : chaque mot expliqué, avec son statut réel et sa source publique. Le carnet « Pour de vrai » propose neuf vérifications à faire hors du jeu.
 
 Chaque mécanisme affiche son statut : en service sur le mainnet, sur le testnet public, en intégration ou en recherche. Ce qui n'est pas encore actif est dit clairement. Les nombres simplifiés pour le jeu sont signalés dans les fiches de fin de chapitre.
 
@@ -35,7 +35,7 @@ Chaque mécanisme affiche son statut : en service sur le mainnet, sur le testnet
 | | Ordinateur | Téléphone |
 | --- | --- | --- |
 | Barrer | flèches, ZQSD ou WASD | glisser le doigt |
-| Accélérer | Espace | bouton d'élan |
+| Accélérer | Espace | bouton Élan |
 | Se poser | E, ou pilote automatique | bouton |
 | Carte, codex | M, K | boutons du haut |
 | Pause | Échap | bouton du haut |
@@ -51,7 +51,7 @@ Une île ou un défi peut s'ouvrir seul dans une autre page, sans écran titre n
   src="https://zznible.github.io/archipel-syscoin/?embed=1&lang=fr#forge"
   title="Archipel Syscoin : la Forge"
   width="100%" height="640" style="border:0;border-radius:12px"
-  allow="fullscreen; clipboard-write" loading="lazy"></iframe>
+  allow="fullscreen; clipboard-write; web-share" loading="lazy"></iframe>
 ```
 
 | Adresse | Ce qui s'ouvre |
@@ -85,17 +85,21 @@ npm run pages    # construit le site dans site/, à publier tel quel
 
 Tout tient dans un seul fichier : code, polices, sons (synthétisés) et images (dessinées par le code). Le jeu n'appelle aucun serveur.
 
-Les robots de test demandent Playwright (`npm install --no-save playwright`) :
-
-```bash
-npm test                     # joue les huit chapitres
-node tools/defi.mjs forge    # joue le défi d'une île avec trois niveaux d'adresse
-node tools/voyage.mjs        # du titre à la deuxième île rallumée, avec de vrais clics
-```
-
 - `src/world.js` : l'archipel. `src/core/` : ciel, mer, barque, caméra, sons, interface.
 - `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. Les textes sont à l'intérieur, en français et en anglais.
 - `src/content/codex.js` : le glossaire. `src/content/field.js` : les vérifications à faire soi-même.
+
+## Vérifier le jeu
+
+Ces commandes jouent toutes seules et signalent la moindre erreur. Elles demandent Playwright (`npm install --no-save playwright`) :
+
+```bash
+npm test                     # les huit chapitres, du début à la fin
+node tools/defi.mjs forge    # le défi d'une île, avec trois niveaux d'adresse
+node tools/voyage.mjs        # du titre à la deuxième île rallumée, avec de vrais clics
+```
+
+Les médailles des défis sont réglées avec des joueurs modélisés (`tools/players/sim.mjs`), de la première à la dixième partie, et non avec un panel de vraies personnes.
 
 ## Exactitude
 
@@ -119,15 +123,15 @@ The chain of the archipelago has gone dark. At the helm of the Firefly, a small 
 | Lighthouses | Sentry Nodes and ChainLocks |
 | Anchor | the link to Bitcoin that BTCPREV and BTCC prepare |
 | Forks | the most-work rule and UTXO |
-| Twins | Core and NEVM, two chains that move together |
+| Twins | Core and NEVM, two halves of one chain |
 | Genesis Greenhouse | zkSYS batches and proofs |
-| Pali Garden | wallet, signatures, networks |
+| Pali Garden | signatures, caps, post-quantum keys, two keys |
 | Observatory | the whole journey of a payment |
 
-- **The story**: eight chapters, about 25 minutes, at your own pace. Your progress stays in your browser.
-- **The challenges**: a one-minute game of skill on each island, with three medals, and a daily challenge with the same draw for everyone. A code or a link lets you dare somebody.
+- **The story**: eight stops of about five minutes each, at your own pace. Your progress is saved in your browser.
+- **The challenges**: a game of skill of about a minute on each island, with three medals, and a daily challenge with the same draw for everyone. A code or a link lets you dare somebody.
 - **The flight**: nine regattas, shards of knowledge to pick up, a shipyard for the skiff.
-- **The codex**: every word explained, with its real status and its public source. The "For real" notebook offers seven checks to do outside the game.
+- **The codex**: every word explained, with its real status and its public source. The "For real" notebook offers nine checks to do outside the game.
 
 Each mechanism shows its status: live on mainnet, on the public testnet, in integration or in research. What is not active yet is said plainly. Numbers simplified for the game are pointed out on the card at the end of each chapter.
 
@@ -136,7 +140,7 @@ Each mechanism shows its status: live on mainnet, on the public testnet, in inte
 | | Computer | Phone |
 | --- | --- | --- |
 | Steer | arrows or WASD | drag a finger |
-| Speed up | Space | boost button |
+| Speed up | Space | Boost button |
 | Land | E, or autopilot | button |
 | Map, codex | M, K | buttons at the top |
 | Pause | Esc | button at the top |
@@ -152,7 +156,7 @@ One island or one challenge can open alone inside another page, with no title sc
   src="https://zznible.github.io/archipel-syscoin/?embed=1&lang=en#forge"
   title="Archipel Syscoin: the Forge"
   width="100%" height="640" style="border:0;border-radius:12px"
-  allow="fullscreen; clipboard-write" loading="lazy"></iframe>
+  allow="fullscreen; clipboard-write; web-share" loading="lazy"></iframe>
 ```
 
 | Address | What opens |
@@ -186,11 +190,21 @@ npm run pages    # builds the site into site/, ready to publish as it is
 
 Everything fits in one file: code, fonts, sounds (synthesized) and pictures (drawn by the code). The game calls no server.
 
-The test robots need Playwright (`npm install --no-save playwright`): `npm test` plays the eight chapters, `node tools/defi.mjs forge` plays the challenge of an island with three levels of skill, and `node tools/voyage.mjs` goes from the title to the second island relit, with real clicks.
-
 - `src/world.js`: the archipelago. `src/core/`: sky, sea, skiff, camera, sounds, interface.
 - `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. The texts are inside, in French and in English.
 - `src/content/codex.js`: the glossary. `src/content/field.js`: the checks to do yourself.
+
+### Checking the game
+
+These commands play on their own and report any error. They need Playwright (`npm install --no-save playwright`):
+
+```bash
+npm test                     # the eight chapters, from start to finish
+node tools/defi.mjs forge    # the challenge of an island, with three levels of skill
+node tools/voyage.mjs        # from the title to the second island relit, with real clicks
+```
+
+The medals of the challenges are set with modelled players (`tools/players/sim.mjs`), from their first to their tenth game, not with a panel of real people.
 
 ### Accuracy
 
