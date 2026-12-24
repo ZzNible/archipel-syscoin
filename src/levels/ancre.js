@@ -95,14 +95,14 @@ async function play(ctx) {
   };
   /** what every node does: put the engraving and the miner's plate side by side */
   const compare = async i => {
-    tc.show(false); tp.show(false); mining = 1; ctx.sfx('charge', { d: 0.8 }); const ok = i === goal, D = ok ? 0 : port ? 0.85 : 0.95, CK = [0, port ? 4.1 : 3.4, 6.4], ga = glyphMesh(hashM(i), 1.5, PAL.btcLight, 1.8), gb = glyphMesh(hashM(goal), 1.5, PAL.btcLight, 1.8); ga.position.copy(where(W1.b)); gb.position.copy(where(par.plate)); ctx.add(ga, gb);
+    tc.show(false); tp.show(false); mining = 1; ctx.sfx('charge', { d: 0.8 }); const ok = i === goal, D = ok ? 0 : port ? 0.85 : 0.95, CK = [0, port ? 4.1 : 3.4, 6.4], ga = glyphMesh(hashM(i), 1.5, PAL.btcLight, 1.8), gb = glyphMesh(hashM(goal), 1.5, PAL.btcLight, 1.8); ga.position.copy(where(W1.b)); gb.position.copy(where(par.plate)); ctx.add(ga, gb); if (!compare.plate) compare.plate = [new THREE.PlaneGeometry(1.82, 1.82), new THREE.MeshBasicMaterial({ color: '#17122f', transparent: true, opacity: 0.88 })]; for (const g of [ga, gb]) { const b = new THREE.Mesh(...compare.plate); b.position.z = -0.09; g.add(b); }
     ctx.move(ga, [CK[0] - D, CK[1], CK[2]], 0.9, { hop: 0.7 }).catch(soft); await ctx.move(gb, [CK[0] + D, CK[1], CK[2]], 0.9, { hop: 0.7 }); mining = 0.05; const tint = (g, c) => { g.material = g.material.clone(); g.material.color.copy(lum(c, 1.6)); };
     if (ok) { gb.visible = false; tint(ga, PAL.ok); ctx.burst(ga, PAL.ok, 60, { speed: 5 }); ctx.ring(ga, PAL.ok, { size: 1.9, normal: [0, 0, 1], width: 0.06 }); ctx.sfx('good'); W1.B.setGlow(1); at(0); ctx.toast('ok_eq', { kind: 'good' }); await ctx.wait(1.1); ctx.vanish(ga, 0.3).catch(soft); return true; }
     tint(ga, PAL.bad); tint(gb, PAL.bad); at(0); W1.B.setState('bad'); ctx.mistake('bad1'); ctx.ring(W1.B, PAL.bad, { size: 5, normal: [0, 0, 1] }); await ctx.tween(1.9, (k, r) => { const s = Math.sin(r * 60) * 0.05 * (1 - r); ga.position.x = CK[0] - D + s; gb.position.x = CK[0] + D - s; W1.B.rotation.z = Math.sin(r * 44) * 0.05 * (1 - r); });
     ctx.vanish(ga, 0.25).catch(soft); ctx.vanish(gb, 0.25).catch(soft); ctx.sfx('burst'); ctx.burst(W1.B, PAL.bad, 60, { speed: 7 }); W1.b.userData.gl.removeFromParent(); W1.B.setState(''); ctx.pop(W1.B, 1.42, 0.5).catch(soft); rope.visible = probe.visible = drum.visible = true; await ctx.wait(0.5); shot(CAM.sky, 1.2); tc.show(true); tp.show(true); return false;
   };
   for (;;) { const i = await launch(); await fetch(i); if (await compare(i)) break; }
-  await say('f3'); shot(CAM.maren, 1.6); await say('f5');
+  await ctx.wait(0.4); clear(); await say('f3'); shot(CAM.maren, 1.6); await say('f5');
 
   // ---------- act 2: the crossing. The skiff hangs from the Bitcoin chain, and every vote moves the anchor or keeps it ----------
   ctx.env.target = Math.max(night, 0.46); ctx.sfx('whoosh', { d: 1.6 }); at(0); ctx.audio.wind(0.35); [par.g, drum, probe, rope, W1.g, maren].forEach(o => { o.visible = false; }); tc.show(false); tp.show(false); lm.tail.visible = false; park(); ctx.offs.push(() => { lm.tail.visible = true; ctx.audio.wind(0); });
