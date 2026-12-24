@@ -10,6 +10,8 @@ import { rng, clamp } from './noise.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = c => new THREE.Color(c), TAU = Math.PI * 2;
 /** set once by the camera rig: lets everybody meet the eye of the player */
 export const world = { camera: null, reduced: false };
+/** casting.on(role): called each time a named character enters a scene (studio.js then takes the portrait) */
+export const casting = { on: null };
 
 // ---------- skeleton: name, parent, pivot in the rest pose (feet on y = 0, facing +z, left hand at +x) ----------
 const BONES = [
@@ -47,13 +49,13 @@ function face(o, F) {
   o.add('head', ell(0.036, 0.033, 0.045, 8, 6), mixc(s, '#e0604a', 0.16), xf(0, HY - 0.055, HR * 0.965), 'skin'); for (const i of [-1, 1]) o.add('head', ell(0.045, 0.07, 0.035, 8, 5), mixc(s, '#e0604a', 0.12), xf(i * HR * 0.985 * (F.wide || 1), HY - 0.035, -0.02), 'skin');
   o.add('chest', limb(V3(0, 0.84, 0), V3(0, 0.98, 0.005), 0.085, 0.08, 8), dark(s, 0.86), null, 'skin');
   // eyes: white, iris, pupil, two sparkles and a lash line. Closed, only the lash line is left
-  const iris = F.eyes || '#5b3a2a', ex = 0.122, ez = 0.292, lash = F.lash || '#241a30'; for (const i of [-1, 1]) {
+  const iris = F.lit ? lum(F.eyes, F.lit) : F.eyes || '#5b3a2a', ex = 0.122, ez = 0.292, lash = F.lash || '#241a30'; for (const i of [-1, 1]) {
     const m = (x, y, z, k = 1) => xf(i * ex + x, 1.2 + y, ez + z, 0, i * 0.3, 0, k); o.add('eyes', ell(0.069, 0.092, 0.036, L ? 10 : 14, L ? 6 : 9), '#fdf8f2', m(0, 0, 0), 'plain'); o.add('eyes', tor(0.071, 0.0125, 5, L ? 8 : 12, 2.5).rotateZ(0.32).scale(1, 1.28, 1), lash, m(0, 0.002, 0.016), 'plain');
     o.add('iris', ell(0.052, 0.07, 0.015, L ? 9 : 12, L ? 4 : 5), iris, m(i * -0.007, -0.006, 0.027), 'plain'); o.add('iris', ell(0.033, 0.046, 0.012, L ? 8 : 10, 4), '#15101f', m(i * -0.007, -0.002, 0.034), 'plain'); o.add('iris', ell(0.0135, 0.0165, 0.006, 6, 4), lum('#ffffff', 2.4), m(0.014, 0.024, 0.044), 'plain'); if (!L) o.add('iris', ell(0.007, 0.008, 0.005, 5, 3), lum('#ffffff', 1.8), m(-0.02, -0.024, 0.042), 'plain');
   }
   for (const [i, n] of [[1, 'browL'], [-1, 'browR']]) o.add(n, cap(F.brow || 0.0145, 0.075, 2, 6).rotateZ(Math.PI / 2).scale(1, 1, 0.8), F.browc || dark(F.hair, 0.75), xf(i * 0.125, 1.335, HR * 0.86, -0.25, i * 0.35, i * -0.1), 'hair');
   // mouth: a line that can smile or frown, and an open mouth used when speaking
-  o.add('smile', tor(0.062, 0.009, 5, 10, 2.1).rotateZ(-Math.PI / 2 - 1.05), '#7c2f34', xf(0, 1.055 + 0.05, HR * 0.945, 0.12), 'plain');
+  { const k = C(s), l = clamp(1 - (k.r * 0.3 + k.g * 0.6 + k.b * 0.1) * 5); o.add('smile', tor(0.062, 0.009 + l * 0.003, 5, 10, 2.1).rotateZ(-Math.PI / 2 - 1.05), mixc('#7c2f34', '#2a060c', l), xf(0, 1.055 + 0.05, HR * 0.945, 0.12), 'plain'); }
   o.add('open', ell(0.047, 0.042, 0.014, 10, 6), '#5e1c26', xf(0, 1.062, HR * 0.928, 0.16), 'plain'); o.add('open', ell(0.03, 0.017, 0.01, 8, 4), '#e8788a', xf(0, 1.043, HR * 0.953, 0.16), 'plain'); o.add('open', G.box(0.056, 0.012, 0.01), '#fdf8f2', xf(0, 1.091, HR * 0.955, 0.16), 'plain');
 }
 const HAIR = {
@@ -141,8 +143,9 @@ const CAST = {
   astra: { cloak: '#4b3aa8', skin: '#c98f68', hair: '#d9d4ec', eyes: '#5a3fc0', browc: '#a9a2c8', pose: { R: [-0.55, 0.12, -1.25] },
     dress(o, F) { legs(o, '#33286e', '#33286e'); coat(o, '#4b3aa8', { hem: 0.07, flare: 0.42, trim: '#dba65a', fold: 0.07 }); arms(o, '#5a48c0', F.skin, { bell: 1.6, cuff: '#dba65a', skin: F.skin }); cape(o, '#33286e', { len: 0.74, w: 0.42, lining: '#7a6ae0' }); o.add('chest', tor(0.17, 0.045, 7, 18).rotateX(Math.PI / 2).scale(1.05, 0.7, 1), '#dba65a', xf(0, 0.868, 0, 0.1), 'brass'); const R = rng(4); for (let i = 0; i < 20; i++) { const a = i * 2.4, y = 0.13 + (i / 20) * 0.62, r = (y > 0.5 ? 0.238 : 0.238 + (0.5 - y) * 0.44); o.add(y > 0.45 ? 'chest' : 'hips', G.oct(0.0135 + R() * 0.012), lum(PAL.lock, 1.9), xf(Math.sin(a) * r, y, Math.cos(a) * r * 0.9), 'plain', y > 0.45 ? null : ['skirt', () => (0.54 - y) * 2]); }
       face(o, F); HAIR.bun(o, F.hair, 0.31, -0.14, 0.15); for (const i of [-1, 1]) { o.add('hair', ell(0.05, 0.17, 0.045, 8, 6), F.hair, xf(i * 0.312, HY - 0.08, 0.05, 0, 0, i * 0.08), 'hair'); o.add('head', G.oct(0.022), lum(PAL.lock, 1.7), xf(i * 0.345, HY - 0.15, 0.03), 'plain'); } o.add('head', tor(HR * 1.085, 0.014, 5, 26).rotateX(Math.PI / 2 - 0.35), '#ffd48a', xf(0, HY + 0.14, -0.012), 'brass'); const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? 0.03 : 0.072; if (i) st.lineTo(Math.cos(a) * r, Math.sin(a) * r); else st.moveTo(Math.cos(a) * r, Math.sin(a) * r); } st.closePath(); o.add('head', new THREE.ExtrudeGeometry(st, { depth: 0.02, bevelEnabled: false }), lum('#ffe28a', 1.5), xf(0, HY + 0.265, HR * 0.93, -0.45), 'plain'); TOOL.scope(o); } },
-  nova: { cloak: '#3d57c4', skin: '#e8b48c', hair: '#3a2a48', eyes: '#2f7fe0', pose: { R: [-0.3, 0.12, -0.45] },
-    dress(o, F) { legs(o, '#2f3a78', '#7a4a34'); coat(o, '#3d6ae0', { hem: 0.27, flare: 0.31, trim: '#8fb4ff', belt: '#7a4a34' }); arms(o, '#3d6ae0', '#7a4a34', { cuff: '#f0e4d4', skin: F.skin }); strap(o, '#7a4a34'); o.add('chest', G.oct(0.04), lum(PAL.sysLight, 1.5), xf(0, 0.75, 0.225), 'plain'); o.add('chest', tor(0.15, 0.055, 7, 14).rotateX(Math.PI / 2), '#f3e6d4', xf(0, 0.872, 0, 0.1), 'cloth'); face(o, F); HAIR.cap(o, F.hair, { bangs: 5, low: 0.5 });
+  // the pilot of the skiff, and a program: her eyes and the stone that holds her scarf are lit from inside
+  nova: { cloak: '#3d57c4', skin: '#e8b48c', hair: '#5b2f28', eyes: '#3f9dff', lit: 1.4, pose: { R: [-0.3, 0.12, -0.45] },
+    dress(o, F) { legs(o, '#2f3a78', '#7a4a34'); coat(o, '#3d6ae0', { hem: 0.27, flare: 0.31, trim: '#8fb4ff', belt: '#7a4a34' }); arms(o, '#3d6ae0', '#7a4a34', { cuff: '#f0e4d4', skin: F.skin }); strap(o, '#7a4a34'); o.add('chest', tor(0.15, 0.05, 7, 14).rotateX(Math.PI / 2), '#f3e6d4', xf(0, 0.905, 0, 0.1), 'cloth'); o.add('chest', tor(0.172, 0.05, 7, 14).rotateX(Math.PI / 2), '#f2503f', xf(0, 0.838, 0.008, 0.16), 'cloth'); o.add('chest', G.oct(0.043), lum(PAL.sysLight, 1.7), xf(0.05, 0.792, 0.235, 0.1), 'plain'); for (const [i, l] of [[1, 0.36], [-1, 0.27]]) o.add('cape', G.slab(0.1, l, 0.03), '#f2503f', xf(i * 0.062, 0.84 - l, -0.225 - l * 0.16, 0.16, 0, i * 0.13), 'cloth'); face(o, F); HAIR.cap(o, F.hair, { bangs: 5, low: 0.5 });
       o.add('head', sph(HR * 1.12, 18, 9, 0, TAU, 0, Math.PI * 0.56).rotateY(Math.PI / 2), '#8a5638', xf(0, HY + 0.045, -0.035, -0.5), 'leather'); for (const i of [-1, 1]) { o.add('head', ell(0.05, 0.12, 0.09, 8, 6), '#8a5638', xf(i * 0.342, HY - 0.075, -0.02), 'leather'); o.add('head', cyl(0.08, 0.086, 0.055, 13).rotateX(Math.PI / 2), '#e6b565', xf(i * 0.098, HY + 0.265, HR * 0.86, -0.62), 'brass'); o.add('head', ell(0.062, 0.062, 0.022, 11, 5), '#8fd0ff', xf(i * 0.098, HY + 0.285, HR * 0.935, -0.62), 'metal'); } o.add('head', tor(HR * 1.13, 0.022, 5, 24).rotateX(Math.PI / 2 - 0.55), '#5c3626', xf(0, HY + 0.1, -0.03), 'leather'); } },
 };
 const BY_CLOAK = Object.fromEntries(Object.entries(CAST).map(([k, v]) => [v.cloak, k]));
@@ -179,7 +182,7 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
   let R = geos.get(key); if (!R) { const o = new Body(!role); let F = F0; if (F0) F0.dress(o, skin ? { ...F0, skin } : F0); else F = stranger(o, cloak, hat, sd); if (lantern) LANTERN(o); R = { geo: o.geometry(), F }; geos.set(key, R); }
   const F = R.F, g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.scale.setScalar(scale); g.role = role; g.userData.person = g;
   const bones = BONES.map(([n, , x, y, z]) => { const b = new THREE.Bone(); b.name = n; b.userData.p = V3(x, y, z); return b; }), J = {}; BONES.forEach(([n, p], i) => { J[n] = bones[i]; if (p) { const q = bones[B[p]]; q.add(bones[i]); bones[i].position.copy(bones[i].userData.p).sub(q.userData.p); } else bones[i].position.copy(bones[i].userData.p); }); for (const b of bones) b.userData.r = b.position.clone();
-  J.root.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones), me = new THREE.SkinnedMesh(R.geo, materials()[lantern ? 1 : 0]); me.add(J.root); me.bind(skel, new THREE.Matrix4()); me.castShadow = true; me.receiveShadow = false; me.boundingSphere = R.geo.boundingSphere.clone(); body.add(me);
+  J.root.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones), me = new THREE.SkinnedMesh(R.geo, materials()[lantern ? 1 : 0]); me.add(J.root); me.bind(skel, new THREE.Matrix4()); me.castShadow = true; me.receiveShadow = false; me.boundingSphere = R.geo.boundingSphere.clone(); body.add(me); g.userData.skin = me; if (role) casting.on?.(role);
   if (lantern) { const f = new THREE.Mesh(flameGeo(), matGlow()), h = glow(PAL.lamp, 1.35, 0.5); h.position.y = -0.21; J.toolL.add(f, h); g.userData.halo = h; }
   // chapters used to pin hats and tools on the old cone-shaped villagers: named characters already wear their own
   if (role) { const attic = new THREE.Group(); attic.visible = false; g.userData.attic = attic; for (const q of [g, body]) { const add = q.add; q.add = function (...L) { for (const x of L) { if (x.userData?.lit || x.userData?.glow) attic.children.push(x); else add.call(q, x); } return q; }; } }
@@ -235,5 +238,9 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
   g.talk = on => { st.on = !!on; if (on) gn = 0.35; return g; }; g.emote = n => { if (EMOTE[n]) { st.em = n; st.et = 0; } return g; }; g.look = p => { st.look = p || null; return g; }; g.walk = k => { st.walk = k == null ? null : clamp(k); return g; }; g.sit = on => { st.sit = on === false ? 0 : 1; return g; }; g.idle = () => { st.on = false; st.look = null; st.em = null; };
   g.headAt = (out = V3(0, 0, 0)) => J.head.getWorldPosition(out).add(tmpV.set(0, 0.2 * scale, 0)); g.joints = J; step(0.001, uniforms.uTime.value); return g;
 }
+/** the same character for a photograph: it uses the geometry that is already in memory */
+export const sitter = role => { const on = casting.on; casting.on = null; try { return person(CAST[role].cloak, { role, lantern: !geos.has(`${role}|false`) && geos.has(`${role}|true`) }); } finally { casting.on = on; } };
+/** has this character entered a scene already? */
+export const met = role => geos.has(`${role}|false`) || geos.has(`${role}|true`);
 /** the names that have a face of their own */
 export const ROLES = Object.keys(CAST);
