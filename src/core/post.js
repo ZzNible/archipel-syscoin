@@ -1,6 +1,7 @@
 // The lens: contact shadows, light shafts, glow, miniature depth of field, speed, pulse, film curve and grade per place.
 // Everything is written here for this game: the picture is read once per effect, at half size or less, and the last pass puts it all together.
-//   post.focus(point | null, { range, blur })  sharp zone around a point of the world, null = everything sharp
+//   post.focus(point | null, { range, blur })  sharp zone around a point of the world; null = back to normal: all sharp in flight,
+//                    a sharp stage in front of a soft horizon in the chapters (post.miniature = false removes that too)
 //   post.speed(k)    0..1, streaks at the edges      post.pulse(k, point?)  a short wave of light for a success, from the centre or from a point of the world
 //   post.look(id)    'sea' | 'title' | 'storm' | an island: the colours of the film, blended smoothly. 'storm' also darkens the sky and starts the rain on the sea.
 //   post.grade.uniforms.uFlash.value   white flash (thunder)
@@ -34,8 +35,8 @@ const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.0671
 
 // ---------- half size copy: colour without invalid pixels (one of them would blacken every blur), and in alpha the blur circle, negative in front of the focus ----------
 const HALF = `${SAFE}${DEPTH} varying vec2 vUv; uniform sampler2D tC; uniform vec2 uPx; uniform vec4 uFocus;
-  void main(){ vec3 s = vec3(0.0); float w = 0.0; for (int i=0;i<4;i++){ vec2 o = vec2(i&1, i>>1)-0.5; vec3 c = safe(texture2D(tC, vUv+o*uPx*1.0).rgb); float k = 1.0/(1.0+max(c.r,max(c.g,c.b))); s += c*k; w += k; }
-  float coc = 0.0; if (uFocus.w > 0.0) { float d = lin(texture2D(tDepth,vUv).r)-uFocus.x; coc = clamp((abs(d)-uFocus.y)/uFocus.z,0.0,1.0)*sign(d)*uFocus.w; } gl_FragColor = vec4(s/w, coc); }`;
+  void main(){ vec3 s = vec3(0.0); float w = 0.0, cv = 0.0; for (int i=0;i<4;i++){ vec2 o = vec2(i&1, i>>1)-0.5; vec4 t = texture2D(tC, vUv+o*uPx*1.0); vec3 c = safe(t.rgb); cv += t.a*0.25; float k = 1.0/(1.0+max(c.r,max(c.g,c.b))); s += c*k; w += k; }
+  float coc = 0.0; if (uFocus.w > 0.0) { float z = texture2D(tDepth,vUv).r, d = lin(z)-uFocus.x; coc = clamp((abs(d)-uFocus.y)/uFocus.z,0.0,1.0)*sign(d)*uFocus.w*(z < 1.0 ? 1.0 : 0.38)*(1.0-smoothstep(0.05,0.50,cv)); } gl_FragColor = vec4(s/w, coc); }`;
 // ---------- contact shadows (scalable ambient obscurance): r = light left, g = distance ----------
 const AO = n => `${DEPTH}${IGN} varying vec2 vUv; uniform vec2 uPx; uniform vec2 uR;
   void main(){ float z = texture2D(tDepth,vUv).r; if (z >= 1.0) { gl_FragColor = vec4(1.0, 2000.0, 0.0, 1.0); return; } vec3 P = posAt(vUv); float fade = 1.0-smoothstep(uR.y*0.45, uR.y, P.z); if (fade <= 0.0) { gl_FragColor = vec4(1.0, P.z, 0.0, 1.0); return; }
@@ -53,16 +54,16 @@ const SHAFT = n => `${IGN} varying vec2 vUv; uniform sampler2D tC, tDepth; unifo
 // ---------- depth of field: a disc of samples; what is sharp in front never bleeds ----------
 const DOF = n => `${IGN} varying vec2 vUv; uniform sampler2D tC; uniform float uAsp; void main(){ vec4 c = texture2D(tC,vUv); float phi = ign(gl_FragCoord.xy)*6.2831853; vec3 s = c.rgb; float w = 1.0, near = 0.0; for (int i=0;i<${n};i++){ float r = sqrt((float(i)+0.5)/${n.toFixed(1)}), th = float(i)*2.3999632+phi; vec4 t = texture2D(tC, vUv+vec2(cos(th)/uAsp,sin(th))*r*0.0135); float k = t.a > c.a ? min(abs(t.a),abs(c.a)) : abs(t.a); k = smoothstep(r-0.22, r+0.05, k); float lm = 1.0+0.5*min(max(t.r,max(t.g,t.b)),3.0); s += t.rgb*k*lm; w += k*lm; near += t.a < 0.0 ? k : 0.0; } gl_FragColor = vec4(s/w, clamp(near/${(n * 0.5).toFixed(1)},0.0,1.0)); }`;
 // ---------- last pass ----------
-const FINAL = `${SAFE}${DEPTH}${IGN}${TONE_GLSL} varying vec2 vUv; uniform sampler2D tC, tAO, tBloom, tShaft, tDof; uniform vec2 uPx; uniform vec4 uFocus, uOn, uPulse, uCen; uniform vec3 uLo, uHi, uShaftC, uAoTint; uniform float uTime, uVig, uFlash, uK, uSat, uExp, uGlow, uSpeed, uAsp;
+const FINAL = luma => `${SAFE}${DEPTH}${IGN}${TONE_GLSL} varying vec2 vUv; uniform sampler2D tC, tAO, tBloom, tShaft, tDof; uniform vec2 uPx; uniform vec4 uFocus, uOn, uPulse, uCen; uniform vec3 uLo, uHi, uShaftC, uAoTint; uniform float uTime, uVig, uFlash, uK, uSat, uExp, uGlow, uSpeed, uAsp;
   void main(){
     vec2 uv = vUv, q = (vUv-uCen.xy)*vec2(uAsp,1.0); float rad = length(q), ring = 0.0;
     if (uPulse.y > 0.001) { float x = (rad-uPulse.x)/(0.06+uPulse.x*0.16); ring = exp(-x*x)*uPulse.y; uv -= (vUv-uCen.xy)/max(rad,0.05)*ring*0.010*uPulse.z; }
-    vec3 c = texture2D(tC,uv).rgb; if (any(isnan(c)) || any(isinf(c))) { c = texture2D(tC,uv+uPx*3.0).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(0.05,0.05,0.12); } c = clamp(c, 0.0, 60.0);
+    vec4 c0 = texture2D(tC,uv); vec3 c = c0.rgb; float glass = smoothstep(0.05,0.50,c0.a); if (any(isnan(c)) || any(isinf(c))) { c = texture2D(tC,uv+uPx*3.0).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(0.05,0.05,0.12); } c = clamp(c, 0.0, 60.0);
     float z = texture2D(tDepth,uv).r, d = lin(z);
     if (uOn.y > 0.5) { // miniature photograph
-      vec4 b = texture2D(tDof,uv); float coc = clamp((abs(d-uFocus.x)-uFocus.y)/uFocus.z,0.0,1.0)*uFocus.w; c = mix(c, b.rgb, clamp(max(smoothstep(0.06,0.42,coc), b.a*1.4), 0.0, 1.0)); }
+      vec4 b = texture2D(tDof,uv); float coc = clamp((abs(d-uFocus.x)-uFocus.y)/uFocus.z,0.0,1.0)*uFocus.w*(z < 1.0 ? 1.0 : 0.38)*(1.0-glass); c = mix(c, b.rgb, clamp(max(smoothstep(0.06,0.42,coc), b.a*1.4), 0.0, 1.0)); }
     if (uOn.x > 0.5 && z < 1.0) { // contact shadows, tinted: indigo, never black, and never on what glows
-      float s = 0.0, w = 1e-4; for (int i=0;i<4;i++){ vec2 t = texture2D(tAO, uv+(vec2(i&1,i>>1)-0.5)*uPx*1.6).rg; float k = 1.0/(0.02+abs(t.g-d)/d); s += t.r*k; w += k; } float ao = s/w; ao = mix(ao, 1.0, smoothstep(0.9,2.2,max(c.r,max(c.g,c.b)))); c *= mix(uAoTint, vec3(1.0), ao); }
+      float s = 0.0, w = 1e-4; for (int i=0;i<4;i++){ vec2 t = texture2D(tAO, uv+(vec2(i&1,i>>1)-0.5)*uPx*1.6).rg; float k = 1.0/(0.02+abs(t.g-d)/d); s += t.r*k; w += k; } float ao = s/w; ao = mix(ao, 1.0, max(glass, smoothstep(0.9,2.2,max(c.r,max(c.g,c.b))))); c *= mix(uAoTint, vec3(1.0), ao); }
     if (uSpeed > 0.001) { // speed: the edges stretch, thin streaks of air pass by
       vec2 e = (vUv-0.5)*vec2(uAsp,1.0); float m = smoothstep(0.34,0.95,length(e))*uSpeed; if (m > 0.003) { vec3 s = c; float j = ign(gl_FragCoord.xy); for (int i=1;i<8;i++) s += safe(texture2D(tC, vUv-(vUv-0.5)*(float(i)+j-0.5)*0.0125*m).rgb); c = s/8.0; float an = atan(e.y,e.x)*64.0, id = floor(an), h = fract(sin(id*78.233)*43758.5453), ln = smoothstep(0.34,0.02,abs(fract(an)-0.5)); float run = fract(length(e)*0.55-uTime*(1.5+h*1.8)+h*7.0); c += vec3(0.80,0.90,1.0)*step(0.80,h)*ln*smoothstep(0.0,0.6,run)*smoothstep(1.0,0.80,run)*m*m*0.24; } }
     if (uOn.w > 0.01) { // rain, two curtains
@@ -73,7 +74,7 @@ const FINAL = `${SAFE}${DEPTH}${IGN}${TONE_GLSL} varying vec2 vUv; uniform sampl
     vec2 v = vUv-0.5; float vg = smoothstep(0.10,0.78,dot(v,v)*1.35)*uVig; g *= mix(vec3(1.0), vec3(0.42,0.38,0.60), vg); g += uFlash;
     c = g*g; c = mix(c*12.92, 1.055*pow(max(c,vec3(0.0031308)),vec3(1.0/2.4))-0.055, step(0.0031308,c));
     c += (fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.0,vec2(12.9898,78.233)))*43758.5453)-0.5)*0.0065; // grain, it also hides the steps of the gradients
-    gl_FragColor = vec4(c, dot(c, vec3(0.299,0.587,0.114))); }`;
+    gl_FragColor = vec4(c, ${luma ? 'dot(c, vec3(0.299,0.587,0.114))' : '1.0'}); }`;
 // ---------- smoothing of what the samples of the scene cannot smooth (glows, thin ropes), and a touch of sharpness everywhere else ----------
 const FXAA = `varying vec2 vUv; uniform sampler2D tC; uniform vec2 uPx; float L(vec2 o){ return texture2D(tC,vUv+o*uPx).a; }
   void main(){ vec4 m = texture2D(tC,vUv); float n = L(vec2(0.0,1.0)), s = L(vec2(0.0,-1.0)), e = L(vec2(1.0,0.0)), w = L(vec2(-1.0,0.0)), lo = min(m.a,min(min(n,s),min(e,w))), hi = max(m.a,max(max(n,s),max(e,w))), r = hi-lo;
@@ -88,17 +89,18 @@ export class Post {
     const V = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);
     this.s = { tDepth: { value: null }, uPr: { value: V() }, uNF: { value: new THREE.Vector2(0.3, 2400) }, uFocus: { value: V(10, 10, 10, 0) }, uAsp: { value: 1 }, uTime: { value: 0 } }; // shared by several passes
     this.fu = { ...this.s, tC: { value: null }, tAO: { value: null }, tBloom: { value: null }, tShaft: { value: null }, tDof: { value: null }, uPx: { value: new THREE.Vector2() }, uOn: { value: V() }, uPulse: { value: V() }, uCen: { value: V(0.5, 0.5) }, uLo: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3(1, 1, 1) }, uShaftC: { value: new THREE.Color() }, uAoTint: { value: new THREE.Vector3(0.30, 0.25, 0.47) }, uVig: { value: 1 }, uFlash: { value: 0 }, uK: { value: GRADE.k }, uSat: { value: GRADE.s }, uExp: { value: 1.08 }, uGlow: { value: 1 }, uSpeed: { value: 0 } };
-    this.grade = { uniforms: this.fu }; this.th = { value: 1.3 }; this.f = { p: null, v: new THREE.Vector3(), z: 20, range: 12, blur: 0, want: 0 }; this.sp = { v: 0, want: 0 }; this.pu = { t: 9, k: 0, p: null }; this.lookId = null; this.lk = flat(LOOKS.title); this._v = new THREE.Vector3(); this.w = this.h = 4;
+    this.grade = { uniforms: this.fu }; this.th = { value: 1.3 }; this.f = { p: null, v: new THREE.Vector3(), z: 20, r: 12, range: 12, blur: 0, want: 0 }; this.miniature = true; /* false: no softness at all when nothing asks for it */ this.sp = { v: 0, want: 0 }; this.pu = { t: 9, k: 0, p: null }; this.lookId = null; this.lk = flat(LOOKS.title); this._v = new THREE.Vector3(); this.w = this.h = 4;
   }
   // ---------- what the others call ----------
-  focus(point, { range = 12, blur = 1 } = {}) { const f = this.f; if (point) { f.v.copy(point); f.p = f.v; f.range = range; f.want = clamp(blur, 0, 1.5); if (f.blur < 0.02) { f.z = this.depthOf(point); f.r = range; } } else f.want = 0; }
+  focus(point, { range = 12, blur = 1 } = {}) { const f = this.f; if (point) { f.v.copy(point); f.p = f.v; f.range = range; f.want = clamp(blur, 0, 1.5); } else f.want = 0; }
   speed(k) { this.sp.want = clamp(k); }
   look(id) { this.lookId = LOOKS[id] ? id : 'sea'; }
   pulse(k = 1, point = null) { Object.assign(this.pu, { t: 0, k: clamp(k, 0, 1.5), p: point ? point.clone() : null }); }
   depthOf(p) { return Math.max(0.5, -this._v.copy(p).applyMatrix4(this.camera.matrixWorldInverse).z); }
   // ---------- machinery ----------
   resize(w, h, pr) { this.w = Math.max(4, Math.round(w * pr)); this.h = Math.max(4, Math.round(h * pr)); this.free(); }
-  free() { for (const t of this.all || []) { t.depthTexture?.dispose(); t.dispose(); } for (const m of this.mats || []) m.dispose(); this.all = this.mats = null; }
+  /** the shaders of the previous size are kept until the new ones have drawn once: they share the same programs, so nothing is compiled again */
+  free() { for (const t of this.all || []) { t.depthTexture?.dispose(); t.dispose(); } (this.old ||= []).push(...(this.mats || [])); this.all = this.mats = null; }
   target(w, h, o = {}) { const t = new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o }); this.all.push(t); return t; }
   mat(frag, uniforms = {}, blending = THREE.NoBlending) { const m = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: frag, depthTest: false, depthWrite: false, blending, toneMapped: false }); this.mats.push(m); return m; }
   build(q) {
@@ -109,7 +111,7 @@ export class Post {
     this.bl = []; let bw = hw, bh = hh; for (let i = 0; i < q.bloom && bw > 3 && bh > 3; i++) { this.bl.push({ a: this.target(bw, bh), b: this.target(bw, bh), w: bw, h: bh }); bw = Math.ceil(bw / 2); bh = Math.ceil(bh / 2); } this.mBright = this.mat(BRIGHT, { tC: { value: this.half.texture }, uTh: this.th }); this.mDown = this.mat(DOWN, { tC: T(), uPx: V2(0, 0) }); this.mUp = this.mat(UP, { tC: T(), tB: T(), uPx: V2(0, 0), uK: V2(1, 1) });
     if (q.shafts) { const sw = Math.ceil(w / 4), sh = Math.ceil(h / 4); this.sh = [this.target(sw, sh), this.target(sw, sh)]; this.mSh = this.mat(SHAFT(q.shafts), { tC: T(), tDepth: s.tDepth, uSun: { value: new THREE.Vector4() }, uAsp: s.uAsp, uFirst: { value: 1 } }); this.fu.tShaft.value = this.sh[1].texture; }
     if (q.dof) { this.dof = this.target(hw, hh); this.mDof = this.mat(DOF(q.dof), { tC: { value: this.half.texture }, uAsp: s.uAsp }); this.fu.tDof.value = this.dof.texture; }
-    this.mFinal = this.mat(FINAL, this.fu); if (q.fxaa) { this.ldr = this.target(w, h, { type: THREE.UnsignedByteType }); this.mFx = this.mat(FXAA, { tC: { value: this.ldr.texture }, uPx: V2(1 / w, 1 / h) }); }
+    this.mFinal = this.mat(FINAL(q.fxaa), this.fu); if (q.fxaa) { this.ldr = this.target(w, h, { type: THREE.UnsignedByteType }); this.mFx = this.mat(FXAA, { tC: { value: this.ldr.texture }, uPx: V2(1 / w, 1 / h) }); }
   }
   draw(m, to) { this.tri.material = m; this.r.setRenderTarget(to); this.r.render(this.tri, this.cam); this.passes++; }
   /** the 3D picture itself, before any lens (tools/nan.mjs looks at it) */
@@ -119,7 +121,9 @@ export class Post {
     const id = this.lookId || (g?.mode === 'level' && LOOKS[g.level?.id] ? g.level.id : g?.mode === 'title' ? 'title' : 'sea'), L = LOOKS[id]; if (id !== this._lk) { this._lk = id; this._to = flat(L); if (g?.env) g.env.stormTarget = id === 'storm' ? 1 : 0; } const k = 1 - Math.exp(-dt * 2.2), v = this.lk; for (let i = 0; i < v.length; i++) v[i] += (this._to[i] - v[i]) * (this.time < 0.3 ? 1 : k);
     const n = U.uNight.value; fu.uLo.value.set(v[0], v[1], v[2]); fu.uHi.value.set(v[3], v[4], v[5]); fu.uK.value = v[6]; fu.uSat.value = v[7] * (1 - 0.06 * n); fu.uExp.value = this.exposure * v[8] * (1 + 0.10 * n); fu.uVig.value = v[9]; fu.uGlow.value = v[10] * (0.95 + 0.25 * n); this.th.value = 1.3 - 0.42 * n; /* at night a small lamp is enough to glow */ this.wsh = v[11];
     // focus: glides from one subject to the next
-    if (f.p) { f.z = damp(f.z, this.depthOf(f.v), 5, dt); f.r = damp(f.r ?? f.range, f.range, 5, dt); f.blur = damp(f.blur, f.want, 3.5, dt); if (f.want === 0 && f.blur < 0.01) { f.p = null; f.blur = 0; } } s.uFocus.value.set(f.z, f.r ?? 10, Math.max(3, (f.r ?? 10) * 1.1 + f.z * 0.35), f.p ? f.blur : 0);
+    let z = 0, R = f.range, W = 0; if (f.p) { z = this.depthOf(f.v); W = f.want; }
+    if (W === 0 && this.miniature && g?.mode === 'level' && g.rig?.look) { const G = g.rig, d = G.pos.distanceTo(G.look) * (G.fit?.().back || 1); z = d; R = clamp(d * 0.45, 9, 26); W = 0.52; } // the whole stage stays sharp, only the far shore softens
+    if (W > 0) { if (f.blur < 0.02) { f.z = z; f.r = R; } f.z = damp(f.z, z, 5, dt); f.r = damp(f.r, R, 5, dt); } f.blur = damp(f.blur, W, 3.5, dt); if (W === 0 && f.blur < 0.01) { f.p = null; f.blur = 0; } s.uFocus.value.set(f.z, f.r, Math.max(3, f.r * 1.1 + f.z * 0.35), f.blur);
     this.sp.v = damp(this.sp.v, this.sp.want, this.sp.want > this.sp.v ? 3.5 : 2.2, dt); fu.uSpeed.value = this.reduced ? 0 : this.sp.v;
     const p = this.pu; p.t += dt; const pk = clamp(p.t / 0.95), pe = 1 - (1 - pk) * (1 - pk); fu.uPulse.value.set(0.04 + pe * 1.25, pk < 1 ? p.k * (1 - pk) * (1 - pk) * Math.min(1, p.t * 14) * (this.reduced ? 0.35 : 1) : 0, this.reduced ? 0 : 1, 0); if (p.t < 1 && p.p) { this._v.copy(p.p).project(cam); fu.uCen.value.set(clamp(this._v.x * 0.5 + 0.5, -0.2, 1.2), clamp(this._v.y * 0.5 + 0.5, -0.2, 1.2), 0, 0); } else if (p.t < 1) fu.uCen.value.set(0.5, 0.5, 0, 0);
   }
@@ -136,7 +140,7 @@ export class Post {
     const moon = U.uNight.value > 0.62, dir = moon ? U.uMoonDir.value : U.uSunDir.value, v = this._v.copy(dir).multiplyScalar(1000).add(c.getWorldPosition(this._w ||= new THREE.Vector3())), ahead = c.getWorldDirection(this._d ||= new THREE.Vector3()).dot(dir); let k = 0; if (q.shafts && ahead > 0.1) { v.project(c); const o = Math.max(Math.abs(v.x), Math.abs(v.y)); k = clamp((1.55 - o) / 0.6) * (moon ? 0.42 : 1) * this.wsh * (1 - U.uStorm.value * 0.7) * (moon ? 1 : clamp(1.15 - U.uNight.value * 1.3)); }
     if (k > 0.01) { const u = this.mSh.uniforms; u.uSun.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0, 0); u.tC.value = this.half.texture; u.uFirst.value = 1; this.draw(this.mSh, this.sh[0]); u.tC.value = this.sh[0].texture; u.uFirst.value = 0; this.draw(this.mSh, this.sh[1]); fu.uShaftC.value.copy(moon ? this._m ||= new THREE.Color('#9fb8ff') : U.uSunCol.value).multiplyScalar(1.05 * k); }
     const dof = q.dof && s.uFocus.value.w > 0.015; if (dof) this.draw(this.mDof, this.dof);
-    fu.uOn.value.set(q.ao ? 1 : 0, dof ? 1 : 0, k > 0.01 ? 1 : 0, this.reduced ? 0 : U.uStorm.value); this.draw(this.mFinal, q.fxaa ? this.ldr : null); if (q.fxaa) this.draw(this.mFx, null); r.setRenderTarget(null); r.shadowMap.autoUpdate = old;
+    fu.uOn.value.set(q.ao ? 1 : 0, dof ? 1 : 0, k > 0.01 ? 1 : 0, this.reduced ? 0 : U.uStorm.value); this.draw(this.mFinal, q.fxaa ? this.ldr : null); if (q.fxaa) this.draw(this.mFx, null); r.setRenderTarget(null); r.shadowMap.autoUpdate = old; if (this.old?.length) { for (const m of this.old) m.dispose(); this.old.length = 0; }
   }
 }
 export { LOOKS };

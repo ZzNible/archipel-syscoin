@@ -48,9 +48,12 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
         }
       }
       if (any(isnan(c)) || any(isinf(c))) c = uMid;
-      gl_FragColor = vec4(c, 1.0);
+      gl_FragColor = vec4(c, 0.0); // see the note about alpha in env.js
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
+      #ifdef TONE_MAPPING
+        gl_FragColor.a = 1.0; // straight to the screen
+      #endif
     }`;
 
 // ---------- clouds ----------
@@ -65,7 +68,7 @@ function field(n) {
 }
 function makeClouds() {
   const geo = new THREE.InstancedBufferGeometry(), pl = new THREE.PlaneGeometry(2, 1).translate(0, 0.5, 0); geo.index = pl.index; geo.setAttribute('position', pl.attributes.position); geo.setAttribute('uv', pl.attributes.uv);
-  const u = { ...uniforms, tCloud: maps.tCloud }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u,
+  const u = { ...uniforms, tCloud: maps.tCloud }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: u,
     vertexShader: /* glsl */`attribute vec4 aA, aB; uniform float uTime; varying vec2 vUv, vQ; varying vec3 vP, vR, vU, vF; varying vec2 vK;
     void main(){ float a = aA.x + uTime*0.00022*(1.0 + 900.0/aA.y); vec3 c = vec3(cos(a)*aA.y, aA.z, sin(a)*aA.y), to = cameraPosition-c; vF = normalize(vec3(to.x, to.y*0.45, to.z)); vR = normalize(cross(vec3(0.0,1.0,0.0), vF)); vU = cross(vF, vR);
       vP = c + vR*position.x*aA.w*0.5*aB.y + vU*(position.y-0.13)*aA.w*0.5; vR *= aB.y; vec2 t = uv; vUv = (t*vec2(0.992,0.985)+vec2(0.004,0.0075) + vec2(mod(aB.x,4.0), floor(aB.x/4.0)))*vec2(0.25,0.5); vQ = vec2(position.x, position.y) + aB.w*7.0; vK = vec2(aB.z, aB.w);
@@ -113,7 +116,7 @@ export function makeSky() {
   const sg = new THREE.BufferGeometry();
   sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('a', new THREE.BufferAttribute(a, 3));
   const stars = new THREE.Points(sg, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     uniforms: { ...uniforms, uPR: { value: 1 } },
     vertexShader: `attribute vec3 a; varying float vA, vH, vS; uniform float uTime,uNight,uPR,uStorm; void main(){ vH=a.z; vS=a.x;
       float tw = sin(uTime*(1.1+a.z*3.4)+a.y)*sin(uTime*(0.7+a.z*1.3)+a.y*2.7); vA = smoothstep(0.22,0.95,uNight + a.x*0.045) * (0.70+0.42*tw) * smoothstep(0.015,0.22,position.y) * (1.0-uStorm);

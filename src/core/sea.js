@@ -104,9 +104,12 @@ export class Sea {
         float ph = uNight*uNight*(1.0-uStorm*0.7); if (ph > 0.05) { float sp2 = smoothstep(0.60,0.74,texture2D(tNoise,p*0.21+vec2(t*0.004,0.0)).b)*smoothstep(0.52,0.66,texture2D(tNoise,p*0.034-vec2(t*0.003,t*0.002)).r); c += vec3(0.03,0.52,0.74)*ph*(foam*0.36 + wakeF*0.85 + abs(wakeH)*0.5 + sp2*0.34*near*(0.6+0.4*sin(t*1.7+p.x))); }
         vec4 hz = sysHaze(-V, dist, cameraPosition.y); hz.w = max(hz.w, smoothstep(700.0, 1500.0, dist)); c = mix(c, hz.rgb, hz.w);
         if (any(isnan(c)) || any(isinf(c))) c = uDeep;
-        gl_FragColor = vec4(c,1.0);
+        gl_FragColor = vec4(c,0.0); // see the note about alpha in env.js
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+      #ifdef TONE_MAPPING
+        gl_FragColor.a = 1.0; // straight to the screen
+      #endif
       }`,
     });
     this.mesh = new THREE.Mesh(disc(current().sea), mat); this.mesh.frustumCulled = false; this._n = current().sea; this.mesh.userData.noPick = true;

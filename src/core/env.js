@@ -258,7 +258,10 @@ export function patch(mat, { sway = 0, rim = 0.22, extraVert = '', extraFrag = '
           gl_FragColor.rgb += (skyBase(normalize(vec3(sysV.x, 0.10, sysV.z)))*0.62 + uSunCol*back*(1.0-uNight)*1.5 + vec3(0.42,0.56,0.95)*bm*bm*uNight*0.9) * rimv * ${(rim * 1.15).toFixed(3)} * (0.35 + 0.65*smoothstep(-0.05,0.4,sysN.y)); }` : ''}
         vec4 sysH = sysHaze(sysV, sysD, cameraPosition.y);
         ${add ? '\n#ifdef TONE_MAPPING\n gl_FragColor.rgb *= 0.5; // without the post chain, light is added after the film curve and would look twice as strong\n#endif\n' : ''}
-        gl_FragColor.rgb = ${add ? 'gl_FragColor.rgb * (1.0 - sysH.w)' : 'mix(gl_FragColor.rgb, sysH.rgb, sysH.w)'};`);
+        gl_FragColor.rgb = ${add ? 'gl_FragColor.rgb * (1.0 - sysH.w)' : 'mix(gl_FragColor.rgb, sysH.rgb, sysH.w)'};
+        ${mat.toneMapped === false ? '#if 0' : '#if defined( OPAQUE ) && ! defined( TONE_MAPPING )'}
+          gl_FragColor.a = 0.0; // the alpha of the picture counts what is transparent: the lens keeps glass and glows sharp
+        #endif`);
     if (lit) fs = fs
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADOW}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
