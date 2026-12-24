@@ -285,6 +285,57 @@ export const CODEX = {
     fr: { t: 'Agent', d: 'Un programme qui agit à ta place, par exemple pour réserver un télescope. Tu lui confies un droit limité, pas toute ta bourse. Avec une limite de 100 SYS, le [[contract|contrat]] paie une heure à 80 SYS et refuse celle à 120.' },
     en: { t: 'Agent', d: 'A program that acts on your behalf, for example to book a telescope. You give it a limited right, not your whole purse. With a limit of 100 SYS, the [[contract|contract]] pays for an hour at 80 SYS and refuses one at 120.' },
   },
+  // ---------- checking for real, and what lies next to the eight islands ----------
+  verify: {
+    cat: 'core', isle: 'phares', status: 'mainnet', src: CORE + 'src/rpc/blockchain.cpp',
+    fr: { t: 'Vérifier soi-même', d: 'Avec ton propre nœud Core, deux commandes suffisent pour un paiement reçu. « gettransaction » donne l’adresse, le montant et le bloc. « getblockheader » dit si ce bloc est couvert par un [[chainlock|ChainLock]] : la ligne « chainlock » doit valoir « true ».' },
+    en: { t: 'Checking it yourself', d: 'With your own Core node, two commands are enough for a payment you received. “gettransaction” gives the address, the amount and the block. “getblockheader” says whether that block is covered by a [[chainlock|ChainLock]]: the “chainlock” line must read “true”.' },
+  },
+  newnode: {
+    cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/native-proofs#historical-sync',
+    fr: { t: 'Le nœud qui arrive', d: 'Un nouveau nœud rattrape toute l’histoire sans les vieux [[blob|blobs]], effacés depuis longtemps : il garde leur empreinte et exige qu’un [[chainlock|ChainLock]] couvre ces blocs. Pour les blocs récents, il réclame les octets complets, verrou ou pas.' },
+    en: { t: 'The newcomer node', d: 'A new node catches up with the whole history without the old [[blob|blobs]], long since deleted: it keeps their fingerprints and requires a [[chainlock|ChainLock]] covering those blocks. For recent blocks it demands the full bytes, lock or no lock.' },
+  },
+  sampling: {
+    cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/comparison#how-networks-publish-rollup-data',
+    fr: { t: 'Tout lire ou échantillonner', d: 'Un nœud Syscoin en direct reçoit chaque blob en entier et refait son empreinte. Avec PeerDAS, un nœud Ethereum contrôle des morceaux choisis : moins de données à recevoir, mais il faut en réunir assez pour tout relire. Deux compromis différents.' },
+    en: { t: 'Read it all, or sample', d: 'A live Syscoin node receives each blob whole and recomputes its fingerprint. With PeerDAS, an Ethereum node checks chosen pieces: less data to receive, but enough of them must be gathered to read everything. Two different trade-offs.' },
+  },
+  interop: {
+    cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/zksys#sequencing-proving-and-recovery',
+    fr: { t: 'Message entre chaînes', d: 'Un marché sur une [[edgechain|Edgechain]], un coffre sur une autre. Le coffre ne s’ouvre que si le message vient du bon marché, pour la bonne commande, et s’appuie sur un règlement accepté. Le reçu de départ ne prouve pas l’arrivée.' },
+    en: { t: 'Message between chains', d: 'A market on one [[edgechain|Edgechain]], a vault on another. The vault opens only if the message comes from the right market, for the right order, and rests on an accepted settlement. The receipt on departure does not prove arrival.' },
+  },
+  zktoken: {
+    cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/modular-alignment#tapering-issuance-and-optional-gas-use',
+    fr: { t: 'Le jeton zkSYS', d: 'Conception de référence, à ne pas confondre avec le SYS. Il part de zéro et ne dépassera pas 210 millions. Un calendrier en réserve une part à qui dépose du SYS dans le coffre ou tient un [[sentry|Sentry]] éligible. Garder du SYS dans son portefeuille n’en donne pas.' },
+    en: { t: 'The zkSYS token', d: 'A reference design, not to be confused with SYS. It starts from zero and is capped at 210 million. A schedule reserves a share for those who deposit SYS in the vault or run an eligible [[sentry|Sentry]]. Keeping SYS in a wallet earns none.' },
+  },
+  service: {
+    cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/modular-alignment#who-gets-paid-for-a-proved-batch',
+    fr: { t: 'Bonus de preuve', d: 'Conception de référence : un Sentry installé depuis environ un an peut se porter volontaire pour fabriquer des [[proof|preuves]]. Son bonus en zkSYS suit les tâches acceptées et ne crée aucun SYS. L’application, elle, paie en SYS la publication et le règlement.' },
+    en: { t: 'Proving bonus', d: 'Reference design: a Sentry in place for about a year can volunteer to make [[proof|proofs]]. Its bonus, in zkSYS, follows the tasks accepted and creates no SYS. The app itself pays in SYS for publication and settlement.' },
+  },
+  p2mr: {
+    cat: 'pali', isle: 'pali', status: 'integration', src: DOC + 'architecture/post-quantum#native-spending',
+    fr: { t: 'Pièce post-quantique', d: 'En intégration, côté Core : la pièce que tu reçois ne montre qu’une empreinte. Ta clé publique apparaît seulement quand tu dépenses, avec une signature [[shrincs|SHRINCS]]. Ta [[change|monnaie]] peut repartir sous une empreinte neuve.' },
+    en: { t: 'Post-quantum coin', d: 'In integration, on the Core side: the coin you receive shows nothing but a fingerprint. Your public key appears only when you spend, with a [[shrincs|SHRINCS]] signature. Your [[change|change]] can leave under a fresh fingerprint.' },
+  },
+  mandate: {
+    cat: 'base', isle: 'observatoire', status: 'timeless', src: DOC + 'intro/human-and-ai',
+    fr: { t: 'Plafond ou budget', d: 'Cent SYS au plus par réservation : c’est une limite par demande. Dix demandes peuvent donc coûter 1 000 SYS. Pour borner le total, le [[contract|contrat]] doit tenir un budget commun et le diminuer à chaque achat. Une autorisation doit aussi pouvoir expirer et se retirer.' },
+    en: { t: 'Cap or budget', d: 'At most 100 SYS per booking: that is a limit on each request. Ten requests can still cost 1,000 SYS. To bound the total, the [[contract|contract]] must keep a shared budget and lower it with every purchase. A permission must also be able to expire and be withdrawn.' },
+  },
+  beyond: {
+    cat: 'base', isle: 'observatoire', status: 'timeless', src: DOC + 'intro/human-and-ai',
+    fr: { t: 'Ce qu’une preuve ne dit pas', d: 'Une réservation finale montre que l’heure est réservée et payée. Elle ne montre pas que le télescope a tourné : pour cela, on lit ses journaux et la carte publiée. Et si l’heure est annulée, le remboursement est un nouveau paiement, l’ancien reste écrit.' },
+    en: { t: 'What a proof does not say', d: 'A final booking shows that the hour is reserved and paid for. It does not show that the telescope ran: for that, you read its logs and the published map. And if the hour is cancelled, the refund is a new payment, the old one stays written.' },
+  },
+  firstcome: {
+    cat: 'base', isle: 'observatoire', status: 'timeless', src: DOC + 'reference/glossary',
+    fr: { t: 'Prendre date', d: 'Publie l’[[commitment|empreinte]] de ton travail avant de le montrer. Une fois ce bloc final, tout le monde peut contrôler que tu avais déjà ce fichier. Cela date le fichier, au bloc près. Cela ne dit pas qui a eu l’idée.' },
+    en: { t: 'Staking a date', d: 'Publish the [[commitment|fingerprint]] of your work before showing it. Once that block is final, anyone can check that you already had this file. It dates the file, to the block. It does not say who had the idea.' },
+  },
 };
 
 /** Facts collected while flying: two per island, each adds something the glossary does not say. */
