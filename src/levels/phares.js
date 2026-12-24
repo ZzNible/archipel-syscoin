@@ -72,9 +72,7 @@ async function play(ctx) {
   const { cam, app } = ctx, lm = ctx.isle.landmark, port = ctx.portrait, nf = n => num(n, ctx.lang), P = 1.36, S = 1.2, TX = port ? -1.1 : 0;
   lm.dark(); ctx.offs.push(() => { lm.setLit(app.progress.stars.phares ? 1 : 0); flash(0); }); ctx.env.target = 0.2;
   const grade = app.post.grade.uniforms.uFlash; let fl = 0; const flash = k => { fl = k; grade.value = k; }; ctx.on(dt => { if (fl > 0) { fl = Math.max(0, fl - dt * 0.9); grade.value = fl * (app.reduced ? 0.3 : 1); } });
-  /** cam.to with a far target: on phones the rig steps back in proportion to the distance of the target, so aim at a near point on the same line */
   const low = !port && innerHeight < 480; // phone held sideways: the buttons take the top right corner
-  const shot = (a, b, d, fov) => { if (!port) return cam.to(a, b, d, { fov }); const A = new V3(...a), D = new V3(...b).sub(A).normalize(); return cam.to(a, A.add(D).toArray(), d, { fov: fov / 1.42 }); };
   // --- Vega, in a yellow oilskin ---
   const vega = villager('#e2a63a', { scale: 1.4 }); vega.position.set(port ? -3.7 : -5.4, 0, port ? 2.2 : 3.6); vega.rotation.y = 0.45; ctx.add(vega); const blue = ctx.light('#ffd9b4', 26, [vega.position.x + 1.6, 3.3, vega.position.z + 3.2], 9); ctx.on((dt, t) => vega.bob(t));
   // --- the mast that carries the chain: one block on top of the other ---
@@ -178,7 +176,7 @@ async function play(ctx) {
   while (await ctx.choose([{ key: 'c_sign', kind: 'ghost' }, { key: 'c_refuse', kind: 'ghost' }]) === 0) { await twice(); ctx.hint = { dom: '[data-act="1"]' }; }
   ctx.ui.measure(); ctx.hint = null; ctx.objective(null); ctx.beam(jr.slot, twin, PAL.sysLight, { r: 0.1, life: 0.8 }); ctx.sfx('good'); await ctx.wait(0.25); tT.remove(); twin.setColor(PAL.bad); ctx.sfx('burst'); cam.shake(0.5); ctx.burst(twin, PAL.bad, 100, { speed: 9 }); ctx.vanish(twin, 0.2); await ctx.wait(0.5); await ctx.say('v14', { who: 'vega' });
   // ---------- the climax : the same gesture in the storm, while the dark ship shows its other block ----------
-  [tj, tB, ...tn].forEach(t => t.remove()); [jr, rack, big].forEach(o => ctx.vanish(o, 0.4)); await ctx.wait(0.4); boat.visible = storm = false; rn.set(0); Object.assign(pq, { on: true, each: PQ / 3 }); sealed = false; goal = null; app.post?.look('storm'); ctx.offs.push(() => app.post?.look('phares')); ctx.env.target = 1; W.storm = true; W.beam.u.uP.value.x = 1; W.rays.forEach(r => { r.u.uP.value.x = 0.5; }); W.arrive(); W.vega.emote(null); field(1010, true);
+  [tj, tB, ...tn].forEach(t => t.remove()); [jr, rack, big].forEach(o => ctx.vanish(o, 0.4)); await ctx.wait(0.4); boat.visible = storm = false; rn.set(0); Object.assign(pq, { on: true, each: PQ / 3 }); sealed = false; goal = null; app.post?.look('storm'); ctx.offs.push(() => app.post?.look('phares')); ctx.env.target = 1; W.storm = true; W.beam.u.uP.value.x = 1; W.rays.forEach(r => { r.u.uP.value.x = 0.5; }); W.arrive(); W.chain.unshift({ sealed: true, h: 1005 }); field(1010, true);
   W.after = () => { const T = W.twin; if (T && T.t > T.dur + 1.5 && !W.sealed) Object.assign(T, { t: -1, dir: -T.dir, v: 0.25 + (T.v + 0.37) % 0.5, face: undefined }); }; await climb('o10', 'c_each2'); await ctx.until(() => sealed); const trio = await sealOver();
   // the storm opens
   app.post?.look('phares'); ctx.env.target = 0.55; ctx.audio.setMood(0); W.storm = false; W.beam.u.uP.value.x = 0.12; ctx.tween(2.4, k => { W.up = k * 0.6; }).catch(() => {}); await ctx.wait(2.6);

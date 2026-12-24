@@ -113,7 +113,7 @@ export function landmark() {
     update(dt, t, active) {
       T.forEach((o, i) => {
         o.on = damp(o.on, o.want, 2.6, dt); o.col.lerp(o.colW, 1 - Math.exp(-3 * dt)); const u = o.beam.material.uniforms, q = o.aim ? 1 : 0; o.f = damp(o.f, q, 3.4, dt);
-        if (o.aim) { const d = o.aim.clone().sub(o.L.c), L = d.length(); d.normalize(); o.dir.lerp(d, 1 - Math.exp(-(o.fast || 3.4) * dt)).normalize(); o.len = damp(o.len, L, o.fast || 3.4, dt); o.r1 = damp(o.r1, o.thin, 3.4, dt); o.yaw = Math.atan2(o.dir.x, o.dir.z); }
+        if (o.aim) { const d = o.aim.clone().sub(o.L.c), L = d.length(); d.normalize(); o.dir.lerp(d, 1 - Math.exp(-3.4 * dt)).normalize(); o.len = damp(o.len, L, 3.4, dt); o.r1 = damp(o.r1, o.thin, 3.4, dt); o.yaw = Math.atan2(o.dir.x, o.dir.z); }
         else { o.yaw += dt * o.spin; const d = new V3(Math.sin(o.yaw) * 0.995, -0.06, Math.cos(o.yaw) * 0.995); o.dir.lerp(d, 1 - Math.exp(-5 * dt)).normalize(); o.len = damp(o.len, 54, 2, dt); o.r1 = damp(o.r1, 4.6, 2, dt); }
         o.beam.quaternion.setFromUnitVectors(new V3(0, 0, 1), o.dir); u.uR.value.set(0.42, o.r1); u.uL.value = o.len; u.uF.value = o.f; u.uC.value.copy(o.col).multiplyScalar(1.5); u.uO.value = o.on * (0.42 + 0.3 * o.f) * (0.96 + 0.04 * Math.sin(t * 5 + i));
         lens.setColorAt(i, col.copy(o.col).lerp(new THREE.Color('#fff'), 0.35).multiplyScalar(0.35 + 2.2 * o.on)); top.setColorAt(i, col.copy(o.col).multiplyScalar(0.4 + 1.8 * o.on)); top.setMatrixAt(i, xf(o.L.x, o.L.h + 4.35 + Math.sin(t * 1.4 + i) * 0.1, o.L.z, 0, t * 0.7 + i, 0)); o.halo.material.color.copy(o.col); o.halo.material.opacity = 0.12 + 0.44 * o.on; o.halo.scale.setScalar(6 + 5 * o.on);
@@ -175,13 +175,6 @@ export function ship() {
   // the quantum computer
   const q = new THREE.Group(); q.position.set(0.4, 11.4, 0); g.add(q); const qb = new Builder(); [[2.4, 0], [2.05, -1.5], [1.7, -2.9], [1.3, -4.2], [0.95, -5.4]].forEach(([r, y], i) => { qb.add(G.cyl(r, r, 0.24, 18), '#ffc766', xf(0, y, 0)); qb.add(G.cyl(r * 0.9, r * 0.9, 0.1, 18), '#a8703a', xf(0, y - 0.1, 0)); if (i < 4) for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + i * 0.3; qb.add(G.cyl(0.07, 0.07, 1.5, 4), '#ffe0a0', xf(Math.cos(a) * r * 0.62, y - 1.45, Math.sin(a) * r * 0.62)); } }); qb.glow(G.cyl(0.5, 0.3, 0.9, 8), PAL.bad, xf(0, -6.4, 0), 2.6); q.add(qb.build({ receive: false }));
   const bell = mesh(new THREE.CylinderGeometry(3, 3.2, 7.6, 20, 1, true), newMat('#ff9aa0', { opacity: 0.13, flat: false, side: THREE.DoubleSide, emissive: PAL.bad, ei: 0.35 }), { cast: false, receive: false }); bell.position.y = -2.9; const cap = mesh(G.dome(3, 20, 6), bell.material, { cast: false, receive: false }); cap.position.y = 0.9; q.add(bell, cap); const h = glow(PAL.bad, 26, 0.55); h.position.y = -3; q.add(h); g.q = q; g.halo = h; g.gun = new THREE.Object3D(); g.gun.position.set(0.4, 5, 0); g.add(g.gun); return g;
-}
-/** sparks that travel from one point to another: the votes of the Sentries */
-export function sparks(ctx, N = 240) {
-  const geo = new THREE.BufferGeometry(), pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), L = Array.from({ length: N }, () => ({ t: -1 })), v = new V3(), c = new THREE.Color(); let head = 0;
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('size', new THREE.BufferAttribute(siz, 1)); const pts = new THREE.Points(geo, ctx.fx.mat); pts.frustumCulled = false; pts.renderOrder = 5; ctx.add(pts);
-  ctx.on(dt => { L.forEach((s, i) => { if (s.t < 0) return; s.t += dt / s.dur; const k = Math.min(1, s.t), e = k * k * (3 - 2 * k); v.lerpVectors(s.a, s.b, e); v.y += Math.sin(Math.PI * k) * s.arc; v.x += Math.sin(k * 9 + i) * 0.5 * (1 - k); pos.set([v.x, v.y, v.z], i * 3); siz[i] = s.size * Math.min(1, k * 8) * (0.75 + 0.5 * k); if (k >= 1) { s.t = -1; siz[i] = 0; s.done?.(); } }); for (const a of ['position', 'color', 'size']) geo.attributes[a].needsUpdate = true; });
-  return (a, b, { dur = 0.8, color = PAL.sysLight, size = 1.1, arc = 5, k = 2, done } = {}) => { const s = L[head]; if (s.t >= 0) s.done?.(); c.set(color).multiplyScalar(k); col.set([c.r, c.g, c.b], head * 3); Object.assign(s, { t: 0, a: a.clone(), b: b.clone(), dur, size, arc, done }); head = (head + 1) % N; };
 }
 /** slanted rain around the plaza. .set(0..1) */
 export function rain(ctx, N = 420) {
