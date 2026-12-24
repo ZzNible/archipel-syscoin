@@ -4,7 +4,7 @@ import { esc, rich, plain, fill, fold } from './ui_text.js';
 
 const PLACE = [0, 27, 60, 93]; // where the three medals hang along the rope, in percent
 /** the drawing of the gesture: given by the challenge, else read in its own sentence */
-const gestureOf = d => { const s = fold(plain(d.how || '')); return d.gesture || (/balaie|balaye|swipe|gauche|left/.test(s) ? 'swipe' : /gliss|drag|tire|vise|aim|turn|tourne/.test(s) ? 'drag' : /maintien|garde.*appuy|hold/.test(s) ? 'hold' : 'tap'); };
+const gestureOf = d => { const s = fold(plain(d.how || '')).split(/\.\s/)[0]; return d.gesture || (/balaie|balaye|swipe|gauche|left/.test(s) ? 'swipe' : /gliss|slide|drag|tire|vise|aim|turn|tourne/.test(s) ? 'drag' : /maintien|garde.*appuy|hold/.test(s) ? 'hold' : 'tap'); };
 
 export const Defi = {
   num(n) { return Math.round(n).toLocaleString(this.app.lang === 'fr' ? 'fr-FR' : 'en-US'); },
