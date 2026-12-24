@@ -30,9 +30,10 @@ window.HUMAN = function (P, seed) {
   // ---------------------------------------------------------------- phares: aim
   else if (id === 'phares') {
     const S = g.S; let G2 = null; let x = S.ax, y = S.ay, sx = x, sy = y, t0 = 0, MT = 0.4, G = null, dec = 0, down = false, dodge = true, tw = null; const cand = () => S.L.filter(L => !L.lit && !S.groups[L.f].done);
+    /* the squall: keep out of it, finish a begun group before it comes, begin nothing in its way */ const squall = L => { if (!S.gale.visible) return 0; const v = S.gale.u.uX.value, d = (L.sx / S.w - v.x) * S.wind.dir; return d < -v.y || d > 0.45 ? 0 : d < v.y ? 4 * K : S.groups[L.f].lit ? (d > 0.2 ? -2 * K : 2 * K) : 2.5 * K; };
     const pos = G => G === 'sky' ? [S.P.sky[0] * S.w, S.P.sky[1] * S.h] : [G.sx, G.sy];
-    const choose = () => { const R0 = S.R, left = S.T - S.t; const done = S.groups.filter(f => f.done).length; if (done >= 3 && !S.sealed) { if (R() < 0.45 + 0.55 * K || left < 4) return 'sky'; }
-      const T = S.twin, on = T && T.sx > -900; let b = null, bc = 1e9; for (const L of cand()) { const near = on && Math.hypot(T.sx - L.sx, T.sy - L.sy) < R0 * 1.4; const c = Math.hypot(L.sx - S.ax, L.sy - S.ay) / R0 - S.groups[L.f].lit * 1.6 * (0.3 + 0.7 * K) - (G && G.f === L.f ? 1.2 : 0) + (near ? 6 * K : 0) + Math.abs(N()) * (2.2 - 1.8 * K); if (c < bc) { bc = c; b = L; } } return b || (S.ready ? 'sky' : null); };
+    const choose = () => { const R0 = S.R, left = S.T - S.t; const done = S.groups.filter(f => f.done).length; if (done >= 3 && !S.sealed) { const F = S.groups[S.last()], need = F ? 3 - F.lit : 9, dare = 0.15 + K * 2.5 * Math.max(0, left / S.T - need * 0.09 - 0.2); if (left < need * 1.35 + 1.4 || R() > dare) return 'sky'; }
+      const T = S.twin, on = T && T.sx > -900; let b = null, bc = 1e9; for (const L of cand()) { const near = on && Math.hypot(T.sx - L.sx, T.sy - L.sy) < R0 * 1.4; const c = Math.hypot(L.sx - S.ax, L.sy - S.ay) / R0 - S.groups[L.f].lit * 1.6 * (0.3 + 0.7 * K) - (G && G.f === L.f ? 1.2 : 0) + (near ? 6 * K : 0) + squall(L) + Math.abs(N()) * (2.2 - 1.8 * K); if (c < bc) { bc = c; b = L; } } return b || (S.ready ? 'sky' : null); };
     think = dt => { if (S.sealed || !S.G.length) { G = null; dec = Math.max(dec, now() + 0.15); return; } if (!down) { down = true; ev('pointerdown', x, y); dec = now() + react(1.3) + nov('start', 1.5); }
       if (S.twin !== tw) { tw = S.twin; dodge = R() < 0.35 + 0.6 * K; }
       const stale = !G || (G.p && (G.lit || S.groups[G.f].done)) || (G === 'sky' && !S.ready);
