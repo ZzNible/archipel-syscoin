@@ -10,6 +10,7 @@ import { plant, plantGeo } from './world_flora.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), TAU = Math.PI * 2;
 const rocks = (st, list, k = st.k) => {
+  for (const g of list) if (g?.userData.feet) { const q = new THREE.Mesh(g, paintOf(k, 0)); st.land.updateWorldMatrix(true, false); q.matrixWorld.copy(st.land.matrixWorld); q.updateWorldMatrix = q.updateMatrixWorld = () => {}; st.W.hard.push(q); }
   // fallen blocks sit around the feet of every arch, on the ground or in the water
   const fall = []; for (const g of list) (g?.userData.feet || []).forEach(([x, , z, w], f, F) => { const to = Math.atan2(F[1 - f][2] - z, F[1 - f][0] - x); for (let i = 0; i < 7; i++) { const a = to + 0.95 + i * 0.73, s = w * [0.42, 0.24, 0.34, 0.2, 0.38, 0.17, 0.28][i], q = w * (0.9 + (i % 3) * 0.14), u = x + Math.cos(a) * q, v = z + Math.sin(a) * q; if (st.H(u, v) < 9) fall.push([u, Math.max(-0.4, st.H(u, v)) - s * 0.12, v, s, i + 3]); } });
   if (fall.length) list.push(boulders(fall)); const m = new THREE.Mesh(mergeRocks(list), paintOf(k, st.level ? 1 : 0)); m.castShadow = m.receiveShadow = true; m.name = 'arch'; st.land.add(m); return m; };

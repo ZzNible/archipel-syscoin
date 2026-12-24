@@ -17,8 +17,11 @@ const plazaY = k => SHAPES[k].py || PLAZA_Y;
 const inGrid = (g, x, z, y) => { const h = gridAt(g, x, z); if (y !== undefined && g.S.roof && h < 0 && y > g.S.roof[2] * 0.86) { const i = Math.round((x + g.ext) / g.cell), j = Math.round((z + g.ext) / g.cell), q = g.top[j * g.N + i]; if (q > -50) return q; } return h; };
 /** tall rocks standing in the sea: x, z, radius, height */
 export const STACKS = [];
+/** height of the ground at x, z. Where a mountain has a tunnel there are two grounds: y (default: the height of the boat, for
+ *  points around it) chooses between the bottom of the tunnel and the top of the mountain */
+const boat = { on: false, x: 0, y: 0, z: 0 };
 export function heightAt(x, z, y) {
-  let h = -10;
+  let h = -10; if (y === undefined && boat.on && (x - boat.x) ** 2 + (z - boat.z) ** 2 < 1300) y = boat.y;
   for (const k in ISLES) { const I = ISLES[k], dx = x - I.p[0], dz = z - I.p[1]; if (dx * dx + dz * dz < I.r * I.r * 2) h = Math.max(h, inGrid(gridOf(k), dx * I.cs - dz * I.sn, dx * I.sn + dz * I.cs, y)); }
   for (const k in ISLET_POS) { const p = ISLET_POS[k], dx = x - p[0], dz = z - p[1]; if (dx * dx + dz * dz < 680) h = Math.max(h, inGrid(gridOf(k), dx, dz, y)); }
   for (const s of STACKS) { const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz, R = s.r * 1.6; if (d2 < R * R) h = Math.max(h, lerp(s.h, -9, smooth(s.r * 0.8, R, Math.sqrt(d2)))); }
@@ -41,10 +44,10 @@ function seaRocks(W, detail) {
 }
 
 export function buildWorld(scene, quality) {
-  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level ? 1 : 0, W = { isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [] }; FINE.level = level; scene.add(W.group);
+  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level ? 1 : 0, W = { isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [], hard: [] }; FINE.level = level; scene.add(W.group);
   for (const k of ORDER) {
     const I = ISLES[k], g = new THREE.Group(); g.position.set(I.p[0], 0, I.p[1]); g.name = k; const land = new THREE.Group(); land.rotation.y = I.ry; g.add(land);
-    const ground = groundMesh(k, { step: [1.7, 1.3, 1][level], detail }); land.add(ground); const vg = vaultGeo(k); if (vg) { const m = new THREE.Mesh(vg, paintOf(k, detail)); m.castShadow = m.receiveShadow = true; m.name = 'vault'; land.add(m); }
+    const ground = groundMesh(k, { step: [1.7, 1.3, 1][level], detail }); land.add(ground); const vg = vaultGeo(k); if (vg) { const m = new THREE.Mesh(vg, paintOf(k, detail)); m.castShadow = m.receiveShadow = true; m.name = 'vault'; land.add(m); W.hard.push(m); }
     const [gn, gf] = ground.userData.lod; W.lods.push({ x: I.p[0], z: I.p[1], r: I.r, set: d => { const g = d < [20, 60, 110][W.now] ? gn : gf; if (ground.geometry !== g) ground.geometry = g; } });
     const stage = new THREE.Group(); stage.position.y = plazaY(k); stage.rotation.y = I.ry; g.add(stage);
     const local = (x, z) => { const h = gridAt(gridOf(k), x * I.cs - z * I.sn, x * I.sn + z * I.cs); return h; };
@@ -71,9 +74,11 @@ export function buildWorld(scene, quality) {
     if (!far.length) W.group.traverse(o => { if (o.isMesh && o.userData.veg !== 'tuft' && (o.name === 'site' || o.isInstancedMesh && o.frustumCulled)) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.boundingSphere || o.geometry.boundingSphere, p = v0.copy(b.center).applyMatrix4(o.matrixWorld); far.push([o, p.x, p.z, b.radius, o.name === 'site' ? [40, 60, 90] : [70, 110, 170]]); } });
     const L = app.noMirror; for (const o of out) { const i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } out = far.filter(f => Math.hypot(cam.x - f[1], cam.z - f[2]) - f[3] > f[4][W.now]).map(f => f[0]); L.push(...out);
   };
+  /** the arches and cave roofs of the islands, for whoever tests collisions: anything with traverse() */
+  W.wondersGroup = { isObject3D: true, traverse: f => W.hard.forEach(f) };
   W.update = (dt, t, app) => {
     const cam = app.camera.position, P = app.player?.pos; blow(dt, t, app.mode === 'fly' ? P : null, app.player?.speed || 0);
-    W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
+    boat.on = app.mode === 'fly' && !!P; if (boat.on) { boat.x = P.x; boat.y = P.y; boat.z = P.z; } W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
   };
   return W;
 }
