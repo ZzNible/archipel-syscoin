@@ -94,6 +94,21 @@ export function signs(n) {
   me.hide = i => A.setW(i, 0); me.flush = () => { A.needsUpdate = B.needsUpdate = C.needsUpdate = D.needsUpdate = true; }; for (let i = 0; i < n; i++) { me.hide(i); C.setXYZ(i, 1, 1, 1); } return me;
 }
 
+/** the tide: a thick ring of light around the block, in five parts like the five blocks it still has. It empties clockwise and turns red. Drawn in units of the block */
+export const TIDE = 1.4;
+export function tide() {
+  const u = { uTime: uniforms.uTime, uQ, uK: { value: 1 }, uO: { value: 0 }, uWon: { value: 0 }, uA: { value: lum('#7fb0ff', 1.1) }, uB: { value: lum('#ffb23e', 1.15) }, uC: { value: lum('#ff3d2b', 1.35) }, uG: { value: lum(GOLD, 1.5) } };
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: u,
+    vertexShader: 'varying vec2 vU; void main(){ vU=position.xy*1.95; vec4 v=modelViewMatrix*vec4(0.0,0.0,0.0,1.0); v.xy+=vU*length(modelMatrix[0].xyz); gl_Position=projectionMatrix*v; }',
+    fragmentShader: `uniform float uTime,uQ,uK,uO,uWon; uniform vec3 uA,uB,uC,uG; varying vec2 vU;
+      void main(){ float r=length(vU), d=abs(r-${TIDE.toFixed(2)})-0.115, aa=max(fwidth(r),0.004), a=fract(atan(vU.x,vU.y)/6.2831853+1.0), gone=1.0-uK, arc=6.2831853*r;
+        float s=fract(a*5.0), gap=min(s,1.0-s)/5.0*arc, cut=mix(smoothstep(0.022,0.022+aa*1.5,gap),1.0,uWon), body=(1.0-smoothstep(-aa,aa,d))*cut, lit=smoothstep(-aa,aa,(a-gone)*arc)*step(0.002,uK), hot=smoothstep(0.42,0.24,uK)*(1.0-uWon);
+        vec3 c=mix(mix(uA,uB,smoothstep(0.68,0.5,uK)),uC,smoothstep(0.40,0.26,uK)); c=mix(c,uG,uWon); float beat=1.0+hot*0.55*sin(uTime*11.0), rim=smoothstep(0.02,-0.115,d);
+        float tip=exp(-pow((a-gone)*arc*9.0,2.0))*step(0.01,uK)*(1.0-uWon); vec3 o=vec3(0.008,0.011,0.05)*body+c*lit*body*(0.62+0.5*rim)*beat+vec3(1.0,0.95,0.85)*tip*body*1.2; o+=c*lit*exp(-max(d,0.0)*8.0)*(1.0-body)*0.34*beat*uQ;
+        gl_FragColor=vec4(o*uO,1.0);${OUT} gl_FragColor.a=body*0.78*uO; }` });
+  const me = bare(new THREE.PlaneGeometry(2, 2), m, 5); me.u = u; me.visible = false; return me;
+}
+
 /** the buoys that carry the signs: one draw call for the whole fleet */
 export function buoys(n) {
   const b = new Builder(); b.add(new THREE.SphereGeometry(1, 12, 5, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(0.92, 0.7, 0.92), '#8c3f3a', xf(0, 0.28, 0)); b.add(G.cyl(0.8, 0.95, 0.34, 10), '#f3dcc0', xf(0, 0.26, 0)); b.add(G.cyl(0.62, 0.78, 0.24, 10), '#8c3f3a', xf(0, 0.6, 0)); b.add(G.tor(0.95, 0.09, 5, 14).rotateX(Math.PI / 2), DARK, xf(0, 0.27, 0));
