@@ -90,7 +90,7 @@ Les robots de test demandent Playwright (`npm install --no-save playwright`) :
 ```bash
 npm test                     # joue les huit chapitres
 node tools/defi.mjs forge    # joue le défi d'une île avec trois niveaux d'adresse
-node tools/voyage.mjs        # du titre à la troisième île, comme quelqu'un qui découvre le jeu
+node tools/voyage.mjs        # du titre à la deuxième île rallumée, avec de vrais clics
 ```
 
 - `src/world.js` : l'archipel. `src/core/` : ciel, mer, barque, caméra, sons, interface.
@@ -186,7 +186,7 @@ npm run pages    # builds the site into site/, ready to publish as it is
 
 Everything fits in one file: code, fonts, sounds (synthesized) and pictures (drawn by the code). The game calls no server.
 
-The test robots need Playwright (`npm install --no-save playwright`): `npm test` plays the eight chapters, `node tools/defi.mjs forge` plays the challenge of an island with three levels of skill, and `node tools/voyage.mjs` goes from the title to the third island like a newcomer.
+The test robots need Playwright (`npm install --no-save playwright`): `npm test` plays the eight chapters, `node tools/defi.mjs forge` plays the challenge of an island with three levels of skill, and `node tools/voyage.mjs` goes from the title to the second island relit, with real clicks.
 
 - `src/world.js`: the archipelago. `src/core/`: sky, sea, skiff, camera, sounds, interface.
 - `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. The texts are inside, in French and in English.
