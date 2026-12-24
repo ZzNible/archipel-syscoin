@@ -11,7 +11,7 @@ import { leafMat, flowMat } from './world_mat.js';
 /** the shapes of the kit, with fewer sides on phones (never fewer than what gives the silhouette) */
 const sd = (n, m = 5) => n <= m ? n : Math.max(m, Math.round(n * [0.55, 0.75, 1][FINE.level]));
 export const G = { ...K, cyl: (a, b, h, s = 10) => K.cyl(a, b, h, sd(s, 4)), cone: (r, h, s = 8) => K.cone(r, h, sd(s, 4)), sph: (r, s = 10, t = 8) => K.sph(r, sd(s), sd(t, 4)), dome: (r, s = 20, t = 8) => K.dome(r, sd(s, 6), sd(t, 3)), ico: (r, d = 0) => K.ico(r, FINE.level ? d : Math.max(0, d - 1)), tor: (r, t, s = 6, n = 32) => K.tor(r, t, sd(s, 3), sd(n, 8)), tube: (p, r, n = 40, s = 6) => K.tube(p, r, sd(n, 6), sd(s, 3)) };
-const i2 = c => new THREE.Color(c).lerp(new THREE.Color('#fff4e2'), 0.45);
+const WHITE = new THREE.Color('#ffffff'), i2 = c => new THREE.Color(c).lerp(new THREE.Color('#fff4e2'), 0.45);
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), TAU = Math.PI * 2;
 export const WOOD = '#96664a', WOODD = '#64403c', STONE = '#a49bb4', STONED = '#6d6488', ROPE = '#d8b98a', IRON = '#4a4566';
 /** Y rotation and position, then local offsets */
@@ -81,8 +81,8 @@ field(x, z, ry, w, l, cols, { h = 0.55, gap = 1.25, green = '#5f9a4c' } = {}) {
     const M = at(x, 0, z, ry), n = Math.round(w / gap), st = [1.15, 0.9, 0.72][this.level], m = Math.round(l / st), S = this.s, g0 = C(green), R = this.R, o = V(0, 0, 0), N = 5, nn = V(0, 0, 0), mid = new THREE.Color(), light = new THREE.Color();
     for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
       o.set((i - n / 2) * gap + (R() - 0.5) * 0.16, 0, (j / m - 0.5) * l + (R() - 0.5) * 0.2).applyMatrix4(M); const y = this.H(o.x, o.z); if (y < 1.5 || Math.hypot(this.H(o.x + 1, o.z) - y, this.H(o.x, o.z + 1) - y) > 1.1 || wayAt(this.G, o.x, o.z) > 0.08 || this.occ.some(q => Math.hypot(q[0] - o.x, q[1] - o.z) < q[2] + 0.1)) continue;
-      const c = C(cols[i % cols.length]), hh = h * (0.8 + R() * 0.45), wd = st * (0.5 + R() * 0.14), e = R() * TAU, k = 0.84 + R() * 0.3; mid.copy(c).lerp(g0, 0.3).multiplyScalar(k); light.copy(c).multiplyScalar(k * 1.12); const top = V(o.x + (R() - 0.5) * 0.12, y + hh, o.z + (R() - 0.5) * 0.12);
-      for (let q = 0; q < N; q++) { const u = e + q / N * TAU, v = e + (q + 1) / N * TAU, su = Math.sin(u), cu = Math.cos(u), sv = Math.sin(v), cv = Math.cos(v), y1 = y + hh * 0.58; nn.set((su + sv) * 0.4, 0.62, (cu + cv) * 0.4).normalize(); const A = V(o.x + su * wd * 0.8, y - 0.12, o.z + cu * wd * 0.8), B = V(o.x + sv * wd * 0.8, y - 0.12, o.z + cv * wd * 0.8), D = V(o.x + su * wd, y1, o.z + cu * wd), E = V(o.x + sv * wd, y1, o.z + cv * wd); S.tri(A, B, D, nn, g0, 0.05); S.tri(B, E, D, nn, mid, 0.18); S.tri(D, E, top, nn, light, 0.35); }
+      const c = C(cols[i % cols.length]), hh = h * (0.8 + R() * 0.45), wd = st * (0.5 + R() * 0.14), e = R() * TAU, k = 0.84 + R() * 0.3; mid.copy(c).lerp(g0, 0.12).multiplyScalar(k); light.copy(c).lerp(WHITE, 0.12).multiplyScalar(k * 1.1); const top = V(o.x + (R() - 0.5) * 0.12, y + hh, o.z + (R() - 0.5) * 0.12);
+      for (let q = 0; q < N; q++) { const u = e + q / N * TAU, v = e + (q + 1) / N * TAU, su = Math.sin(u), cu = Math.cos(u), sv = Math.sin(v), cv = Math.cos(v), y1 = y + hh * 0.46; nn.set((su + sv) * 0.3, 0.9, (cu + cv) * 0.3).normalize(); const A = V(o.x + su * wd * 0.98, y - 0.12, o.z + cu * wd * 0.98), B = V(o.x + sv * wd * 0.98, y - 0.12, o.z + cv * wd * 0.98), D = V(o.x + su * wd, y1, o.z + cu * wd), E = V(o.x + sv * wd, y1, o.z + cv * wd); S.tri(A, B, D, nn, g0, 0.05); S.tri(B, E, D, nn, mid, 0.18); S.tri(D, E, top, nn, light, 0.35); }
     }
     const q = V(0, 0, 0); this.keep(x, z, Math.min(w, l) * 0.5); if (l > w * 1.4) for (const k of [-0.3, 0.3]) { q.set(0, 0, k * l).applyMatrix4(M); this.keep(q.x, q.z, w * 0.5); } return this;
   }
