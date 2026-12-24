@@ -3,6 +3,7 @@
 import { THREE, PAL, G, Builder, xf, glowMat, glow, block, villager, matFlat, glyphTex } from '../core/kit.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 import { Ribbon } from '../core/fx.js';
+import { release } from '../core/flow.js';
 import { skiff } from '../flight_skiff.js';
 import { drawAnchor } from '../levels/ancre_set.js';
 
@@ -154,7 +155,7 @@ export class Crossing {
   async lock(full, col) { const g = this.g; for (const d of full) { d.u.uC.value.set(d.k >= 8 ? PAL.sysLight : PAL.lock); d.u.uF.value = 1; const L = d.getWorldPosition(V3()); g.beam(g.stage.worldToLocal(L), this.spot('ref'), col, { life: 0.9, r: 0.08 }); g.sfx('tick', { pitch: 8 }); await g.wait(0.14); } g.sfx('lock'); g.cam.shake(0.3); this.grip = 1; g.burst(this.spot('ref'), PAL.lock, 60, { speed: 7 }); g.ring(this.spot('ref'), PAL.lock, { size: 7, dur: 0.9, normal: this.facing() }); }
   async hushVotes() { const L = this.groups; if (!L) return; this.groups = null; await this.g.tween(0.3, q => L.forEach(d => { d.u.uA.value = 1 - q; })); L.forEach(d => { d.removeFromParent(); d.geometry.dispose(); d.material.dispose(); }); }
   /** the end of the crossing, in a chapter: everything goes and the camera is free again */
-  leave() { this.off(); this.free?.(); this.g.root.remove(this.root); this.g.app.focusOverride = null; this.g.app.player.g.visible = true; }
+  leave() { this.off(); this.free?.(); release(this.root); this.g.root.remove(this.root); this.g.app.focusOverride = null; this.g.app.player.g.visible = true; }
   world(p) { return this.root.localToWorld(p.clone()); }
   /** the same point, in the space of the stage: what hit(), burst() and tag() expect */
   spot(role = 'cand') { return this.g.stage.worldToLocal(this.at[role].getWorldPosition(V3())); }
