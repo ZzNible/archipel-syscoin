@@ -75,7 +75,7 @@ export function leafMat() {
       off *= aL.x; transformed += (off * mat3(M)) / dot(M[0].xyz, M[0].xyz); vGl = aL.y; vTW = wp; vNo = normalize(mat3(M) * normal); }`,
     fp: 'varying float vGl; varying vec3 vTW; varying vec3 vNo; uniform vec3 uSunDirW, uSunColW; uniform float uNightW;',
     normal: 'normal = normalize(mat3(viewMatrix) * vNo);',
-    light: `{ vec3 vd = normalize(vTW - cameraPosition); float back = pow(clamp(dot(vd, uSunDirW), 0.0, 1.0), 3.0) * (1.0 - uNightW); outgoingLight += diffuseColor.rgb * uSunColW * back * 0.75 * (0.4 + 0.6 * clamp(vNo.y + 0.4, 0.0, 1.0)); outgoingLight += diffuseColor.rgb * vGl * (0.25 + 0.75 * uNightW); }`,
+    light: `{ vec3 vd = normalize(vTW - cameraPosition); float back = pow(clamp(dot(vd, uSunDirW), 0.0, 1.0), 3.0) * (1.0 - uNightW); outgoingLight += diffuseColor.rgb * uSunColW * back * 0.75 * (0.4 + 0.6 * clamp(vNo.y + 0.4, 0.0, 1.0)); outgoingLight += diffuseColor.rgb * vec3(0.19, 0.15, 0.20) * (1.0 - 0.7 * uNightW); /* light that wanders between the leaves */ outgoingLight += diffuseColor.rgb * vGl * (0.25 + 0.75 * uNightW); }`,
   });
 }
 /** tufts of grass: instanced, they grow out of the ground when you come near and lie down under the boat */
