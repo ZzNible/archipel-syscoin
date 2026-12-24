@@ -76,11 +76,11 @@ const mistMat = (color, k = 1, op = 0.5) => new THREE.ShaderMaterial({ transpare
 }` });
 const setIn = (W, name, x, y, z, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.name = name; W.group.add(g); return g; };
 const rockMesh = (land, geo, k, W, name = 'arch') => { const m = new THREE.Mesh(geo, paintOf(k, W.level ? 1 : 0)); m.castShadow = m.receiveShadow = true; m.name = name; land.add(m); return m; };
-const trees = (land, L) => { const s = L.map(([type, x, y, z, sc, ry = 0]) => plantGeo(type, 1).clone().applyMatrix4(xf(x, y, z, 0, ry, 0, sc))); const m = new THREE.Mesh(mergeRocks(s), leafMat()); m.castShadow = m.receiveShadow = true; m.name = 'trees'; land.add(m); return m; };
+const W0 = { level: 2 }, trees = (land, L) => { const s = L.map(([type, x, y, z, sc, ry = 0]) => plantGeo(type, W0.level ? 1 : 0).clone().applyMatrix4(xf(x, y, z, 0, ry, 0, sc))); const m = new THREE.Mesh(mergeRocks(s), leafMat()); m.castShadow = m.receiveShadow = true; m.name = 'trees'; land.add(m); return m; };
 /** hides a wonder when it is too far to be seen */
 const cull = (W, g, r, far) => W.lods.push({ x: g.position.x, z: g.position.z, r, set: d => { g.visible = d < far; }, g });
 
-export function buildWonders(W, level) { W.wonders = WONDERS;
+export function buildWonders(W, level) { W.wonders = WONDERS; W0.level = level;
   const R = rng(515), lands = {};
   // ----- the small lands -----
   for (const k in ISLET_POS) { const g = setIn(W, k, ISLET_POS[k][0], 0, ISLET_POS[k][1]), ground = groundMesh(k, { step: level === 2 ? 1 : 1.35, detail: level ? 1 : 0 }); g.add(ground); const v = vaultGeo(k); if (v) rockMesh(g, v, k, W, 'vault'); lands[k] = new Site(k, g, W, level); W.lods.push({ x: g.position.x, z: g.position.z, r: 18, set: d => { const q = ground.userData.lod[d < [10, 50, 90][W.now] ? 0 : 1]; if (ground.geometry !== q) ground.geometry = q; } }); }

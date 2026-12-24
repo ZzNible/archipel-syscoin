@@ -82,7 +82,7 @@ export function stackGeo(r, h, seed, { seg = 14, rows = 12, waist = 0.25, lean =
 }
 /** how fine the merged shapes are: 2 computers, 1 phones, 0 small phones. Set once by buildWorld */
 export const FINE = { level: 2 };
-const cut = (n, m) => Math.max(m, Math.round(n * [0.55, 0.8, 1][FINE.level]));
+const cut = (n, m) => Math.max(m, Math.round(n * [0.55, 0.7, 1][FINE.level]));
 /** an arch of rock along a list of points [x, y, z, radius] */
 export function archGeo(pts, seed = 1, { n = 26, s = 10, amp = 0.5 } = {}) {
   n = cut(n, 10); s = cut(s, 6);
