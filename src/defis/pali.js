@@ -47,10 +47,10 @@ export const defi = {
     door.setHash(KEYS[0]); door.open(0); door.setGlow(0.35); lm.swell(0.1); g.offs.push(() => { lm.swell(0); door.open(0); door.setHash(hashOf('pali key 7')); door.userData.wheel.rotation.z = 0; door.setGlow(g.app.progress.stars.pali ? 2.1 : 1); g.app.post?.focus?.(null); R.sheets.forEach(s => s.dispose()); });
     // where things stand: two papers side by side, the visitor between them (or above them on a phone held upright)
     const card = P ? [0.685, 2.4, 9.2] : [1.27, 2.47, 9.2]; R.at = { left: V(-card[0], card[1], card[2]), right: V(card[0], card[1], card[2]) }; R.yaw = P ? 0.05 : 0.17; R.spot = P ? V(0, 1.85, 6.1) : V(0, 0.42, 6.1); R.wait = P ? [V(-1.55, 1.7, 3.6), V(1.5, 1.5, 1.8), V(-1.2, 1.4, 0.4)] : [V(-4.35, 0, 5.2), V(-6.1, 0, 4.9), V(-7.9, 0, 4.6)]; R.scale = P ? 1.75 : 1.68;
-    const desk = R.desk = counter(P); desk.position.set(0, P ? 1.3 : 1.4, 8.35); g.add(desk); const y = desk.position.y;
+    const desk = R.desk = counter(P); desk.position.set(0, P ? 0.74 : 1.4, 8.35); g.add(desk); const y = desk.position.y;
     R.no = stampTool('no'); R.yes = stampTool('yes'); R.bell = bellTool(); R.no.position.set(P ? -0.82 : -2.3, y, P ? 9.55 : 8.75); R.yes.position.set(P ? 0.82 : 2.3, y, P ? 9.55 : 8.75); R.bell.position.set(0, y, P ? 9.35 : 9.0); R.no.scale.setScalar(P ? 1.05 : 0.95); R.yes.scale.setScalar(P ? 1.05 : 0.95); R.bell.scale.setScalar(P ? 0.78 : 0.82); g.add(R.no, R.yes, R.bell);
     R.sheets = ['agreed', 'agreed', 'ask', 'ask'].map(k => { const s = new Sheet(k, L); s.g.visible = false; s.k = 1; g.add(s.g); return s; }); R.a = [R.sheets[0], R.sheets[1]]; R.b = [R.sheets[2], R.sheets[3]];
-    R.lock = blossomLock(0.62, KEYS[0], { ei: 0.5 }); R.lock.position.set(0, P ? 3.05 : 2.6, 9.0); R.lock.visible = false; g.add(R.lock); R.keys = [0, 1].map(i => { const k = keyObj(PAL.pali, { hash: KEYS[i], size: 0.7, ei: 0.5 }); k.visible = false; g.add(k); return k; }); R.keys.forEach(k => { const f = k.userData.face; f.material = f.material.clone(); });
+    R.lock = blossomLock(0.62, KEYS[0], { ei: 0.16 }); R.lock.position.set(0, P ? 3.05 : 2.6, 9.0); R.lock.visible = false; g.add(R.lock); R.keys = [0, 1].map(i => { const k = keyObj(PAL.pali, { hash: KEYS[i], size: 0.7, ei: 0.5 }); k.visible = false; g.add(k); return k; }); R.keys.forEach(k => { const f = k.userData.face; f.material = f.material.clone(); });
     R.coins = Array.from({ length: 6 }, () => { const c = coin(1); c.visible = false; g.add(c); return c; }); R.coinI = 0;
     R.people = {}; for (const id of CROWD) { const p = villager(FRIENDS[id].cloak, { lantern: false, scale: R.scale }); p.visible = false; g.add(p); R.people[id] = p; } R.people.fox = trickster(R.scale); R.people.fox.visible = false; g.add(R.people.fox);
     g.light('#ffd2a0', P ? 17 : 14, [0, 4.4, 9.9], 13); g.light('#ff9cc0', 9, [P ? 0 : 1.5, 4.8, 6.9], 9);
@@ -63,9 +63,9 @@ export const defi = {
 
   async run(g) {
     const R = g.room, { P, lm, door } = R, home = side => R.at[side];
-    g.tag(V(R.no.position.x, R.no.position.y, R.no.position.z), g.t('no'), { cls: 'bad', dy: P ? -0.35 : -0.12 }); g.tag(V(R.yes.position.x, R.yes.position.y, R.yes.position.z), g.t('yes'), { cls: 'good', dy: P ? -0.35 : -0.12 });
+    const labels = [g.tag(V(R.no.position.x, R.no.position.y, R.no.position.z), g.t('no'), { cls: 'bad', dy: P ? -0.35 : -0.12 }), g.tag(V(R.yes.position.x, R.yes.position.y, R.yes.position.z), g.t('yes'), { cls: 'good', dy: P ? -0.35 : -0.12 })], halo = V(R.at.right.x, R.at.right.y + 0.95, 8.8);
     const bellTag = g.tag(V(0, R.bell.position.y, R.bell.position.z), g.t('ring'), { cls: 'good', dy: P ? -0.22 : -0.14 }); bellTag.show(false); let cur = null, lean = 0, frame = false, sinceKey = 0, runOf = 0, lastAns = '', told = {}, wheel = 0, petals = 0; const seen = { permit: 0, duo: 0, queue: 0, phrase: 0, key: 0 };
-    const tell = key => { if (told[key]) return; told[key] = 1; const T = g.tag(V(0, P ? 0.52 : 0.98, P ? 9.9 : 9.5), g.t(key), { cls: 'big' }); g.audio.play('quest'); quiet(g.wait(2.6).then(() => T.remove())); };
+    const tell = key => { if (told[key]) return; told[key] = 1; const T = g.tag(P ? V(0, 3.66, 9.3) : V(0, 0.98, 9.5), g.t(key), { cls: P ? 'nevm' : 'big', dy: P ? 0.25 : 0 }); g.audio.play('quest'); quiet(g.wait(2.6).then(() => T.remove())); };
 
     // ----- one request. Everything comes from the draw and from the number of the visitor -----
     let count = 0; const make = who => {
@@ -119,10 +119,10 @@ export const defi = {
     // ----- the fresh key and the burnt one -----
     const keyRound = async () => {
       const i = count++, r = rng((g.seed % 99991) * 13 + i * 101 + 5), side = r() < 0.5 ? 0 : 1, now = KEYS[R.key % KEYS.length], old = KEYS[(R.key + KEYS.length - 1 - (seen.key > 1 && r() < 0.5 ? 1 : 0)) % KEYS.length], s = { id: 'k' + i, kind: 'key', ans: side ? 'right' : 'left', bad: side ? 'left' : 'right', think: 0.85, slow: 0 }; seen.key++; tell('w_key'); s.limit = limit(s) * (seen.key < 2 ? 1.5 : 1);
-      R.lock.setHash(now); R.lock.open(0); R.lock.setGlow(1.4); quiet(g.pop(R.lock, 0.62, 0.22)); R.keys.forEach((k, j) => { k.userData.face.material.map = glyphTex(j === side ? now : old); k.fade(j === side || seen.key > 1 ? 1 : 0.35); k.position.copy(home(j ? 'right' : 'left')).add(V(0, -0.2, 0)); k.rotation.set(0, 0, 0); quiet(g.pop(k, P ? 0.62 : 0.78, 0.22 + j * 0.04)); }); g.audio.play('whoosh');
+      R.lock.setHash(now); R.lock.open(0); R.lock.setGlow(0.5); labels.forEach(q => q.show(false)); quiet(g.pop(R.lock, 0.62, 0.22)); R.keys.forEach((k, j) => { k.userData.face.material.map = glyphTex(j === side ? now : old); k.fade(j === side || seen.key > 1 ? 1 : 0.35); k.position.copy(home(j ? 'right' : 'left')).add(V(0, -0.2, 0)); k.rotation.set(0, 0, 0); quiet(g.pop(k, P ? 0.62 : 0.78, 0.22 + j * 0.04)); }); g.audio.play('whoosh');
       const d = await Promise.race([play(s), over]); if (d === 'end') return; const j = d === 'left' ? 0 : 1, k = R.keys[j], a = k.position.clone(), to = R.lock.position.clone().add(V(0, 0, 0.35)); if (d === 'late') g.miss('late', { at: R.lock, cost: 1 }); else {
         await g.tween(0.12, e => { k.position.lerpVectors(a, to, e); }, 'in'); if (d === s.ans) { g.audio.play('lock'); g.hit(grade(s), { at: R.lock, base: 60 }); petals = 0.8; quiet(g.tween(0.22, e => { k.rotation.z = -e * 1.5; R.lock.open(e * 0.9); }, 'out')); await g.wait(0.16); } else { g.miss('s_key', { at: k, cost: 2 }); g.burst(k, ['#6a5a78', '#3a3048'], 22, { speed: 2, add: 0, kind: 4, size: 0.4 }); k.fade(0.1); await g.tween(0.34, e => { k.position.lerpVectors(to, a, e); k.position.y -= e * e * 1.2; k.rotation.z = e * 2.4; }, 'out'); await g.wait(0.2); } }
-      quiet(g.vanish(R.lock, 0.14)); R.keys.forEach(q => quiet(g.vanish(q, 0.14))); cur = null;
+      labels.forEach(q => q.show(true)); quiet(g.vanish(R.lock, 0.14)); R.keys.forEach(q => quiet(g.vanish(q, 0.14))); cur = null;
     };
 
     // ----- the game -----
@@ -135,12 +135,12 @@ export const defi = {
         if (!ok) { if (d === 'up') { R.bell.ring(0.5); g.miss('r_bell', { at: R.bell, cost: 2 }); p.emote('surprise'); await g.wait(0.45); throwOff(o, -1); leave(p, 'no'); break; } g.miss(d === 'right' ? step.why : 'r_ok', { at: o.g, cost: d === 'right' ? 4 : 2 }); await shown(step, d); break; }
         const q = grade(step);
         if (d === 'right') {
-          g.hit(q, { at: o.g, base: 60 }); await slam(g, R.yes, o); o.seal(1, 1); g.audio.play('hammer'); g.cam.shake(0.09); g.burst(o.g, PAL.paliLight, 14, { speed: 2.6, kind: 3, add: 0, k: 1, size: 0.16, life: 0.9, grav: -2, spin: 5 });
+          g.hit(q, { at: halo, base: 60 }); await slam(g, R.yes, o); o.seal(1, 1); g.audio.play('hammer'); g.cam.shake(0.09); g.burst(V(o.g.position.x, o.g.position.y, 8.95), PAL.paliLight, 16, { speed: 2.6, kind: 3, add: 0, k: 1, size: 0.18, life: 0.6, grav: -2, spin: 5 });
           if (step.two) { await g.wait(0.1); const two = step.two; two.a = s.a; two.b = o; two.who = s.who; two.limit = limit(two) * 0.95; two.two = null; o.draw(two.as); turnOver(o); step = two; continue; }
           if (frame) { R.key++; sinceKey++; petals = 0.75; door.setHash(KEYS[R.key % KEYS.length]); } pay(1, V(p.position.x, p.position.y + 1.8, p.position.z)); throwOff(o, 1); quiet(g.wait(0.1).then(() => leave(p, 'yes'))); break;
         }
         if (d === 'up') { g.hit(q, { at: R.bell, base: 90 }); R.bell.ring(); g.audio.play('ring', { pitch: 7 }); R.bell.call(0); p.mask && quiet(g.tween(0.5, e => { p.mask.position.y += 0.02; p.mask.position.z += 0.03; p.mask.rotation.x = -e * 5; }, 'out')); g.burst(V(0, R.spot.y + 1.9, R.spot.z), ['#cbbfe0', '#fff', '#8f7fb0'], 26, { speed: 4, kind: 4, add: 0, k: 1, size: 0.6, life: 0.8, grav: 0 }); throwOff(o, -1); leave(p, 'fox'); break; }
-        g.hit(q, { at: o.g, base: 60 }); await slam(g, R.no, o, -1); o.cross(1); g.audio.play('drop'); if (step.row != null) { o.flash(step.row, '#ff5a4a', 0.5); s.a.flash(step.row, '#ff8a3a', 0.3); } await g.wait(0.06); g.burst(o.g, ['#fff6e6', '#dcd9f2'], 12, { speed: 3, kind: 7, add: 0, k: 1, size: 0.14, life: 0.8, spin: 7 }); throwOff(o, -1); leave(p, 'no'); break;
+        g.hit(q, { at: halo, base: 60 }); await slam(g, R.no, o, -1); o.cross(1); g.audio.play('drop'); if (step.row != null) { o.flash(step.row, '#ff5a4a', 0.5); s.a.flash(step.row, '#ff8a3a', 0.3); } await g.wait(0.06); g.burst(V(o.g.position.x, o.g.position.y, 8.95), ['#fff6e6', '#dcd9f2'], 14, { speed: 3, kind: 7, add: 0, k: 1, size: 0.15, life: 0.55, spin: 7 }); throwOff(o, -1); leave(p, 'no'); break;
       }
       cur = null; await g.wait(0.07); flipOut(s.a); if (!g.live) return; if (frame && g.k >= T_QUEUE && sinceKey >= 3) { sinceKey = 0; await keyRound(); }
     }
