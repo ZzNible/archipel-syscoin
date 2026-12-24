@@ -119,7 +119,7 @@ export function sampleIsland(k, cell = 0.75) {
   const pads = (S.pads || []).map(([x, z, r]) => ({ x, z, r, y: Math.max(1.3, (base(x, z) * 2 + base(x + r * 0.6, z) + base(x - r * 0.6, z) + base(x, z + r * 0.6) + base(x, z - r * 0.6)) / 6) }));
   const cw = S.canyonW;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = at(i), z = at(j), r = hyp(x, z), id = j * N + i; if (r > ext) continue; let h = rawHeight(S, x, z); const h0 = h;
+    const x = at(i), z = at(j), r = hyp(x, z), id = j * N + i; if (r > ext) continue; let h = rawHeight(S, x, z);
     if ((S.wild || r > S.plaza - 1) && h > -3) {
       for (const p of pads) { const d = hyp(x - p.x, z - p.z); if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
       for (const p of paths) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const dx = p.q[q][0] - x, dz = p.q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], [d1, k1] = segDist(x, z, A[0], A[1], M[0], M[1]), [d2, k2] = segDist(x, z, M[0], M[1], B[0], B[1]), f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], smooth(w + 0.5, w - 0.35, d)); } }
@@ -127,7 +127,8 @@ export function sampleIsland(k, cell = 0.75) {
       for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
     }
     if (raw) raw[id] = h; if (S.canyon) { const [d, u] = poly(x, z, S.canyon), w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } }
-    void h0; H[id] = h;
+    if (r > S.R * 1.13 && h > -3) h = lerp(h, -3.2, smooth(S.R * 1.13, S.R * 1.3, r + noise2(x * 0.12, z * 0.12) * 1.5)); // sand banks sink before the end of the mesh
+    H[id] = h;
   }
   return { S, k, ext, N, cell, H, way, top, raw, paths, streams, pads };
 }

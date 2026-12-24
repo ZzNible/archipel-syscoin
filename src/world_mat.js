@@ -43,7 +43,7 @@ export function groundMat(p, detail = 1) {
       // sand: ripples, shells, wet edge
       vec3 cs = uSa * vec3(1.16, 1.06, 0.93) * (1.10 + 0.075 * sin((g.x * 0.8 + g.y * 1.7) + n2.r * 17.0) + 0.16 * (n3.a - 0.5) - 0.12 * n2.g); cs = mix(cs, uGc * 1.05, smoothstep(0.60, 0.74, n2.g + (n3.r - 0.5) * 0.5) * smoothstep(1.0, 1.9, vTW.y) * 0.55); cs = mix(cs, uSa * vec3(0.62, 0.52, 0.56), smoothstep(0.13, 0.0, abs(vTW.y - 0.86 - (n1.r - 0.5) * 0.7)) * smoothstep(0.40, 0.75, n3.r) * 0.34); float wet = smoothstep(0.62, 0.22, vTW.y + (n2.g - 0.5) * 0.4); cs *= mix(vec3(1.0), vec3(0.70, 0.68, 0.74), wet);
       // rock: irregular strata, cracks, light worn ledges, moss in the hollows
-      float yy = vTW.y + (n1.g - 0.5) * 6.0 + (n2.r - 0.5) * 1.3, st = texture2D(uNz, vec2(0.31, yy * 0.047)).r; vec3 cr = mix(uRb, uRa, smoothstep(0.30, 0.70, st * 0.68 + st2 * 0.32));
+      float yy = vTW.y + (n1.g - 0.5) * 6.0 + (n2.r - 0.5) * 1.3, st = texture2D(uNz, vec2(0.31, yy * 0.047)).r; float fade = 0.42 + 0.58 * smoothstep(0.34, 0.66, n1.b * 0.6 + n2.a * 0.4); vec3 cr = mix(uRb, uRa, mix(0.62, smoothstep(0.24, 0.76, st * 0.66 + st2 * 0.34), fade * 0.86));
       gCk = texture2D(uNz, vec2(dot(g, vec2(0.083, 0.071)), yy * 0.043)).b; cr *= 0.80 + 0.22 * smoothstep(0.01, 0.11, gCk + (n3.g - 0.5) * 0.08); cr *= 0.86 + 0.28 * n3.r; cr = mix(cr, cr * 1.30 + 0.02, smoothstep(0.35, 0.75, vNy) * 0.6);
       cr = mix(cr, uGb * 0.85, smoothstep(0.55, 0.80, vNy + jag * 0.5) * uFx.w * step(1.4, vTW.y)); cr *= mix(1.0, 0.62, smoothstep(0.9, 0.2, vTW.y));
       vec3 cc = mix(cg, cs, kS); cc = mix(cc, cr, gR);

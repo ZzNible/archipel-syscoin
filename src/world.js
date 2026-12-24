@@ -54,6 +54,9 @@ export function buildWorld(scene, quality) {
     furnish(k, W.isles[k], W, level);
   }
   seaRocks(W, detail); buildWonders(W, level);
+  W.group.updateMatrixWorld(true); W.group.traverse(o => { if (o.isMesh && ['arch', 'vault', 'rocks'].includes(o.name)) W.solids.push(o); });
+  // where the feet of the arches stand in the water, the sea draws its foam and the boat finds a floor
+  const v1 = new THREE.Vector3(); for (const m of W.solids) if (m.name === 'arch') { const p = m.geometry.attributes.position, L = []; for (let i = 0; i < p.count; i++) { if (Math.abs(v1.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).y) > 1.6) continue; let c = L.find(c => Math.hypot(c.x / c.n - v1.x, c.z / c.n - v1.z) < 7); if (!c) L.push(c = { x: 0, z: 0, n: 0, q: [] }); c.x += v1.x; c.z += v1.z; c.n++; c.q.push([v1.x, v1.z]); } for (const c of L) { const x = c.x / c.n, z = c.z / c.n, r = c.q.reduce((a, q) => a + Math.hypot(q[0] - x, q[1] - z), 0) / c.n; if (c.n > 4 && r > 0.8 && heightAt(x, z) < 0) STACKS.push({ x, z, r: r * 0.95, h: 2.5 }); } }
   // who lives in the water and on the beaches
   const fish = [], crabs = [], RR = rng(7); for (const k of ORDER) { const I = ISLES[k]; let n = 0; for (let i = 0; i < 90 && n < (I.r > 60 ? 5 : 3); i++) { const a = RR() * 6.28, r = I.r * (0.95 + RR() * 0.4), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r; if (heightAt(x, z) > -2.2 || heightAt(x, z) < -8 || [0, 1, 2, 3].some(q => heightAt(x + Math.cos(q * 1.57) * 5, z + Math.sin(q * 1.57) * 5) > -0.7)) continue; fish.push([x, z, 5, [6, 10, 14][level], 0.16, 0.75 + RR() * 0.5, '#16395c']); n++; } n = 0; for (let i = 0; i < 160 && n < 4; i++) { const a = RR() * 6.28, r = I.r * (0.8 + RR() * 0.35), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r, h = heightAt(x, z); if (h < 0.35 || h > 1.1) continue; const g = Math.atan2(heightAt(x, z + 1) - heightAt(x, z - 1), heightAt(x + 1, z) - heightAt(x - 1, z)); crabs.push({ x, z, a: g + 1.57, h: heightAt }); n++; } }
   for (const k in ISLET_POS) fish.push([ISLET_POS[k][0], ISLET_POS[k][1], 21, 10, 0.16, 0.8, '#16395c']); awaken(W, level, { fish: fish.concat(W.fish), crabs, deep: (x, z) => heightAt(x, z) < -6 });
@@ -63,11 +66,15 @@ export function buildWorld(scene, quality) {
   for (const k in ISLES) fill(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.41); for (const k in ISLET_POS) fill(ISLET_POS[k][0], ISLET_POS[k][1], 26); for (const s of STACKS) fill(s.x, s.z, s.r * 1.8);
   const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; W.depthTex = tex; W.extent = ext;
   /** every frame: wind, level of detail, everything that moves on land */
+  // houses and small trees too far away to be told apart in the waves are left out of the reflection
+  const far = []; let out = []; const v0 = new THREE.Vector3(), faint = (app, cam) => {
+    if (!far.length) W.group.traverse(o => { if (o.isMesh && o.userData.veg !== 'tuft' && (o.name === 'site' || o.isInstancedMesh && o.frustumCulled)) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.boundingSphere || o.geometry.boundingSphere, p = v0.copy(b.center).applyMatrix4(o.matrixWorld); far.push([o, p.x, p.z, b.radius, o.name === 'site' ? [40, 60, 90] : [70, 110, 170]]); } });
+    const L = app.noMirror; for (const o of out) { const i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } out = far.filter(f => Math.hypot(cam.x - f[1], cam.z - f[2]) - f[3] > f[4][W.now]).map(f => f[0]); L.push(...out);
+  };
   W.update = (dt, t, app) => {
     const cam = app.camera.position, P = app.player?.pos; blow(dt, t, app.mode === 'fly' ? P : null, app.player?.speed || 0);
-    W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } for (const f of W.ups) f(dt, t, app);
+    W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
   };
-  W.group.traverse(o => { if (o.isMesh && ['arch', 'vault', 'rocks'].includes(o.name)) W.solids.push(o); });
   return W;
 }
 
