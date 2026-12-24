@@ -83,6 +83,8 @@ export function landmark(I, app) {
   const nc = { n: lean ? 13 : 20 }, cS = new Chain(g, PAL.sys, ROUTE.sys, nc).fill(7, 0), cB = new Chain(g, PAL.btc, ROUTE.btc, nc).fill(11, 0.75);
   const lights = [[-1, PAL.sys], [1, PAL.btc]].map(([s, c]) => { const q = crystal(c, { size: 1.15 }); q.position.set(s * 9.1, 22.2, Z + 0.4); g.add(q); return q; });
 
+  // wheels and bellows stand against the wall: their shadows would cost a pass and change nothing
+  for (const o of [g1, g2, bel, bag]) o.traverse(m => { m.castShadow = false; }); if (lean) for (const q of [gS, gB]) q.children.at(-1).visible = false;
   let lit = 0, fire = 0, flash = 0, beat = 0, pump = 0; const O = {
     group: g, head, lava, dial: D, gS, gB, cS, cB, table, emblem: emb,
     setLit(k) { lit = k; lights[0].visible = k > 0; emb.material.color.copy(lum(PAL.sysLight, k ? 1.5 : 0.35)); cS.fill(k ? 16 : 7, k ? 0.8 : 0); cB.fill(k ? 16 : 11, 0.75); gS.setOpen(k ? 0.7 : 0.2); gB.setOpen(0.6); },
