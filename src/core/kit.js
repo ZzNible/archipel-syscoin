@@ -162,11 +162,11 @@ export function logoGeo(size = 1, depth = 0.08) {
 // ---------- the chain block ----------
 /** light travels inside this glass: thick edges in front and behind, a heart that glows, slow caustics. One intersection per pixel, no extra pass. */
 function jewel(m) {
-  const f = m.onBeforeCompile, key = m.customProgramCacheKey, st = m.userData.state = { value: 0 };
+  const f = m.onBeforeCompile, key = m.customProgramCacheKey, st = m.userData.state = { value: 0 }, lit = m.userData.light = { value: 1 };
   m.onBeforeCompile = (sh, r) => {
-    f?.call(m, sh, r); sh.uniforms.uSurfN = { value: noiseTile() }; sh.uniforms.uState = st;
+    f?.call(m, sh, r); sh.uniforms.uSurfN = { value: noiseTile() }; sh.uniforms.uState = st; sh.uniforms.uLight = lit;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vOC;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vOP = position; vOC = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSurfN; uniform float uState; varying vec3 vOP; varying vec3 vOC;\nfloat midOf(vec3 a){ return a.x + a.y + a.z - max(a.x, max(a.y, a.z)) - min(a.x, min(a.y, a.z)); }').replace('#include <opaque_fragment>', /* glsl */`{
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSurfN; uniform float uState, uLight; varying vec3 vOP; varying vec3 vOC;\nfloat midOf(vec3 a){ return a.x + a.y + a.z - max(a.x, max(a.y, a.z)) - min(a.x, min(a.y, a.z)); }').replace('#include <opaque_fragment>', /* glsl */`{
       vec3 o = clamp(vOP, vec3(-0.499), vec3(0.499)), rd = normalize(vOP - vOC), a = abs(o); float mx = max(a.x, max(a.y, a.z)); vec3 n = vec3(a.x >= mx ? 1.0 : 0.0, a.y >= mx ? 1.0 : 0.0, a.z >= mx ? 1.0 : 0.0) * sign(o); n = normalize(n + 1e-5);
       float front = smoothstep(0.33, 0.47, midOf(a)); vec3 r = refract(rd, n, 0.80); if (!(dot(r, r) > 0.01)) r = rd;
       vec3 t3 = (vec3(0.47) - o * sign(r)) / (abs(r) + 1e-4); float t = max(min(t3.x, min(t3.y, t3.z)), 0.0); vec3 ex = o + r * t; float back = smoothstep(0.34, 0.47, midOf(abs(ex)));
@@ -177,7 +177,7 @@ function jewel(m) {
       vec3 c = outgoingLight * 0.22 + deep * (0.16 + 0.30 * veil) + lamp * (aura * 0.95 + heart * 1.7 + caus * (0.12 + 0.95 * aura)) + deep * back * 0.55 + (tint * 0.8 + 0.2) * front * 0.10;
       vec3 wn = inverseTransformDirection(normal, viewMatrix), wv = normalize(vWP - cameraPosition), rf = reflect(wv, wn); c += skyBase(normalize(vec3(rf.x, abs(rf.y) + 0.02, rf.z))) * (0.03 + 0.42 * fz) * smoothstep(-0.4, 0.2, rf.y);
       vec2 gl = o.xy * n.z + o.zy * n.x; float glint = smoothstep(0.035, 0.0, abs(gl.x + gl.y * 0.45 + 0.30)) + 0.6 * smoothstep(0.012, 0.0, abs(gl.x + gl.y * 0.45 + 0.22)); c += (tint * 0.5 + 0.5) * glint * 0.16 * (1.0 - abs(n.y)) * smoothstep(-0.45, 0.35, o.y); // a window reflected on the pane
-      float al = diffuseColor.a * (1.05 + 0.55 * veil + t * 0.35) + (front * 0.18 + back * 0.12 + fz * 0.25 + heart * 0.2 + caus * 0.08 + glint * 0.1 * (1.0 - abs(n.y))) * clamp(diffuseColor.a * 2.6, 0.12, 1.0); // an empty block stays a frame you can see through
+      float al = diffuseColor.a * (1.05 + 0.55 * veil + t * 0.35) + (front * 0.18 + back * 0.12 + fz * 0.25 + heart * 0.2 + caus * 0.08 + glint * 0.1 * (1.0 - abs(n.y))) * clamp(diffuseColor.a * 2.6, 0.12, 1.0); al *= mix(0.40, 1.0, uLight); // an empty block stays a frame you can see through
       if (uState > 0.5 && uState < 1.5) { float dash = step(0.5, fract((o.x + o.y + o.z) * 3.0 - uTime * 0.6)); al *= 0.55 + 0.35 * dash; c += lamp * dash * 0.5 * (front + 0.15); } // waiting: the light walks along the glass
       else if (uState > 1.5 && uState < 2.5) { float cr = smoothstep(0.10, 0.02, texture(uSurfN, (abs(n.y) > 0.5 ? o.xz : abs(n.x) > 0.5 ? o.zy : o.xy) * 0.33 + 0.21).b); c = mix(c, vec3(1.0, 0.75, 0.65) * 1.1, cr * 0.75); al = max(al, cr * 0.9); } // refused: cracked
       else if (uState > 2.5) { vec2 q = (abs(n.y) > 0.5 ? o.xz : abs(n.x) > 0.5 ? o.zy : o.xy); vec2 g = abs(fract(vec2(q.x + q.y, q.x - q.y) * 3.0) - 0.5); float la = smoothstep(0.46, 0.5, max(g.x, g.y)); c += (tint * 0.6 + 0.25) * la * 0.35; al += la * 0.22; } // sealed: a golden lattice
@@ -213,7 +213,7 @@ export function block(kind = 'sys', size = 2, { hash = null, logo = kind === 'sy
   }
   g.scale.setScalar(size);
   Object.assign(g.userData, { core, shell, cage, halo, kind });
-  g.setGlow = k => { core.scale.setScalar(0.4 + 0.6 * k); core.material.color.copy(lum(col, 0.35 + 2.3 * k)); halo.material.opacity = 0.3 * k; shell.material.emissiveIntensity = 0.05 + 0.32 * k; cage.material.emissiveIntensity = 0.04 + 0.2 * k; };
+  g.setGlow = k => { sm.userData.light.value = Math.min(1, Math.max(0, k * 1.7)); core.scale.setScalar(0.4 + 0.6 * k); core.material.color.copy(lum(col, 0.35 + 2.3 * k)); halo.material.opacity = 0.3 * k; shell.material.emissiveIntensity = 0.05 + 0.32 * k; cage.material.emissiveIntensity = 0.04 + 0.2 * k; };
   g.setState = s => { const v = { pending: 1, bad: 2, locked: 3 }[s] || 0; sm.userData.state.value = v; cage.geometry = cageGeo(v === 3); return g; };
   g.setColor = h => { shell.material.color.set(h); shell.material.emissive.set(h); cage.material.emissive.set(h); cage.material.color.set(h).lerp(white, 0.1); core.material.color.copy(lum(h, 2.4)); halo.material.color.set(h); if (near(h, PAL.lock)) { cage.material.color.set('#f6c64c'); cage.material.emissive.set('#ffae2a'); shell.material.color.set('#ffcf3c'); shell.material.emissive.set('#ffc43a'); } g.setState(near(h, PAL.lock) ? 'locked' : near(h, PAL.bad) ? 'bad' : ''); };
   return g;
