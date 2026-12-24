@@ -1,7 +1,7 @@
 // "Le ballet des preuves": sealed batches drift in on the pond, each prover needs time for its proof, each proof settles its own batch, in order.
 import { THREE, PAL, glow, villager, G, Builder, xf, canvasTex } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
-import { Ballet, aside, forger, SIGS, WATER, LAYOUT } from '../levels/genesis_pond.js';
+import { Ballet, aside, calm, forger, SIGS, WATER, LAYOUT } from '../levels/genesis_pond.js';
 
 const text = {
   fr: {
@@ -39,9 +39,9 @@ const V = new THREE.Vector3();
 let markT = null; const markTex = () => markT ||= canvasTex(128, 128, x => { x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 7; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(64, 64, 52, i * Math.PI / 2 + 0.35, (i + 1) * Math.PI / 2 - 0.35); x.stroke(); } });
 
 export const defi = {
-  id: 'genesis', status: 'integration', seconds: 70, medals: [2500, 6000, 10000], text,
+  id: 'genesis', status: 'integration', seconds: 70, medals: [1200, 2800, 9000], text,
   async setup(g) {
-    const D = g.D = draw(g), lm = g.isle.landmark; lm.drive(0.1, 0.35, 0); lm.riders(false); g.offs.push(() => lm.release()); g.env.target = Math.max(g.env.target, 0.56); g.done = 0;
+    const D = g.D = draw(g), lm = g.isle.landmark; calm(g); lm.drive(0.1, 0.35, 0); lm.riders(false); g.offs.push(() => lm.release()); g.env.target = Math.max(g.env.target, 0.56); g.done = 0;
     const ring = g.ring; g.ring = (at, c, o) => ring.call(g, at, c, o || { size: 2, normal: [0, 0.3, 1], dur: 0.5, width: 0.09 }); // small rings: the pond must stay readable
     const xy = g._xy; g._xy = at => { const p = xy.call(g, at), m = Math.min(130, innerWidth * 0.31); p.x = clamp(p.x, m, innerWidth - m); return p; }; // words that pop up never leave the screen
     const beat = () => g.ramp(1.2, 0.8);
