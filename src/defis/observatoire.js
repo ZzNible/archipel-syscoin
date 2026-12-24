@@ -2,6 +2,7 @@
 // to the scales, to the lighthouses. Bring the lit post in front, make its gesture, deliver as many payments as possible.
 import { THREE } from '../core/kit.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { seeded } from '../arcade.js';
 import { crown, cueLine } from '../levels/observatoire_orrery.js';
 import { makeConsole } from '../levels/observatoire_console.js';
 import { COL } from '../levels/observatoire_posts.js';
@@ -64,11 +65,13 @@ export const defi = {
         else if (kind === 'crack') { [a, b] = g.any([[[3, 3], [9, 9]], [[9], [9, 3, 3]], [[3, 1, 1], [9, 3]]]).map(work); b[g.int(0, b.length - 1)].crack = 1; why = 'm_crack'; heavy = -1; if (!seenCrack) { seenCrack = true; tell('t_crack'); } }
         else { [a, b] = g.any([[[3, 3], [9, 3]], [[3, 1], [9, 9]], [[9, 1], [9, 9]]]).map(work); a[0].gold = 1; why = 'm_lock'; heavy = -1; if (!seenGold) { seenGold = true; tell('t_gold'); } }
         const right = g.chance(0.5) ? 1 : -1; return { L: right < 0 ? a : b, R: right < 0 ? b : a, right, heavy: right * heavy, why, n: sum(a) }; },
-      phares: () => { const s = g.ramp(0.5, 0.3) * (g.helping ? 1.4 : 1), t = []; let q = g.range(0.4, 0.6); for (let i = 0; i < 4; i++) { t.push(q); q += s * g.range(0.75, 1.3); } const order = [0, 1, 2, 3].sort(() => g.rand() - 0.5), liar = g.k > 0.66 && g.chance(0.55) && !g.helping; if (liar && !seenLiar) { seenLiar = true; tell('t_liar'); } return { t, order, wrong: liar ? [order[g.int(0, 2)]] : [], slack: g.ramp(1.3, 0.75) }; },
+      phares: () => { const s = g.ramp(0.5, 0.3) * (g.helping ? 1.4 : 1), t = []; let q = g.range(0.4, 0.6); for (let i = 0; i < 4; i++) { t.push(q); q += s * g.range(0.75, 1.3); } const order = [0, 1, 2, 3]; for (let i = 3; i; i--) { const j = g.int(0, i); [order[i], order[j]] = [order[j], order[i]]; } const liar = g.k > 0.66 && g.chance(0.55) && !g.helping; if (liar && !seenLiar) { seenLiar = true; tell('t_liar'); } return { t, order, wrong: liar ? [order[g.int(0, 2)]] : [], slack: g.ramp(1.3, 0.75) }; },
       genesis: () => { const shape = g.int(0, 3), other = () => (shape + g.int(1, 3)) % 4, n = 6, at = g.int(1, 2), list = Array.from({ length: n }, () => ({ shape: other() })); list[at] = { shape }; list[at + 3 > n - 1 ? n - 1 : at + 3] = { shape }; if (g.k > 0.45 && !g.helping) { list[at - 1] = { shape, broken: true }; if (!seenFake) { seenFake = true; tell('t_fake'); } } return { shape, v: g.ramp(1.05, 1.8) * (g.helping ? 0.65 : 1), x0: 0.75, list }; },
       pali: () => { if (!fund.length) { fund = first ? [80, 120] : [...g.any(FUNDS)]; first = false; P.pali.budget(100); } const a = fund.shift(); return a === 'p' ? { phrase: true, ok: false } : { amt: a, ok: a <= P.pali.rem }; },
     }, LIFE = { pali: [15, 8.5], forge: [15, 9], fourches: [15, 8.5], phares: [16, 9.5], genesis: [12, 7.5] };
-    const wake = id => { const p = P[id]; if (p.ready || p.active) return; count[id] = (count[id] || 0) + 1; p.load(jobs[id]()); L[id] = g.ramp(...LIFE[id]); T[id] = L[id]; p.fuse = 1; if (p !== K.front()) g.sfx('lamp', { pitch: IDS.indexOf(id) }); };
+    /** each guardian draws from its own generator: the same code gives the same questions, whatever the pace of the player */
+    const own = {}, draw = id => { const r = g.rand; g.rand = own[id] ||= seeded(g.seed + 7919 * (IDS.indexOf(id) + 1)); try { return jobs[id](); } finally { g.rand = r; } };
+    const wake = id => { const p = P[id]; if (p.ready || p.active) return; count[id] = (count[id] || 0) + 1; p.load(draw(id)); L[id] = g.ramp(...LIFE[id]); T[id] = L[id]; p.fuse = 1; if (p !== K.front()) g.sfx('lamp', { pitch: IDS.indexOf(id) }); };
     // ---------- the way of a payment: wallet, forge, sometimes a fork, then the lock
     const queue = { forge: 1, fourches: [], phares: 0 }, /* a block already waits at the forge: turning the crown makes sense from the first second */ toForge = () => { queue.forge++; }, toSeal = n => { P.phares.push(n); g.sfx('dock'); };
     const point = (p, y = 1.5) => p.at(0, y, 0.5);
