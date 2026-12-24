@@ -1,0 +1,22 @@
+{
+  "name": "archipel-syscoin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 3D exploration game that teaches how Syscoin works",
+  "homepage": "https://zznible.github.io/archipel-syscoin/",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --watch",
+    "test": "node tools/playtest.mjs",
+    "pages": "node tools/pages.mjs"
+  },
+  "dependencies": {
+    "three": "^0.186.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/syne": "^5.3.1",
+    "esbuild": "^0.28.2"
+  }
+}

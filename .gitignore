@@ -1,0 +1,7 @@
+node_modules/
+shots/
+dist/
+site/
+/archipel-syscoin.html
+# working notes, not part of the game
+docs/

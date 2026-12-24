@@ -1,0 +1,50 @@
+// The ride: the camera follows the payment around the real archipelago, and every island lights up as it passes.
+import { THREE, PAL, glow, lum } from '../core/kit.js';
+import { uniforms } from '../core/env.js';
+import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { heightAt } from '../world.js';
+
+const COL = { pali: PAL.pali, forge: PAL.btc, genesis: PAL.zk, jumeaux: PAL.nevm, fourches: '#6ea2ff', ancre: '#ffbf70', phares: PAL.lock };
+const KEYS = Object.keys(COL), CLS = { pali: '', forge: 'btc', genesis: 'zk', jumeaux: 'nevm', fourches: 'sys', ancre: 'btc', phares: '' };
+/** world way-points: signature, work, over the summit, twins, scales, lighthouses, home */
+const PATH = [[-14, 47, 36], [-18, 35, 88], [2, 21, 126], [44, 17, 141], [94, 15, 131], [135, 17, 109], [147, 21, 82], [122, 30, 54], [70, 52, 35], [16, 62, 24], [-34, 52, 40], [-68, 28, 74], [-97, 19, 97], [-127, 17, 80], [-142, 17, 42], [-141, 17, 0], [-129, 18, -50], [-97, 19, -99], [-48, 18, -128], [12, 15, -135], [66, 17, -122], [106, 19, -96], [124, 22, -60], [104, 32, -24], [64, 43, 2], [28, 40, 12]];
+
+export async function ride(ctx, { orb, hub, lm, port }) {
+  const { app, cam } = ctx, rig = cam.rig, W = app.world.isles, stage = ctx.stage, P = app.progress.stars, start = ctx.world(hub);
+  const curve = new THREE.CatmullRomCurve3([start, ...PATH.map(p => new THREE.Vector3(...p)), start.clone().add(new THREE.Vector3(6, 3.5, 6)), start], false, 'centripetal'); curve.arcLengthDivisions = 900; const LEN = curve.getLength();
+  // the islands sleep, then wake up one by one; real progress is restored on exit
+  for (const k of KEYS) W[k].landmark.setLit?.(0); ctx.offs.push(() => { for (const k of KEYS) W[k].landmark.setLit?.(P[k] ? 1 : 0); });
+  const near = {}; for (const k of KEYS) { let bd = 1e9, bs = 0; const v = new THREE.Vector3(); for (let i = 0; i <= 500; i++) { curve.getPointAt(i / 500, v); const d = Math.hypot(v.x - W[k].pos.x, v.z - W[k].pos.z); if (d < bd) { bd = d; bs = i / 500 * LEN; } } near[k] = { s: bs, d: bd, done: false }; }
+  // ribbon of light left behind
+  const world = new THREE.Group(); app.scene.add(world); ctx.offs.push(() => { app.scene.remove(world); world.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); });
+  const tm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: uniforms.uTime, uS: { value: 0 }, uB: { value: 0.45 }, uL: { value: LEN } }, vertexShader: 'varying float vS,vF; varying vec3 vN,vV; uniform float uL; void main(){ vS=uv.x*uL; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.0); vV=normalize(-m.xyz); vF=smoothstep(5.0,30.0,-m.z); gl_Position=projectionMatrix*m; }',
+    fragmentShader: 'uniform float uTime,uS,uB; varying float vS,vF; varying vec3 vN,vV; void main(){ float d=uS-vS; if(d<0.0) discard; float h=exp(-d*0.035); float p=0.75+0.25*sin(vS*0.22-uTime*3.0); float f=pow(abs(dot(vN,vV)),1.4); vec3 c=mix(vec3(0.16,0.4,1.0),vec3(0.75,0.88,1.0),h); gl_FragColor=vec4(c*(uB*p+h*1.9),f*clamp(uB+h,0.0,1.0)*(0.12+0.88*vF));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 620, 0.32, 6), tm); tube.frustumCulled = false; world.add(tube);
+  // one soft column of light per island
+  const cols = KEYS.map(k => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 3.6, 130, 18, 1, true).translate(0, 65, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uC: { value: lum(COL[k], 1.1) }, uK: { value: 0 }, uTime: uniforms.uTime }, vertexShader: 'varying float vY; varying vec3 vN,vV; void main(){ vY=uv.y; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.0); vV=normalize(-m.xyz); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform vec3 uC; uniform float uK,uTime; varying float vY; varying vec3 vN,vV; void main(){ float a=pow(max(1.0-vY,0.0),2.0)*pow(abs(dot(vN,vV)),1.6)*(0.8+0.2*sin(uTime*1.6-vY*16.0)); gl_FragColor=vec4(uC,a*uK);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); m.position.copy(W[k].stage.localToWorld(new THREE.Vector3(0, 0, -4))); m.userData.k = k; m.visible = false; world.add(m); return m; });
+  const halo = glow(PAL.sysLight, 9, 0.85); world.add(halo);
+  // ---- camera state, in world space
+  const pos = new THREE.Vector3(), prev = new THREE.Vector3(), camP = app.camera.position.clone(), camL = start.clone(), a = new THREE.Vector3(), b = new THREE.Vector3(), tan = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); let s = 0, t = 0, v = 0, acc = 0, focus = 0, focusK = null; const still = app.reduced;
+  const world2 = (V, out) => out.copy(stage.worldToLocal(a.copy(V))); app.focusOverride = pos; ctx.offs.push(() => { app.focusOverride = null; }); ctx.ui.cine(true); ctx.narrate('n3'); ctx.wait(2.6).then(() => ctx.hush(), () => {}); ctx.sfx('whoosh', { d: 1.6 }); ctx.audio.wind(0.8); ctx.offs.push(() => ctx.audio.wind(0));
+  const fov0 = rig.fov; rig.framed = null; rig.fitK = 0; const sc0 = orb.scale.x; rig.follow = (p, l) => { world2(camP, p); world2(camL, l); }; ctx.burst(orb, PAL.sysLight, 90, { speed: 9, grav: 0 }); cam.shake(0.8);
+  // caption: above the island on wide screens, a subtitle on phones and with reduced motion, where labels would collide
+  const sub = document.createElement('div'); sub.style.cssText = 'position:absolute;left:4vw;right:4vw;bottom:calc(9% + 14px);text-align:center;pointer-events:none;font:800 21px/1.25 var(--disp);text-shadow:0 2px 12px #070a26,0 0 4px #070a26;opacity:0;transition:opacity .35s;'; const low = port || still; if (low) { ctx.ui.el.append(sub); ctx.offs.push(() => sub.remove()); } let turn = 0;
+  const say = (k, I) => { const id = ++turn; if (low) { sub.textContent = ctx.t('r_' + k); sub.style.color = '#' + new THREE.Color(COL[k]).lerp(new THREE.Color('#fff'), 0.55).getHexString(); sub.style.opacity = 1; ctx.wait(2.7).then(() => { if (id === turn) sub.style.opacity = 0; }, () => {}); return; }
+    const tg = ctx.tag(stage.worldToLocal(I.stage.localToWorld(new THREE.Vector3(0, k === 'phares' || k === 'jumeaux' ? 25 : 21, -5))), ctx.t('r_' + k), { cls: 'big ' + CLS[k] }); ctx.wait(3.4).then(() => tg.remove(), () => {}); };
+  const wake = k => { const n = near[k], I = W[k]; n.done = true; I.landmark.setLit?.(1); const c = I.stage.localToWorld(new THREE.Vector3(0, 7, -6)); app.fx.burst(c, COL[k], 110, { speed: 17, size: 1.3, life: 1.9, grav: -3, up: 6 }); app.fx.ring(I.stage.localToWorld(new THREE.Vector3(0, 0.6, 0)), COL[k], { size: 34, dur: 1.8, width: 0.05 }); ctx.sfx('good', { pitch: KEYS.indexOf(k) * 2 - 6 }); const m = cols.find(o => o.userData.k === k); m.visible = true; ctx.tween(2, q => { m.material.uniforms.uK.value = 0.62 * q; }).catch(() => {}); say(k, I); };
+  const end = LEN - 1.5; await ctx._p(done => { const off = ctx.on(dt => {
+    t += dt; // slower near the islands and near the summit
+    let cl = 0; focusK = null; for (const k of KEYS) { const q = Math.max(0, 1 - Math.abs(s + 1 - near[k].s) / 66); if (q > cl) { cl = q; focusK = k; } } const want = lerp(68, 32, smooth(0, 1, cl)) * smooth(-0.35, 1.6, t) * lerp(0.35, 1, smooth(0, 60, LEN - s)); v = damp(v, want, 1.8, dt); s = Math.min(end, s + v * dt); const u = s / LEN; prev.copy(pos); curve.getPointAt(u, pos); curve.getTangentAt(u, tan); orb.position.copy(stage.worldToLocal(a.copy(pos))); orb.rotation.y += dt * 1.6; orb.rotation.x = Math.sin(t * 1.2) * 0.3; orb.scale.setScalar(damp(orb.scale.x, s > LEN - 40 ? sc0 : 2.5, 2, dt)); halo.position.copy(pos); halo.scale.setScalar(8.5 + Math.sin(t * 7) * 0.9); tm.uniforms.uS.value = s;
+    acc += dt * 46; while (acc > 1) { acc--; b.copy(pos).addScaledVector(tan, -Math.random() * 3); b.x += (Math.random() - 0.5) * 1.6; b.y += (Math.random() - 0.5) * 1.6; b.z += (Math.random() - 0.5) * 1.6; app.fx.emit(b, Math.random() < 0.7 ? '#8fb4ff' : PAL.lamp, { v: [-tan.x * 5, 0.3, -tan.z * 5], life: 1.8, size: 0.75, k: 1.4 }); }
+    for (const k of KEYS) if (!near[k].done && s > near[k].s - 15) wake(k);
+    // chase, a little to the outside of the turn, looking between the light and the island it wakes
+    focus = damp(focus, focusK ? smooth(0.05, 0.75, cl) : 0, 1.7, dt); if (still) { camP.set(70, 220, 285); camL.set(4, 0, 22); } else {
+      const back = (port ? 30 : 21) * smooth(-0.2, 2.2, t); curve.getPointAt(clamp((s - back) / LEN), b); side.crossVectors(tan, up).normalize(); let sg = 0; if (focusK) { a.copy(W[focusK].pos).sub(pos); sg = Math.sign(a.dot(side)); } b.addScaledVector(side, -sg * focus * 13); b.y += 5.2 + focus * 3.4; const gy = Math.max(heightAt(b.x, b.z), 0) + 5; if (b.y < gy) b.y = gy; if (t < 1.4) b.lerp(camP, 1 - smooth(0, 1.4, t)); camP.lerp(b, 1 - Math.exp(-(1.2 + t * 0.9 > 5 ? 5 : 1.2 + t * 0.9) * dt)); if (camP.y < gy) camP.y = gy;
+      b.copy(pos).addScaledVector(tan, 9); if (focusK) { a.copy(W[focusK].stage.localToWorld(a.set(0, 9, -6))); b.lerp(a, (port ? 0.86 : 0.7) * focus); } camL.lerp(b, 1 - Math.exp(-4.2 * dt)); }
+    rig.fov = damp(rig.fov, still ? 60 : (port ? 74 : 56) + clamp((v - 40) / 26) * 7, 1.6, dt);
+    if (s >= end - 0.01) { off(); done(); }
+  }); ctx.hint = { wait: true }; });
+  // ---- back on the console: hand the camera to the rig without a jump
+  world2(camP, rig.pos); world2(camL, rig.look); rig.follow = null; rig.fitK = 0; void fov0; void prev; ctx.ui.cine(false); ctx.audio.wind(0); halo.visible = false; app.focusOverride = null; orb.rotation.set(0, 0, 0); orb.position.copy(hub); ctx.burst(orb, PAL.sysLight, 80, { speed: 6 }); ctx.ring(new THREE.Vector3(0, 0.5, hub.z), PAL.sys, { size: 7 }); ctx.sfx('dock'); ctx.hint = null; tm.uniforms.uS.value = LEN + 400; cols.forEach(m => { m.material.uniforms.uK.value = 0.5; }); lm.lamps.forEach(() => {});
+  return { show(k) { tube.visible = k > 0; tm.uniforms.uB.value = 0.7 * k; cols.forEach(m => { m.material.uniforms.uK.value = 0.75 * k; }); }, group: world };
+}
