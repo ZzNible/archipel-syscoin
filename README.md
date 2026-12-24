@@ -17,8 +17,8 @@ La chaîne de l'archipel s'est éteinte. À la barre de la Luciole, une petite b
 | La Forge | minage fusionné avec Bitcoin (AuxPoW) |
 | Les Phares | Sentry Nodes et ChainLocks |
 | L'Ancre | le lien vers Bitcoin que préparent BTCPREV et BTCC |
-| Les Fourches | règle du plus grand travail et UTXO |
-| Les Jumeaux | Core et NEVM, deux moitiés d'une seule chaîne |
+| Les Fourches | règle du plus grand travail, verrou et réorganisations |
+| Les Jumeaux | pièces UTXO, Core et NEVM, deux moitiés d'une seule chaîne |
 | La Serre Genesis | lots et preuves de zkSYS |
 | Le Jardin de Pali | signatures, plafonds, clés post-quantiques, deux clés |
 | L'Observatoire | le voyage complet d'un paiement |
@@ -122,8 +122,8 @@ The chain of the archipelago has gone dark. At the helm of the Firefly, a small 
 | Forge | merged mining with Bitcoin (AuxPoW) |
 | Lighthouses | Sentry Nodes and ChainLocks |
 | Anchor | the link to Bitcoin that BTCPREV and BTCC prepare |
-| Forks | the most-work rule and UTXO |
-| Twins | Core and NEVM, two halves of one chain |
+| Forks | the most-work rule, the lock and reorganizations |
+| Twins | UTXO coins, Core and NEVM, two halves of one chain |
 | Genesis Greenhouse | zkSYS batches and proofs |
 | Pali Garden | signatures, caps, post-quantum keys, two keys |
 | Observatory | the whole journey of a payment |

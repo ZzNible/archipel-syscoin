@@ -8,7 +8,7 @@ const text = {
     _title: 'La course des branches', _rule: 'À chaque aiguillage, prends la branche valide qui porte le plus de [[work|travail]].', _how: 'Flèches gauche et droite, ou un clic d’un côté ou de l’autre : tu attrapes les paiements et tu choisis ta voie.', _how_touch: 'Touche à gauche ou à droite : tu attrapes les paiements et tu choisis ta voie.',
     _learn: 'Un nœud suit la branche valide qui cumule le plus de [[work|travail]]. Il refuse toute branche qui oublie un bloc [[chainlock|verrouillé]]. Les poids sont exagérés pour le jeu.',
     light: 'Trop légère : un nœud suit le plus de travail.', long: 'Plus longue, mais moins de travail.', lock: 'Elle oublie le bloc verrouillé : refusée.', bad: 'Un bloc invalide : toute la branche est refusée.', late: 'Trop tard : choisis avant l’aiguillage.',
-    seal: '{n} protégés', dark: 'Sentries éteintes : le travail décide', lit: 'Les Sentries signent de nouveau', load: 'à protéger',
+    seal: '{n} protégés', dark: 'Sentries éteints : le travail décide', lit: 'Les Sentries signent de nouveau', load: 'à protéger',
   },
   en: {
     _title: 'The branch race', _rule: 'At every switch, take the valid branch that carries the most [[work|work]].', _how: 'Left and right arrows, or a click on either side: you grab payments and you choose your track.', _how_touch: 'Tap left or right: you grab payments and you choose your track.',

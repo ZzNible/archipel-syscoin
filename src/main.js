@@ -143,7 +143,7 @@ class App {
   /** somebody who came for one challenge has not met the archipelago yet: here is its front door */
   home() { this.moor(); this.ui.show('top', false); this.ui.title(); }
   moor() { this.mode = 'title'; document.body.dataset.mode = 'title'; this.level = null; this.ctx = null; this.input.items = []; this.flight.cine.end(); this.env.setShadowSpan(120); this.env.target = this.titleLight(); this.ui.setMarks([]); this.ui.actions(null); this.ui.side(null); this.ui.refresh(); }
-  pause() { if (this.mode === 'fly' || this.mode === 'play') this.flight.panel.pause(); else if (this.mode === 'level' || this.mode === 'cut') this.ui.pause(); }
+  pause() { if (['fly', 'play', 'level', 'cut'].includes(this.mode)) this.ui.pause(); }
   // ---------- levels ----------
   async startLevel(k, { defi = null, opts } = {}) {
     const L = defi ? { ...LEVELS[k], defi, text: { fr: { ...LEVELS[k].text.fr, ...defi.text.fr }, en: { ...LEVELS[k].text.en, ...defi.text.en } } } : LEVELS[k], I = this.world.isles[k], F = this.flight; F.cine.end(); F.leave(); if (!defi && !F.prog.v.lands) { F.prog.v.lands = 1; F.prog.save(); } this.post.look?.(k); this.ui.shed(); this.ui.setMarks([]); this.ui.actions(null); this.player.autopilot(null); this.hold(); this.rest(k !== 'observatoire' || !!defi); this.mode = 'level'; document.body.dataset.mode = 'level'; this.audio.setMood(0); this.level = L; const c = this.ctx = defi ? new Arena(this, I, L, defi, opts) : new Ctx(this, I, L); document.body.classList.toggle('defi', !!defi); this.env.target = this.nightFor(k); this.env.setShadowSpan(L.shadow || 46); this.audio.play('dock'); this.audio.wind(0); this.ui.refresh(); if (!defi) this.ui.chapter(ORDER.indexOf(k) + 1, L.text[this.lang]);

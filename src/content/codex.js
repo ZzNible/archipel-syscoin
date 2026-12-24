@@ -292,7 +292,7 @@ export const CODEX = {
 
   // ---------- the whole story ----------
   agent: {
-    cat: 'base', isle: 'observatoire', status: 'timeless', src: DOC + 'intro/nutshell#follow-the-payment',
+    cat: 'base', isle: 'pali', status: 'timeless', src: DOC + 'intro/nutshell#follow-the-payment',
     fr: { t: 'Agent', d: 'Un programme qui agit à ta place, par exemple pour réserver un télescope. Tu lui confies un droit limité, pas toute ta bourse. Avec une limite de 100 SYS, le [[contract|contrat]] paie une heure à 80 SYS et refuse celle à 120.' },
     en: { t: 'Agent', d: 'A program that acts on your behalf, for example to book a telescope. You give it a limited right, not your whole purse. With a limit of 100 SYS, the [[contract|contract]] pays for an hour at 80 SYS and refuses one at 120.' },
   },
