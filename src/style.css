@@ -408,3 +408,8 @@ body[data-mode=fly] #toast:not([data-at=low]):not([data-at=side]){left:calc(326p
 .pz .sub{max-width:none;margin-top:3px}.bdr .tick{grid-template-columns:30px 1fr;flex:none;min-height:58px;padding:9px 12px 10px;gap:9px}.bdr .tick .md{width:30px;height:30px}.bdr .tick>.i{display:none}.pr{padding-right:62px}.nq{font-size:var(--t1)}.keep{font-size:17px;margin:-8px auto 8px;max-width:60ch}.fl-keys>div{padding:5px 4px}.sheet .fl-tabs{margin:2px 0 10px}
 .chart aside h3{padding-right:104px}
 #title.back .tday{width:auto;grid-template-columns:auto auto auto;padding:7px 14px 8px 9px}#title.back .tday em{display:none}#title.back .tday b{font-size:16px;white-space:nowrap}#title.back .tday small{font-size:var(--t0)}}
+
+/* buttons on the left: Dash and Trick change sides, Dash stays in the corner under the thumb */
+[data-hand=left] .fl-btns{right:auto;left:calc(16px + var(--sl));justify-items:start}
+@media(max-height:480px){[data-hand=left] .fl-boost{order:-1}}
+@media(max-width:720px) and (min-height:481px){[data-hand=left] body:has(.fl-btns:not([hidden])) #acts{left:126px;right:12px}}
