@@ -130,9 +130,9 @@ export class Line {
   zone(s) { return this.zones.find(z => s >= z.s0 && s < z.s1) || this.zones[this.zones.length - 1]; }
   clear(s) { return this.wide[clamp(Math.round(s), 0, this.C0.L)]; }
   get done() { return this.built >= this.n; }
-  next() { if (this.done) return false; const i = this.built++, g = this.slice(i); g.visible = false; this.parent.add(g); this.list[i] = g; return true; }
+  next() { if (this.done) return false; const g = this.slice(this.built); g.visible = false; this.parent.add(g); this.list[this.built++] = g; return true; }
   /** everything needed around s exists, and only that is drawn */
-  show(s, ahead = 235, back = 45) { while (!this.done && this.built * SLICE < s + ahead) this.next(); for (let i = 0; i < this.built; i++) this.list[i].visible = (i + 1) * SLICE > s - back && i * SLICE < s + ahead; }
+  show(s, ahead = 235, back = 45) { while (!this.done && this.built * SLICE < s + ahead) this.next(); for (let i = 0; i < this.built; i++) if (this.list[i]) this.list[i].visible = (i + 1) * SLICE > s - back && i * SLICE < s + ahead; }
   dispose() { this.parent.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && o.userData.own) o.geometry.dispose(); }); }
 
   slice(i) {
@@ -143,7 +143,7 @@ export class Line {
     for (const p of this.pays) if (p.s >= s0 && p.s < s1) this.crane(b, w, p); this.lamps(b, w, s0, s1);
     own(b.build()); const gm = w.build(lineGlow()); if (gm) { gm.castShadow = gm.receiveShadow = false; own(gm); }
     if (B.g.length || B.e.length) { const q = B.build(); q.children.forEach(m => { m.userData.own = true; if (m === q.userData.glow) m.material = lineGlow(); }); g.add(q); }
-    if (rocks.length) { const m = own(new THREE.Mesh(mergeRocks(rocks), paintOf('fourches'))); m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); }
+    const solid = rocks.filter(Boolean); if (solid.length) /* a slice where the cliffs stay under the sea has no rock at all */ { const m = own(new THREE.Mesh(mergeRocks(solid), paintOf('fourches'))); m.castShadow = m.receiveShadow = true; m.geometry.computeBoundingSphere(); }
     for (const t in trees) { const L = trees[t], im = new THREE.InstancedMesh(plantGeo(t, level > 1 ? 1 : 0), leafMat(), L.length), m = new THREE.Matrix4(), c = new THREE.Color(); L.forEach(([p, s, y], j) => { m.compose(p, _q.setFromAxisAngle(Y1, y), _a.setScalar(s)); im.setMatrixAt(j, m); im.setColorAt(j, c.setScalar(0.85 + R() * 0.35)); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); g.add(im); }
     return g;
   }

@@ -1,0 +1,12 @@
+// Builds every slice of the railway of "The branch race" for many draws, without a browser: a draw that cannot be built would freeze the picture.
+// node tools/slices.mjs [--seeds 300] [--days 730] [--level 2]
+import * as esbuild from 'esbuild'; import { boot } from './players/env.mjs';
+const root = new URL('..', import.meta.url).pathname, A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : +A[i + 1]; };
+const entry = `import { draw } from './src/defis/fourches.js'; import { Course, Line } from './src/levels/fourches_rail.js'; import { Arena, seeded } from './src/arcade.js'; import { ORDER } from './src/world.js'; import { FINE } from './src/world_terrain.js'; import { Group } from 'three';
+globalThis.SLICES = (seed, level) => { FINE.level = level; const g = Object.create(Arena.prototype); g.rand = seeded(seed); const D = draw(g), C0 = new Course(D.legs, { phi: -2.36, r: 238, y: 15, R: 288 }), L = new Line(new Group(), C0, { ...D, seed: seed % 997, level }); while (L.next()); L.show(C0.L / 2); let n = 0, bad = 0; for (const s of L.list) { n++; s.traverse(m => { const p = m.geometry?.attributes.position; if (p && !Number.isFinite(p.array[0] + p.array[p.array.length - 1])) bad++; }); } L.dispose(); return [n, bad]; };
+globalThis.DAILY = day => { const real = Date.now, n = Math.floor(real() / 864e5) + day; return { id: ORDER[(n * 5 + 3) % ORDER.length], seed: 100000 + n }; };`;
+const r = await esbuild.build({ stdin: { contents: entry, resolveDir: root, loader: 'js' }, bundle: true, format: 'iife', target: 'es2022', write: false, loader: { '.css': 'text' }, legalComments: 'none' });
+const { G } = boot(r.outputFiles[0].text, { W: 1280, H: 720 });
+const seeds = Array.from({ length: opt('seeds', 300) }, (_, i) => (i < 40 ? i + 1 : Math.imul(i, 2654435761) >>> 1)); for (let d = -1; d < opt('days', 730); d++) { const q = G.DAILY(d); if (q.id === 'fourches') seeds.push(q.seed); }
+const level = opt('level', 2), t0 = Date.now(); let n = 0; const wrong = []; for (const s of seeds) { try { const [a, bad] = G.SLICES(s, level); n += a; if (bad) wrong.push([s, bad + ' meshes with invalid points']); } catch (e) { wrong.push([s, String(e.stack || e).split('\n').slice(0, 3).join(' ')]); } }
+console.log(`${seeds.length} draws, ${n} slices, level ${level}, ${((Date.now() - t0) / 1000).toFixed(0)} s: ${wrong.length ? 'FAIL' : 'OK'}`); for (const w of wrong.slice(0, 12)) console.log(...w); process.exit(wrong.length ? 1 : 0);

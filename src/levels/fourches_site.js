@@ -1,7 +1,11 @@
 // The gorge of Les Fourches: a natural arch, giant scales, one path that splits over two bridges, a watchtower and the four Sentry fires.
 import { THREE, PAL, G, Builder, xf, mesh, glowMat, matGlow, glow, lum, arch, rng } from '../core/kit.js';
-import { noise2, clamp, damp } from '../core/noise.js';
+import { noise2, clamp, damp, lerp, smooth } from '../core/noise.js';
+import { SHAPES } from '../world_shape.js';
 import { energyMat, crates } from './_props.js';
+
+// Behind the arch the gorge opens on the sea: a low pass between two walls, right where the sun goes down.
+{ const F = SHAPES.fourches, relief = F.relief; F.relief = (x, z, n, o) => { const h = relief(x, z, n, o), w = 9.5 + Math.max(0, -z - 16) * 0.4, k = smooth(w + 5, w, Math.abs(x + 2.4)) * smooth(-13, -17, z); return k > 0 ? lerp(h, Math.min(h, lerp(5.6, 1.6, smooth(-41, -46, z)) + n * 1.2), k) : h; }; }
 
 export const FY = 3, BY = 4.4; // height of the front plateau and of the back ledge
 export const HUB = [0, 15.1, -8.4], SPAN = 6.6; // the scales
