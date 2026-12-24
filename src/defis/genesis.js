@@ -47,7 +47,7 @@ export const defi = {
     const xy = g._xy; g._xy = at => { const p = xy.call(g, at), m = Math.min(130, innerWidth * 0.31); p.x = clamp(p.x, m, innerWidth - m); return p; }; // words that pop up never leave the screen
     const beat = () => g.ramp(1.2, 0.8);
     const B = g.B = new Ballet(g, { first: 24, cap: 5, fresh: FRESH, beat, list: n => D.items[n - 24], on: {
-      feed: b => { g.sfx('tick', { pitch: 2 + (b.n % 5) }); if (b.big && !g.told1) { g.told1 = true; g.toast('heavy'); } }, busy: b => { g.sfx('hover'); if (!g.told2) { g.told2 = true; g.toast('busy'); } void b; },
+      feed: b => { g.sfx('tick', { pitch: 2 + (b.n % 5) }); if (b.big && !g.told1) { g.told1 = true; g.toast('heavy'); } }, busy: b => { g.sfx('hover'); if (!g.told2) { g.told2 = true; g.toast('busy'); } void b; }, far: (b, n) => { g.sfx('hover'); if (!(g.time - g.told5 < 5)) { g.told5 = g.time; g.toast('far', { vars: { n } }); } },
       ripe: s => g.sfx('lamp', { pitch: s.i }), send: () => g.sfx('whoosh', { d: 0.28 }), wait: sl => { g.sfx('drop'); g.ring(B.at(sl), PAL.lock, { size: 1.5, normal: [0, 0, 1], dur: 0.5 }); },
       settle: (sl, chain, at) => { const q = sl.age < 0.45 ? 'perfect' : sl.age < 1.15 ? 'great' : 'good', c = Math.min(4, chain); g.done++; g.hit(q, { at, base: BASE * (sl.big ? 1.5 : 1) * (1 + 0.35 * c) }); if (chain >= 2) { g.ui.pop(g.t('run', { n: chain + 1 }), { kind: 'great', ...g._xy([0, B.L.rack.y - 1.9, B.L.rack.z]) }); g.act('zelie', 'joy'); } lm.drive(0.1 + 0.9 * clamp(g.done / 60), 0.35 + 0.65 * clamp(g.done / 45), 0); },
       refuse: (k, s, vars) => g.miss(k, { at: [s.x, 1.6, s.z], cost: k === 'raw' ? 1 : 2, vars }),

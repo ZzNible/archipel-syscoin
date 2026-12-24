@@ -215,7 +215,9 @@ export class Ballet {
   px(obj, up = 0) { const { input, camera } = this.ctx.app, p = input?.ptr; if (!p || !camera) return 1e9; obj.getWorldPosition(TV); TV.y += up; TV.project(camera); return Math.hypot((TV.x * 0.5 + 0.5) * innerWidth - p.x, (0.5 - TV.y * 0.5) * innerHeight - p.y); }
   give(b) { const s = this.free_; if (!s) { const r = this.near(); if (r) return this.touch(r); b.no = 1; this.on.busy?.(b); return false; } return this.feed(b, s); }
   feed(b, s = this.free_) {
-    if (!s || s.state !== 'idle') return false; const i = this.queue.indexOf(b); if (i < 0) return false; this.queue.splice(i, 1); b.h.off(); b.zone.removeFromParent(); this.water.drop(b.position.x, b.position.z, 0.34); s.state = 'work'; s.job = b; s.p = 0; s.early = false; s.need = (b.big ? 4 : 2) * this.o.beat(); s.left = s.need + 0.3; s.wait = 0.3; s.want = 0.55; s.bot.eye.mood(1);
+    if (!s || s.state !== 'idle') return false; const i = this.queue.indexOf(b); if (i < 0) return false;
+    if (!this.slots.has(b.n)) { b.no = 1; this.on.far?.(b, this.next); return false; } // no ring yet for this one: its proof would block a flower for good
+    this.queue.splice(i, 1); b.h.off(); b.zone.removeFromParent(); this.water.drop(b.position.x, b.position.z, 0.34); s.state = 'work'; s.job = b; s.p = 0; s.early = false; s.need = (b.big ? 4 : 2) * this.o.beat(); s.left = s.need + 0.3; s.wait = 0.3; s.want = 0.55; s.bot.eye.mood(1);
     const a = b.position.clone(), to = V3(s.x, WATER + 0.28, s.z + 0.1); b.fly = true; this.ctx.tween(0.32, (k, r) => { b.position.lerpVectors(a, to, k); b.position.y += Math.sin(Math.PI * r) * 2.1; const q = 1 + Math.sin(Math.PI * r) * 0.18, z = (this.L.kl || this.L.k) * (1 - k) + this.L.k * 0.78 * k; b.scale.set(z / Math.sqrt(q), z * q, z / Math.sqrt(q)); b.rotation.z = Math.sin(Math.PI * r) * (a.x < to.x ? -0.3 : 0.3); b.rotation.x = (this.L.tilt || -0.12) * (1 + k * 0.3); }, 'sine').then(() => { b.fly = false; s.sq = 1; this.water.drop(s.x, s.z, 0.26); }, () => {}); this.on.feed?.(b, s); return true;
   }
   /** the proof is ready: the flower opens and offers it */
