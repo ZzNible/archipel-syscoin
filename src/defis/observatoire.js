@@ -14,8 +14,8 @@ const text = {
     c_phrase: 'PHRASE SECRÈTE', c_two: 'Encore un feu', c_go: 'Lâche !',
     t_dark: 'Les phares s’éteignent. Sans sceau, on continue de miner.', t_back: 'Ils reviennent : un seul sceau va couvrir tous ces blocs.', t_comet: 'La comète est au plus près : tout compte double', t_crack: 'Attention, des blocs invalides se glissent dans les branches', t_gold: 'Un bloc doré est scellé : garde toujours sa branche', t_fake: 'Attention aux preuves fendues', t_liar: 'Un groupe signe un autre bloc : il ne compte pas',
     w_deliverN: '{n} livrés', w_two: 'Deux mondes',
-    m_out: 'Hors du bleu : ce travail ne compte pas.', m_two: 'Trop tôt : il faut trois groupes sur quatre.', m_other: 'Le groupe rouge signe un autre bloc.', m_late: 'Trop tard : un tour passé ne se signe plus.', m_long: 'Plus longue, mais moins de travail.', m_light: 'Cette branche porte moins de travail.', m_crack: 'Un bloc invalide rend sa branche invalide.', m_lock: 'Elle efface le bloc scellé : refusée.', m_fake: 'Preuve fendue : elle est rejetée.', m_batch: 'Cette preuve est celle d’un autre lot.', m_over: 'Il reste {n} SYS : le contrat refuse.', m_shy: 'Refus de trop : cela tenait dans le budget.', m_phrase: 'Une phrase secrète ne se donne jamais.',
-    m_t_pali: 'Sans réponse, la demande est repartie.', m_t_forge: 'Sans travail, un bloc ne compte pas.', m_t_fourches: 'Deux branches : il fallait choisir.', m_t_phares: 'Tour manqué : les signatures n’étaient pas là.', m_t_genesis: 'Sans preuve, le lot attend.',
+    m_out: 'Hors du bleu : ce travail ne compte pas.', m_two: 'Trop tôt : il en faut trois sur quatre.', m_other: 'Le groupe rouge signe un autre bloc.', m_late: 'Trop tard : ce tour ne se signe plus.', m_long: 'Plus longue, mais moins de travail.', m_light: 'Cette branche porte moins de travail.', m_crack: 'Bloc invalide : toute la branche tombe.', m_lock: 'Elle efface le bloc scellé : refusée.', m_fake: 'Preuve fendue : elle est rejetée.', m_batch: 'Cette preuve est celle d’un autre lot.', m_over: 'Il reste {n} SYS : le contrat refuse.', m_shy: 'Refus de trop : le budget suffisait.', m_phrase: 'Une phrase secrète ne se donne jamais.',
+    m_t_pali: 'Sans réponse, la demande est repartie.', m_t_forge: 'Sans travail, un bloc ne compte pas.', m_t_fourches: 'Deux branches : il fallait choisir.', m_t_phares: 'Tour manqué : aucune signature réunie.', m_t_genesis: 'Sans preuve, le lot attend.',
   },
   en: {
     _title: 'Night of the comet', _rule: 'Lead as many payments as you can to the seal before the comet leaves.', _how: 'Turn the crown to the post that lights up, then make its guardian’s gesture.', _learn: 'Each guard has its own job, and none replaces another.',
@@ -23,8 +23,8 @@ const text = {
     c_phrase: 'SECRET PHRASE', c_two: 'One more light', c_go: 'Let go!',
     t_dark: 'The lighthouses go dark. Without a seal, mining goes on.', t_back: 'They are back: one seal will cover all these blocks.', t_comet: 'The comet is at its closest: everything counts double', t_crack: 'Careful, invalid blocks slip into the branches', t_gold: 'A golden block is sealed: always keep its branch', t_fake: 'Watch out for cracked proofs', t_liar: 'One group signs another block: it does not count',
     w_deliverN: '{n} delivered', w_two: 'Two worlds',
-    m_out: 'Outside the blue: this work does not count.', m_two: 'Too early: three groups out of four are needed.', m_other: 'The red group signs another block.', m_late: 'Too late: a past round is no longer signed.', m_long: 'Longer, but with less work.', m_light: 'This branch carries less work.', m_crack: 'One invalid block makes its branch invalid.', m_lock: 'It erases the sealed block: refused.', m_fake: 'Cracked proof: it is rejected.', m_batch: 'This proof belongs to another batch.', m_over: '{n} SYS left: the contract refuses.', m_shy: 'One no too many: it fit in the budget.', m_phrase: 'A secret phrase is never given away.',
-    m_t_pali: 'No answer: the request has left.', m_t_forge: 'Without work, a block does not count.', m_t_fourches: 'Two branches: a choice was needed.', m_t_phares: 'Round missed: the signatures were not there.', m_t_genesis: 'Without a proof, the batch waits.',
+    m_out: 'Off target: this work does not count.', m_two: 'Too early: it takes three out of four.', m_other: 'The red group signs another block.', m_late: 'Too late: a past round stays unsigned.', m_long: 'Longer, but with less work.', m_light: 'This branch carries less work.', m_crack: 'Invalid block: the whole branch falls.', m_lock: 'It erases the sealed block: refused.', m_fake: 'Cracked proof: it is rejected.', m_batch: 'This proof belongs to another batch.', m_over: '{n} SYS left: the contract refuses.', m_shy: 'One no too many: it fit in the budget.', m_phrase: 'A secret phrase is never given away.',
+    m_t_pali: 'No answer: the request has left.', m_t_forge: 'Without work, a block does not count.', m_t_fourches: 'Two branches: a choice was needed.', m_t_phares: 'Round missed: no signatures gathered.', m_t_genesis: 'Without a proof, the batch waits.',
   },
 };
 
@@ -34,7 +34,7 @@ const FUNDS = [[80, 120], [50, 60, 40], [80, 30, 20], [120, 100], [90, 20, 10], 
 const sum = L => L.reduce((a, q) => a + q.w, 0), work = L => L.map(w => ({ w }));
 
 export const defi = {
-  id: 'observatoire', status: 'timeless', seconds: 75, medals: [3500, 9000, 20000], text,
+  id: 'observatoire', status: 'timeless', seconds: 75, medals: [3000, 8400, 28000], text,
 
   async setup(g) {
     const lm = g.isle.landmark || g.app.level?.landmark, port = g.portrait, K = g.crown = crown(g, IDS); makeConsole(g, { bare: true }).pool.visible = false; g.lm = g.isle.lm || lm; const S = g.lm;

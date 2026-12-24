@@ -9,7 +9,7 @@ const GOLD = '#dba65a', GOLDL = '#ffd48a', GOLDD = '#a9743f', TAU = Math.PI * 2,
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** where a post stands when it is `a` radians away from the front, on a wide or on a tall screen */
-const wide = { rx: 5.6, rz: 3.7, y0: 1.0, y1: 3.0, s0: 1.42, s1: 0.86 }, tall = { rx: 2.34, rz: 3.7, y0: 1.42, y1: 6, s0: 1.26, s1: 0.66 }, tall7 = { ...tall, rx: 2.95, s0: 1.2, e: 0.72 }; // seven posts on a phone climb faster on both sides
+const wide = { rx: 5.75, rz: 3.6, y0: 1.0, y1: 3.1, s0: 1.58, s1: 0.88 }, tall = { rx: 2.34, rz: 3.7, y0: 1.42, y1: 6, s0: 1.26, s1: 0.66 }, tall7 = { ...tall, rx: 2.95, s0: 1.2, e: 0.72 }; // seven posts on a phone climb faster on both sides
 
 function hub() {
   const b = new Builder(); b.add(G.cyl(1.7, 1.95, 0.22, 36), '#544d7e', xf(0, 0.02, 0), 'stone'); b.add(G.cyl(1.35, 1.5, 0.2, 36), '#8b83a8', xf(0, 0.22, 0), 'stone'); b.add(G.tor(1.52, 0.05, 6, 44).rotateX(Math.PI / 2), GOLD, xf(0, 0.25, 0), 'brass'); b.add(G.cyl(0.34, 0.62, 0.8, 16), '#d9cfe4', xf(0, 0.4, 0), 'stone'); b.add(G.cyl(0.46, 0.38, 0.14, 16), GOLD, xf(0, 1.16, 0), 'brass'); b.add(G.cyl(0.13, 0.17, 1.7, 12), GOLDD, xf(0, 1.26, 0), 'brass');
