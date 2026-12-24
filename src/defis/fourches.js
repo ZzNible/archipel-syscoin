@@ -57,7 +57,7 @@ export function draw(g) {
 }
 
 export const defi = {
-  id: 'fourches', status: 'mainnet', seconds: SECONDS, medals: [1500, 4000, 8000], text,
+  id: 'fourches', status: 'mainnet', seconds: SECONDS, medals: [1000, 3000, 9000], text,
   async setup(g) {
     const D = draw(g), base = r => plan(g.elapsed) + Math.min(4, (g.mult - 1) * 0.95) * (g.app.reduced ? 0.6 : 1); g.plan = D;
     const ride = g.ride = new Ride(g, { ...D, seed: g.seed % 997, start: { phi: -2.36, r: 238, y: 15, R: 288 }, speed: base }); ride.line.show(ride.s, 120);
@@ -71,11 +71,13 @@ export const defi = {
     const mul = { [PAL.lamp]: 1.5 }; g.burst = (at, c, n) => { if (at?.isObject3D) ride.puff(c, n, at.side || 0, mul[c] || 1); }; g.ring = () => {};
     Object.assign(ride.on, {
       pay(p, q) { const e = ride.spot(p.from); e.side = p.side; g.hit(q, { at: e, base: 20 }); tell(); },
+      // a payment left on its post costs nothing, but the streak cools down a little
+      miss() { if (g.combo) { g.combo = Math.max(0, g.combo - 3); g._show?.(); } },
       choose(f) { f.tapId = f.id; },
-      right(f) { const e = ride.spot(ride.g.position); e.side = 0; const r = f.touched ? f.at - f.born : 9, q = r < f.read * 0.42 ? 'perfect' : r < f.read * 0.72 ? 'great' : 'good'; g.hit(q, { at: e, base: 60 }); ride.pump = 1; g.cam.shake(0.1); },
+      right(f) { const e = ride.spot(ride.g.position); e.side = 0; const r = f.touched ? f.at - f.born : 9, q = r < f.read * 0.4 ? 'perfect' : r < f.read * 0.7 ? 'great' : 'good'; g.hit(q, { at: e, base: 60 }); ride.pump = 1; g.cam.shake(0.1); },
       wrong(f) { const l = f.lanes[f.took], w = f.lanes[f.win], key = !f.touched ? 'late' : l.blocks.some(b => b.bad) ? 'bad' : w.blocks.some(b => b.lock) ? 'lock' : l.blocks.length > w.blocks.length ? 'long' : 'light'; g.miss(key, { at: ride.spot(ride.g.position), cost: 3 }); tell(); },
       gate(f, c, j) { if (!c.b.lock) g.sfx('tick', { pitch: j }); },
-      lock(n) { if (n) { const e = ride.spot(ride.g.position); e.side = 0; g.hit('great', { at: e, base: 12 * n, quiet: true }); say('seal', 'num btc', 1.8, { n }); } ride.puff(PAL.lock, 30, 0, 1.8); g.app.post?.pulse?.(g.app.reduced ? 0.3 : 0.9); },
+      lock(n) { if (n) { const e = ride.spot(ride.g.position); e.side = 0; g.hit('great', { at: e, base: 16 * n, quiet: true }); say('seal', 'num btc', 1.8, { n }); } ride.puff(PAL.lock, 30, 0, 1.8); g.app.post?.pulse?.(g.app.reduced ? 0.3 : 0.9); },
     });
     g.gesture(d => { if (d === 'left' || d === 'right') ride.press(d === 'left' ? -1 : 1); }, { sides: true });
     g.on(dt => {
