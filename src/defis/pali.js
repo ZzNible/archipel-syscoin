@@ -53,7 +53,7 @@ export const defi = {
     R.lock = blossomLock(0.62, KEYS[0], { ei: 0.16 }); R.lock.position.set(0, P ? 3.05 : 2.6, 9.0); R.lock.visible = false; g.add(R.lock); R.keys = [0, 1].map(i => { const k = keyObj(PAL.pali, { hash: KEYS[i], size: 0.7, ei: 0.5 }); k.visible = false; g.add(k); return k; }); R.keys.forEach(k => { const f = k.userData.face; f.material = f.material.clone(); });
     R.coins = Array.from({ length: 6 }, () => { const c = coin(1); c.visible = false; g.add(c); return c; }); R.coinI = 0;
     R.people = {}; for (const id of CROWD) { const p = villager(FRIENDS[id].cloak, { lantern: false, scale: R.scale }); p.visible = false; g.add(p); R.people[id] = p; } R.people.fox = trickster(R.scale); R.people.fox.visible = false; g.add(R.people.fox);
-    g.light('#ffd2a0', P ? 15 : 14, [0, P ? 5.6 : 4.4, P ? 11 : 9.9], 13); if (!P) g.light('#ff9cc0', 9, [1.5, 4.8, 6.9], 9);
+    g.light('#ffd2a0', P ? 15 : 17, [0, 5.6, 11], 13); if (!P) g.light('#ff9cc0', 9, [1.5, 4.8, 6.9], 9);
     // the row of visitors is known in advance: the same for everybody who plays this draw
     const r = rng(g.seed % 99991 + 17); R.queue = []; let sly = 4 + Math.floor(r() * 2), n = 0; R.nextWho = () => { n++; if (n === sly) { sly += 6 + Math.floor(r() * 3); return 'fox'; } const last = R.queue.slice(-5), L2 = CROWD.filter(c => !last.includes(c) && c !== R.now); return L2[Math.floor(r() * L2.length)]; };
     for (let i = 0; i < 3; i++) R.queue.push(R.nextWho()); R.queue.forEach((id, i) => { const p = R.people[id]; p.position.copy(R.wait[i]); p.visible = true; p.scale.setScalar(R.scale); });
@@ -63,7 +63,7 @@ export const defi = {
 
   async run(g) {
     const R = g.room, { P, lm, door } = R, home = side => R.at[side];
-    const labels = [g.tag(V(R.no.position.x, R.no.position.y, R.no.position.z), g.t('no'), { cls: 'bad', dy: P ? -0.35 : -0.12 }), g.tag(V(R.yes.position.x, R.yes.position.y, R.yes.position.z), g.t('yes'), { cls: 'good', dy: P ? -0.35 : -0.12 })], halo = g.stage.worldToLocal(g.app.camera.position.clone().lerp(g.world(V(R.at.right.x, R.at.right.y + 0.98, 9.2)), 2.4)); // far behind the paper: the sparks of a hit must never come between the player and the text
+    const labels = [g.tag(V(R.no.position.x, R.no.position.y, R.no.position.z), g.t('no'), { cls: 'bad', dy: P ? -0.35 : -0.12 }), g.tag(V(R.yes.position.x, R.yes.position.y, R.yes.position.z), g.t('yes'), { cls: 'good', dy: P ? -0.35 : -0.12 })], halo = g.stage.worldToLocal(g.app.camera.position.clone().lerp(g.world(V(R.at.right.x, R.at.right.y + 0.98, 9.2)), 3.6)); // far behind the paper: the sparks of a hit must never come between the player and the text
     const bellTag = g.tag(V(0, R.bell.position.y, R.bell.position.z), g.t('ring'), { cls: 'good', dy: P ? -0.22 : -0.14 }); bellTag.show(false); let cur = null, lean = 0, frame = false, sinceKey = 0, runOf = 0, lastAns = '', told = {}, wheel = 0, petals = 0; const seen = { permit: 0, duo: 0, queue: 0, phrase: 0, key: 0 };
     const tell = key => { if (told[key]) return; told[key] = 1; const T = g.tag(P ? V(0, 3.66, 9.3) : V(0, 0.98, 9.5), g.t(key), { cls: P ? 'nevm' : 'big', dy: P ? 0.25 : 0 }); g.audio.play('quest'); quiet(g.wait(2.6).then(() => T.remove())); };
 
@@ -109,8 +109,8 @@ export const defi = {
       R.yes.lit(Math.max(0, show)); R.no.lit(Math.max(0, -show)); R.bell.call(cur.kind === 'phrase' ? 0.55 + 0.35 * Math.sin(t * 9) : 0); bellTag.show(cur.kind === 'phrase');
       if (cur.t >= cur.limit) { cur.over = true; cur.done('late'); return; } g.hint = { key: cur.ans, id: cur.id, in: Math.max(0, cur.think - cur.t), bad: { key: cur.bad } };
     });
-    const PERFECT = 0.42, play = s => { s.t = 0; s.over = false; cur = s; return g._p(ok => { s.done = ok; }); }, grade = s => { const f = s.t / s.limit; return f < PERFECT ? 'perfect' : f < 0.72 ? 'great' : 'good'; }, over = g.until(() => !g.live).then(() => 'end');
-    const limit = s => (s.slow ? 9 : g.ramp(5.4, 2.7)) * ({ queue: 1.15, key: 0.85, phrase: 0.9 }[s.kind] || 1);
+    const PERFECT = 0.34, GREAT = 0.6, play = s => { s.t = 0; s.over = false; cur = s; return g._p(ok => { s.done = ok; }); }, grade = s => { const f = s.t / s.limit; return f < PERFECT ? 'perfect' : f < GREAT ? 'great' : 'good'; }, over = g.until(() => !g.live).then(() => 'end');
+    const limit = s => (s.slow ? 9 : g.ramp(5.4, 2.9)) * ({ queue: 1.15, key: 0.85, phrase: 0.9 }[s.kind] || 1);
     const shown = async (s, d) => { // the wrong choice is played out: what was signed is what happens
       const p = R.people[s.who], o = s.b; if (d === 'right') { await slam(g, R.yes, o); o.seal(1); g.audio.play('lock'); g.cam.shake(0.3); s.a.flash(s.row, '#ff5a4a'); o.flash(s.row, '#ff5a4a', 0.5); o.tint('#ffc4ba'); R.desk.cat?.wake(1); pay(s.kind === 'phrase' || s.as.inf ? 5 : 2, V(P ? 2.4 : 5, 4.2, 6), true); if (s.kind === 'phrase') p.emote('joy'); } else { await slam(g, R.no, o, -1); o.cross(1); s.a.flash(null, '#3fe08c', 0.3); o.flash(null, '#3fe08c', 0.3); p.emote('worry'); }
       await g.wait(0.62); s.a.flash(null, '#fff', 0); throwOff(o, d === 'right' ? 1 : -1); R.desk.cat?.wake(0); leave(p, s.kind === 'phrase' ? 'no' : d === 'right' ? 'no' : 'no');
