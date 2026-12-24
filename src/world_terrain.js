@@ -1,6 +1,6 @@
 // Ground meshes, vaults over the caves and carved rocks, all painted by the same material.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, noise2, noise3, fbm, rng, segDist } from './core/noise.js';
 import { SHAPES, ISLETS, sampleIsland, gridAt } from './world_shape.js';
 import { groundMat } from './world_mat.js';
@@ -9,7 +9,7 @@ import { groundMat } from './world_mat.js';
 export const PAINT = {
   forge: { grass: ['#8a8148', '#5c6642', '#b98a3c'], rock: ['#6b4a56', '#2f2437'], sand: '#5d4f64', path: '#a98f7c', lava: 1, moss: 0.12 },
   phares: { grass: ['#93c65a', '#4c9c62', '#c9d468'], rock: ['#d8bfa6', '#9a8296'], sand: '#ffe6bd', path: '#e6cc9c', moss: 0.6 },
-  ancre: { grass: ['#a6ad58', '#73904c', '#cdb860'], rock: ['#f6e8d2', '#c9a994'], sand: '#f0d8a6', path: '#e3cb9f', moss: 0.35 },
+  ancre: { grass: ['#a6ad58', '#73904c', '#cdb860'], rock: ['#f7ead6', '#dcc0a8'], sand: '#f0d8a6', path: '#e3cb9f', moss: 0.35 },
   fourches: { grass: ['#cf9a44', '#8a8a48', '#d9743a'], rock: ['#b96a4c', '#6f4058'], sand: '#dcb48a', path: '#caa27c', moss: 0.45 },
   jumeaux: { grass: ['#9ccd4c', '#5da548', '#d8d65a'], rock: ['#aaa3a6', '#77708c'], sand: '#f4d9a0', path: '#dcb981', moss: 0.8 },
   genesis: { grass: ['#4bab8c', '#2b7478', '#7cc79a'], rock: ['#eef0e2', '#93b3bf'], sand: '#dce2cf', path: '#c3d3c6', glow: '#5dffd0', moss: 0.35 },
@@ -17,10 +17,11 @@ export const PAINT = {
   observatoire: { grass: ['#84b45a', '#437f56', '#b9c465'], rock: ['#9a92b4', '#584f82'], sand: '#eed2a6', path: '#d4c1b0', snow: 27, moss: 0.55 },
   winter: { grass: ['#dfe9ff', '#b9cdf2', '#f6f8ff'], rock: ['#a9c4ea', '#6a80b8'], sand: '#dde6f6', path: '#cfd9ee', snow: 1, moss: 0.9 },
   tiny: { grass: ['#93c65a', '#4c9c62', '#c9d468'], rock: ['#d8bfa6', '#9a8296'], sand: '#ffe6bd', path: '#e6cc9c' },
-  needle: { grass: ['#a6ad58', '#73904c', '#cdb860'], rock: ['#f6e8d2', '#c9a994'], sand: '#f0d8a6', path: '#e3cb9f', moss: 0.35 },
+  needle: { grass: ['#a6ad58', '#73904c', '#cdb860'], rock: ['#f7ead6', '#dcc0a8'], sand: '#f0d8a6', path: '#e3cb9f', moss: 0.35 },
   temple: { grass: ['#93c65a', '#4c9c62', '#c9d468'], rock: ['#cfd6d0', '#8aa3b0'], sand: '#ffe9c8', path: '#e6cc9c' },
   cairn: { grass: ['#7fa652', '#4b7a55', '#b3a85c'], rock: ['#9a94ac', '#625a80'], sand: '#e6cfa8', path: '#cbbba6', moss: 0.7 },
-  mer: { grass: ['#7fae5c', '#4b8258', '#b9bd6a'], rock: ['#a79fb8', '#655c86'], sand: '#e6cfa8', path: '#cbbba6', moss: 0.7 },
+  tortue: { grass: ['#8fb654', '#5a8a4e', '#c3c862'], rock: ['#c69a62', '#8a6650'], sand: '#e6cfa8', path: '#8f6d52', moss: 0.25 },
+  mer: { grass: ['#7fae5c', '#4b8258', '#b9bd6a'], rock: ['#a298b4', '#756b94'], sand: '#e6cfa8', path: '#cbbba6', moss: 0.7 },
 };
 const mats = {}; export const paintOf = (k, detail = 1) => mats[k + detail] ||= groundMat(PAINT[k], detail);
 const grids = {}; export const gridOf = k => grids[k] ||= sampleIsland(k, SHAPES[k] ? 0.75 : 0.6);
@@ -47,7 +48,7 @@ export function groundMesh(k, { step = 1, detail = 1 } = {}) {
 
 /** the vault of rock over a canyon: ground above, cave below */
 export function vaultGeo(k) {
-  const G = gridOf(k), S = G.S; if (!S.roof) return null; const [u0, u1, top] = S.roof, C = S.canyon, T = new Float32Array(G.N * G.N); for (let i = 0; i < T.length; i++) T[i] = Math.max(G.H[i], G.top[i]); G.T = T; G.vault = top;
+  const G = gridOf(k), S = G.S; if (!S.roof) return null; const [u0, u1, top] = S.roof, C = S.canyon, T = G.raw;
   const at = (x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = j * G.N + i; return (T[q] * (1 - a) + T[q + 1] * a) * (1 - b) + (T[q + G.N] * (1 - a) + T[q + G.N + 1] * a) * b; };
   const P = u => { const i = Math.min(C.length - 2, Math.floor(u)), f = u - i, a = C[i], b = C[i + 1]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; }, rows = Math.round((u1 - u0) * (S.R > 60 ? 13 : 9)), V = 14, pos = [], aM = [], col = [], idx = [], w = S.canyonW;
   for (let j = 0; j <= rows; j++) { const u = lerp(u0, u1, j / rows), p = P(u), q = P(Math.min(C.length - 1.001, u + 0.25)), p2 = P(Math.max(0, u - 0.25)), dx = q[0] - p2[0], dz = q[1] - p2[1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L, edge = Math.min(j, rows - j) / rows;
@@ -58,6 +59,10 @@ export function vaultGeo(k) {
 }
 
 // ---------- carved rocks ----------
+/** a ball whose vertices are shared, so that it can be sculpted without cracks and shaded softly */
+export function ico(r = 1, d = 2) { const g = new THREE.IcosahedronGeometry(r, d); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-3); q.computeVertexNormals(); return q; }
+/** a closed shape turned around the y axis; profile [radius, y] from the bottom to the top */
+export function turn(prof, seg = 24) { const pos = [], idx = [], n = prof.length; prof.forEach(([r, y]) => { for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2; pos.push(Math.sin(a) * r, y, Math.cos(a) * r); } }); const b = pos.length / 3; pos.push(0, prof[0][1], 0, 0, prof[n - 1][1], 0); for (let j = 0; j < n - 1; j++) for (let i = 0; i < seg; i++) { const p = j * seg + i, q = j * seg + (i + 1) % seg; idx.push(p, q, p + seg, q, q + seg, p + seg); } for (let i = 0; i < seg; i++) { idx.push((i + 1) % seg, i, b); const o = (n - 1) * seg; idx.push(o + i, o + (i + 1) % seg, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
 /** gives a plain geometry the attributes of the ground: rock everywhere, grass and moss on what looks up. shade: function(x, y, z) */
 export function rockAttrs(g, { rock = 1, cap = 0.55, sand = 0, shade } = {}) {
   if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal, M = new Float32Array(p.count * 4), C = new Float32Array(p.count * 3);
@@ -70,7 +75,7 @@ export function erode(g, { amp = 0.5, f = 0.35, strata = 0.4, sf = 0.8, seed = 1
 }
 /** a stack of rock rising from the sea, wider in places, with a flat green top. Base at y = -2 */
 export function stackGeo(r, h, seed, { seg = 14, rows = 12, waist = 0.25, lean = 0.05 } = {}) {
-  const pos = [], idx = [], R = rng(seed * 97), lx = (R() - 0.5) * lean * h, lz = (R() - 0.5) * lean * h; for (let j = 0; j <= rows; j++) { const k = j / rows, y = -2 + (h + 2) * Math.min(1, k * 1.0), prof = (1.12 - waist * Math.sin(Math.PI * clamp((k - 0.05) * 1.15)) + 0.16 * noise2(k * 6 + seed, 2)) * (j === rows ? 0.86 : 1); for (let i = 0; i < seg; i++) { const a = (i + (j % 2) * 0.5) / seg * Math.PI * 2, q = r * prof * (0.86 + 0.3 * noise3(Math.cos(a) * 1.4 + seed, y * 0.16, Math.sin(a) * 1.4)); pos.push(Math.sin(a) * q + lx * k, y + (j === rows ? noise2(a * 2, seed) * 0.3 : 0), Math.cos(a) * q + lz * k); } }
+  const pos = [], idx = [], R = rng(seed * 97), lx = (R() - 0.5) * lean * h, lz = (R() - 0.5) * lean * h; for (let j = 0; j <= rows; j++) { const k = j / rows, y = -2 + (h + 2) * Math.min(1, k * 1.0), prof = (1.2 - 0.34 * k - waist * 0.5 * Math.sin(Math.PI * clamp((k - 0.05) * 1.15)) + 0.2 * noise2(k * 5 + seed, 2)) * (j === rows ? 0.8 : 1); for (let i = 0; i < seg; i++) { const a = (i + (j % 2) * 0.5) / seg * Math.PI * 2, q = r * prof * (0.86 + 0.3 * noise3(Math.cos(a) * 1.4 + seed, y * 0.16, Math.sin(a) * 1.4)); pos.push(Math.sin(a) * q + lx * k, y + (j === rows ? noise2(a * 2, seed) * 0.3 : 0), Math.cos(a) * q + lz * k); } }
   pos.push(lx, h + 0.35, lz); const top = pos.length / 3 - 1; for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) { const a = j * seg + i, b = j * seg + (i + 1) % seg, c = a + seg, d = b + seg; if (j % 2) idx.push(a, b, d, a, d, c); else idx.push(a, b, c, b, d, c); } for (let i = 0; i < seg; i++) idx.push(rows * seg + i, rows * seg + (i + 1) % seg, top);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return rockAttrs(g, { cap: 0.9 });
 }
@@ -82,7 +87,9 @@ export function archGeo(pts, seed = 1, { n = 26, s = 10, amp = 0.5 } = {}) {
   for (let j = 0; j < n; j++) for (let i = 0; i < s; i++) { const e = j * s + i, f = j * s + (i + 1) % s, g = e + s, h = f + s; if (j % 2) idx.push(e, h, f, e, g, h); else idx.push(e, g, f, f, g, h); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return rockAttrs(g, { cap: 0.85 });
 }
+/** height of the top of a carved rock at x, z: to stand a tree on it */
+export const topOf = (g, x, z, r = 2.4) => { const p = g.attributes.position; let y = -99; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - x, p.getZ(i) - z) < r) y = Math.max(y, p.getY(i)); return y; };
 /** boulders: a merged geometry from a list [x, y, z, size, seed] */
-export function boulders(list, d = 1) { return mergeRocks(list.map(([x, y, z, s, q, sy = 0.8]) => { const g = new THREE.IcosahedronGeometry(s, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.42 * noise3(p.getX(i) / s * 1.3 + q * 7, p.getY(i) / s * 1.3, p.getZ(i) / s * 1.3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * sy, p.getZ(i) * k); } g.deleteAttribute('uv'); g.deleteAttribute('normal'); g.rotateY(q * 2.3); g.translate(x, y, z); return rockAttrs(g, { cap: 0.5 }); })); }
+export function boulders(list, d = 2) { return mergeRocks(list.map(([x, y, z, s, q, sy = 0.8]) => { const g = ico(s, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.42 * noise3(p.getX(i) / s * 1.3 + q * 7, p.getY(i) / s * 1.3, p.getZ(i) / s * 1.3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * sy, p.getZ(i) * k); } g.deleteAttribute('normal'); g.rotateY(q * 2.3); g.translate(x, y, z); return rockAttrs(g, { cap: 0.5 }); })); }
 export function mergeRocks(L) { return mergeGeometries(L.filter(Boolean).map(g => g.index ? g.toNonIndexed() : g)); }
 export { smooth, segDist };

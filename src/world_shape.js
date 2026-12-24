@@ -38,7 +38,7 @@ export const SHAPES = {
 
   fourches: { R: 44, seed: 31, plaza: 15, coast: 0.93, rough: 0.12, lobes: [[180, 40, 8], [90, 24, 4], [-90, 24, 4], [-40, 14, 4]], coves: [[33, 38, 11], [-14, 47, 11]], spits: [[-30, 30, -45, 38, 3.4, 1], [10, 38, 14, 48, 3.4, 0.9]], beach: 9, shelf: 6,
     cliff: (x, z) => Math.max(smooth(-14, -26, z), smooth(26, 36, Math.abs(x)) * smooth(22, 8, z)), relief: (x, z, n) => { const s = Math.abs(x), r = ridge(x, z, 0.045, 31); return smooth(18, 30, s) * smooth(30, 10, z) * (12 + r * 6) + smooth(-17, -26, z) * (15 + r * 5) * smooth(46, 20, s) + hill(x, z, -12, -46, 20, 9, 1) + n * 1.5; }, terr: [3.1, (x, z) => clamp(smooth(-14, -22, z) + smooth(20, 27, Math.abs(x))) * 0.8],
-    canyon: [[-62, -12], [-46, -22], [-28, -31], [-8, -34.5], [12, -33], [32, -29], [48, -18], [62, -6]], canyonW: 5.2,
+    canyon: [[-62, -12], [-46, -22], [-28, -31], [-8, -34.5], [12, -33], [32, -29], [48, -18], [62, -6]], canyonW: 6.4,
     paths: [[1.2, [0, 15], [3, 24], [10, 31], [19, 35]], [1, [-14, 6], [-20, 12], [-27, 17]]], pads: [[-28, 19, 4], [23, 21, 3], [30, 25, 2.6]] },
 
   jumeaux: { R: 44, seed: 47, plaza: 17, coast: 0.92, rough: 0.09, lobes: [[-140, 26, 8], [130, 26, 8], [60, 16, 4], [-30, 16, 5], [90, 14, -4]], coves: [[34, 37, 9], [-46, 6, 9], [2, -46, 12]], spits: [[9, 36, 20, 52, 3.6, 0.9], [40, -6, 52, 2, 3.6, 1.3]], beach: 12, shelf: 10,
@@ -58,17 +58,37 @@ export const SHAPES = {
     cliff: (x, z) => Math.max(smooth(-20, -46, z), smooth(-34, -52, x) * smooth(4, -10, z)), relief: (x, z, n, out) => {
       const r = hyp(x, z), c = clamp(1 - r / 60), rg = ridge(x, z, 0.045, 5); let v = Math.pow(c, 1.5) * 31 + rg * 5.5 * smooth(0.02, 0.4, c) * smooth(16, 26, r) + Math.max(0, n) * 4 * smooth(18, 34, r);
       const back = smooth(-26, -44, z), peak = Math.max(hill(x, z, -27, -52, 32, 45, 1.12), hill(x, z, 31, -52, 28, 34, 1.12), hill(x, z, -2, -56, 26, 26, 1), hill(x, z, 46, -46, 22, 22, 1.1)); v = Math.max(v, 0) + back * (peak + ridge(x, z, 0.075, 9) * 4.2 * clamp(peak / 14)); return v; }, terr: [3.6, (x, z) => 0.55 * smooth(20, 34, hyp(x, z)) * smooth(26, 8, z)],
-    canyon: [[-92, -14], [-72, -30], [-52, -45], [-30, -54], [-4, -56.5], [22, -55], [46, -46], [66, -32], [88, -16]], canyonW: 6.4, roof: [2.05, 5.7, 14.5],
+    canyon: [[-92, -14], [-72, -30], [-52, -45], [-30, -54], [-4, -56.5], [22, -55], [46, -46], [66, -32], [88, -16]], canyonW: 8.2, roof: [2.92, 5.62, 17],
     streams: [[1.6, 0.9, [-19, 4], [-27, 6], [-34, 5], [-41, 9], [-50, 10], [-60, 14]]], ponds: [[-28, 6, 3.6, 17.6], [-42, 9, 4.6, 9.4], [-54, 11, 4.4, 3.4]],
     paths: [[1.7, [0, 16], [-1.5, 30], [-2, 44], [0, 58], [4, 68]], [1.3, [4, 60], [18, 58], [34, 50], [50, 38], [60, 32]], [1.1, [13, 8], [22, 14], [33, 14], [42, 20], [50, 32]]], pads: [[44, 44, 4], [52, 40, 4], [57, 27, 4], [47, 31, 3.4], [38, 38, 3], [36, 52, 3.4], [24, 16, 3.2], [-34, 34, 4]] },
 };
+
+export const pol = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
+/** Every island has a flat plaza (radius `plaza`) whose centre is the origin of the level stage. */
+export const ISLES = {
+  forge: { p: pol(18, 172), r: 44, seed: 3, plaza: 15, face: 60, style: 'volcano' },
+  phares: { p: pol(-32, 172), r: 42, seed: 11, plaza: 17, face: 120, style: 'reef' },
+  ancre: { p: pol(-82, 170), r: 38, seed: 23, plaza: 15, face: 85, style: 'cliff' },
+  fourches: { p: pol(-131, 172), r: 44, seed: 31, plaza: 15, face: 40, style: 'gorge' },
+  jumeaux: { p: pol(178, 172), r: 44, seed: 47, plaza: 17, face: 0, style: 'meadow' },
+  genesis: { p: pol(129, 172), r: 44, seed: 53, plaza: 17, face: -45, style: 'terrace' },
+  pali: { p: pol(82, 172), r: 40, seed: 67, plaza: 15, face: -90, style: 'garden' },
+  observatoire: { p: [0, 0], r: 78, seed: 5, plaza: 14, face: 50, style: 'peak' },
+};
+for (const k in ISLES) { const I = ISLES[k], a = Math.PI / 2 - I.face * Math.PI / 180; I.ry = a; I.cs = Math.cos(a); I.sn = Math.sin(a); }
+/** stage coordinates of an island -> the sea chart, and back */
+export const toWorld = (k, x, z) => { const I = ISLES[k]; return [I.p[0] + x * I.cs + z * I.sn, I.p[1] - x * I.sn + z * I.cs]; };
+export const toStage = (k, X, Z) => { const I = ISLES[k], x = X - I.p[0], z = Z - I.p[1]; return [x * I.cs - z * I.sn, x * I.sn + z * I.cs]; };
+
+/** centres of the small lands */
+export const ISLET_POS = { winter: pol(-7, 232), tiny: pol(41, 176), needle: pol(-67, 238), temple: pol(106, 112), cairn: pol(-157, 118) };
 
 /** small lands between the big ones: no plaza, no chapter, only a surprise */
 export const ISLETS = {
   winter: { R: 17, seed: 71, coast: 0.95, rough: 0.1, wild: true, base: 1.6, lobes: [[70, 30, 3], [-110, 30, 2]], coves: [], spits: [[-6, 14, -14, 21, 2.2, 0.8]], beach: 5, shelf: 5, cliff: (x, z) => smooth(4, -4, z) * 0.8, relief: (x, z, n) => hill(x, z, 1, -4, 15, 19, 0.85) + hill(x, z, -8, 1, 8, 6, 1) + ridge(x, z, 0.12, 4) * 1.6 * smooth(14, 6, hyp(x, z + 3)) + n, canyon: [[-24, -9], [-9, -5], [1, -3], [11, -5], [24, -10]], canyonW: 3.7, roof: [1.02, 2.98, 9.2] },
   tiny: { R: 6, seed: 77, coast: 0.95, rough: 0.14, wild: true, base: 0.9, lobes: [], coves: [[5.5, 3, 2.4]], spits: [[-3, 3, -9, 6, 1.2, 0.5]], beach: 3.4, shelf: 7, cliff: () => 0, relief: (x, z) => hill(x, z, 0, 0, 5, 1, 1) },
   needle: { R: 7, seed: 83, coast: 0.86, rough: 0.12, wild: true, base: 15.5, lobes: [], coves: [], spits: [], beach: 2, shelf: 4, cliff: () => 1, relief: (x, z, n) => n * 0.6, pads: [[0, 0, 3.6]] },
-  temple: { R: 20, seed: 91, coast: 0.62, rough: 0.12, wild: true, base: -0.7, lobes: [], coves: [], spits: [], beach: 1, shelf: 12, lagoon: 1.1, cliff: () => 0, relief: () => 0 },
+  temple: { R: 20, seed: 91, coast: 0.62, rough: 0.12, wild: true, base: -2.6, lobes: [], coves: [], spits: [], beach: 1, shelf: 12, lagoon: 2.7, cliff: () => 0, relief: () => 0 },
   cairn: { R: 11, seed: 97, coast: 0.92, rough: 0.12, wild: true, base: 2.2, lobes: [[40, 30, 2]], coves: [[-9, 5, 4]], spits: [[5, 8, 12, 13, 1.6, 0.6]], beach: 4, shelf: 6, cliff: (x, z) => smooth(0, -5, z) * 0.9, relief: (x, z, n) => mesa(x, z, 1, -2, 3, 6, 4.4) + n, pads: [[1, -2, 3.4]] },
 };
 function stats(S) { // positions along a path, with a smoothed height for each
@@ -92,7 +112,7 @@ export function rawHeight(S, x, z, o) {
 
 /** samples the island once. Cells are `cell` metres wide, the grid is centred on the plaza. */
 export function sampleIsland(k, cell = 0.75) {
-  const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), top = S.roof ? new Float32Array(N * N).fill(-99) : null, at = i => -ext + i * cell;
+  const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), top = S.roof ? new Float32Array(N * N).fill(-99) : null, raw = S.roof ? new Float32Array(N * N).fill(-10) : null, at = i => -ext + i * cell;
   const base = (x, z) => rawHeight(S, x, z); const dens = stats(S);
   const paths = (S.paths || []).map(p => { const q = dens(p.slice(1)), y = q.map(([x, z]) => Math.max(base(x, z), 0.5)), ys = y.map((_, i) => { let s = 0, c = 0; for (let j = -3; j <= 3; j++) if (y[i + j] != null) { s += y[i + j]; c++; } return s / c; }); return { w: p[0], q, y: ys }; });
   const streams = (S.streams || []).map(p => { const q = dens(p.slice(2)); let y = 99; const ys = q.map(([x, z]) => y = Math.min(y, base(x, z))); return { w: p[0], dig: p[1], q, y: ys }; });
@@ -106,10 +126,10 @@ export function sampleIsland(k, cell = 0.75) {
       for (const p of streams) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const d = hyp(p.q[q][0] - x, p.q[q][1] - z); if (d < b) { b = d; bi = q; } } if (b < p.w + 3) h = Math.min(h, lerp(p.y[bi] - p.dig, h + 0.4, smooth(p.w * 0.7, p.w + 1.7, b))); }
       for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
     }
-    if (S.canyon) { const [d, u] = poly(x, z, S.canyon), w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } }
+    if (raw) raw[id] = h; if (S.canyon) { const [d, u] = poly(x, z, S.canyon), w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } }
     void h0; H[id] = h;
   }
-  return { S, k, ext, N, cell, H, way, top, paths, streams, pads };
+  return { S, k, ext, N, cell, H, way, top, raw, paths, streams, pads };
 }
 const bil = (A, G, x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= G.N - 1 || j >= G.N - 1) return -10; const a = u - i, b = v - j, k = j * G.N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.N] * (1 - a) + A[k + G.N + 1] * a) * b; };
 export const gridAt = (G, x, z) => bil(G.H, G, x, z);
