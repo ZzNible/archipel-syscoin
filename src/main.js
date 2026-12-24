@@ -19,7 +19,7 @@ import { Ambient } from './core/ambient.js';
 import * as CX from './content/codex.js';
 import { Flight } from './flight.js';
 import { DEFIS } from './defis/index.js';
-import { Arena, runDefi, parseDefi, dailyDefi, defiModes } from './arcade.js';
+import { Arena, runDefi, linkOf, dailyDefi, defiModes } from './arcade.js';
 import { Store } from './core/save.js';
 import { guard, news, warm } from './core/guard.js';
 import { Lamps } from './core/lamps.js';
@@ -51,10 +51,12 @@ class App {
     this.clock = performance.now(); r.setAnimationLoop(() => this.loop()); setTimeout(() => boot.classList.add('off'), 120); setTimeout(() => boot.remove(), 1500);
     // when the page is replaced by a newer version while someone plays, the voyage resumes where it was
     const hot = window.claude?.hot, resume = d => { try { this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data);
-    addEventListener('hashchange', () => { const k = location.hash.slice(1), d = parseDefi(k, DEFIS); if (d) this.startDefi(d.id, d); else if (Object.hasOwn(LEVELS, k) && (this.level?.id !== k || this.ctx?.defi)) { this.ui.hideTitle(); this.goTo(k, true); } });
+    addEventListener('hashchange', () => { const k = location.hash.slice(1), d = linkOf(k, DEFIS); if (d) this.startDefi(d.id, d); else if (d === false) this.badLink(); else if (Object.hasOwn(LEVELS, k) && (this.level?.id !== k || this.ctx?.defi)) { this.ui.hideTitle(); this.goTo(k, true); } });
   }
   /** an address that leads straight to an island or a challenge: { defi } or { isle }. A game opened inside another page never shows the title */
-  straight(hash) { const h = String(hash || '').slice(1), d = parseDefi(h, DEFIS); return d ? { defi: d } : Object.hasOwn(LEVELS, h) ? { isle: h } : this.embed ? { isle: this.nextKey() } : null; }
+  straight(hash) { const h = String(hash || '').slice(1), d = linkOf(h, DEFIS); return d ? { defi: d } : Object.hasOwn(LEVELS, h) ? { isle: h } : this.embed ? { isle: this.nextKey() } : null; }
+  /** somebody was invited to a challenge, but the link was cut on its way: the field for the codes says so */
+  badLink() { const c = this.ui.challenges(), f = c?.querySelector('.code'), i = f?.querySelector('input'); if (!i) return; i.value = location.hash.replace(/^.*?defi=/i, '').slice(0, 60); f.requestSubmit?.(); }
   /** shaders made ready before they are needed, see core/guard.js */
   warm() { warm(this); }
   /** another tab of the game has saved something */
@@ -64,6 +66,7 @@ class App {
     if (d.stars) { for (const k of ORDER) if (d.stars[k]) this.progress.stars[k] = Math.max(d.stars[k], this.progress.stars[k] || 0); this.progress.shards = [...new Set([...this.progress.shards, ...(d.shards || [])])]; this.progress.seenIntro ||= !!d.seenIntro; this.flight.prog.merge(d.v2); this.flight.apply(); this.flight.dress(); if (UI[d.lang] && d.lang !== this.lang) this.setLang(d.lang); this.audio.on = d.sound !== false; this.save(); this.syncWorld(); }
     const q = this.straight(location.hash); if (q?.defi) return void this.startDefi(q.defi.id, q.defi); const k = q ? q.isle : LEVELS[d.level] && d.mode === 'level' ? d.level : null; if (k) { this.ui.hideTitle(); this.goTo(k, true); }
     else if (d.mode === 'fly' && Array.isArray(d.at)) { this.ui.hideTitle(); this.player.place(new THREE.Vector3(d.at[0], d.at[1], d.at[2]), d.at[3]); this.fly(); }
+    else if (!q && linkOf(location.hash, DEFIS) === false) this.badLink();
   }
   /** lights, links, pennants and shards follow the saved progress */
   syncWorld() { for (const k of ORDER) this.world.isles[k].landmark.setLit?.(this.progress.stars[k] ? 1 : 0); this.chain.clear(); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k])); this.ambient.setShards(this.shardList, this.progress.shards); this.env.target = this.nightFor(); this.refreshMarks(); }
@@ -72,7 +75,7 @@ class App {
   save() { const r = store.put(this.progress, { lang: this.lang, quality: this.manual ? this.quality : undefined, manual: this.manual || undefined, sound: this.audio?.on }); if (r) this.news(r); }
   setLang(l) { this.lang = l; document.documentElement.lang = l; document.title = UI[l].title; this.save(); this.refreshMarks(); this.ui.refresh(); this.ui.sideRefresh?.(); this.ui.shed(); this.flight?.words(); if (this.mode === 'level') this.restartHint(); else if (this.mode === 'fly') this.flyUI(true); else if (this.mode === 'cut') this._line?.(); if (this.ui.$('#title')) this.ui.title(); }
   /** changing the language inside a level restarts it: every line is then in the right language */
-  restartHint() { const k = this.level.id, c = this.ctx; this.endLevel(false); if (c?.defi) this.startDefi(k, { seed: c.seed, rival: c.rival, daily: c.daily }); else this.startLevel(k); }
+  restartHint() { const k = this.level.id, c = this.ctx; this.endLevel(false); if (c?.defi) this.startDefi(k, { seed: c.seed, rival: c.rival, daily: c.daily, given: c.given }); else this.startLevel(k); }
   toggleSound() { this.audio.start(); this.audio.setOn(!this.audio.on); if (this.audio.on) this.audio.play('good'); this.save(); this.ui.refresh(); }
   resetProgress() { if (this.mode === 'level') this.endLevel(false); this.ui.hush(); this.ui.shed(); this.ui.actions(null); this.ui.side(null); this.ui.$('#flyhelp').hidden = true; this.stopMode(true); this.flight.panel.closeYard(); this.player.autopilot(null); this.progress = { stars: {}, seenIntro: false, shards: [], born: Date.now() }; this.flight.prog.wipe(); this.flight.apply(); this.flight.dress(); this.save(); this.dropHash(); this.syncWorld(); this.begin(); }
   /** a sandboxed frame refuses to change the address: never let that stop the game */
@@ -137,7 +140,7 @@ class App {
     I.stage.updateWorldMatrix(true, false); const far = this.camera.position.distanceTo(I.pos) > 75; if (far) { this.camera.position.copy(I.stage.localToWorld(new THREE.Vector3(-20, 17, 46))); this.camera.lookAt(I.stage.localToWorld(new THREE.Vector3(0, 4, 0))); this.player.pos.copy(I.stage.localToWorld(new THREE.Vector3(26, 12, 40))); this.player.yaw = I.stage.rotation.y + 2.6; this.player.rib.forEach(r => r.clear()); this.ui.blink(); } this.rig.pos.copy(I.stage.worldToLocal(this.camera.position.clone())); const f = new THREE.Vector3(); this.camera.getWorldDirection(f); this.rig.look.copy(I.stage.worldToLocal(this.camera.position.clone().addScaledVector(f, 20))); this.rig.fitK = 1; this.rig.framed = null; this.rig.fov = this.camera.fov / this.rig.fit().lens; { const { back } = this.rig.fit(); this.rig.pos.sub(this.rig.look).multiplyScalar(1 / back).add(this.rig.look); }
     // the skiff comes alongside, beside the plaza
     const land = F.cine.land(I, this.quay(k), I.stage.rotation.y + 0.6, () => { if (L.hideSkiff) this.player.g.visible = false; }); c.on(dt => land(dt, this.time)); const show = !this.test && !this.reduced; this.ui.side([...(defi ? [] : [{ id: 'hint', label: this.ui.L.hint, on: () => this.useHint() }]), { id: 'quit', label: defi ? this.ui.L.quitDefi : this.ui.L.quit, on: () => { this.endLevel(false); this.leave(I); } }]);
-    try { if (defi) { const r = await runDefi(this, c); if (c.dead) return; this.endLevel(false); if (r === 'again') this.startDefi(k, { seed: c.rival || c.daily ? c.seed : undefined, rival: c.rival, daily: c.daily }); else if (r === 'isle') this.startLevel(k); else if (r?.startsWith?.('go:')) { if (r === 'go:isle:' + k) this.startLevel(k); else this.follow(r); } else if (r === 'list') { this.leave(I); this.ui.challenges(); } else this.leave(I); return; } if (show) await F.cine.dock(c, I, this.quay(k), land.dur); const r = await L.play(c); const stars = c.mistakes <= 1 ? 3 : c.mistakes <= 4 ? 2 : 1; await this.outro(c, L, stars, r); }
+    try { if (defi) { const r = await runDefi(this, c); if (c.dead) return; this.endLevel(false); if (r === 'again') this.startDefi(k, { seed: c.given ? c.seed : undefined, rival: c.rival, daily: c.daily }); else if (r === 'isle') this.startLevel(k); else if (r?.startsWith?.('go:')) { if (r === 'go:isle:' + k) this.startLevel(k); else this.follow(r); } else if (r === 'list') { this.leave(I); this.ui.challenges(); } else this.leave(I); return; } if (show) await F.cine.dock(c, I, this.quay(k), land.dur); const r = await L.play(c); const stars = c.mistakes <= 1 ? 3 : c.mistakes <= 4 ? 2 : 1; await this.outro(c, L, stars, r); }
     catch (e) { if (e !== ABORT) { console.error(e); window.__lastError = String(e?.stack || e); if (!c.dead) { this.endLevel(false); this.leave(I); } } }
   }
   /** where the skiff is moored on an island */

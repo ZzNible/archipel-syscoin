@@ -139,7 +139,7 @@ export class Interface {
   /** "Space to speed up": the names of the keys become key caps */
   dressHelp() { const h = this.$('#flyhelp'), t = h.textContent; if (h.querySelector('.fh') || !t) return; const caps = this.app.touch ? esc(t) : esc(t).replace(/ZQSD|WASD/g, m => [...m].map(c => `<kbd>${c}</kbd>`).join('')).replace(/Flèches|Arrow keys/g, '<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>').replace(/Espace|Space|Maj|Shift/g, '<kbd class="lg">$&</kbd>'); h.innerHTML = `<span class="fh">${icon(this.app.touch ? 'drag' : 'helm')}<span>${caps}</span></span>`; }
   focusAt(x, y) { const f = this.$('#focus'); if (x == null) { f.hidden = true; return; } f.hidden = false; f.style.transform = `translate(${x}px,${y}px)`; clearTimeout(this._ft); this._ft = later(() => { f.hidden = true; }, 5000); }
-  clearLevel() { this.messages(); this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
+  clearLevel() { this.$('#count')?.remove(); this.messages(); this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
   cine(v) { this.el.classList.toggle('cine', v); }
   /** hides a jump of the camera: dark for an instant, then the picture comes back */
   blink() { const v = this.$('#veil'); if (v.classList.contains('on')) return; v.style.transition = 'none'; v.classList.add('on'); void v.offsetWidth; v.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }
@@ -153,6 +153,7 @@ export class Interface {
   /** a card taller than the screen keeps its buttons in view */
   fitCard() { const c = this.$('#card'), s = c?.firstChild; if (s) c.classList.toggle('long', s.scrollHeight > s.clientHeight + 3); }
   card(html, { wide = false, close = true, pause = false, cls = '', back = null } = {}) {
+    this.app.ctx?.onCard?.();
     const at = document.activeElement, prev = this.$('#card'), keep = prev ? this._back : at?.matches?.(':focus-visible') && !at.closest('#card') ? at : null; this.closeCard(!!prev); this._back = keep; const c = document.createElement('div'); c.id = 'card'; c.className = `card ${prev ? 'swap' : ''} ${cls}`; if (pause) c.dataset.pause = 1;
     c.innerHTML = `<div class="sheet ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${close ? `<button class="x" data-close data-snd="close" aria-label="${this.L.close}">${icon('x')}</button>` : ''}${back ? `<button class="x bk" data-back data-snd="page" aria-label="${this.L.backTitle}">${icon('back')}</button>` : ''}${html}</div>`;
     if (close) c.addEventListener('click', e => { if (e.target === c || e.target.closest('[data-close]')) { e.stopPropagation(); if (e.target.closest('[data-close]')) this.app.audio?.play('close'); this.closeCard(); } }); if (back) c.querySelector('[data-back]').onclick = back; const h = c.querySelector('h2'); if (h) { h.id ||= 'card-h'; c.firstChild.setAttribute('aria-labelledby', h.id); }
