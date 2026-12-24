@@ -137,4 +137,4 @@ async function end(g) {
   await g.wait(1.25); g.sfx('star'); for (const s of [-1, 1]) g.burst([s * D, h + 0.6, 0], s < 0 ? PAL.sysLight : PAL.nevmLight, 70, { speed: 8, life: 1.7 }); g.burst([0, h + 3, 0], PAL.lamp, 60, { speed: 9, life: 1.8 }); g.act(null, 'joy', 'camera'); await g.wait(app.test ? 0.3 : 1.7); tags.forEach(T => T.remove());
 }
 
-export const defi = { id: 'jumeaux', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [2400, 8000, 17000], text, setup, run, end };
+export const defi = { id: 'jumeaux', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [3500, 14000, 27000], text, setup, run, end };
