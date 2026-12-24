@@ -78,9 +78,9 @@ const MILKY = `${HASH} varying vec2 vUv; void main(){ float a = vUv.x*6.2831853,
   c *= smoothstep(1.0,0.72,abs(v)); gl_FragColor = vec4(sqrt(clamp(c,0.0,1.0)), 1.0); }`;
 
 let done = null;
-/** paints all the textures; safe to call several times, works only when something is missing */
-export function bake(renderer) {
-  const q = current(), ch = q.cloudTex; if (done === ch) return; const first = done === null; done = ch;
+/** paints all the textures; safe to call several times, works only when something is missing. again: the graphics card has forgotten them all */
+export function bake(renderer, again = false) {
+  if (again) done = null; const q = current(), ch = q.cloudTex; if (done === ch) return; const first = done === null; done = ch;
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear;
   const paint = (slot, w, h, frag, { uniforms = {}, wrapS = THREE.RepeatWrapping, wrapT = THREE.RepeatWrapping, aniso = 4, type = THREE.UnsignedByteType } = {}) => {
     const rt = new THREE.WebGLRenderTarget(w, h, { type, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS, wrapT, anisotropy: aniso });

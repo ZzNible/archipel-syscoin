@@ -2,6 +2,7 @@
 // The story uses it on a calm evening, without a clock; the challenge "Tempête sur les feux" adds the storm.
 import { THREE, PAL, G, Builder, block, textMesh, villager, matGlow } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
+import { release } from '../core/flow.js';
 import { num } from './_props.js';
 import { ship as makeShip, seal as makeSeal, SEA } from './phares_props.js';
 import { Eye, FLEET, GOLD, RED, WARM, seaLight, beam, signs, buoys, cubes, waterAt, Hand, bolt, softer } from './phares_lens.js';
@@ -43,7 +44,7 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
   const lm = g.isle.landmark, offs = []; let soft = 0, traffic = [], gone = false;
   S.arrive = () => { if (S.here || gone) return; S.here = root.visible = true; lm.harbor?.(false); soft = app.post?.miniature; if (app.post) app.post.miniature = false; app.noMirror?.push(...flat); app.scene.traverse(o => { if (/^(boats|dolphins|balloons)$/.test(o.name)) traffic.push(o); }); traffic.forEach(o => o.layers.disableAll()); };
   S.leave = () => { if (!S.here) return; S.here = S.home = S.live = root.visible = false; lm.harbor?.(true); if (app.post) app.post.miniature = soft; for (const o of flat) { const i = app.noMirror?.indexOf(o) ?? -1; if (i >= 0) app.noMirror.splice(i, 1); } traffic.forEach(o => o.layers.set(0)); traffic = []; app.rig.follow = null; };
-  S.close = () => { if (gone) return; S.leave(); gone = true; offs.forEach(f => f()); root.removeFromParent(); S.sea.geometry.dispose(); }; g.offs.push(() => S.close()); S.arrive();
+  S.close = () => { if (gone) return; S.leave(); gone = true; offs.forEach(f => f()); release(root); root.removeFromParent(); S.sea.geometry.dispose(); }; g.offs.push(() => S.close()); S.arrive();
 
   // ---------- the layout, again each time the screen turns ----------
   S.lay = () => {

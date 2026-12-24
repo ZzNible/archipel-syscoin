@@ -2,6 +2,7 @@
 import { THREE, PAL, G, Builder, xf, glow, glowMat, lum, canvasTex, logoTex, mesh, glyphCanvas, rng } from './core/kit.js';
 import { patch, uniforms } from './core/env.js';
 import { clamp, damp, lerp, smooth } from './core/noise.js';
+import { track } from './core/lamps.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 
@@ -129,7 +130,7 @@ export function skiff() {
   // one pennant per island relit, strung from the masthead to both sides of the hull, in view from the helm
   const tri = new THREE.Shape(); tri.moveTo(-0.16, 0); tri.lineTo(0.16, 0); tri.lineTo(0, -0.42); tri.closePath(); const fg = new THREE.ShapeGeometry(tri), ends = [V3(-1.3, 0.42, -1.25), V3(1.3, 0.42, -1.25)], fr = new Builder(); for (const e of ends) { fr.add(new THREE.TubeGeometry(sag(top, e, 0.18), 10, 0.011, 4), '#5e3b3a'); fr.add(tubeG(V3(Math.sign(e.x) * 0.72, 0.13, -1.25), e, 0.022, 5), '#8a5a44'); } g.add(fr.build({ receive: false }));
   const fm = new THREE.InstancedMesh(fg, cloth(null, { through: 0.7, lamp: 0.3, key: 'fl' }), 8), fpos = []; for (let i = 0; i < 8; i++) { const side = i % 2; fpos.push(sag(top, ends[side], 0.18).getPoint(0.2 + Math.floor(i / 2) * 0.2)); fm.setColorAt(i, C(FLAG.chaine[i])); } fm.frustumCulled = false; g.add(fm); g.flags = fpos.map(() => ({ visible: false }));
-  const light = new THREE.PointLight(PAL.lamp, 9, 24, 1.7); light.position.set(0, 1.2, 2.9); const l2 = new THREE.PointLight(PAL.lamp, 3, 8, 1.8); l2.position.set(0, 0.9, -2.7); g.add(light, l2);
+  const light = new THREE.PointLight(PAL.lamp, 9, 24, 1.7); light.position.set(0, 1.2, 2.9); const l2 = new THREE.PointLight(PAL.lamp, 3, 8, 1.8); l2.position.set(0, 0.9, -2.7); g.add(track(light), track(l2));
   // sockets used by the trails and the parcel
   g.tips = wings.filter(w => w.fore).map(w => w); g.tail = tail; const cargo = new THREE.Group(); cargo.position.set(0, 0.02, 1.02); g.add(cargo); g.cargo = cargo; g.lampAt = lamp;
 

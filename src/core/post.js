@@ -94,7 +94,7 @@ export class Post {
   // ---------- what the others call ----------
   focus(point, { range = 12, blur = 1 } = {}) { const f = this.f; if (point) { f.v.copy(point); f.p = f.v; f.range = range; f.want = clamp(blur, 0, 1.5); } else f.want = 0; }
   speed(k) { this.sp.want = clamp(k); }
-  look(id) { this.lookId = LOOKS[id] ? id : 'sea'; }
+  look(id) { const g = globalThis.__game; this.lookId = LOOKS[id] ? id : 'sea'; this._place = (g?.mode || '') + (g?.level?.id || ''); /* asked for here, in this place */ }
   pulse(k = 1, point = null) { Object.assign(this.pu, { t: 0, k: clamp(k, 0, 1.5), p: point ? point.clone() : null }); }
   depthOf(p) { return Math.max(0.5, -this._v.copy(p).applyMatrix4(this.camera.matrixWorldInverse).z); }
   // ---------- machinery ----------
