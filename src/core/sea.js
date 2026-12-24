@@ -1,79 +1,145 @@
+// The sea: a real swell, reflections, a visible sea bed under turquoise shallows, foam that comes and goes, a wake, rain and phosphorescence.
 import * as THREE from 'three';
-import { uniforms, SKY_GLSL } from './env.js';
+import { uniforms, SKY_GLSL, HAZE_GLSL, GUST_GLSL } from './env.js';
+import { clamp, smooth } from './noise.js';
+import { maps, bake } from './render_bake.js';
+import { current } from './quality.js';
+import { Ripples } from './render_ripples.js';
 
-/** Stylised sea: planar reflection, sky fresnel, depth-tinted shallows, animated shoreline foam and a glitter path. */
+// the same swell in the shader and in heightAt(): [direction in radians, wave length in metres, height in metres, speed in radians per second]
+const WAVES = [[0.55, 47, 0.250, 0.78], [1.15, 29, 0.175, 1.02], [0.05, 19, 0.115, 1.27], [1.85, 12.5, 0.070, 1.58], [-0.55, 8.2, 0.040, 1.96]].map(([a, l, h, w]) => { const k = 2 * Math.PI / l; return [Math.cos(a) * k, Math.sin(a) * k, h * 2.2, w]; });
+const N3 = a => a.map(v => v.toFixed(5)).join(',');
+const SWELL_GLSL = /* glsl */`
+  // y = height, xz = slope. Pointed crests, wide troughs.
+  vec3 swell(vec2 p, float t){ vec3 s = vec3(0.0); ${WAVES.map(w => `{ vec4 w = vec4(${N3(w)}); float a = dot(p,w.xy)-t*w.w, e = exp(sin(a)-1.0); s += vec3(w.x*cos(a)*e, e-0.4658, w.y*cos(a)*e)*w.z; }`).join('\n')} return s; }`;
+const noShade = new THREE.DepthTexture(1, 1); noShade.compareFunction = THREE.LessEqualCompare; noShade.needsUpdate = true;
+const FADE = [150, 330]; // the swell flattens with the distance to the eye, where it would be smaller than a pixel
+
+/** Rings around the eye: small cells near, large cells far. */
+function disc(n) {
+  const P = [], I = [], f = 1 + Math.PI * 2 / n * 1.25; const R = [0]; for (let r = 1.2; r < 360; r *= f) R.push(r); R.push(480, 700, 1050, 1500, 2100);
+  R.forEach((r, j) => { for (let i = 0; i < n; i++) { const a = (i + (j % 2) * 0.5) / n * Math.PI * 2; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); } });
+  for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n, c = a + n, d = b + n; if (j % 2) I.push(a, b, d, a, d, c); else I.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g;
+}
+
 export class Sea {
   constructor(renderer, env, depthTex, extent) {
-    this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5;
+    this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5; this.extent = extent; this.depth = depthTex; bake(renderer);
     this.rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 0 });
-    this.cam = new THREE.PerspectiveCamera(); this.texM = new THREE.Matrix4();
+    this.cam = new THREE.PerspectiveCamera(); this.texM = new THREE.Matrix4(); this.eye = new THREE.Vector3(); this.ripples = null; this.boat = { k: 0, v: new THREE.Vector4() };
     this.u = {
-      ...uniforms,
+      ...uniforms, ...maps,
       tRefl: { value: this.rt.texture }, uTexM: { value: this.texM }, uRefl: { value: 1 },
       tDepth: { value: depthTex }, uExt: { value: extent },
-      uDeep: { value: env.seaDeep }, uShal: { value: env.seaShal }, uKeyDir: { value: env.keyDir }, uKeyCol: { value: env.key.color },
+      uDeep: { value: env.seaDeep }, uShal: { value: env.seaShal }, uKeyCol: uniforms.uKeyCol, uKeyDir: uniforms.uKeyDir,
+      uAmb: { value: env.hemi.color }, uAmbK: { value: 1 }, uSwell: { value: 1 }, uBed: { value: 1 }, tWake: { value: null }, uWake: { value: new THREE.Vector4(0, 0, 1, 0) }, uBoat: { value: this.boat.v },
+      tShade: { value: noShade }, uShadeM: { value: new THREE.Matrix4() }, uShade: { value: 0 },
     };
-    const geo = new THREE.CircleGeometry(1900, 96); geo.rotateX(-Math.PI / 2);
-    this.mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+    const mat = new THREE.ShaderMaterial({
       uniforms: this.u,
-      vertexShader: 'uniform mat4 uTexM; varying vec3 vWP; varying vec4 vUv4; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vWP=w.xyz; vUv4=uTexM*w; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `${SKY_GLSL}
-      uniform sampler2D tRefl, tDepth; uniform float uRefl, uExt; uniform vec3 uDeep, uShal, uKeyDir, uKeyCol;
-      varying vec3 vWP; varying vec4 vUv4;
+      vertexShader: /* glsl */`uniform mat4 uTexM; uniform float uTime, uSwell, uExt; uniform sampler2D tDepth; varying vec3 vWP; varying vec4 vUv4; varying vec3 vSw;
+      ${SWELL_GLSL}
+      void main(){ vec4 w = vec4(position.x+cameraPosition.x, 0.0, position.z+cameraPosition.z, 1.0); float ht = textureLod(tDepth, clamp(w.xz/(2.0*uExt)+0.5,0.0,1.0), 0.0).r, d = max(-ht, 0.0), r = length(position.xz);
+        float k = uSwell * (0.10+0.90*smoothstep(0.3,6.5,d)) * (1.0-smoothstep(${FADE[0].toFixed(1)},${FADE[1].toFixed(1)},r)); vec3 s = r < ${FADE[1].toFixed(1)} ? swell(w.xz, uTime) : vec3(0.0); s *= k;
+        vUv4 = uTexM*w; w.y = s.y; vWP = w.xyz; vSw = s; gl_Position = projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: /* glsl */`${SKY_GLSL}\n${HAZE_GLSL}
+      uniform sampler2D tRefl, tDepth, tNoise, tRip, tWake; uniform float uRefl, uExt, uStorm, uBed, uAmbK; uniform vec3 uDeep, uShal, uKeyDir, uKeyCol, uAmb; uniform vec4 uGust, uCloudOff, uWake, uBoat;
+      uniform highp sampler2DShadow tShade; uniform mat4 uShadeM; uniform float uShade;
+      varying vec3 vWP; varying vec4 vUv4; varying vec3 vSw;
+      ${GUST_GLSL}
       float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
-      float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
-      float wave(vec2 p){ float t=uTime;
-        return vn(p*0.11+vec2(t*0.10,t*0.05))*1.0 + vn(p*0.29-vec2(t*0.16,-t*0.09))*0.52 + vn(p*0.83+vec2(-t*0.31,t*0.22))*0.22; }
+      float deep(vec2 p){ return texture2D(tDepth, clamp(p/(2.0*uExt)+0.5, 0.0, 1.0)).r; }
+      vec2 rip(vec2 uv){ return texture2D(tRip, uv).xy - 0.5; }
+      // rings of raindrops on a grid of cells
+      vec2 rain(vec2 p, float t){ vec2 i = floor(p), f = fract(p)-0.5; float h = hash(i), a = fract(t*(0.9+h*0.5)+h*7.0); vec2 o = (vec2(hash(i+3.1), hash(i+7.7))-0.5)*0.5, d = f-o; float l = length(d), r = a*0.42; return d/max(l,1e-3) * sin((l-r)*44.0)*exp(-abs(l-r)*26.0)*(1.0-a)*step(l,0.46); }
       void main(){
-        vec3 V = cameraPosition - vWP; float dist = length(V); V /= dist;
-        vec2 p = vWP.xz; float e = 0.32 + dist*0.004;
-        float w0 = wave(p), wx = wave(p+vec2(e,0.0)), wz = wave(p+vec2(0.0,e));
-        float amp = 0.55 * exp(-dist*0.0042) + 0.035;
-        vec3 N = normalize(vec3(-(wx-w0)/e*amp, 1.0, -(wz-w0)/e*amp));
-        vec2 duv = p/(2.0*uExt)+0.5;
-        float ht = texture2D(tDepth, clamp(duv,0.0,1.0)).r;     // terrain height, sea level = 0
-        float depth = max(-ht, 0.0);
-        float fres = 0.035 + 0.965*pow(clamp(1.0-dot(N,V),0.0,1.0), 4.2);
-        vec3 R = reflect(-V, N); R.y = abs(R.y)+0.01;
-        vec3 refl = skyBase(normalize(R));
-        if (uRefl > 0.5) {
-          vec4 uvp = vUv4; uvp.xy += N.xz * uvp.w * 0.055;
-          vec3 pr = texture2DProj(tRefl, uvp).rgb; if (any(isnan(pr)) || any(isinf(pr))) pr = refl;
-          refl = mix(pr, refl, 0.12);
+        vec3 V = cameraPosition - vWP; float dist = length(V); V /= dist; vec2 p = vWP.xz; float t = uTime;
+        float ht = deep(p), depth = max(-ht, 0.0), gust = gustAt(p), near = exp(-dist*0.010);
+        // ---- surface: swell + three layers of ripples, stronger under the gusts
+        vec2 r1 = rip(p*0.021 + vec2(t*0.0065,t*0.0042)), r2 = rip(p*0.063 - vec2(t*0.0130,-t*0.0088)), r3 = rip(p.yx*0.171 + vec2(t*0.021,t*0.016));
+        float amp = (0.40 + 0.75*gust + 0.9*uStorm) * (0.28+0.72*smoothstep(0.0,3.0,depth)); vec2 sl = vSw.xz + (r1*0.62 + r2*0.50*exp(-dist*0.0035) + r3*0.42*near) * amp;
+        float wakeF = 0.0, wakeH = 0.0;
+        if (uWake.w > 0.0) { vec2 wu = (p-uWake.xy)*uWake.z + 0.5; vec2 e2 = abs(wu-0.5)*2.0; float in1 = 1.0-smoothstep(0.80,0.98,max(e2.x,e2.y)); if (in1 > 0.0) { float e = 1.0/uWake.w; vec4 w0 = texture2D(tWake, wu); float wx = texture2D(tWake, wu+vec2(e,0.0)).r, wz = texture2D(tWake, wu+vec2(0.0,e)).r; sl += vec2(wx-w0.r, wz-w0.r)*uWake.z*uWake.w*1.15*in1; wakeF = w0.b*in1; wakeH = w0.r*in1; } }
+        if (uStorm > 0.02 && dist < 90.0) sl += (rain(p*0.9, t) + rain(p*1.7+5.3, t*1.13)*0.8)*0.55*uStorm*(1.0-dist/90.0);
+        vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); float nv = max(dot(N,V), 0.0);
+        // ---- what the surface reflects
+        float fres = 0.022 + 0.978*pow(1.0-nv, 5.0); fres = mix(fres, 0.42, smoothstep(120.0, 900.0, dist)*smoothstep(0.35,0.95,fres)*0.35);
+        vec3 R = reflect(-V, N); R.y = abs(R.y)+0.012; R = normalize(R); vec3 sky = skyBase(R), refl = sky;
+        if (uRefl > 0.5) { vec4 uvp = vUv4; float nd = 1.0/(1.0+dist*0.004); vec2 off = N.xz*vec2(0.050,0.105)*nd; vec2 suv = uvp.xy/uvp.w; vec3 pr = texture2D(tRefl, suv+off).rgb*0.6 + texture2D(tRefl, suv+off*1.9+vec2(0.0,-0.004*nd)).rgb*0.4; if (any(isnan(pr)) || any(isinf(pr))) pr = sky; refl = mix(min(pr, vec3(6.0)), sky, 0.10 + 0.25*uStorm); }
+        // ---- light on the water
+        float shade = 1.0; if (uShade > 0.5) { vec4 sc = uShadeM*vec4(vWP,1.0); vec2 q = abs(sc.xy-0.5)*2.0; if (max(q.x,q.y) < 1.0) { vec2 j = N.xz*0.0016; shade = (texture(tShade, vec3(sc.xy+j, sc.z-0.0012)) + texture(tShade, vec3(sc.xy-j*1.7+0.0005, sc.z-0.0012)))*0.5; } }
+        float cl = uCloudOff.w > 0.0 ? 1.0-uCloudOff.w*smoothstep(0.50,0.66,texture2D(tNoise,(p+uCloudOff.xy)*uCloudOff.z).r) : 1.0; shade *= cl;
+        vec3 key = uKeyCol*0.3183*max(uKeyDir.y,0.0), amb = uAmb*uAmbK*0.3183, li = key*(0.25+0.75*shade)*1.5 + amb;
+        // ---- under the surface: sand, weeds and caustics, seen through turquoise water
+        float path = depth*(1.0+0.55/max(V.y+0.12,0.25)); vec3 T = exp(-path*vec3(0.62,0.115,0.135)); vec3 veil = mix(uDeep, uShal, exp(-depth*0.19))*li*(0.62+0.38*exp(-depth*0.10));
+        vec3 body = veil*(0.86+0.55*clamp(vSw.y+0.15,0.0,1.0));
+        if (uBed > 0.5 && depth < 9.0 && dist < 420.0) {
+          vec2 b = p - V.xz/max(V.y+0.25,0.35)*depth*0.62 + N.xz*depth*0.9; float bh = deep(b), bd = clamp(-bh, 0.0, 10.0); vec4 n0 = texture2D(tNoise, b*0.019), n1 = texture2D(tNoise, b*0.11);
+          vec3 sand = mix(vec3(0.80,0.66,0.47), vec3(0.93,0.82,0.60), n1.r) * (0.86+0.14*sin(dot(b,vec2(1.9,1.1))*1.7+n1.g*7.0)); float weed = smoothstep(0.50,0.62,n0.g*0.7+n1.g*0.35)*smoothstep(0.9,2.6,bd); sand = mix(sand, vec3(0.10,0.24,0.20)*(0.7+0.9*n1.g), weed*0.82);
+          float c1 = texture2D(tNoise, b*0.075+vec2(t*0.010,t*0.006)+N.xz*0.05).a, c2 = texture2D(tNoise, b*0.092-vec2(t*0.008,-t*0.011)).a; float ca = min(c1,c2)*2.6 + c1*c2*1.1; ca *= smoothstep(0.05,1.1,bd)*exp(-bd*0.24)*shade;
+          vec3 floorC = sand*(li + key*ca*2.1*(1.0+uNight*0.6)); body = mix(veil, floorC, T*exp(-path*0.045)) ;
         }
-        float shal = exp(-depth*0.30);
-        vec3 body = mix(uDeep, uShal, shal*0.85);
-        body *= 0.62 + 0.5*max(dot(N,uKeyDir),0.0) + 0.10*(w0-0.8);
-        vec3 c = mix(body, refl, clamp(fres*0.94,0.0,0.94));
-        // glitter path (sun, then moon)
-        vec3 H1 = normalize(V + normalize(uSunDir+vec3(0.0,0.02,0.0)));
-        vec3 H2 = normalize(V + uMoonDir);
-        float sp = vn(p*2.3+uTime*0.7)*vn(p*1.7-uTime*0.5);
-        c += uSunCol * pow(max(dot(N,H1),0.0), 260.0) * (1.4+7.0*sp) * (1.0-uNight);
-        c += vec3(0.72,0.82,1.0) * pow(max(dot(N,H2),0.0), 420.0) * (0.8+5.0*sp) * uNight;
-        // shoreline foam
-        float fn = vn(p*0.75+uTime*0.12)*0.8 + vn(p*2.4-uTime*0.2)*0.45;
-        float shore = smoothstep(0.75+fn*0.5, 0.05, depth);
-        float ring = smoothstep(0.80,0.95, sin(depth*2.1 - uTime*0.85 + fn*2.4)*0.5+0.5) * smoothstep(5.2,0.7,depth);
-        float foam = clamp(shore*0.85 + ring*0.55*step(0.42,fn), 0.0, 1.0) * step(ht, 0.35);
-        c = mix(c, mix(uHor, vec3(1.0), 0.45)*(0.92-0.42*uNight), foam*0.78);
-        float fa = 1.0-exp(-pow(dist*uFog*0.92,1.6));
-        vec3 vd = -V;
-        c = mix(c, skyBase(normalize(vec3(vd.x,0.012,vd.z))), clamp(fa,0.0,1.0));
+        // light going through the crests, towards the sun
+        float into = max(dot(-V, normalize(uKeyDir*vec3(1.0,0.35,1.0))), 0.0); body += uShal*uKeyCol*0.10*shade*clamp(vSw.y*1.5+0.12+(r1.x+r2.y)*0.3,0.0,1.0)*into*into*(1.0-0.5*uNight);
+        vec3 c = mix(body, refl, clamp(fres, 0.0, 0.96));
+        // ---- sun and moon on the water: a wide road and sharp sparks
+        vec2 g3 = rip(p*0.37 + vec2(t*0.031,-t*0.022)) + rip(p.yx*0.61 - vec2(t*0.037,t*0.028)); vec3 Ns = normalize(vec3(-sl.x*0.85-g3.x*0.30*near, 1.0, -sl.y*0.85-g3.y*0.30*near));
+        vec3 S1 = normalize(uSunDir+vec3(0.0,0.02,0.0)), H1 = normalize(V+S1), H2 = normalize(V+uMoonDir); float h1 = max(dot(Ns,H1),0.0), h2 = max(dot(Ns,H2),0.0), day = 1.0-uNight, sun = smoothstep(-0.04,0.05,uSunDir.y)*day*(1.0-uStorm);
+        c += uSunCol*(pow(h1,90.0)*0.42 + pow(h1,700.0)*7.0)*sun*(0.35+0.65*cl); c += vec3(0.62,0.76,1.0)*(pow(h2,110.0)*0.16 + pow(h2,900.0)*4.2)*uNight*(1.0-uStorm);
+        // tiny stars of light that open and close far away
+        float spk = texture2D(tRip, p*0.29+vec2(t*0.05,0.0)).b*texture2D(tRip, p*0.23-vec2(0.0,t*0.043)).b; spk = smoothstep(0.40,0.52,spk); c += mix(uSunCol*1.6*sun, vec3(0.7,0.82,1.0)*0.9, uNight)*spk*(pow(h1,26.0)*sun+pow(h2,30.0)*uNight)*exp(-dist*0.0045);
+        // ---- foam: crests under the gusts, sheets that climb the beach and draw back, the wake
+        float lace = texture2D(tRip, p*0.105 + N.xz*0.05 + vec2(t*0.004,-t*0.003)).a, fine = texture2D(tRip, p*0.31 - vec2(t*0.006,t*0.004)).a, broad = texture2D(tNoise, p*0.021).r; float net = lace*0.62+fine*0.45;
+        float crest = smoothstep(0.42-0.22*uStorm, 0.86, vSw.y*0.9 + gust*0.36 + (broad-0.5)*0.7 + uStorm*0.2)*smoothstep(0.42,0.80,net);
+        float foam = crest*0.62*(1.0-smoothstep(140.0,300.0,dist));
+        if (depth < 7.5) { float sh = 0.0, n = (broad-0.5)*2.4; for (int i=0;i<3;i++){ float ph = fract(t*0.075 + float(i)/3.0 + broad*0.9), at = mix(6.4, -0.12, 1.0-(1.0-ph)*(1.0-ph)) + n*0.28*ph, w = mix(0.75,0.34,ph), x = depth-at; float line = smoothstep(-0.10,0.05,x)*smoothstep(w*2.6,0.0,x), life = smoothstep(0.0,0.30,ph)*(1.0-smoothstep(0.86,1.0,ph)); sh = max(sh, line*life*smoothstep(0.62-0.55*ph,0.92-0.45*ph,net+0.22*smoothstep(w*0.6,0.0,x))); }
+          float swash = 0.34+0.30*sin(t*0.47+broad*9.0), edge = smoothstep(swash, 0.0, depth); sh = max(sh, edge*smoothstep(0.30,0.62,net+edge*0.55)); foam = max(foam, sh*step(ht,0.6)); }
+        foam = max(foam, clamp(wakeF*1.25,0.0,1.0)*smoothstep(0.62-0.55*clamp(wakeF,0.0,1.0),1.0-0.45*clamp(wakeF,0.0,1.0),net+0.12));
+        // the light version draws its wake without simulation
+        if (uBoat.w > 0.01 && uWake.w == 0.0) { vec2 q = p-uBoat.xy; float cs = cos(uBoat.z), sn = sin(uBoat.z), bx = -(q.x*sn+q.y*cs), by = abs(q.x*cs-q.y*sn); float arm = smoothstep(0.9,0.0,abs(by-bx*0.30))*smoothstep(26.0,1.0,bx)*step(0.0,bx) + smoothstep(1.3,0.2,by)*smoothstep(16.0,0.0,bx)*step(0.0,bx)*0.8; foam = max(foam, arm*uBoat.w*smoothstep(0.25,0.7,net)); }
+        vec3 fc = (li*1.05 + key*0.55*shade)*vec3(0.93,0.97,1.0); c = mix(c, fc, clamp(foam,0.0,1.0)*0.90);
+        // phosphorescence wakes up at night where the water is stirred
+        float ph = uNight*uNight*(1.0-uStorm*0.7); if (ph > 0.05) { float sp2 = smoothstep(0.60,0.74,texture2D(tNoise,p*0.21+vec2(t*0.004,0.0)).b)*smoothstep(0.52,0.66,texture2D(tNoise,p*0.034-vec2(t*0.003,t*0.002)).r); c += vec3(0.03,0.52,0.74)*ph*(foam*0.36 + wakeF*0.85 + abs(wakeH)*0.5 + sp2*0.34*near*(0.6+0.4*sin(t*1.7+p.x))); }
+        vec4 hz = sysHaze(-V, dist, cameraPosition.y); hz.w = max(hz.w, smoothstep(700.0, 1500.0, dist)); c = mix(c, hz.rgb, hz.w);
+        if (any(isnan(c)) || any(isinf(c))) c = uDeep;
         gl_FragColor = vec4(c,1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-    }));
-    this.mesh.frustumCulled = false;
+    });
+    this.mesh = new THREE.Mesh(disc(current().sea), mat); this.mesh.frustumCulled = false; this._n = current().sea; this.mesh.userData.noPick = true;
     this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.q = new THREE.Vector4(); this.v = new THREE.Vector3(); this.cp = new THREE.Vector4();
+    const im = depthTex?.image; if (im?.data) { const d = im.data, h = d instanceof Uint16Array; this._d = (i, j) => { const v = d[clamp(j, 0, im.height - 1) * im.width + clamp(i, 0, im.width - 1)]; return h ? THREE.DataUtils.fromHalfFloat(v) : v; }; this._w = im.width; }
   }
   resize(w, h) { this.rt.setSize(Math.max(64, w * this.scale | 0), Math.max(64, h * this.scale | 0)); }
+  /** depth of the sea bed under a point, positive under water */
+  bedAt(x, z) { if (!this._d) return 10; const E = this.extent, W = this._w, u = (x / (2 * E) + 0.5) * W - 0.5, v = (z / (2 * E) + 0.5) * W - 0.5; if (u < 0 || v < 0 || u > W - 1 || v > W - 1) return 10; const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, d = this._d; return -((d(i, j) * (1 - a) + d(i + 1, j) * a) * (1 - b) + (d(i, j + 1) * (1 - a) + d(i + 1, j + 1) * a) * b); }
+  /** height of the swell at a point of the world, the same as on screen */
+  heightAt(x, z) {
+    const t = uniforms.uTime.value, r = Math.hypot(x - this.eye.x, z - this.eye.z), k = this.u.uSwell.value * (0.10 + 0.90 * smooth(0.3, 6.5, Math.max(0, this.bedAt(x, z)))) * (1 - smooth(FADE[0], FADE[1], r)); if (k <= 0) return 0;
+    let y = 0; for (const w of WAVES) y += (Math.exp(Math.sin(x * w[0] + z * w[1] - t * w[3]) - 1) - 0.4658) * w[2]; return y * k;
+  }
+  /** call every frame while a hull touches the water: foam and ripples stay behind it. strength 0..1 */
+  wake(x, z, yaw, strength = 1) { this.ripples?.boat(x, z, yaw, strength); this.boat.v.set(x, z, yaw, Math.max(this.boat.v.w, strength)); this.boat.k = strength; }
+  /** something falls into the water */
+  splash(x, z, radius = 2, strength = 1) { this.ripples?.drop(x, z, radius, strength); }
+  /** once per frame, whatever the quality */
+  prepare(camera) {
+    const q = current(), t = uniforms.uTime.value, dt = clamp(t - (this._t ?? t), 0, 0.12); this._t = t; bake(this.renderer);
+    camera.getWorldPosition(this.eye); this.env.view = camera; this.u.uSwell.value = 1 + uniforms.uStorm.value * 1.3 + uniforms.uGust.value.w * 0.18; this.u.uAmbK.value = this.env.hemi.intensity; this.u.uBed.value = q.bed; this.u.uAmb.value = this.env.hemi.color;
+    if (q.sea !== this._n) { this._n = q.sea; this.mesh.geometry.dispose(); this.mesh.geometry = disc(q.sea); }
+    const f = this.env.far, m = f?.visible ? f.shadow.map?.depthTexture : null; this.u.uShade.value = m ? 1 : 0; this.u.tShade.value = m || noShade; if (m) { this.u.uShadeM.value.copy(f.shadow.matrix); }
+    if (q.ripples && !this.ripples) this.ripples = new Ripples(this.renderer, q.ripples); else if (this.ripples && this.ripples.n !== q.ripples) { this.ripples.dispose(); this.ripples = q.ripples ? new Ripples(this.renderer, q.ripples) : null; }
+    const R = this.ripples, w = this.u.uWake.value; if (R) { R.step(dt, this.eye, camera, t); this.u.tWake.value = R.texture; w.set(R.at.x, R.at.y, 1 / R.size, R.active ? R.n : 0); } else w.w = 0;
+    this.boat.k *= Math.exp(-dt * 2); this.boat.v.w = this.boat.k;
+  }
   /** Mirror pass. `hide` lists objects that must not be reflected (UI helpers, particles). */
   reflect(scene, camera, hide = []) {
+    this.prepare(camera);
     this.u.uRefl.value = this.enabled ? 1 : 0;
-    if (!this.enabled || camera.position.y < 0.2 || !this.env.key.shadow.map) { /* the first frame must build the shadow map */ this.u.uRefl.value = 0; return; }
+    if (!this.enabled || camera.position.y < 0.2 || this.env.key.castShadow && !this.env.key.shadow.map) { /* the first frame must build the shadow map */ this.u.uRefl.value = 0; return; }
     const c = this.cam;
     c.fov = camera.fov; c.aspect = camera.aspect; c.near = camera.near; c.far = camera.far; c.updateProjectionMatrix();
     camera.updateMatrixWorld();
