@@ -51,12 +51,12 @@ export const uniforms = {
 // t: 0 = golden sunset ... 1 = deep starry night. The night falls as the chapters are completed.
 // ki, hi: strength of the key and of the sky; fs, fa: tint of the sky light on the sun side and away from it; bo: bounce of the ground
 const KEYS = [
-  { t: 0.0, top: '#1f4a9c', mid: '#7f9cd6', low: '#ffb27a', hor: '#ffdf9e', anti: '#b79ac6', sun: '#ffb258', key: '#ffc588', ki: 4.9, hs: '#a9b9f4', hg: '#6d5a86', hi: 1.5, fs: '#ffdcb4', fa: '#a9b6ff', bo: '#c98a5c', bk: 0.42, el: 13, night: 0.0, fog: 0.00175, sea: '#0d4a72', shal: '#3fd0be' },
+  { t: 0.0, top: '#1f4a9c', mid: '#7793d6', low: '#ffa66c', hor: '#ffd68c', anti: '#b79ac6', sun: '#ffb258', key: '#ffc588', ki: 4.9, hs: '#a9b9f4', hg: '#6d5a86', hi: 1.5, fs: '#ffdcb4', fa: '#a9b6ff', bo: '#c98a5c', bk: 0.42, el: 13, night: 0.0, fog: 0.00175, sea: '#0d4a72', shal: '#3fd0be' },
   { t: 0.22, top: '#1b3786', mid: '#7f78bd', low: '#ff8d64', hor: '#ffc174', anti: '#957bb8', sun: '#ff8f45', key: '#ffa96e', ki: 4.5, hs: '#98a4ef', hg: '#64507f', hi: 1.45, fs: '#ffcaa0', fa: '#9fabff', bo: '#c0745a', bk: 0.38, el: 6.5, night: 0.1, fog: 0.00185, sea: '#113f6c', shal: '#3cb4b4' },
-  { t: 0.42, top: '#13266a', mid: '#514f9f', low: '#d3667c', hor: '#ff9c66', anti: '#5d58a0', sun: '#ff7440', key: '#f5a08e', ki: 3.2, hs: '#8794ea', hg: '#54457a', hi: 1.45, fs: '#ffb8a0', fa: '#97a4f6', bo: '#a45f68', bk: 0.32, el: 1.2, night: 0.35, fog: 0.0019, sea: '#123462', shal: '#35929f' },
+  { t: 0.42, top: '#13266a', mid: '#514f9f', low: '#cf7480', hor: '#ffa56c', anti: '#5b5a9c', sun: '#ff7440', key: '#f5a08e', ki: 3.2, hs: '#8794ea', hg: '#54457a', hi: 1.45, fs: '#ffb8a0', fa: '#97a4f6', bo: '#a45f68', bk: 0.32, el: 1.2, night: 0.35, fog: 0.0019, sea: '#123462', shal: '#35929f' },
   { t: 0.6, top: '#0b1b4e', mid: '#2b3f8d', low: '#735b9c', hor: '#e08f74', anti: '#34488c', sun: '#d06a5c', key: '#b9c6ff', ki: 2.7, hs: '#7f90e2', hg: '#3f3b70', hi: 1.4, fs: '#f0b8b4', fa: '#93a4f2', bo: '#6a5a86', bk: 0.28, el: -5, night: 0.7, fog: 0.00185, sea: '#0e2a55', shal: '#2c7a94' },
-  { t: 0.8, top: '#061136', mid: '#172e6e', low: '#38528f', hor: '#8a86aa', anti: '#24407c', sun: '#5e4c74', key: '#bccfff', ki: 2.9, hs: '#7489d8', hg: '#30346a', hi: 1.3, fs: '#cdbedd', fa: '#93a6ee', bo: '#46507e', bk: 0.24, el: -10, night: 0.92, fog: 0.00175, sea: '#0a2048', shal: '#246688' },
-  { t: 1.0, top: '#030819', mid: '#0b1c4a', low: '#1b3a70', hor: '#4a6ea6', anti: '#1c3c70', sun: '#26305c', key: '#c6d8ff', ki: 3.0, hs: '#6b82d0', hg: '#272d60', hi: 1.2, fs: '#aab8ea', fa: '#8ba2ee', bo: '#35457a', bk: 0.22, el: -16, night: 1.0, fog: 0.00165, sea: '#071737', shal: '#1f5c80' },
+  { t: 0.8, top: '#061136', mid: '#172e6e', low: '#38528f', hor: '#8a86aa', anti: '#24407c', sun: '#5e4c74', key: '#bccfff', ki: 2.9, hs: '#7489d8', hg: '#343a70', hi: 1.45, fs: '#cdbedd', fa: '#93a6ee', bo: '#46507e', bk: 0.24, el: -10, night: 0.92, fog: 0.00175, sea: '#0a2048', shal: '#246688' },
+  { t: 1.0, top: '#030819', mid: '#0b1c4a', low: '#1b3a70', hor: '#4a6ea6', anti: '#1c3c70', sun: '#26305c', key: '#c6d8ff', ki: 3.0, hs: '#6b82d0', hg: '#2c3368', hi: 1.45, fs: '#aab8ea', fa: '#8ba2ee', bo: '#35457a', bk: 0.22, el: -16, night: 1.0, fog: 0.00165, sea: '#071737', shal: '#1f5c80' },
 ];
 
 export class Env {
@@ -111,6 +111,7 @@ export class Env {
     const sx = Math.sin(ka) * Math.cos(lift), sy = Math.sin(lift), sz = -Math.cos(ka) * Math.cos(lift);
     const md = u.uMoonDir.value, ct = Math.cos(this.turn2 || 0), sn = Math.sin(this.turn2 || 0), mx = md.x * ct - md.z * sn, mz = md.x * sn + md.z * ct;
     this.keyDir.set(lerp(sx, mx, m), lerp(sy, md.y + 0.15, m), lerp(sz, mz, m)).normalize();
+    const st2 = clamp((this.lift - 0.33) / 0.23); this.key.intensity *= 1 + 0.32 * st2; this.hemi.intensity *= 1 - 0.14 * st2; // on a stage: more contrast between light and shade
     u.uKeyCol.value.copy(this.key.color).multiplyScalar(this.key.intensity);
     this.t = t;
   }
@@ -163,7 +164,7 @@ vec3 skyBase(vec3 d){
   c = mix(c, uMid, smoothstep(0.04 + 0.05*w, 0.24 + 0.15*w, h));
   // opposite the sun: the pale rose belt, then the shadow of the Earth
   c = mix(c, mix(uAnti, uMid, smoothstep(0.02, 0.30, h)), o * (1.0 - smoothstep(0.0, 0.42, h)) * 0.88);
-  c = mix(c, uTop, smoothstep(0.20, 0.80, h));
+  c = mix(c, uTop, smoothstep(0.15, 0.70, h));
   float g = max(dot(d, uSunDir), 0.0), g2 = g*g, g8 = g2*g2*g2*g2, day = 1.0 - uNight * 0.8;
   c += uSunCol * (g2*g2*g2 * 0.10 + pow(g8, 5.0) * 0.30 + pow(g8, 34.0) * 0.55) * day;
   float mg = max(dot(d, uMoonDir), 0.0);
@@ -253,9 +254,10 @@ export function patch(mat, { sway = 0, rim = 0.22, extraVert = '', extraFrag = '
         ${extraFrag}
         #include <opaque_fragment>
         ${rim ? `{ // rounding can make the base negative, and pow(negative) is NaN
-          float rimv = pow(clamp(1.0 - abs(dot(sysN, sysV)), 0.0, 1.0), 3.0), back = max(dot(sysV, uSunDir), 0.0); back *= back;
-          gl_FragColor.rgb += (skyBase(normalize(vec3(sysV.x, 0.10, sysV.z)))*0.62 + uSunCol*back*(1.0-uNight)*1.5) * rimv * ${(rim * 1.15).toFixed(3)} * (0.35 + 0.65*smoothstep(-0.05,0.4,sysN.y)); }` : ''}
+          float rimv = pow(clamp(1.0 - abs(dot(sysN, sysV)), 0.0, 1.0), 3.0), back = max(dot(sysV, uSunDir), 0.0), bm = max(dot(sysV, uMoonDir), 0.0); back *= back;
+          gl_FragColor.rgb += (skyBase(normalize(vec3(sysV.x, 0.10, sysV.z)))*0.62 + uSunCol*back*(1.0-uNight)*1.5 + vec3(0.42,0.56,0.95)*bm*bm*uNight*0.9) * rimv * ${(rim * 1.15).toFixed(3)} * (0.35 + 0.65*smoothstep(-0.05,0.4,sysN.y)); }` : ''}
         vec4 sysH = sysHaze(sysV, sysD, cameraPosition.y);
+        ${add ? '\n#ifdef TONE_MAPPING\n gl_FragColor.rgb *= 0.5; // without the post chain, light is added after the film curve and would look twice as strong\n#endif\n' : ''}
         gl_FragColor.rgb = ${add ? 'gl_FragColor.rgb * (1.0 - sysH.w)' : 'mix(gl_FragColor.rgb, sysH.rgb, sysH.w)'};`);
     if (lit) fs = fs
       .replace('#include <shadowmap_pars_fragment>', `#include <shadowmap_pars_fragment>\n${SHADOW}`)

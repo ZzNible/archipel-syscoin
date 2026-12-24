@@ -18,7 +18,10 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
           // the galaxy, seamless because it is unrolled along its own equator
           const vec3 K = vec3(0.6196,0.5055,-0.6005), A = vec3(-0.6716,0.7269,-0.0811) ; vec3 ax = normalize(cross(K, A)), t2 = cross(ax, K);
           float lon = atan(dot(d,t2), dot(d,K)), lat = asin(clamp(dot(d,ax),-1.0,1.0)); vec3 g = textureLod(tMilky, vec2(lon/6.2831853 + 0.3024, lat/1.5707963 + 0.5), 0.0).rgb;
-          c += g*g * night * smoothstep(0.0, 0.30, d.y) * vec3(0.62,0.66,0.86);
+          g *= g; c += g * (0.34+1.05*dot(g,vec3(0.3333))) * night * smoothstep(0.0, 0.30, d.y) * vec3(0.98,1.0,1.28);
+          // dust of stars, denser in the bright arms
+          vec2 sg = vec2(lon*cos(lat)*190.0, lat*190.0), si = floor(sg); float sh = fract(sin(dot(si, vec2(127.1,311.7)))*43758.5453), s2 = fract(sh*917.3); vec2 so = fract(sg)-0.5-(vec2(s2, fract(sh*331.7))-0.5)*0.6; float gl = g.r+g.g+g.b;
+          c += mix(vec3(0.72,0.84,1.0), vec3(1.0,0.86,0.70), s2) * step(0.975-0.26*min(gl,1.0), sh) * exp(-dot(so,so)*42.0) * (0.10+0.62*s2*s2+0.25*min(gl,1.0)) * night * smoothstep(0.02,0.25,d.y);
         }
         // moon: seas, craters, a soft dark side
         vec3 mr = normalize(cross(vec3(0.0,1.0,0.0), uMoonDir)), mu = cross(uMoonDir, mr); vec2 q = vec2(dot(d,mr), dot(d,mu))/0.046; float ml = length(q);
@@ -31,7 +34,7 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
         vec2 cp = d.xz/(d.y+0.14) + uCloudOff.xy*0.0006; float n1 = texture2D(tNoise, vec2(cp.x*0.055+cp.y*0.030, cp.y*0.17-cp.x*0.09)).r, n2 = texture2D(tNoise, vec2(cp.x*0.16+cp.y*0.08, cp.y*0.52-cp.x*0.27)+n1*0.10).r;
         float ci = smoothstep(0.46, 0.82, n1*0.62+n2*0.46) * smoothstep(0.05, 0.26, d.y) * (1.0-smoothstep(0.60, 0.98, d.y)*0.6), sunny = pow(max(dot(d,uSunDir),0.0), 3.0);
         c = mix(c, mix(mix(uMid,uAnti,0.45)*1.06, mix(uLow,uHor,0.65)*1.12, 0.25+0.75*sunny)*(1.0-uNight*0.35), ci*(0.62-0.44*uNight)*(1.0-uStorm));
-        if (uStorm > 0.004) { vec2 sp = d.xz/(d.y+0.22)*0.16 + uCloudOff.xy*0.0016; float a = texture2D(tNoise, sp).r, b = texture2D(tNoise, sp*2.3+a*0.25).g; float l = smoothstep(0.30,0.86,a*0.55+b*0.62); c = mix(c, mix(uTop*0.55, uHor*0.80, l)*(0.75+0.35*smoothstep(0.5,0.0,d.y)), uStorm*smoothstep(0.0,0.16,d.y)*0.94); }
+        if (uStorm > 0.004) { vec2 sp = d.xz/(d.y+0.20)*0.13 + uCloudOff.xy*0.0016; float a = texture2D(tNoise, sp).r, b = texture2D(tNoise, sp*2.7+a*0.30).g, e = texture2D(tNoise, sp*7.3-uCloudOff.xy*0.0021+b*0.12).g; float l = smoothstep(0.34,0.84,a*0.40+b*0.46+e*0.26); c = mix(c, mix(uTop*0.42+vec3(0.004,0.008,0.020), mix(uMid, uHor, 0.35)*vec3(0.74,0.88,1.08), l*l)*(0.62+0.62*smoothstep(0.55,0.0,d.y)), uStorm*smoothstep(0.0,0.16,d.y)*0.94); }
         // aurora: thin curtains, green at the foot, violet at the top
         if (uAurora > 0.001) {
           float av = 0.0, jit = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(0.06711056,0.00583715)))); vec3 ac = vec3(0.0);
@@ -73,12 +76,12 @@ function makeClouds() {
       float n = texture2D(tNoise, vQ*0.55 + vec2(uTime*0.0021, uTime*0.0012)).g; float a = smoothstep(0.015, 0.34, t.a - (1.0-t.a)*(n-0.30)*0.42);
       vec2 g = t.xy*2.0-1.0; vec3 N = normalize(vR*g.x + vU*g.y + vF*sqrt(max(0.05, 1.0-dot(g,g)))), V = normalize(vP-cameraPosition);
       float moon = smoothstep(0.45, 0.72, uNight); vec3 S = normalize(uSunDir - vec3(0.0, 0.10+0.10*uNight, 0.0)), L = normalize(mix(S, uMoonDir, moon)); float l = dot(N, L)*0.5+0.5, into = max(dot(V, L), 0.0);
-      l = smoothstep(0.20, 0.96, l*(0.66+0.52*t.b) + 0.10*(t.b-0.5)); float top = N.y*0.5+0.5;
-      vec3 shade = mix(mix(uAnti, uMid, 0.55), uTop, 0.30 + 0.25*uNight)*(0.80+0.34*top)*(0.74+0.36*t.b) + uLow*0.16*(1.0-top)*(1.0-uNight);
-      vec3 warm = mix(shade, uLow*1.04, 0.86), hot = mix(uHor, uSunCol, 0.22)*1.42; vec3 c = mix(shade, warm, smoothstep(0.0,0.50,l)); c = mix(c, hot, smoothstep(0.34,1.0,l)*(1.0-0.55*uNight));
-      c = mix(c, shade*0.95 + vec3(0.40,0.52,0.80)*l*0.42, moon);
+      l = smoothstep(0.14, 1.0, l*(0.68+0.48*t.b) + 0.10*(t.b-0.5)); float top = N.y*0.5+0.5;
+      vec3 shade = mix(mix(uAnti, uMid, 0.55), uTop, 0.30 + 0.25*uNight)*(0.80+0.34*top)*(0.74+0.36*t.b) + uLow*0.16*(1.0-top)*(1.0-uNight); shade *= 1.0 - 0.26*into*into*(1.0-moon)*(1.15-0.75*t.b); // against the sun the heart of a cloud is dark
+      shade *= 0.88 + 0.12*uNight; vec3 warm = mix(shade, uLow*1.04, 0.86), hot = mix(uHor, uSunCol, 0.22)*1.42; vec3 c = mix(shade, warm, smoothstep(0.0,0.50,l)); c = mix(c, hot, smoothstep(0.34,1.0,l)*(1.0-0.55*uNight));
+      c = mix(c, shade*0.95 + vec3(0.40,0.52,0.80)*(l*0.34 + top*top*0.13), moon);
       // silver lining: thin edges let the light through when it stands behind
-      float thin = 1.0-smoothstep(0.10, 0.85, t.a), i4 = into*into*into*into; c += mix(uSunCol*1.5*(1.0-uNight), vec3(0.50,0.62,0.92)*0.9, moon)*thin*i4*i4*0.95 + mix(uSunCol*(1.0-uNight), vec3(0.0), moon)*i4*0.10;
+      float thin = 1.0-smoothstep(0.04, 0.38, t.a), i4 = into*into*into*into; c += mix(uSunCol*2.1*(1.0-uNight), vec3(0.50,0.62,0.92)*0.45, moon)*thin*i4*i4*0.95 + mix(uSunCol*(1.0-uNight), vec3(0.0), moon)*i4*0.10;
       c = mix(c, shade*0.62, uStorm*0.75); vec3 back = skyBase(normalize(vec3(V.x, max(V.y,0.02), V.z))); c = mix(c, back, clamp(vK.x + smoothstep(90.0, 0.0, vP.y)*0.55, 0.0, 1.0));
       gl_FragColor = vec4(c, a*(0.97-0.30*uNight));
       #include <tonemapping_fragment>
@@ -113,7 +116,7 @@ export function makeSky() {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms: { ...uniforms, uPR: { value: 1 } },
     vertexShader: `attribute vec3 a; varying float vA, vH, vS; uniform float uTime,uNight,uPR,uStorm; void main(){ vH=a.z; vS=a.x;
-      float tw = sin(uTime*(1.1+a.z*3.4)+a.y)*sin(uTime*(0.7+a.z*1.3)+a.y*2.7); vA = smoothstep(0.22,0.95,uNight + a.x*0.09) * (0.70+0.42*tw) * smoothstep(0.015,0.22,position.y) * (1.0-uStorm);
+      float tw = sin(uTime*(1.1+a.z*3.4)+a.y)*sin(uTime*(0.7+a.z*1.3)+a.y*2.7); vA = smoothstep(0.22,0.95,uNight + a.x*0.045) * (0.70+0.42*tw) * smoothstep(0.015,0.22,position.y) * (1.0-uStorm);
       vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position*500.0,1.0); gl_Position = vA < 0.004 ? vec4(2.0,2.0,2.0,1.0) : p.xyww; gl_PointSize = a.x*uPR*(a.x > 3.0 ? 3.1 : 1.75); }`,
     fragmentShader: `varying float vA, vH, vS; void main(){ vec2 q=gl_PointCoord-0.5; float d=length(q), s=smoothstep(0.5,0.0,d); s*=s; if (vS > 3.0) s = exp(-d*d*150.0) + 0.55*exp(-abs(q.x)*36.0-abs(q.y)*9.0) + 0.55*exp(-abs(q.y)*36.0-abs(q.x)*9.0); s *= smoothstep(0.5,0.36,d);
       vec3 c = vH < 0.62 ? mix(vec3(0.66,0.80,1.0),vec3(1.0),vH*1.6) : mix(vec3(1.0,0.93,0.80),vec3(1.0,0.70,0.46),(vH-0.62)*2.6); gl_FragColor=vec4(c*1.9, clamp(s*vA,0.0,1.0));

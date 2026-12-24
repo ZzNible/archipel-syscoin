@@ -74,7 +74,7 @@ const MILKY = `${HASH} varying vec2 vUv; void main(){ float a = vUv.x*6.2831853,
   float rift = smoothstep(0.50,0.66,d1*0.72+d2*0.34+0.02)*exp(-pow(abs(lat+0.03+w*0.12)/(wide*0.55),2.0)); float veil = smoothstep(0.30,0.74,cl);
   vec3 c = vec3(0.17,0.21,0.42)*glow*(0.35+0.85*veil); c += mix(vec3(0.34,0.36,0.56), vec3(0.72,0.50,0.42), core)*inner*(0.22+0.95*veil)*(0.42+0.95*core);
   c += vec3(0.62,0.20,0.34)*smoothstep(0.62,0.80,fb3(p*4.4+31.0,3))*inner*0.55 + vec3(0.16,0.42,0.62)*smoothstep(0.62,0.80,fb3(p*4.0+51.0,3))*glow*0.45;
-  c *= 1.0-0.86*rift; vec2 g = vUv*vec2(900.0,225.0); vec3 r = h3(vec3(floor(g),77.0)); vec2 o = fract(g)-0.5-(r.xy-0.5)*0.6; float st = step(0.86-0.34*inner-0.12*glow, r.z)*exp(-dot(o,o)*26.0); c += mix(vec3(0.75,0.85,1.0),vec3(1.0,0.86,0.70),r.x)*st*(0.10+0.55*glow+0.3*inner)*(1.0-0.7*rift);
+  c *= 1.0-0.86*rift; 
   c *= smoothstep(1.0,0.72,abs(v)); gl_FragColor = vec4(sqrt(clamp(c,0.0,1.0)), 1.0); }`;
 
 let done = null;
