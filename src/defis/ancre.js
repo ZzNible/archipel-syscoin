@@ -12,7 +12,7 @@ const text = {
     adv: 'avancer', keep: 'garder', early: 'Vote lancé d’avance : il ne peut plus changer.',
     l_ok: 'Chaîne saine', l_orphan: 'Branche abandonnée', l_rival: 'Deux branches presque à égalité', l_ghost: 'Hash inventé, hors de la chaîne', l_far: 'La pointe est trop loin', l_back: 'Le candidat recule', l_old: 'Bitcoin sans nouvelles', l_stub: 'Vieille branche, loin derrière', l_long: 'En retard, mais dans la limite',
     lag: '{n} blocs d’écart', age: '{h} h {m} sans bloc', gap: '−{n}', gap0: '=',
-    orphan: 'Ce bloc est sur une branche abandonnée : KEEP.', ghost: 'Ce hash n’est dans aucune chaîne Bitcoin : KEEP.', rival: 'Une branche rivale à 2 blocs ou moins : KEEP.', old: 'Dernier bloc Bitcoin vieux de 2 h : KEEP.', far: 'Plus de 36 blocs derrière la pointe : KEEP.', back: 'Un repère ne recule jamais : KEEP.',
+    orphan: 'Ce bloc est sur une branche abandonnée : KEEP.', ghost: 'Ce hash n’est dans aucune chaîne Bitcoin : KEEP.', rival: 'Une branche rivale à 2 blocs ou moins : KEEP.', old: 'Dernier bloc Bitcoin vieux de plus de 2 h : KEEP.', far: 'Plus de 36 blocs derrière la pointe : KEEP.', back: 'Un repère ne recule jamais : KEEP.',
     safe: 'Tout était sain : ADVANCE donne un repère plus récent.', stub: 'Une branche à 3 blocs derrière ne gêne plus : ADVANCE.', long: 'Jusqu’à 36 blocs derrière la pointe : ADVANCE.', young: 'Un bloc récent, moins de 2 h : ADVANCE.', late: 'Sans vote à temps, cette voix ne compte pas.',
   },
   en: {
@@ -20,7 +20,7 @@ const text = {
     adv: 'move on', keep: 'hold', early: 'Vote cast early: it can no longer change.',
     l_ok: 'Healthy chain', l_orphan: 'Abandoned branch', l_rival: 'Two branches almost level', l_ghost: 'Made-up hash, off the chain', l_far: 'The tip is too far ahead', l_back: 'The candidate goes backward', l_old: 'No news from Bitcoin', l_stub: 'Old branch, far behind', l_long: 'Behind, but within the limit',
     lag: '{n} blocks behind', age: '{h} h {m} with no block', gap: '−{n}', gap0: '=',
-    orphan: 'This block sits on an abandoned branch: KEEP.', ghost: 'This hash is in no Bitcoin chain: KEEP.', rival: 'A rival branch 2 blocks behind or less: KEEP.', old: 'The last Bitcoin block is 2 h old: KEEP.', far: 'More than 36 blocks behind the tip: KEEP.', back: 'A reference never goes backward: KEEP.',
+    orphan: 'This block sits on an abandoned branch: KEEP.', ghost: 'This hash is in no Bitcoin chain: KEEP.', rival: 'A rival branch 2 blocks behind or less: KEEP.', old: 'The last Bitcoin block is over 2 h old: KEEP.', far: 'More than 36 blocks behind the tip: KEEP.', back: 'A reference never goes backward: KEEP.',
     safe: 'Everything was healthy: ADVANCE gives a newer reference.', stub: 'A branch 3 blocks behind is no threat: ADVANCE.', long: 'Up to 36 blocks behind the tip: ADVANCE.', young: 'A recent block, under 2 h: ADVANCE.', late: 'With no vote in time, this voice does not count.',
   },
 };

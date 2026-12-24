@@ -16,7 +16,7 @@ export const LIMIT = { lag: 36, age: 120, rival: 2 };
 export function verdict(s) {
   const c = s.cand, b = s.b, lead = b && b.tip > s.a.tip ? 'b' : 'a', top = Math.max(s.a.tip, b ? b.tip : 0);
   if (c.on === 'x') return 'ghost'; if (b && c.h > b.from && c.on !== lead) return 'orphan';
-  if (c.h < s.ref) return 'back'; if (top - c.h > LIMIT.lag) return 'far'; if (s.age >= LIMIT.age) return 'old';
+  if (c.h < s.ref) return 'back'; if (top - c.h > LIMIT.lag) return 'far'; if (s.age > LIMIT.age) return 'old';
   if (b && Math.abs(s.a.tip - b.tip) <= LIMIT.rival) return 'rival'; return 'ok';
 }
 
@@ -173,7 +173,7 @@ export class Crossing {
     const t = this.t += dt, s = this.S, m = this._m, q = this._q, p = this._p, r = this._r, sc = V3(), c = this._c; const f = Math.min(dt, 0.05);
     if (this.e < 1) { const was = this.ek; this.e = Math.min(1, this.e + dt / this.dur); this.ek = 1 - Math.pow(1 - this.e, 2.6); this.arc += this.slide * (this.ek - was) * (this.port ? 2.3 : 1); this.lag = damp(this.lag, this.slide * (this.ek - was) / Math.max(dt, 1e-3) * 0.05, 9, f); } else this.lag = damp(this.lag, 0, 4, f);
     this.arc += this.o.drift * dt * (this.port ? 1.3 : 1); this.place(dt); this.bk = damp(this.bk, s.b ? 1 : 0, 9, dt); this.xk = damp(this.xk ?? 0, s.cand.on === 'x' ? 1 : 0, 9, dt); if (this.e === 0 || this.shown === 0) { this.gone = false; this.shown = 1; }
-    const lead = s.b && s.b.tip > s.a.tip ? 'b' : 'a', near = s.b && Math.abs(s.a.tip - s.b.tip) <= LIMIT.rival; this.litA = damp(this.litA, lead === 'a' || near ? 1 : 0, 8, dt); this.litB = damp(this.litB, s.b && (lead === 'b' || near) ? 1 : 0, 8, dt); this.age = damp(this.age, s.age, 7, dt); const stale = this.age >= LIMIT.age - 0.5;
+    const lead = s.b && s.b.tip > s.a.tip ? 'b' : 'a', near = s.b && Math.abs(s.a.tip - s.b.tip) <= LIMIT.rival; this.litA = damp(this.litA, lead === 'a' || near ? 1 : 0, 8, dt); this.litB = damp(this.litB, s.b && (lead === 'b' || near) ? 1 : 0, 8, dt); this.age = damp(this.age, s.age, 7, dt); const stale = this.age > LIMIT.age - 0.5;
     // ----- lanterns and links
     let n = 0, L = 0; const K0 = this.A0.K, K1 = this.A1.K, h0 = Math.min(s.ref, s.cand.h) - (this.port ? 3 : 4), h1 = s.a.tip; const prev = V3(), have = { v: false };
     const bead = (P, k, col, lum_, rx, rz, tw = 0) => { if (n >= N || k < 0.02) return; q.setFromEuler(this._eu ||= new THREE.Euler()); this._eu.set(rx, tw, rz); q.setFromEuler(this._eu); m.compose(P, q, sc.setScalar(k)); this.cage.setMatrixAt(n, m); this.core.setMatrixAt(n, m); this.cage.setColorAt(n, c.copy(col).lerp(C1, 0.35).multiplyScalar(0.5 + 0.5 * Math.min(1, lum_))); this.core.setColorAt(n, c.copy(col).multiplyScalar(0.25 + 1.9 * lum_)); n++; };
