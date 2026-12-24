@@ -35,7 +35,7 @@ const FUNDS = [[80, 120], [50, 60, 40], [80, 30, 20], [120, 100], [90, 20, 10], 
 const sum = L => L.reduce((a, q) => a + q.w, 0), work = L => L.map(w => ({ w }));
 
 export const defi = {
-  id: 'observatoire', status: 'mainnet', statuses: ['mainnet', 'integration'], gesture: 'drag', seconds: 75, medals: [6000, 15000, 25000], text,
+  id: 'observatoire', status: 'mainnet', statuses: ['mainnet', 'integration'], gesture: 'drag', seconds: 75, medals: [6000, 15000, 26000], text,
 
   async setup(g) {
     const lm = g.isle.landmark || g.app.level?.landmark, port = g.portrait, K = g.crown = crown(g, IDS); makeConsole(g).pool.visible = false; g.lm = g.isle.lm || lm; const S = g.lm;
