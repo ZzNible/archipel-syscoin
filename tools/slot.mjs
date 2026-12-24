@@ -8,8 +8,8 @@ const owner = f => { try { return +fs.readFileSync(f, 'utf8') || 0; } catch { re
 const limit = max => owner(dir + '/max') || max;
 /** Tickets of those who wait, oldest first. */
 const queue = () => fs.readdirSync(dir).filter(n => n.startsWith('w-')).sort().filter(n => { const p = +n.split('-')[2]; if (alive(p)) return true; drop(`${dir}/${n}`); return false; });
-/** Who holds a place, oldest first. */
-const held = max => Array.from({ length: max }, (_, i) => `${dir}/${i}`).filter(f => fs.existsSync(f)).map(f => [fs.statSync(f).mtimeMs, owner(f)]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+/** Who holds a place, oldest first, without those who are long past their time and do not give way. */
+const held = max => Array.from({ length: max }, (_, i) => `${dir}/${i}`).filter(f => fs.existsSync(f)).map(f => [fs.statSync(f).mtimeMs, owner(f)]).filter(x => Date.now() - x[0] < HOLD * 1.2 + 6000).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 export async function slot(max = 3) {
   const ticket = `w-${Date.now()}-${process.pid}`, mine = [`${dir}/${ticket}`];
   fs.writeFileSync(mine[0], '');
