@@ -85,7 +85,7 @@ export class Ride {
   }
   chevron() { const s = new THREE.Shape(); s.moveTo(-0.5, 0.75); s.lineTo(-0.05, 0.75); s.lineTo(0.62, 0); s.lineTo(-0.05, -0.75); s.lineTo(-0.5, -0.75); s.lineTo(0.16, 0); s.closePath(); return new THREE.ShapeGeometry(s); }
   dispose() {
-    if (this.gone) return; this.gone = true; this.active = false; const { app } = this; delete app.rig.apply; app.focusOverride = null; if (app.post) { app.post.miniature = true; app.post.speed(0); if (app.post.lookId === 'storm') app.post.lookId = null; } app.env.stormTarget = 0; app.env.setShadowSpan?.(this.ctx.level.shadow || 46); app.audio.wind?.(0); lineGlow().color.setScalar(1);
+    if (this.gone) return; this.gone = true; this.active = false; const { app } = this; delete app.rig.apply; app.focusOverride = null; if (app.post) { app.post.miniature = true; app.post.speed(0); if (app.post.lookId === 'storm') app.post.lookId = null; } app.env.stormTarget = 0; app.env.setShadowSpan?.(this.ctx.level.shadow || 46); app.audio.wind?.(0); if (this.jump) app.ambient.whale.visible = false; lineGlow().color.setScalar(1);
     for (const r of this.trails) { r.m.removeFromParent(); r.m.geometry.dispose(); r.m.material.dispose(); } this.line.dispose(); this.W.removeFromParent();
   }
   /** what a fork shows and where its branches go */
@@ -131,7 +131,7 @@ export class Ride {
     this.held = Math.max(0, this.held - dt); this.leanT -= dt; if (this.leanT <= 0) this.leanTo = 0; const slope0 = this.lastY; void slope0;
     if (f) this.fork(f, dt); let off = 0, yaw = 0; const cur = this.cur; if (cur) { const u = (this.s - cur.s) / cur.len; if (u >= 1) { this.cur = null; cur.state = 3; on.done?.(cur); } else { const P = u => { const l = cur.lanes[cur.took], w = cur.lanes[cur.win], own = spread(l.side * cur.d, u, this.home(cur, cur.took)); if (cur.took === cur.win || u < BREAK) return own; const k = clamp((u - BREAK) / (LAND - BREAK)); return lerp(spread(l.side * cur.d, BREAK, this.home(cur, cur.took)), spread(w.side * cur.d, u, true), ease(k)); }; off = P(u); yaw = Math.atan((P(u + 0.01) - P(u - 0.01)) / (cur.len * 0.02)); this.along(cur, u, dt); } }
     this.off = off; this.yaw = yaw; for (; this.pi < this.pays.length && this.pays[this.pi].s < this.s - 6; this.pi++) if (!this.pays[this.pi].got) { this.pays[this.pi].late = true; on.miss?.(this.pays[this.pi]); }
-    this.pose(dt); this.line.show(this.s, [120, 170, 235][this.level]); this.signs(dt); this.dress(dt); if (this.dock) { this.dock.visible = this.s < 90; if (this.go && !this.bye) { this.bye = true; this.dock.folk.forEach(p => { p.emote('wave'); p.look(this.car); }); } }
+    this.pose(dt); this.line.show(this.s, [120, 170, 235][this.level]); this.signs(dt); this.dress(dt); this.whale(dt); if (this.dock) { this.dock.visible = this.s < 90; if (this.go && !this.bye) { this.bye = true; this.dock.folk.forEach(p => { p.emote('wave'); p.look(this.car); }); } }
   }
   fork(f, dt) {
     const d = f.s - this.s, eta = d / Math.max(5, this.v); if (d < 230) this.build(f);
@@ -214,6 +214,15 @@ export class Ride {
     if (this.level && this.go) for (const F of this.line.falls || []) { if (F.s < this.s - 8 || F.s > this.s + 75 || Math.random() > dt * 26) continue; app.fx.emit(v1.copy(F.p).add(v2.set((Math.random() - 0.5) * 3.4, 0.3, (Math.random() - 0.5) * 3.4)), '#e8f2ff', { v: [(Math.random() - 0.5) * 2.4, 1.5 + Math.random() * 2.4, (Math.random() - 0.5) * 2.4], life: 1.1, size: 1.5, grav: -2.4, add: 0, k: 1, kind: FX.foam }); }
     // things carried by the wind go past: leaves in the gorge, spray over the sea
     if (this.go && !red && this.level && Math.random() < dt * (this.v * 0.9)) { const z = this.line.zone(this.s).type, s = this.s + 26 + Math.random() * 16, p = this.C.side(s, (Math.random() - 0.5) * 15, 0.5 + Math.random() * 7, true, v2); if (z === 'gorge' || z === 'quay') app.fx.emit(p, ['#e8893a', '#d2562c', '#f2c14e'][Math.floor(Math.random() * 3)], { v: [this.q.f.x * -3, -0.8, this.q.f.z * -3], life: 2.2, size: 0.34, grav: -0.4, kind: FX.leaf, add: 0, k: 1, spin: 4 }); else if (z === 'sea' || z === 'dark') app.fx.emit(p, '#cfe4ff', { v: [this.q.f.x * -9, 0.3, this.q.f.z * -9], life: 1, size: 0.2, kind: FX.streak, k: 0.9 }); }
+  }
+  /** the star whale of the archipelago jumps over the line, just above the cart */
+  whale(dt) {
+    const { app, C: C0 } = this, W = app.ambient?.whale; if (!W || !this.level) return;
+    this.jumps ||= (() => { const out = [], seen = {}; let e = 0; for (const f of this.forks) { const a = e + 3; e = f.s + f.len; const z = this.line.zone(a + 6).type; if (f.s - a < 34) continue; seen[z] = (seen[z] || 0) + 1; if ((z === 'sea' && seen[z] === 1) || (z === 'arches' && seen[z] === 2)) out.push(a); } return out; })();
+    if (!this.jump && this.go && this.jumps.length && this.s > this.jumps[0]) { this.jumps.shift(); const c = C0.at(this.s + this.v * 1.62, {}); this.jump = { t: 0, c, d: this.jumps.length % 2 ? -1 : 1, top: c.p.y + 11 }; W.visible = true; this.ctx.sfx('whoosh', { d: 1 }); }
+    const J = this.jump; if (!J) return; J.t += dt / 2.9; const k = J.t, x = (k - 0.5) * 74 * J.d, y = -7 + (J.top + 7) * Math.sin(Math.PI * clamp(k)), dy = Math.PI * Math.cos(Math.PI * k) * (J.top + 7) / 74; v1.copy(J.c.p).addScaledVector(J.c.r, x); W.position.set(v1.x, y, v1.z); W.rotation.order = 'YXZ'; W.rotation.set(-Math.atan(dy), Math.atan2(J.c.r.x * J.d, J.c.r.z * J.d), Math.sin(k * 5) * 0.22);
+    if (y < 3 && y > -5) for (let i = 0; i < 6; i++) app.fx.emit(v2.set(W.position.x + (Math.random() - 0.5) * 7, 0.4, W.position.z + (Math.random() - 0.5) * 7), '#e4f3ff', { v: [(Math.random() - 0.5) * 7, 5 + Math.random() * 9, (Math.random() - 0.5) * 7], life: 1.2, size: 0.9, grav: -13, kind: FX.foam, add: 0 }); else if (Math.random() < 0.6) app.fx.emit(v2.copy(W.position).add(v3.set((Math.random() - 0.5) * 4, -1.5, (Math.random() - 0.5) * 4)), '#bfe0ff', { v: [0, -2, 0], life: 1, size: 0.3, grav: -9, kind: FX.star });
+    if (!J.up && k > 0.12) { J.up = 1; this.ctx.sfx('burst'); } if (k > 0.93 && !J.down) { J.down = 1; this.ctx.sfx('hammer'); this.ctx.cam.shake(0.12); } if (k >= 1) { this.jump = null; W.visible = false; }
   }
   storm(on) { this.darkTo = on ? 1 : 0; const { app } = this; if (!on) this.relit = 0.01; if (app.post) app.post.lookId = on ? 'storm' : null; app.env.stormTarget = on ? 0.95 : 0; }
 
