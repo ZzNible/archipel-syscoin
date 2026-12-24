@@ -9,7 +9,7 @@ import { LAMP_ORDER } from '../levels/observatoire_monument.js';
 
 const text = {
   fr: {
-    _title: 'La nuit de la comète', _rule: 'Mène un maximum de paiements jusqu’au sceau avant que la comète s’en aille.', _how: 'Tourne la couronne vers le poste qui s’allume, puis fais le geste de son gardien.', _learn: 'Chaque garde a son travail, et aucune ne remplace l’autre.',
+    _title: 'La nuit de la comète', _rule: 'Mène un maximum de paiements jusqu’au sceau avant que la comète s’en aille.', _how: 'Tourne la couronne vers le poste qui s’allume, puis fais le geste de son gardien.', _learn: 'Chaque poste a son travail, et aucun ne remplace l’autre.',
     c_pali: 'Ça tient dans le budget ? **Droite** oui, **gauche** non', c_forge: 'Frappe quand l’aiguille est **dans le bleu**', c_fourches: 'Gauche ou droite : garde **le plus de travail**', c_phares: '**Maintiens**, puis lâche à **trois feux**', c_genesis: 'Touche quand passe **la bonne forme**',
     c_phrase: 'PHRASE SECRÈTE', c_two: 'Encore un feu', c_go: 'Lâche !',
     t_dark: 'Les phares s’éteignent. Sans sceau, on continue de miner.', t_back: 'Ils reviennent : un seul sceau va couvrir tous ces blocs.', t_comet: 'La comète est au plus près : tout compte double', t_crack: 'Attention, des blocs invalides se glissent dans les branches', t_gold: 'Un bloc doré est scellé : garde toujours sa branche', t_fake: 'Attention aux preuves fendues', t_liar: 'Un groupe signe un autre bloc : il ne compte pas',
@@ -18,7 +18,7 @@ const text = {
     m_t_pali: 'Sans réponse, la demande est repartie.', m_t_forge: 'Sans travail, un bloc ne compte pas.', m_t_fourches: 'Deux branches : il fallait choisir.', m_t_phares: 'Tour manqué : aucune signature réunie.', m_t_genesis: 'Sans preuve, le lot attend.',
   },
   en: {
-    _title: 'Night of the comet', _rule: 'Lead as many payments as you can to the seal before the comet leaves.', _how: 'Turn the crown to the post that lights up, then make its guardian’s gesture.', _learn: 'Each guard has its own job, and none replaces another.',
+    _title: 'Night of the comet', _rule: 'Lead as many payments as you can to the seal before the comet leaves.', _how: 'Turn the crown to the post that lights up, then make its guardian’s gesture.', _learn: 'Each post has its own job, and none replaces another.',
     c_pali: 'Within the budget? **Right** yes, **left** no', c_forge: 'Strike when the needle is **in the blue**', c_fourches: 'Left or right: keep **the most work**', c_phares: '**Hold**, then let go at **three lights**', c_genesis: 'Tap when **the right shape** passes',
     c_phrase: 'SECRET PHRASE', c_two: 'One more light', c_go: 'Let go!',
     t_dark: 'The lighthouses go dark. Without a seal, mining goes on.', t_back: 'They are back: one seal will cover all these blocks.', t_comet: 'The comet is at its closest: everything counts double', t_crack: 'Careful, invalid blocks slip into the branches', t_gold: 'A golden block is sealed: always keep its branch', t_fake: 'Watch out for cracked proofs', t_liar: 'One group signs another block: it does not count',

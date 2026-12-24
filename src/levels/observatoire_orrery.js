@@ -19,8 +19,8 @@ function hub() {
 }
 
 /** a short line at the bottom of the screen: the gesture expected right now. cue.say(key | null) */
-export function cueLine(ctx, { portrait = ctx.portrait, bottom = portrait ? '9%' : '4.5%' } = {}) {
-  const e = document.createElement('div'); e.style.cssText = `position:absolute;left:50%;bottom:${bottom};transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;pointer-events:none;font:700 ${portrait ? 17 : 18}px/1.25 var(--body);color:#fff;background:#14174ad9;border:1px solid #ffffff40;border-radius:14px;padding:8px 16px;transition:opacity .18s;opacity:0`; ctx.ui.el.append(e); ctx.offs.push(() => e.remove()); let cur = null;
+export function cueLine(ctx, { portrait = ctx.portrait, low = innerHeight < 480, bottom = portrait ? '9%' : low ? '5px' : '3.6%' } = {}) {
+  const e = document.createElement('div'); e.style.cssText = `position:absolute;left:50%;bottom:${bottom};transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;pointer-events:none;font:700 ${low ? 15 : portrait ? 17 : 18}px/1.25 var(--body);color:#fff;background:#14174ad9;border:1px solid #ffffff40;border-radius:14px;padding:${low ? '5px 13px' : '8px 16px'};transition:opacity .18s;opacity:0`; ctx.ui.el.append(e); ctx.offs.push(() => e.remove()); let cur = null;
   return { e, say(key, on = true) { if (key !== cur) { cur = key; if (key) e.innerHTML = ctx.t(key).replace(/\*\*(.+?)\*\*/g, '<b style="color:#ffd98f">$1</b>'); } e.style.opacity = key && on ? 1 : 0; }, hide() { e.style.opacity = 0; }, remove() { e.remove(); } };
 }
 
