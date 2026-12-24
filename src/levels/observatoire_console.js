@@ -33,7 +33,14 @@ function starMap() {
   });
 }
 
+/** seen from the plaza, the water never shows this island: it is left out of the reflection as long as the camera stays above it */
+function quietSea(ctx) {
+  const M = ctx.app.noMirror, I = ctx.isle, c = ctx.app.camera; if (!M || !I?.group || !c) return; let on = false; const put = v => { if (v === on) return; on = v; const i = M.indexOf(I.group); if (v) M.push(I.group); else if (i >= 0) M.splice(i, 1); };
+  ctx.on(() => put(Math.hypot(c.position.x - I.pos.x, c.position.z - I.pos.z) < 30)); ctx.offs.push(() => put(false));
+}
+
 export function makeConsole(ctx, { bare = false } = {}) {
+  quietSea(ctx);
   const g = new THREE.Group(); g.position.set(0, 0, CZ); ctx.add(g); const b = new Builder();
   b.add(ringSlab(3.35, 5.15, 0.24), STD, xf(0, 0.12, 0)); b.add(ringSlab(3.6, 4.9, 0.52), ST, xf(0, 0.34, 0)); b.add(ringSlab(3.42, 5.08, 0.14), IV, xf(0, 0.84, 0)); b.add(ringSlab(3.38, 3.5, 0.2), GOLD, xf(0, 0.84, 0)); b.add(ringSlab(5, 5.13, 0.2), GOLD, xf(0, 0.84, 0));
   for (let i = 0; i < 42; i++) { const a = i / 42 * Math.PI * 2; b.add(G.slab(0.12, 0.5, 0.12), i % 6 ? GOLDD : GOLD, xf(Math.sin(a) * 4.92, 0.34, Math.cos(a) * 4.92, 0, a)); }

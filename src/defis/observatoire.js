@@ -1,10 +1,10 @@
 // The great mix. A crown of five guardians turns on the summit while the comet crosses the sky: payments go from the wallet to the forge,
 // to the scales, to the lighthouses. Bring the lit post in front, make its gesture, deliver as many payments as possible.
-import { THREE, PAL } from '../core/kit.js';
+import { THREE } from '../core/kit.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 import { crown, cueLine } from '../levels/observatoire_orrery.js';
 import { makeConsole } from '../levels/observatoire_console.js';
-import { COL, GROUPS } from '../levels/observatoire_posts.js';
+import { COL } from '../levels/observatoire_posts.js';
 import { LAMP_ORDER } from '../levels/observatoire_monument.js';
 
 const text = {
@@ -37,17 +37,18 @@ export const defi = {
   id: 'observatoire', status: 'timeless', seconds: 75, medals: [3500, 9000, 20000], text,
 
   async setup(g) {
-    const lm = g.isle.landmark || g.app.level?.landmark, port = g.portrait, K = g.crown = crown(g, IDS); makeConsole(g, { bare: true }); g.lm = g.isle.lm || lm; const S = g.lm;
+    const lm = g.isle.landmark || g.app.level?.landmark, port = g.portrait, K = g.crown = crown(g, IDS); makeConsole(g, { bare: true }).pool.visible = false; g.lm = g.isle.lm || lm; const S = g.lm;
     if (S?.comet) { S.comet.state.free = false; Object.assign(S.comet.state, { az: port ? -0.34 : -0.8, el: port ? 0.4 : 0.2, ang: 2.35, k: 0, s: port ? 0.5 : 0.62 }); S.lamps = LAMP_ORDER.map(() => 0); S.aurora = 0; S.rate = 1; S.wantOpen = 0; S.dim = 0.55; g.offs.push(() => S.rest()); }
     K.pali.warmUp([80, 120, 50, 60, 40, 30, 20, 100, 90, 10, 70].map(amt => ({ amt })).concat({ phrase: true })); K.pali.budget(100, true); K.set('pali'); K.lift = 0.2;
     g.app.post?.focus?.(g.world(new THREE.Vector3(0, 2, 6)), { range: 11, blur: g.app.reduced ? 0.3 : 0.6 }); g.offs.push(() => g.app.post?.focus?.(null));
+    { const boat = g.app.player?.g; if (boat) { boat.visible = false; g.offs.push(() => { boat.visible = true; }); } }
     // the shot of the whole game: the crown in front, the dome and the sky above
     const cam = port ? [[0, 5.6, 19.8], [0, 5.9, 4], 62] : [[0, 5.3, 17.6], [0, 4.15, 4], 56]; g.shot = cam; g.cam.rig.sway = 0.35; g.offs.push(() => { g.cam.rig.sway = 1; }); g.cam.set([cam[0][0] + 7, cam[0][1] + 5, cam[0][2] + 5], cam[1], cam[2]); g.cam.rig.fitK = 0; g.tween(1.8, k => { K.lift = lerp(0.2, 1, k); }, 'back').catch(() => {}); await g.cam._go(new THREE.Vector3(...cam[0]), new THREE.Vector3(...cam[1]), cam[2], 0, 2, 'cine', null);
   },
 
   async run(g) {
     const K = g.crown, S = g.lm, port = g.portrait, P = K, pend = [], fly = [], count = {}; let fund = [], first = true, sent = 0, nextAsk = 0.2, nextProof = 10, dark = 0, dimmed = false, comet = false, delivered = 0, seenCrack = false, seenGold = false, seenFake = false, seenLiar = false, forks = 0, wait = 0; const T = { pali: 0, forge: 0, fourches: 0, phares: 0, genesis: 0 }, L = {};
-    const wave = g.ring.bind(g); g.ring = (at, c, o = {}) => wave(at, c, { size: 1.9, ...o }); // close to the camera, a full-size wave would hide the posts
+    const spray = g.burst.bind(g); g.burst = (at, c, n = 20, o = {}) => spray(at, c, Math.min(n, 22), { size: 0.3, ...o }); const wave = g.ring.bind(g); g.ring = (at, c, o = {}) => wave(at, c, { size: 1.5, dur: 0.45, width: 0.06, ...o }); // close to the camera, a full-size wave would hide the posts
     const x2 = () => comet ? 2 : 1, tell = (k, kind = 'info') => g.toast(k, { kind }), V = p => new THREE.Vector3(...p);
     // ---------- payments travel as sparks from post to post
     const pool = Array.from({ length: 14 }, () => K.glows.take({ k: 0, s: 1.6, on: false })), send = (a, b, c, done, d = 0.42) => { const e = pool.find(q => !q.on); g.sfx('whoosh'); if (!e) return done?.(); Object.assign(e, { on: true, c, k: 1.6, s: 1.7 }); fly.push({ e, a, b, t: 0, d, done }); };
@@ -74,7 +75,7 @@ export const defi = {
     P.pali.on = { hit: q => { const p = P.pali, j = p.job; g.hit(q, { at: point(p), base: (j.ok ? 60 : 80) * x2() }); nextAsk = j.ok ? g.ramp(3.4, 1.3) * g.range(0.85, 1.15) : 0.45; if (j.ok) { p.budget(p.rem - j.amt); sent++; const go = g.time + 0.4; pend.push({ at: go, fn: () => send(from(p, 1.4), from(P.forge, 0.8), '#7fb0ff', toForge) }); } }, miss: (key, p, more) => { g.miss(key, { at: point(p), vars: more }); nextAsk = 1.2; } };
     P.forge.on = { hit: q => { const p = P.forge, n = Math.max(1, p.gems); g.hit(q, { at: point(p), base: (60 + 30 * n) * x2(), word: q === 'perfect' ? 'w_two' : null }); p.gems = 0; forks++; const fork = forks === 2 || forks > 2 && g.chance(0.62); if (fork && queue.fourches.length < 2) send(from(p, 0.8), from(P.fourches, 0.9), '#7fb0ff', () => { queue.fourches.push(n); }); else send(from(p, 0.8), from(P.phares, 0.6), '#7fb0ff', () => toSeal(n)); }, miss: (key, p, more) => g.miss(key, { at: point(p), vars: more }) };
     P.fourches.on = { hit: q => { const p = P.fourches, n = Math.max(1, p.gems); g.hit(q, { at: point(p), base: 100 * x2() }); pend.push({ at: g.time + 0.45, fn: () => { p.gems = 0; p.clear(); send(from(p, 1), from(P.phares, 0.6), '#7fb0ff', () => toSeal(n)); } }); }, miss: (key, p, more) => { g.miss(key, { at: point(p), vars: more }); p.active = p.ready = false; pend.push({ at: g.time + 0.7, fn: () => { p.clear(); } }); wait = 0.8; } };
-    P.phares.on = { done() {}, hit: q => { const p = P.phares, list = p.pile, n = list.reduce((a, b) => a + b.n, 0); p.pile = []; delivered += n; g.hit(q, { at: point(p), base: 110 * n * x2(), word: null }); if (n > 1) g.ui.pop(g.t('w_deliverN', { n }), { kind: 'perfect', x: innerWidth / 2, y: innerHeight * 0.3 }); if (n > 3) { g.app.post?.pulse?.(g.app.reduced ? 0.3 : 0.9); g.act(null, 'joy'); } g.beam && 0; list.forEach((b, i) => { b.c.seal = 1; const y0 = b.c.y; g.tween(0.7 + i * 0.07, k => { b.c.y = y0 + k * k * 9; b.c.z = 0.42 - k * 5; b.c.s = 0.4 * (1 - k * 0.55); b.c.glow = 1; }, 'in').then(() => { K.cubes.give(b.c); const s = Math.min(1, delivered / 12); if (S?.comet) { S.wantOpen = s; const a = Math.min(8, Math.round(delivered * 0.7)); for (let q = 0; q < a; q++) S.lamps[q] = 1; } g.sfx('bell'); }).catch(() => {}); }); }, miss: (key, p, more) => g.miss(key, { at: point(p), vars: more }) };
+    P.phares.on = { done() {}, hit: q => { const p = P.phares, list = p.pile, n = list.reduce((a, b) => a + b.n, 0); p.pile = []; delivered += n; g.hit(q, { at: point(p), base: 110 * n * x2(), word: null }); if (n > 1) g.ui.pop(g.t('w_deliverN', { n }), { kind: 'perfect', x: innerWidth / 2, y: innerHeight * 0.3 }); if (n > 3) { g.app.post?.pulse?.(g.app.reduced ? 0.3 : 0.9); g.act(null, 'joy'); } list.forEach((b, i) => { b.c.seal = 1; const y0 = b.c.y; g.tween(0.7 + i * 0.07, k => { b.c.y = y0 + k * k * 9; b.c.z = 0.42 - k * 5; b.c.s = 0.4 * (1 - k * 0.55); b.c.glow = 1; }, 'in').then(() => { K.cubes.give(b.c); const s = Math.min(1, delivered / 12); if (S?.comet) { S.wantOpen = s; const a = Math.min(8, Math.round(delivered * 0.7)); for (let q = 0; q < a; q++) S.lamps[q] = 1; } g.sfx('star', { pitch: Math.min(12, i * 2) }); }).catch(() => {}); }); }, miss: (key, p, more) => g.miss(key, { at: point(p), vars: more }) };
     P.genesis.on = { hit: q => { const p = P.genesis; g.hit(q, { at: point(p), base: 90 * x2() }); pend.push({ at: g.time + 0.35, fn: () => g.gift(2, point(p, 0.7)) }); nextProof = g.ramp(9, 5.5) * g.range(0.85, 1.15); }, miss: (key, p, more) => g.miss(key, { at: point(p), vars: more }) };
     K.on.settle = p => { if (p.active) g.status(ST[p.id]); }; g.key(k => K.key(k)); K.play(true); g.offs.push(() => K.play(false));
     // ---------- a short line under the front post, the first times only; two arrows show where the lights are
@@ -98,7 +99,7 @@ export const defi = {
       for (const p of K.posts) { if (!p.ready || p.active || p.dark) { if (p.active) p.fuse = Math.max(p.fuse, 0.05); continue; } T[p.id] -= dt; p.fuse = clamp(T[p.id] / L[p.id]); if (T[p.id] <= 0) { g.miss('m_t_' + p.id, { at: point(p), cost: 2 }); p.ready = false; if (p.id === 'pali') nextAsk = 1.5; if (p.id === 'genesis') { p.hide(); nextProof = g.ramp(9, 5.5); } if (p.id === 'forge') wake('forge'); if (p.id === 'fourches') p.clear(); } }
       const f = K.settled() ? K.front() : null; if (f && f.ready && !f.active && !f.dark && !K.drag) { f.start(); if (f.active) g.status(ST[f.id]); }
       // the comet crosses the sky, larger and larger
-      if (S?.comet) { const c = S.comet.state, e = smooth(0, 1, sky); c.k = damp(c.k, 0.7 + 0.3 * smooth(0.5, 0.9, sky), 1.2, dt); c.az = damp(c.az, port ? lerp(-0.34, 0.27, e) : lerp(-0.72, 0.6, e), 1, dt); c.el = damp(c.el, (port ? 0.42 : 0.21) + (port ? 0.08 : 0.1) * Math.sin(e * 3.1), 1, dt); c.s = damp(c.s, (port ? 0.48 : 0.6) + 0.35 * smooth(0.6, 1, sky), 1, dt); S.aurora = 0.15 + 0.7 * smooth(0.25, 0.95, sky); S.wantYaw = c.az * -0.6 + K.a * 0.12; S.wantElev = 0.3 + 0.4 * e; S.setLit(comet ? 1 : 0); }
+      if (S?.comet) { const c = S.comet.state, e = smooth(0, 1, sky); c.k = damp(c.k, 0.7 + 0.3 * smooth(0.5, 0.9, sky), 1.2, dt); c.az = damp(c.az, port ? lerp(-0.34, 0.27, e) : lerp(-0.72, 0.6, e), 1, dt); c.el = damp(c.el, (port ? 0.42 : 0.2) + (port ? 0.08 : 0.05) * Math.sin(e * 3.1), 1, dt); c.s = damp(c.s, (port ? 0.55 : 0.75) + 0.4 * smooth(0.55, 1, sky), 1, dt); S.aurora = 0.15 + 0.7 * smooth(0.25, 0.95, sky); S.wantYaw = c.az * -0.6 + K.a * 0.12; S.wantElev = 0.3 + 0.4 * e; S.setLit(comet ? 1 : 0); }
       // help for the eye, and the move that a good player would make now
       const b = best(), a = K.front(), act = f?.active ? f : null; arrow.forEach(q => { const on = !act && b && b !== a && Math.sign(K.angle(IDS.indexOf(b.id))) === q.dir || !act && b && b !== a && K.drag; q.style.opacity = on ? 0.75 + 0.25 * Math.sin(t * 7) : 0; q.style.pointerEvents = on ? 'auto' : 'none'; if (on) q.querySelector('.c').setAttribute('stroke', COL[b.id]); });
       if (act) { const n = count[act.id]; say(act.id === 'phares' && act.held ? (act.lv && count.phares <= 3 ? (gold(act) ? 'c_go' : 'c_two') : 'c_' + act.id) : 'c_' + act.id, n <= 2 || t - act.t0 > 2.5); } else line.hide();
@@ -110,7 +111,6 @@ export const defi = {
 
   async end(g) {
     const K = g.crown, S = g.lm, port = g.portrait; if (!S?.comet) return; g.status(null); g.hush(); const c = S.comet.state; S.lamps = LAMP_ORDER.map(() => 1); S.wantOpen = 1; S.aurora = 1.1; S.setLit(1); S.rate = 1.4; g.sfx('star'); g.act(null, 'joy'); const az = port ? -0.06 : -0.5, el = port ? 0.62 : 0.4, a0 = c.az, e0 = c.el; S.wantYaw = Math.PI - az + Math.round((S.yaw - Math.PI + az) / (Math.PI * 2)) * Math.PI * 2; S.wantElev = el;
-    g.tween(3, k => { c.az = lerp(a0, az, k); c.el = lerp(e0, el, k); c.k = lerp(c.k, 1, k); K.posts.forEach((p, i) => { void i; p.fuse = 0; }); }, 'sine').catch(() => {}); g.cam._go(new THREE.Vector3(...(port ? [0, 3.4, 21] : [1.2, 3.4, 18.4])), new THREE.Vector3(...(port ? [0, 10.5, -6] : [-3.6, 7.8, -6])), port ? 68 : 60, 0, 2.8, 'cine', null).catch(() => {}); await g.wait(1.4); g.act(null, 'wave'); g.sfx('good'); await g.wait(1.9);
+    g.tween(3, k => { c.az = lerp(a0, az, k); c.el = lerp(e0, el, k); c.k = lerp(c.k, 1, k); K.posts.forEach(p => { p.fuse = 0; }); }, 'sine').catch(() => {}); g.cam._go(new THREE.Vector3(...(port ? [0, 3.4, 21] : [1.2, 3.4, 18.4])), new THREE.Vector3(...(port ? [0, 10.5, -6] : [-3.6, 7.8, -6])), port ? 68 : 60, 0, 2.8, 'cine', null).catch(() => {}); await g.wait(1.4); g.act(null, 'wave'); g.sfx('good'); await g.wait(1.9);
   },
 };
-void PAL; void GROUPS; void damp;
