@@ -1,9 +1,9 @@
 // The composition of each island: who lives there, what they built, where the water runs.
 // Coordinates are those of the stage (x right, z towards the arriving boat); y is measured from the sea.
 import * as THREE from 'three';
-import { PAL, G, xf, mesh, newMat, glowMat } from './core/kit.js';
+import { PAL, xf, mesh, newMat, glowMat } from './core/kit.js';
 import { clamp, lerp, noise2 } from './core/noise.js';
-import { Site, at, WOOD, WOODD, STONE, STONED, ROPE, IRON } from './world_build.js';
+import { Site, G, at, WOOD, WOODD, STONE, STONED, ROPE, IRON } from './world_build.js';
 import { archGeo, stackGeo, boulders, mergeRocks, paintOf, erode, rockAttrs } from './world_terrain.js';
 import { lavaMat } from './world_mat.js';
 import { plant, plantGeo } from './world_flora.js';

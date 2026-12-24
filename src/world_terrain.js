@@ -75,12 +75,17 @@ export function erode(g, { amp = 0.5, f = 0.35, strata = 0.4, sf = 0.8, seed = 1
 }
 /** a stack of rock rising from the sea, wider in places, with a flat green top. Base at y = -2 */
 export function stackGeo(r, h, seed, { seg = 14, rows = 12, waist = 0.25, lean = 0.05 } = {}) {
+  seg = cut(seg, 7); rows = cut(rows, 6);
   const pos = [], idx = [], R = rng(seed * 97), lx = (R() - 0.5) * lean * h, lz = (R() - 0.5) * lean * h; for (let j = 0; j <= rows; j++) { const k = j / rows, y = -2 + (h + 2) * Math.min(1, k * 1.0), prof = (1.2 - 0.34 * k - waist * 0.5 * Math.sin(Math.PI * clamp((k - 0.05) * 1.15)) + 0.2 * noise2(k * 5 + seed, 2)) * (j === rows ? 0.8 : 1); for (let i = 0; i < seg; i++) { const a = (i + (j % 2) * 0.5) / seg * Math.PI * 2, q = r * prof * (0.86 + 0.3 * noise3(Math.cos(a) * 1.4 + seed, y * 0.16, Math.sin(a) * 1.4)); pos.push(Math.sin(a) * q + lx * k, y + (j === rows ? noise2(a * 2, seed) * 0.3 : 0), Math.cos(a) * q + lz * k); } }
   pos.push(lx, h + 0.35, lz); const top = pos.length / 3 - 1; for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) { const a = j * seg + i, b = j * seg + (i + 1) % seg, c = a + seg, d = b + seg; if (j % 2) idx.push(a, b, d, a, d, c); else idx.push(a, b, c, b, d, c); } for (let i = 0; i < seg; i++) idx.push(rows * seg + i, rows * seg + (i + 1) % seg, top);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return rockAttrs(g, { cap: 0.9 });
 }
+/** how fine the merged shapes are: 2 computers, 1 phones, 0 small phones. Set once by buildWorld */
+export const FINE = { level: 2 };
+const cut = (n, m) => Math.max(m, Math.round(n * [0.55, 0.8, 1][FINE.level]));
 /** an arch of rock along a list of points [x, y, z, radius] */
 export function archGeo(pts, seed = 1, { n = 26, s = 10, amp = 0.5 } = {}) {
+  n = cut(n, 10); s = cut(s, 6);
   const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal'), pos = [], idx = [], rad = t => { const u = t * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(u)); return lerp(pts[i][3], pts[i + 1][3], u - i); };
   const N = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), P = new THREE.Vector3(), a = pts[0], b = pts[pts.length - 1]; B.set(-(b[2] - a[2]), 0, b[0] - a[0]).normalize(); if (!(B.lengthSq() > 0.5)) B.set(0, 0, 1);
   for (let j = 0; j <= n; j++) { const t = j / n; cv.getPoint(t, P); cv.getTangent(t, T); N.crossVectors(B, T).normalize(); const r = rad(t); for (let i = 0; i < s; i++) { const q = (i + (j % 2) * 0.5) / s * Math.PI * 2, c = Math.cos(q), d = Math.sin(q), k = r * (0.85 + 0.35 * noise3(P.x * 0.16 + c * 1.3 + seed, P.y * 0.16 + d, P.z * 0.16)) + noise2(P.y * 0.9 + seed, i * 0.2) * amp * 0.5; pos.push(P.x + (N.x * c + B.x * d) * k, P.y + (N.y * c + B.y * d) * k, P.z + (N.z * c + B.z * d) * k); } }
@@ -90,6 +95,6 @@ export function archGeo(pts, seed = 1, { n = 26, s = 10, amp = 0.5 } = {}) {
 /** height of the top of a carved rock at x, z: to stand a tree on it */
 export const topOf = (g, x, z, r = 2.4) => { const p = g.attributes.position; let y = -99; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i) - x, p.getZ(i) - z) < r) y = Math.max(y, p.getY(i)); return y; };
 /** boulders: a merged geometry from a list [x, y, z, size, seed] */
-export function boulders(list, d = 2) { return mergeRocks(list.map(([x, y, z, s, q, sy = 0.8]) => { const g = ico(s, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.42 * noise3(p.getX(i) / s * 1.3 + q * 7, p.getY(i) / s * 1.3, p.getZ(i) / s * 1.3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * sy, p.getZ(i) * k); } g.deleteAttribute('normal'); g.rotateY(q * 2.3); g.translate(x, y, z); return rockAttrs(g, { cap: 0.5 }); })); }
+export function boulders(list, d = 2) { d = Math.min(d, FINE.level + (FINE.level ? 1 : 0), 2); return mergeRocks(list.map(([x, y, z, s, q, sy = 0.8]) => { const g = ico(s, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.42 * noise3(p.getX(i) / s * 1.3 + q * 7, p.getY(i) / s * 1.3, p.getZ(i) / s * 1.3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * sy, p.getZ(i) * k); } g.deleteAttribute('normal'); g.rotateY(q * 2.3); g.translate(x, y, z); return rockAttrs(g, { cap: 0.5 }); })); }
 export function mergeRocks(L) { return mergeGeometries(L.filter(Boolean).map(g => g.index ? g.toNonIndexed() : g)); }
 export { smooth, segDist };

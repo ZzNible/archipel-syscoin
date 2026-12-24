@@ -1,14 +1,14 @@
 // The wonders: small spectacles hidden between the islands, and the lines of rings that lead to them.
 // They teach nothing about the network, they are only there to be found.
 import * as THREE from 'three';
-import { PAL, G, xf, rng } from './core/kit.js';
+import { PAL, xf, rng } from './core/kit.js';
 import { uniforms, SKY_GLSL } from './core/env.js';
 import { clamp, lerp, smooth, damp, noise2, noise3 } from './core/noise.js';
 import { ISLET_POS, ISLES, pol, toWorld, SHAPES } from './world_shape.js';
 import { groundMesh, vaultGeo, paintOf, archGeo, stackGeo, boulders, mergeRocks, erode, rockAttrs, ico, turn, topOf } from './world_terrain.js';
 import { plantGeo, Sprig, flowerGeo } from './world_flora.js';
 import { leafMat } from './world_mat.js';
-import { Site, at, WOOD, WOODD, STONE, STONED, ROPE, IRON } from './world_build.js';
+import { Site, G, at, WOOD, WOODD, STONE, STONED, ROPE, IRON } from './world_build.js';
 import { crystals } from './world_places.js';
 import { rainbow } from './world_life.js';
 import { STACKS } from './world.js';
