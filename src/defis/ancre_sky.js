@@ -1,0 +1,159 @@
+// The crossing: the skiff hangs by its anchor from a garland of Bitcoin lanterns and swings from one block to the next.
+// Scenery and physics only: the challenge (ancre.js) and the chapter of the Anchor decide what happens and when.
+import { THREE, PAL, G, Builder, xf, glowMat, glow, lum, block, villager, matFlat } from '../core/kit.js';
+import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { skiff } from '../flight_skiff.js';
+import { drawAnchor } from '../levels/ancre_set.js';
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), UP = V3(0, 1, 0), RAD = Math.PI / 180;
+export const LIMIT = { lag: 36, age: 120, rival: 2 };
+
+/**
+ * What a careful signer decides. s = { ref, cand: { h, on: 'a' | 'b' | 'x' }, a: { tip }, b: { from, tip } | null, age: minutes }
+ * a and b are two branches that part after the block b.from; the longer one is Bitcoin's active chain. 'x' = a hash that belongs to no chain.
+ */
+export function verdict(s) {
+  const c = s.cand, b = s.b, lead = b && b.tip > s.a.tip ? 'b' : 'a', top = Math.max(s.a.tip, b ? b.tip : 0);
+  if (c.on === 'x') return 'ghost'; if (b && c.h > b.from && c.on !== lead) return 'orphan';
+  if (c.h < s.ref) return 'back'; if (top - c.h > LIMIT.lag) return 'far'; if (s.age >= LIMIT.age) return 'old';
+  if (b && Math.abs(s.a.tip - b.tip) <= LIMIT.rival) return 'rival'; return 'ok';
+}
+
+const FRAG = `uniform float uK,uN,uM,uA,uF,uT; uniform vec3 uC,uD; varying vec2 vP;
+float band(float r,float R,float w){float p=fwidth(r)*1.2;return smoothstep(w+p,w-p,abs(r-R));}
+void main(){ float r=length(vP),a=fract(atan(vP.x,vP.y)/6.28318+1.0),f=fract(a*uM),s=floor(a*uM); float gap=smoothstep(.03,.06,f)*smoothstep(.97,.94,f);
+ float seg=band(r,.6,.032)*gap, on=step(s+.5,uN), back=smoothstep(.69,.67,r)*.0; vec3 c=mix(uD,uC,on)*(on>.5?1.5:.55); float al=seg*(on>.5?1.:.6);
+ float th=band(r,.52,.008); c=mix(c,uC*1.1,th); al=max(al,th*.8);
+ float R=mix(1.02,.6,uK), ap=uK>0.0&&uK<1.0?band(r,R,.014+.012*uK):0.0; c=mix(c,mix(vec3(1.),uC,.25)*(.9+1.2*uK),ap); al=max(al,ap*smoothstep(.0,.25,uK));
+ float fl=uF*smoothstep(.98,.45,r)*smoothstep(.30,.6,r); c=mix(c,uC*2.2,fl); al=max(al,fl*.9);
+ gl_FragColor=vec4(c,al*uA); if(gl_FragColor.a<.004) discard;
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`;
+/** a dial drawn on a card: the reticle (the ring closes in uK 0..1 while the segments count Syscoin blocks) or the clock of the last Bitcoin block */
+export function dial(size, n, color, dim = '#6a6fb0') {
+  const u = { uK: { value: 0 }, uN: { value: 0 }, uM: { value: n }, uA: { value: 1 }, uF: { value: 0 }, uT: { value: 0 }, uC: { value: C(color) }, uD: { value: C(dim) } };
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, depthTest: false, vertexShader: 'varying vec2 vP; void main(){ vP=uv*2.0-1.0; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: FRAG }));
+  m.renderOrder = 8; m.frustumCulled = false; m.u = u; return m;
+}
+
+const N = 104, NL = 190, COL = { live: C(PAL.btc), light: C(PAL.btcLight), dead: C('#5a5688'), rival: C('#ff4f6a'), ref: C('#ffd36a'), ghost: C('#8fd8ff'), rope: C('#6ea2ff') };
+const lanternGeo = () => { // cage and light of a small lantern, one unit wide
+  const b = new Builder(), W = '#d9dcff'; for (const y of [-0.44, 0.44]) b.add(G.rbox(1, 0.14, 1, 0.05, 1), W, xf(0, y, 0)); for (const x of [-0.43, 0.43]) for (const z of [-0.43, 0.43]) b.add(G.box(0.12, 0.8, 0.12), W, xf(x, 0, z)); return b.build().userData.lit.geometry;
+};
+
+export class Crossing {
+  /** o: { radius: distance to the middle of the archipelago, y, from: angle in degrees, maren, drift } */
+  constructor(g, o = {}) {
+    this.g = g; this.o = { radius: 104, y: 15.5, from: -84, maren: true, drift: 0.9, ...o }; this.port = g.portrait; const q = this.low = g.app.quality === 'low' || g.app.quality?.id === 'low';
+    const root = this.root = new THREE.Group(); g.add(root); this.arc = 0; this.t = 0; this.e = 1; this.dur = 1; this.offs = [];
+    // the garland: one lantern per Bitcoin block, so that the player can count
+    const inst = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = m.receiveShadow = false; m.count = 0; m.setColorAt(0, C('#fff')); root.add(m); return m; };
+    this.cage = inst(lanternGeo(), matFlat(), N); this.core = inst(new THREE.OctahedronGeometry(0.4, 1), glowMat('#ffffff', 1), N);
+    this.links = inst(new THREE.TorusGeometry(0.34, 0.1, 5, 10).scale(1.5, 1, 1), glowMat('#ffffff', 1), NL);
+    this.pool = Array.from({ length: 6 }, () => { const b = block('btc', 1); b.visible = false; root.add(b); b.traverse(m => { if (m.isMesh) m.castShadow = false; }); return { b, s: 0, to: 0, h: null, on: 'a', role: null, col: '' }; });
+    // the anchor and the skiff
+    { const b = new Builder(), s = 0.25; drawAnchor(b, xf(0, 0, 0, 0, 0, Math.PI, s), '#7c74b4', '#ffd58a'); this.anchor = b.build({ receive: false }); this.halo = glow(PAL.sysLight, 5, 0); this.anchor.add(this.halo); this.halo.position.y = -1.1; root.add(this.anchor); }
+    this.boat = skiff(); this.boat.scale.setScalar(0.92); this.boat.rotation.order = 'ZYX'; root.add(this.boat); g.app.player.g.visible = false; g.offs.push(() => { g.app.player.g.visible = true; });
+    if (this.o.maren && !q) { const m = this.maren = villager('#20707c', { hat: 'bun', scale: 0.62 }); m.position.set(0, -0.12, 0.86); this.boat.add(m); }
+    // the reticle on the candidate, the clock of the last Bitcoin block
+    this.ret = dial(6.2, 5, '#ffe2a8'); this.clock = dial(4.4, 12, '#ffd58a'); this.clock.u.uA.value = 0; root.add(this.ret, this.clock); this.tipGlow = glow(PAL.btcLight, 6, 0.5); root.add(this.tipGlow); this.ret.u.uA.value = 0;
+    this.at = { cand: new THREE.Object3D(), tip: new THREE.Object3D(), rival: new THREE.Object3D(), ref: new THREE.Object3D() }; root.add(...Object.values(this.at));
+    // physics of the pendulum
+    this.th = 0.12; this.vth = 0; this.L = this.L0 = 3.75; this.mast = V3(); this.piv = V3(); this.fly = null; this.drops = []; this.roll = 0; this.lag = 0; this.punch = 0; this.sp = 0.3; this.litA = 1; this.litB = 0; this.bk = 0; this.age = 0; this.grip = 0; this.aim = V3(); this.kick = 0;
+    this.S = { ref: 100, cand: { h: 103, on: 'a' }, a: { tip: 104 }, b: null, age: 8 }; this.A0 = this.A1 = this.layout(this.S); this.hook = { h: 100, on: 'a' };
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._p = V3(); this._r = V3(); this._s = V3(); this._c = C(0);
+    const rig = g.cam.rig; rig.framed = null; this.p0 = rig.pos.clone(); this.l0 = rig.look.clone(); this.f0 = rig.fov; this.k0 = rig.fitK; this.mix = 0; this.mixDur = o.glide ?? 1.4; g.cam._id = {}; g.app.focusOverride = this.eye = V3(); g.offs.push(() => { g.app.focusOverride = null; });
+    this.place(0); this.assign(true); this.off = g.on(dt => this.update(dt));
+  }
+  // ---------- where the blocks hang ----------
+  layout(s) {
+    const P = this.port, c = s.cand, top = s.a.tip, n = Math.max(0, top - c.h), far = n > 14, back = c.h < s.ref, K = []; let ref, cand, tip;
+    const step = [0, 4.7, 6.6, 8.6][Math.min(3, n)];
+    if (P) { ref = V3(-3, -0.4); cand = V3(-0.7, 2.5); tip = V3(-0.7 + step * 0.16, 2.5 + step * 0.52, -n * 0.7); if (back) { cand = V3(-2.6, -0.8); ref = V3(0.5, 2.2); tip = V3(1.5, 6.4, -2); } if (far) tip = V3(4.5, 19, -46); } else { ref = V3(-7, 0.9); cand = V3(0.2, 1.7); tip = V3(0.2 + step, 1.7 + step * 0.22, -n * 0.8); if (back) { cand = V3(-4.6, 0.9); ref = V3(2.2, 2); tip = V3(9.2, 3.5, -2); } if (far) tip = V3(19, 13.5, -46); }
+    const E = P ? V3(0.3, 2.4, -0.4) : V3(3.2, 0.6, -0.4), B = P ? V3(-1.6, -2, 0) : V3(-3, -0.6, 0), list = back ? [[c.h, cand], [s.ref, ref], [Math.max(top, s.ref + 1), tip]] : [[s.ref, ref], [Math.max(c.h, s.ref + 1), cand], [top, tip]];
+    for (const [h, v] of list) if (!K.length || h > K[K.length - 1][0]) K.push([h, v]);
+    return { K, E, B, off: P ? V3(3.2, -1, 0.6) : V3(0.6, -3.1, 0.7), from: s.b?.from ?? 1e9, low: P ? V3(-0.3, -0.7, 1.5) : V3(0.3, -0.1, 2) };
+  }
+  _on(A, h, on, out) { // place of the block of height h in the layout A
+    const K = A.K, n = K.length; let sag = 0;
+    if (h <= K[0][0]) { const d = K[0][0] - h; out.copy(K[0][1]).addScaledVector(A.B, d); sag = Math.min(1, d) * 0; } else if (h >= K[n - 1][0]) out.copy(K[n - 1][1]).addScaledVector(A.E, h - K[n - 1][0]); else for (let i = 1; i < n; i++) if (h <= K[i][0]) { const u = (h - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); out.lerpVectors(K[i - 1][1], K[i][1], u); sag = Math.min(1, 0.16 * (K[i][0] - K[i - 1][0])) * 4 * u * (1 - u); break; }
+    out.y -= sag; if (on === 'b') out.addScaledVector(A.off, smooth(0, 1.7, h - A.from)); else if (on === 'x') out.addScaledVector(A.off, 0.85).add(A.low); return out;
+  }
+  at_(h, on, out = V3()) { this._on(this.A1, h, on, out); if (this.e < 1) { this._on(this.A0, h, this.swap && on === 'a' ? 'b' : on === 'x' || (on === 'b' && this.A0.from > 1e8) ? 'a' : on, this._s); out.lerpVectors(this._s, out, this.ek); } return out; }
+  // ---------- the situation ----------
+  /** the next candidate: the whole garland slides so that it comes to the middle. The state object is kept and may be changed by grow() */
+  set(s, dur = 0.42, swap = false) {
+    if (this.S.b && this.bk > 0.05 && !swap) this.crumble('b', false); if (swap) for (const it of this.pool) if (it.on === 'b' || it.h <= this.S.b.from) it.on = 'a'; else it.h = null; const x0 = this.at_(this.hook.h, this.hook.on, this._p).x; this.A0 = this.A1; this.swap = swap; this.S = s; this.A1 = this.layout(s); this.e = 0; this.ek = 0; this.dur = dur; this.bk = 0; this.litA = 1; this.litB = 0; this.grip = 0; this.hook.h = s.ref; this.hook.on = 'a';
+    const x1 = this._on(this.A1, s.ref, 'a', this._p).x; this.slide = Math.max(0, x0 - x1); this.assign(); this.age = Math.min(this.age, s.age); this.ret.u.uC.value.set('#ffe2a8'); this.ret.u.uF.value = 0; this.ret.u.uK.value = 0; this.ret.u.uN.value = 0; this.shown = 0;
+  }
+  assign(now) {
+    const s = this.S, lead = s.b && s.b.tip > s.a.tip ? 'b' : 'a', want = [['ref', s.ref, 'a', 1.62], ['cand', s.cand.h, s.b && s.cand.h <= s.b.from ? 'a' : s.cand.on, 1.62]]; const same = (h, on) => want.some(w => w[1] === h && w[2] === on);
+    if (!same(s.a.tip, 'a')) want.push(['tip', s.a.tip, 'a', 1.15]); if (s.b && !same(s.b.tip, 'b')) want.push(['rival', s.b.tip, 'b', 1.15]); const free = new Set(this.pool), use = [];
+    for (const w of want) { const it = [...free].find(i => i.h === w[1] && i.on === w[2]); if (it) { free.delete(it); use.push([it, w]); } else use.push([null, w]); }
+    for (const u of use) { if (!u[0]) { u[0] = [...free].sort((a, b) => a.s - b.s)[0]; free.delete(u[0]); u[0].s = 0; } const [it, w] = u; it.role = w[0]; it.h = w[1]; it.on = w[2]; it.to = w[3]; if (now) it.s = it.to; }
+    for (const it of free) it.to = 0; this.lead = lead;
+  }
+  /** a new block on a branch, while the player is deciding */
+  grow(on, n = 1) { const s = this.S, b = on === 'b' ? s.b : s.a; b.tip += n; if (on === (s.b && s.b.tip > s.a.tip ? 'b' : 'a')) s.age = 0; this.A0 = this.A1; this.swap = false; this.A1 = this.layout(s); this.e = 0; this.ek = 0; this.dur = 0.22; this.slide = 0; this.assign(); const it = this.pool.find(i => i.h === b.tip && i.on === on); if (it) it.s = 0.01; this.at_(b.tip, on, this._p); }
+  // ---------- the anchor ----------
+  /** the anchor flies to a block and grabs it: resolves on the clang */
+  throwTo(h, on, d = 0.13) { return new Promise(res => { this.fly = { p: this.anchor.position.clone(), h, on, t: 0, d, res }; this.kick = 1; }).catch(() => {}); }
+  /** hooked: the boat, left behind, swings under the new block */
+  swing(k = 1) { const P = this.piv.copy(this.at_(this.hook.h, this.hook.on)).add(V3(0, 1.12, 0.95)), dx = this.mast.x - P.x, dy = P.y - this.mast.y, r = this.g.app.reduced ? 0.35 : 1; this.L = Math.max(3.1, Math.hypot(dx, dy)); this.th = clamp(Math.atan2(dx, dy), -1.35, 1.35) * r; this.vth = 2.2 * k * r; this.punch = 1 * r; }
+  async advance(q = 1) { const s = this.S; await this.throwTo(s.cand.h, s.b && s.cand.h > s.b.from ? s.cand.on : 'a'); this.hook = { h: s.cand.h, on: s.b && s.cand.h > s.b.from ? s.cand.on : 'a' }; this.swing(0.7 + q * 0.5); this.flash(PAL.btc); return this.world(this.anchor.position); }
+  /** the anchor holds: a pulse runs down the rope and the doubt settles by itself */
+  keep(why) { this.grip = 1; this.vth += this.th > 0 ? -1.1 : 1.1; this.flash(PAL.sysLight); const s = this.S; if (why === 'orphan' && s.cand.on === 'b') this.crumble('b'); else if (why === 'orphan') this.crumble('a'); else if (why === 'rival') this.crumble(s.a.tip >= s.b.tip ? 'b' : 'a'); else if (why === 'ghost') this.crumble('x'); }
+  /** a vote for a doubtful block: the anchor grabs it, it gives way, the skiff falls and the anchor comes back to its last sure block */
+  async slip(why) {
+    const s = this.S, on = s.cand.on === 'a' || (s.b && s.cand.h <= s.b.from) ? 'a' : s.cand.on; await this.throwTo(s.cand.h, on, 0.15); const old = { h: s.ref, on: 'a' }; this.hook = { h: s.cand.h, on }; this.swing(0.4); const it = this.pool.find(i => i.role === 'cand'); it?.b.setState('bad'); await this.g.wait(0.24);
+    if (why === 'rival') { this.crumble('a'); this.litB = 1; } else if (why === 'orphan' || why === 'ghost') this.crumble(s.cand.on === 'x' ? 'x' : s.cand.on); this.hook = null; this.vy = 1; await this.g.wait(0.42); await this.throwTo(old.h, old.on, 0.16); this.hook = old; this.swing(1.1); this.kick = 0; await this.g.wait(0.18);
+  }
+  flash(c) { this.ret.u.uC.value.set(c); this.ret.u.uF.value = 1; this.ret.u.uK.value = 1; }
+  /** the blocks of a branch come loose and fall into the sea */
+  crumble(on, hard = true) {
+    const s = this.S, from = s.b ? s.b.from : s.cand.h - 1, to = on === 'x' ? s.cand.h : on === 'b' ? s.b.tip : s.a.tip, col = on === 'x' ? COL.ghost : on === 'b' && this.litB > 0.6 ? COL.rival : on === 'a' ? COL.live : COL.dead; let i = 0;
+    for (let h = on === 'x' ? to : from + 1; h <= Math.min(to, from + 12); h++, i++) { const p = this.at_(h, on), it = this.pool.find(k => k.h === h && k.on === on && k.to > 0), n = it && hard ? 4 : 1; if (it) { it.to = 0; it.s = 0; it.h = null; } for (let j = 0; j < n; j++) { const R = Math.random; this.drops.push({ p: p.clone().add(V3((R() - 0.5) * (n - 1) * 0.4, (R() - 0.5) * (n - 1) * 0.4, 0)), v: V3((R() - 0.5) * 3, 1 + R() * 2, (R() - 0.5) * 2), s: it ? (n > 1 ? 0.62 : 0.8) : this.size(h) * 0.9, c: col, t: -i * 0.035, r: R() * 6 }); } }
+    if (on === 'b') this.bk = 0; else if (on === 'a') this.gone = true; else this.xk = 0; while (this.drops.length > 40) this.drops.shift();
+  }
+  size(h) { const A = this.A1, K = A.K; for (let i = 1; i < K.length; i++) if (h <= K[i][0]) { const d = K[i][1].distanceTo(K[i - 1][1]) / (K[i][0] - K[i - 1][0]); return clamp(d * 0.36, 0.17, 0.74); } return 0.7; }
+  world(p) { return this.root.localToWorld(p.clone()); }
+  /** the same point, in the space of the stage: what hit(), burst() and tag() expect */
+  spot(role = 'cand') { return this.g.stage.worldToLocal(this.at[role].getWorldPosition(V3())); }
+  // ---------- every frame ----------
+  place(dt) {
+    const o = this.o, a = o.from * RAD + this.arc / o.radius, st = this.g.stage, w = this._p.set(Math.cos(a) * o.radius, o.y, Math.sin(a) * o.radius); this.eye?.copy(w); st.updateWorldMatrix(true, false); this.root.position.copy(st.worldToLocal(w)); this.root.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)) - st.rotation.y; this.root.updateMatrixWorld(true);
+  }
+  camera(dt) {
+    const rig = this.g.cam.rig, as = this.g.app.camera.aspect, P = this.port, fov = P ? 50 : 34, tn = Math.tan(fov * RAD / 2), D = P ? Math.max(26, 5.9 / (tn * as)) : Math.max(24, 12.4 / (tn * as)), pu = this.punch * 0.045, k = this.k = Math.min(1, this.mix / this.mixDur), e = k * k * (3 - 2 * k), v = this.view || null;
+    const p = this._p.set(-this.lag, P ? -3.4 : -3.2, D * (1 - pu)), l = this._r.set(-this.lag * 0.7, P ? 1.1 : 0.5, 0); if (v) { p.x += v.x || 0; p.y += v.y || 0; p.z *= v.z || 1; l.x += v.lx ?? v.x ?? 0; l.y += v.ly ?? 0; } p.applyAxisAngle(UP, this.root.rotation.y).add(this.root.position); l.applyAxisAngle(UP, this.root.rotation.y).add(this.root.position);
+    rig.busy = false; if (e < 1) { rig.pos.lerpVectors(this.p0, p, e); rig.look.lerpVectors(this.l0, l, e); rig.fov = lerp(this.f0, fov, e); rig.fitK = this.k0 * (1 - e); this.mix += dt; } else { rig.pos.copy(p); rig.look.copy(l); rig.fov = fov; rig.fitK = 0; } rig.leanTo = 0;
+  }
+  update(dt) {
+    const t = this.t += dt, s = this.S, m = this._m, q = this._q, p = this._p, r = this._r, sc = V3(), c = this._c; const f = Math.min(dt, 0.05);
+    if (this.e < 1) { const was = this.ek; this.e = Math.min(1, this.e + dt / this.dur); this.ek = 1 - Math.pow(1 - this.e, 2.6); this.arc += this.slide * (this.ek - was); this.lag = damp(this.lag, this.slide * (this.ek - was) / Math.max(dt, 1e-3) * 0.05, 9, f); } else this.lag = damp(this.lag, 0, 4, f);
+    this.arc += this.o.drift * dt; this.place(dt); this.bk = damp(this.bk, s.b ? 1 : 0, 9, dt); this.xk = damp(this.xk ?? 0, s.cand.on === 'x' ? 1 : 0, 9, dt); if (this.e === 0 || this.shown === 0) { this.gone = false; this.shown = 1; }
+    const lead = s.b && s.b.tip > s.a.tip ? 'b' : 'a', near = s.b && Math.abs(s.a.tip - s.b.tip) <= LIMIT.rival; this.litA = damp(this.litA, lead === 'a' || near ? 1 : 0, 8, dt); this.litB = damp(this.litB, s.b && (lead === 'b' || near) ? 1 : 0, 8, dt); this.age = damp(this.age, s.age, 7, dt); const stale = this.age >= LIMIT.age - 0.5;
+    // ----- lanterns and links
+    let n = 0, L = 0; const K0 = this.A0.K, K1 = this.A1.K, h0 = Math.min(s.ref, s.cand.h) - (this.port ? 3 : 4), h1 = s.a.tip; const prev = V3(), have = { v: false };
+    const bead = (P, k, col, lum_, rx, rz, tw = 0) => { if (n >= N || k < 0.02) return; q.setFromEuler(this._eu ||= new THREE.Euler()); this._eu.set(rx, tw, rz); q.setFromEuler(this._eu); m.compose(P, q, sc.setScalar(k)); this.cage.setMatrixAt(n, m); this.core.setMatrixAt(n, m); this.cage.setColorAt(n, c.copy(col).lerp(C1, 0.35).multiplyScalar(0.5 + 0.5 * Math.min(1, lum_))); this.core.setColorAt(n, c.copy(col).multiplyScalar(0.25 + 1.9 * lum_)); n++; };
+    const wire = (A, B, col, k, step = 0.62, w = 0.34) => { r.subVectors(B, A); const d = r.length(), cnt = Math.min(14, Math.max(1, Math.round(d / step))); q.setFromUnitVectors(X, r.normalize()); for (let i = 0; i < cnt && L < NL; i++) { this._q2.setFromAxisAngle(X, i % 2 ? Math.PI / 2 : 0.2); this._q2.premultiply(q); m.compose(sc.copy(A).addScaledVector(r, d * (i + 0.5) / cnt), this._q2, S1.setScalar(w * Math.min(1.25, d / cnt / step))); this.links.setMatrixAt(L, m); this.links.setColorAt(L, c.copy(col).multiplyScalar(k)); L++; } };
+    const big = (h, on) => { for (const it of this.pool) if (it.s > 0.05 && it.h === h && it.on === on) return clamp(it.s / 1.1); return 0; };
+    const run = (on, from, to, col, lit, grow, fresh) => { have.v = false; for (let h = from; h <= to; h++) { this.at_(h, on, p); const wave = on === lead && !stale ? Math.pow(Math.max(0, Math.sin(h * 0.55 - t * 4.6)), 6) : 0, z = clamp(grow * (to - from + 2) - (h - from) * 0.9), dead = 1 - lit; p.y += Math.sin(t * 1.3 + h * 1.7) * 0.05 - dead * 0.12 * (h - from); const sz = this.size(h) * z * (1 - big(h, on)) * (1 - 0.25 * dead); if (h > from || fresh) bead(p, sz, col, lit * (0.62 + 0.9 * wave) * (stale ? 0.45 : 1) + 0.04, dead * 0.5 * Math.sin(h * 3.1), dead * 0.5 * Math.cos(h * 2.3) + (on === 'b' && lit > 0.5 && lead !== 'b' ? Math.PI / 4 : 0), h * 0.4); if (have.v && z > 0.3) { const d = prev.distanceTo(p); if (d > 0.5) { const cut = Math.min(0.42, 0.5 * (Math.max(this.size(h), big(h, on) * 1.7) + 0.1) / d), a = V3().lerpVectors(prev, p, cut), b2 = V3().lerpVectors(prev, p, 1 - cut); if (dead < 0.7 || h % 2) wire(a, b2, col, (0.3 + 0.75 * wave) * (0.25 + 0.75 * lit), 0.52, 0.27); } } prev.copy(p); have.v = true; } };
+    const hot = this.near = s.b && near; COLA.copy(COL.live); if (!this.gone) run('a', h0, h1, COLA, this.litA, 1, true); else run('a', h0, s.b ? s.b.from : s.cand.h - 1, COLA, 1, 1, true);
+    if (s.b && this.bk > 0.02) { COLB.copy(COL.dead).lerp(lead === 'b' ? COL.live : COL.rival, this.litB); run('b', s.b.from, s.b.tip, COLB, Math.max(0.06, this.litB * (hot ? 0.8 + 0.2 * Math.sin(t * 9) : 1)), this.bk, false); }
+    for (const d of this.drops) { d.t += dt; if (d.t > 0) { d.v.y -= 26 * dt; d.p.addScaledVector(d.v, dt); } d.r += dt * 5; bead(d.p, d.s * clamp(1.5 - d.t * 0.8), d.c, 0.5 * clamp(1 - d.t), d.r, d.r * 0.7); } this.drops = this.drops.filter(d => d.t < 1.4 && d.p.y > -26);
+    // ----- the big lanterns: reference, candidate and the ends of the branches
+    for (const it of this.pool) { it.s = damp(it.s, it.to, it.to > it.s ? 13 : 16, dt); const b = it.b; b.visible = it.s > 0.05 && it.h != null; if (!b.visible) continue; this.at_(it.h, it.on, p); const x = it.on === 'x', lit = x ? 0.5 + 0.35 * Math.sin(t * 11) * Math.sin(t * 7.3) : it.on === 'b' ? this.litB : this.litA, col = it.role === 'ref' ? 'ref' : x ? 'ghost' : it.on === 'b' ? (this.litB > 0.5 ? (lead === 'b' ? 'live' : 'rival') : 'dead') : lit > 0.4 ? 'live' : 'dead'; if (it.col !== col) { it.col = col; b.setColor('#' + COL[col].getHexString()); b.setState(''); } p.y += Math.sin(t * 1.3 + it.h * 1.7) * 0.05; b.position.copy(p); const dead = 1 - clamp(lit * 1.4); b.rotation.set(0, Math.sin(t * 0.6 + it.h) * 0.18, x ? Math.sin(t * 2) * 0.25 : dead * 0.32 + (col === 'rival' ? Math.PI / 4 : 0)); b.scale.setScalar(it.s * (x ? this.xk : 1) * (1 + (it.role === 'ref' ? 0.12 * this.grip : 0))); b.setGlow(it.role === 'ref' ? 0.75 + 0.5 * this.grip : (it.role === 'tip' && stale ? 0.12 : 0.1 + 0.75 * lit)); }
+    for (const M of [this.cage, this.core]) { M.count = n; M.instanceMatrix.needsUpdate = true; M.instanceColor.needsUpdate = true; }
+    // ----- marks that follow the blocks
+    this.at_(s.cand.h, s.b && s.cand.h <= s.b.from ? 'a' : s.cand.on, p); this.at.cand.position.copy(p); if (!this.seen) { this.aim.copy(p); this.seen = true; } this.aim.lerp(p, 1 - Math.exp(-dt * (this.e < 1 ? 26 : 16))); this.ret.position.copy(this.aim).add(V3(0, 0, 1)); this.at_(s.a.tip, 'a', p); this.at.tip.position.copy(p); this.clock.position.copy(p).add(V3(0, 0, 0.9)); this.tipGlow.position.copy(p); this.tipGlow.material.opacity = stale ? 0.06 : 0.34 + 0.12 * Math.sin(t * 3); this.tipGlow.scale.setScalar(5 * (p.z < -20 ? 2.2 : 1)); if (s.b) { this.at_(s.b.tip, 'b', p); this.at.rival.position.copy(p); } this.at.ref.position.copy(this.at_(s.ref, 'a', p));
+    const cu = this.clock.u, showAge = s.age >= 60 && this.o.clock !== false; cu.uA.value = damp(cu.uA.value, showAge ? 1 : 0, 10, dt); cu.uN.value = Math.floor(this.age / 10 + 0.01); cu.uC.value.copy(stale ? COL.rival : COL.ref); this.ret.u.uF.value = damp(this.ret.u.uF.value, 0, 7, dt); this.clock.visible = cu.uA.value > 0.02;
+    // ----- anchor, rope, skiff
+    const an = this.anchor.position; this.kick = damp(this.kick, 0, 5, dt); this.grip = damp(this.grip, 0, 2.6, dt); this.punch = damp(this.punch, 0, 3.4, dt);
+    if (this.fly) { const F = this.fly; F.t += dt; const k = Math.min(1, F.t / F.d); this.at_(F.h, F.on, p).add(OFF); an.lerpVectors(F.p, p, k); an.y += Math.sin(Math.PI * k) * 1.1; this.anchor.rotation.z = Math.sin(Math.PI * k) * -0.9; this.mast.y -= dt * 2; if (k >= 1) { this.fly = null; F.res(); } } else if (this.hook) { this.at_(this.hook.h, this.hook.on, p).add(OFF); an.copy(p); this.anchor.rotation.z = this.th * 0.3; const w = 4.3, sub = Math.max(1, Math.ceil(f / 0.012)), h = f / sub; for (let i = 0; i < sub; i++) { this.vth += (-w * w * Math.sin(this.th) - 2 * 0.26 * w * this.vth) * h; this.th += this.vth * h; } this.L = damp(this.L, this.L0, 7, dt); const thw = this.th + Math.sin(t * 0.9) * 0.035; this.mast.set(an.x + Math.sin(thw) * this.L, an.y - Math.cos(thw) * this.L, an.z - 0.55); this.vy = 0; } else { this.vy = (this.vy || 0) + 26 * dt; this.mast.y -= this.vy * dt; an.lerp(p.copy(this.mast).add(V3(0.5, 2.6, 0)), 1 - Math.exp(-dt * 6)); this.anchor.rotation.z = damp(this.anchor.rotation.z, 0.5, 5, dt); }
+    this.halo.material.opacity = 0.15 + 0.75 * this.grip; const ring = V3(0, -2.48, 0).applyAxisAngle(Z, this.anchor.rotation.z).add(an); wire(ring, this.mast, COL.rope, 0.85 + 2.4 * this.grip, 0.36, 0.2); this.links.count = L; this.links.instanceMatrix.needsUpdate = true; this.links.instanceColor.needsUpdate = true;
+    const B = this.boat, sp = clamp(Math.abs(this.vth) * 0.35 + this.kick * 0.5); this.sp = damp(this.sp, 0.25 + sp * 0.7, 5, dt); this.roll = damp(this.roll, this.hook ? this.th * 0.62 : -0.35, 12, dt); B.rotation.set(0.0, Math.PI / 2 - 0.62, 0); B.rotation.z = this.roll; B.position.set(0, -2.78, 0).applyAxisAngle(Z, this.roll).add(this.mast); B.animate(this.g.time, this.sp, { climb: clamp(-this.vth * 0.4, -0.6, 1), boost: this.kick * 0.5, turn: this.th * 0.4 }); this.camera(dt);
+  }
+}
+const X = V3(1, 0, 0), Z = V3(0, 0, 1), S1 = V3(), C1 = C('#ffffff'), COLA = C(0), COLB = C(0), OFF = V3(0, 1.12, 0.95);
