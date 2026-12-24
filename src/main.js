@@ -21,7 +21,8 @@ import { Flight } from './flight.js';
 import { DEFIS } from './defis/index.js';
 import { Arena, runDefi, parseDefi, dailyDefi, defiModes } from './arcade.js';
 import { Store } from './core/save.js';
-import { guard, news } from './core/guard.js';
+import { guard, news, warm } from './core/guard.js';
+import { Lamps } from './core/lamps.js';
 import { YARD } from './flight_progress.js';
 
 /** the wonders of the open sea and the drawn courses, when the world has them */
@@ -46,7 +47,7 @@ class App {
     for (const k of ORDER) { const I = this.world.isles[k], L = LEVELS[k]; try { const lm = L.landmark?.(I, this) || {}; I.landmark = lm; if (lm.group) I.stage.add(lm.group); lm.setLit?.(this.progress.stars[k] ? 1 : 0); } catch (e) { console.error('landmark', k, e); I.landmark = {}; } }
     this.beacon = new THREE.Group(); const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.4, 120, 16, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms, vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY=uv.y; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.0); vV=normalize(-m.xyz); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform float uTime; varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float a=pow(max(1.0-vY,0.0),1.6)*pow(abs(dot(vN,vV)),1.5)*(0.75+0.25*sin(uTime*2.0-vY*20.0)); gl_FragColor=vec4(vec3(1.0,0.72,0.36)*1.3,a*0.5); }' })); bm.position.y = 60; bm.userData.noPick = true; this.beacon.add(bm); this.scene.add(this.beacon); this.noMirror = [this.fx.pts, this.beacon, this.ambient.sg]; this.world.group.traverse(o => { if (o.userData.veg === 'tuft') this.noMirror.push(o); }); /* too small to be seen in the water */ await step(80);
     new Flight(this, await WONDERS); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); this.noMirror.push(...this.flight.air.list); this.ui.applySettings(); /* the flight follows the settings from now on */ addEventListener('resize', () => this.resize()); this.resize(); addEventListener('visibilitychange', () => { if (document.hidden) this.audio.sleep(); else { this.audio.wake(); this.clock = performance.now(); this._ad = null; } }); for (const n of ['pointerdown', 'click', 'keydown']) addEventListener(n, () => { if (this.audio.ctx || this.mode !== 'title') this.audio.start(); }, true); // browsers only allow sound after a gesture
-    this.env.target = this.titleLight(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k])); this.refreshMarks(); this.ui.refresh(); if (!this.straight(location.hash)) this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } guard(this, store); if (!this.noRender) r.compile(this.scene, this.camera); await step(100); store.fine();
+    this.env.target = this.titleLight(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k])); this.refreshMarks(); this.ui.refresh(); if (!this.straight(location.hash)) this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } this.lamps = new Lamps(this.scene); guard(this, store); this.env.update(0, this.player.pos); this.warm(); await step(100); store.fine();
     this.clock = performance.now(); r.setAnimationLoop(() => this.loop()); setTimeout(() => boot.classList.add('off'), 120); setTimeout(() => boot.remove(), 1500);
     // when the page is replaced by a newer version while someone plays, the voyage resumes where it was
     const hot = window.claude?.hot, resume = d => { try { this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data);
@@ -54,6 +55,8 @@ class App {
   }
   /** an address that leads straight to an island or a challenge: { defi } or { isle }. A game opened inside another page never shows the title */
   straight(hash) { const h = String(hash || '').slice(1), d = parseDefi(h, DEFIS); return d ? { defi: d } : Object.hasOwn(LEVELS, h) ? { isle: h } : this.embed ? { isle: this.nextKey() } : null; }
+  /** shaders made ready before they are needed, see core/guard.js */
+  warm() { warm(this); }
   /** another tab of the game has saved something */
   news(kind) { news(this, kind, store); }
   snapshot() { const p = this.player.pos; return { ...this.progress, lang: this.lang, quality: this.quality, sound: this.audio.on, mode: this.mode, level: this.level?.id || null, at: [p.x, p.y, p.z, this.player.yaw] }; }
@@ -186,7 +189,7 @@ class App {
     else if (this.mode === 'level') { if (!this.ui.$('#card[data-pause]')) this.ctx?.tick(dt); this.rig.apply(dt, t); if (this.level) focus = this.world.isles[this.level.id].pos; if (this.focusOverride) focus = this.focusOverride; }
     this.beacon.visible = (this.mode === 'fly' || this.mode === 'cut') && !this.allDone() && !this.game && !F.panel.yard; F.update(dt, t); this.chain.update(dt, t); this.ambient.update(dt, t); this.fx.update(dt); this.env.update(dt, focus); this.sky.position.copy(this.camera.position); this.camera.updateMatrixWorld();
     this.ui.update(this.camera);
-    if (this.noRender) this.scene.updateMatrixWorld(); else if (last) { this.sea.reflect(this.scene, this.camera, this.noMirror); this.post.render(dt); F.photo.shot(); }
+    if (this.noRender) this.scene.updateMatrixWorld(); else if (last) { this.lamps?.level(); this.sea.reflect(this.scene, this.camera, this.noMirror); this.post.render(dt); F.photo.shot(); }
   }
   collect(S) { this.progress.shards.push(S.id); this.save(); this.audio.play('star'); this.ui.shard(S, this.progress.shards.length, this.shardList.length); this.flight.prog.gain({ xp: 20, coins: 12 }); this.flight.guide.dirty(); this.player.g.pilot?.emote('joy', 1.4); }
   checkLanding() { let near = null; for (const k of ORDER) { const p = this.world.isles[k].pos, d = Math.hypot(p.x - this.player.pos.x, p.z - this.player.pos.z); if (d < 40 && (!near || d < near.d)) near = { k, d }; } const k = near?.k || null; if (k !== this.landed && !this.player.auto) { this.landed = k; if (k) this.ui.actions([{ label: `${this.ui.L.land}${this.ui.colon}${LEVELS[k].text[this.lang]._name}`, id: 'land', kind: this.progress.stars[k] && DEFIS[k] ? 'ghost' : '', on: () => this.startLevel(k) }, ...(this.progress.stars[k] && DEFIS[k] ? [{ label: `${this.ui.L.defiHere}${this.ui.colon}${this.ui.defiText(k)._title}`, id: 'defi', on: () => this.startDefi(k) }] : [])]); else this.ui.actions(null); } }

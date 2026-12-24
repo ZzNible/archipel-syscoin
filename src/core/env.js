@@ -204,7 +204,8 @@ float sysShadow(){
 #endif`;
 // only the first directional light shines; the second one lends its shadow map
 const LFB = (() => { const s = THREE.ShaderChunk.lights_fragment_begin, a = s.indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), b = s.indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )'); if (a < 0 || b < 0) { console.warn('light model not installed'); return s; }
-  return s.slice(0, a) + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
+  const lamps = s.slice(0, a).replace('RE_Direct( directLight', 'if ( directLight.visible ) RE_Direct( directLight'); // a lamp out of reach costs nothing
+  return lamps + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
   { DirectionalLight sun = directionalLights[ 0 ]; getDirectionalLightInfo( sun, directLight );
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
       if ( receiveShadow ) sysSh = dot(normal, directLight.direction) > 0.0 ? sysShadow() : 0.0;

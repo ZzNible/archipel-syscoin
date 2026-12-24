@@ -3,6 +3,7 @@ import { THREE, PAL, glow } from './kit.js';
 import { clamp, damp } from './noise.js';
 import { followQuality } from './surface.js';
 import { world as folk } from './people.js';
+import { track } from './lamps.js';
 
 export const ABORT = Symbol('abort');
 export const EASE = { io: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: t => 1 - Math.pow(1 - t, 3), in: t => t * t * t, lin: t => t, back: t => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2), sine: t => 0.5 - Math.cos(Math.PI * t) / 2,
@@ -184,7 +185,7 @@ export class Ctx {
   beam(a, b, color, o) { return this.fx.beam(this.world(a), this.world(b), color, o); }
   add(...o) { this.root.add(...o); for (const x of o) this.made.add(x); return o[0]; }
   glow(color, size, pos, op) { const g = glow(color, size, op); if (pos) g.position.set(...pos); this.root.add(g); return g; }
-  light(color, intensity, pos, dist = 30) { const l = new THREE.PointLight(color, intensity, dist, 1.7); l.position.set(...pos); this.root.add(l); return l; }
+  light(color, intensity, pos, dist = 30) { const l = new THREE.PointLight(color, intensity, dist, 1.7); l.position.set(...pos); this.root.add(track(l)); return l; }
 }
 const b2 = new THREE.Box3(), tmpF = new THREE.Vector3();
 export { clamp };
