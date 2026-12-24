@@ -28,7 +28,7 @@ void main(){ float r=length(vP),a=fract(atan(vP.x,vP.y)/6.28318+1.0),f=fract(a*u
  float seg=band(r,.6,.032)*gap, on=step(s+.5,uN), o2=step(uM-s,uN2+.5); vec3 c=mix(mix(uD,uC,on),uC2,o2); on=max(on,o2); c*=on>.5?1.5:.55; float al=seg*(on>.5?1.:.6);
  float th=band(r,.52,.008); c=mix(c,uC*1.1,th); al=max(al,th*.8);
  float R=mix(1.02,.6,uK), ap=uK>0.0&&uK<1.0?band(r,R,.014+.012*uK):0.0; c=mix(c,mix(vec3(1.),uC,.25)*(.9+1.2*uK),ap); al=max(al,ap*smoothstep(.0,.25,uK));
- float fl=uF*smoothstep(.98,.45,r)*smoothstep(.30,.6,r); c=mix(c,uC*2.2,fl); al=max(al,fl*.9);
+ float fl=uF*smoothstep(.98,.45,r)*smoothstep(.30,.6,r); c=mix(c,uC*2.2,max(fl,step(.001,fl)*(1.-max(seg,th)))); al=max(al,fl*.9);
  gl_FragColor=vec4(c,al*uA); if(gl_FragColor.a<.004) discard;
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
@@ -170,7 +170,7 @@ export class Crossing {
     const s = this.S, on = s.cand.on === 'a' || (s.b && s.cand.h <= s.b.from) ? 'a' : s.cand.on; await this.throwTo(s.cand.h, on, 0.15); const old = { h: s.ref, on: 'a' }; this.hook = { h: s.cand.h, on }; this.swing(0.4); this.flash('#ff5a6e'); const it = this.pool.find(i => i.role === 'cand'); if (it) { it.b.setState('bad'); it.cracked = true; } await this.g.wait(0.24);
     if (why === 'rival') { this.crumble('a'); this.litB = 1; } else if (why === 'orphan' || why === 'ghost') this.crumble(s.cand.on === 'x' ? 'x' : s.cand.on); this.hook = null; this.vy = 1; await this.g.wait(0.42); await this.throwTo(old.h, old.on, 0.16, 0); this.hook = old; this.swing(1.1); this.kick = 0; await this.g.wait(0.18);
   }
-  flash(c) { this.ret.u.uC.value.set(c); this.ret.u.uF.value = 1; this.ret.u.uK.value = 1; }
+  flash(c) { this.ret.u.uC.value.set(c); this.ret.u.uF.value = 1; this.ret.u.uK.value = 1; this.ret.u.uN.value = 5; }
   /** the blocks of a branch come loose and fall into the sea */
   crumble(on, hard = true) {
     const s = this.S, from = s.b ? s.b.from : s.cand.h - 1, to = on === 'x' ? s.cand.h : on === 'b' ? s.b.tip : s.a.tip, col = on === 'x' ? COL.ghost : on === 'b' && this.litB > 0.6 ? COL.rival : on === 'a' ? COL.live : COL.dead; let i = 0;
