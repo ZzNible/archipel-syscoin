@@ -27,7 +27,7 @@ const PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 1.02], [1, 0.84]], WID
 const at = (T, k) => { let i = 1; while (i < T.length - 1 && k > T[i][0]) i++; const [a, b] = [T[i - 1], T[i]], u = clamp((k - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; };
 
 export const defi = {
-  id: 'forge', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [6000, 14000, 24000], text,
+  id: 'forge', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [7000, 17500, 32000], text,
   async setup(g) {
     const lm = g.lm = g.isle.landmark, port = g.portrait; lm.reset(); g.offs.push(() => lm.reset()); const D = lm.dial, ring = g.ring.bind(g); g.ring = (at, c, o = { size: 2, dur: 0.26 }) => ring(at, c, o); // blows follow each other: short rings only
      g.H = new Hammer(g, lm); g.H.heat = 0.15;
@@ -41,7 +41,7 @@ export const defi = {
     const { lm, H, portrait: port } = g, D = lm.dial, SZ = 1.22, table = V3(AN.x, AN.top + SZ / 2, AN.z), low = !port && innerHeight < 480;
     // the draw: everything that depends on chance is decided now, so that two friends get the same game
     const luck = Array.from({ length: 160 }, () => g.rand()), centre = Array.from({ length: 24 }, (_, i) => (i % 2 ? 1 : -1) * g.range(0.7, 1)), side0 = g.chance(0.5) ? 1 : -1; let bare = 0;
-    const POP = innerHeight * 0.72, queue = [], spot = i => port ? V3(1.55 + i * 1.02, 0.55 + i * 0.03, 2.9 - i * 0.55) : V3(2.9 + i * 1.28, 0.62, 2.5 - i * 0.12), QN = port ? 2 : 3; let made = 0, cur = null, crossings = 0;
+    const POP = innerHeight * 0.72, queue = [], spot = i => port ? V3(1.55 + i * 1.02, 0.55 + i * 0.03, 2.9 - i * 0.55) : V3((low ? 5.3 : 3.4) + i * 1.28, 0.62, 2.5 - i * 0.12), QN = port ? 2 : 3; let made = 0, cur = null, crossings = 0;
     // who is next
     const make = () => { const B = g.pool.find(b => !b.visible) || g.pool[0], n = made++, k = clamp((g.elapsed + 3) / g.total); B.untag = k > 0.2 && (bare === 0 || luck[n] < 0.16 + 0.14 * k) && !queue.at(-1)?.untag; if (B.untag) bare++; B.visible = true; B.setColor(WORK); B.setGlow(0.45); B.rotation.set(0, 0, 0); B.plate.visible = true; B.plate.children[0].visible = !B.untag; B.plate.children[1].visible = B.untag; B.n = n; queue.push(B); return B; };
     const settle = first => queue.forEach((B, i) => { const p = spot(i); if (i === queue.length - 1 && !first) { B.position.copy(p).add(V3(1.4, 0, -0.4)); B.scale.setScalar(0.01); } g.move(B, p, 0.2, { hop: 0.35, scale: port ? 0.72 : 0.86 }).catch(() => {}); });
