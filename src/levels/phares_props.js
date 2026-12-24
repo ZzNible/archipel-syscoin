@@ -99,6 +99,8 @@ export function landmark() {
   const paint = i => { const t = T[i]; for (let k = 0; k < LAMPS; k++) { const f = Math.max(0, Math.min(1, t.n - k)); lamps.setColorAt(i * LAMPS + k, f > 0.02 ? lum(t.nCol, 0.5 + 2.3 * f) : col.set(t.off || '#544f7c')); } lamps.instanceColor.needsUpdate = true; };
   const lm = {
     group: g, T, boats,
+    /** hide the small boats when another fleet is on the water */
+    harbor(on) { hull.visible = fire.visible = on; },
     /** number of lamps lit on ring i (0..40) */
     count(i, n, color) { const t = T[i]; if (color) t.nCol = color; t.n = n; paint(i); },
     power(i, on, color) { const t = T[i]; t.want = on; if (color) t.colW.set(color); },
