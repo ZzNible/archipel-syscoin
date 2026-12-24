@@ -129,7 +129,7 @@ export class Ride {
 
   // ---------- one step of time ----------
   tick(dt) {
-    if (this.active !== false) { const h = this.C.at(this.s + 26, this._hq ||= {}).h, a = Math.atan2(-Math.cos(h), -Math.sin(h)), d = a - (this.front ?? 9); if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.5 || this.front == null) this.front = a; }
+    if (this.active !== false) { const h = this.C.at(this.s + 26, this._hq ||= {}).h, c = this.app.camera.position, g = this.g.position, a = this.done ? Math.atan2(c.x - g.x, c.z - g.z) /* the last picture: light on the face */ : Math.atan2(-Math.cos(h), -Math.sin(h)), d = a - (this.front ?? 9); if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.5 || this.front == null) this.front = a; }
     this.t += dt; const { C: C0, on } = this; this.slow = damp(this.slow, this.slowTo ?? 1, 7, dt); const target = this.go ? this.o.speed(this) * (this.halt ?? 1) : 0; this.v = damp(this.v, target, target > this.v ? (this.gas ?? 1.3) : 2.6, dt); const f = this.forks[this.fi];
     if (this.go) { this.s = Math.min(C0.L - 30, this.s + this.v * this.slow * dt); }
     { const j = Math.floor(this.s / 5.2), k = Math.floor((this.s - 1.5) / 5.2); if (this.go && (j !== this.j0 || k !== this.k0) && !this.air) this.app.audio.play('hover'); this.j0 = j; this.k0 = k; } // the joints of the rails
@@ -148,7 +148,7 @@ export class Ride {
   /** rolling along a branch, block after block */
   along(f, u, dt) {
     const l = f.lanes[f.took]; l.cages.forEach((c, j) => { if (!c.on && u > c.u && (f.ok || u < BREAK)) { c.on = 0.01; this.jolt = Math.max(this.jolt, 0.06); this.on.gate?.(f, c, j); if (c.b.lock) this.lock(f, c); } });
-    if (!f.ok && !f.broke && u > 0.24) { f.broke = 1; this.slowTo = 0.42; this.scatter(); this.on.wrong?.(f); this.nova.emote('surprise'); this.shotTo({ a: -l.side * 1.0, d: 10.5, h: 3.4, la: 3, lh: innerWidth < innerHeight ? 3.9 : innerWidth / innerHeight > 1.95 ? 4.8 : 3.7, side: 0, fov: 56 }, 0.5); }
+    if (!f.ok && !f.broke && u > 0.24) { f.broke = 1; this.slowTo = 0.42; this.scatter(); this.on.wrong?.(f); this.nova.emote('surprise'); this.shotTo({ a: -l.side * 1.0, d: 10.5, h: 3.4, la: innerWidth < innerHeight ? 0.6 : 3, lh: innerWidth < innerHeight ? 3.9 : innerWidth / innerHeight > 1.95 ? 4.8 : 3.7, side: 0, fov: 56 }, 0.5); }
     if (!f.ok && f.broke === 1 && u > BREAK) { f.broke = 2; this.ctx.sfx('whoosh', { d: 0.8 }); const p = this.C.side(this.s + 3, this.off, 0); for (let i = 0; i < 26; i++) this.app.fx.emit(v1.copy(p).add(v2.set(Math.random() - 0.5, 0, Math.random() - 0.5).multiplyScalar(2)), i % 2 ? '#8a5c46' : '#ff7a5a', { v: [(Math.random() - 0.5) * 7, 2 + Math.random() * 6, (Math.random() - 0.5) * 7], life: 1 + Math.random() * 0.5, size: 0.24, grav: -13, add: i % 2 ? 0 : 1, kind: i % 2 ? FX.paper : FX.streak, spin: 6 }); }
     if (!f.ok && f.broke === 2 && u > LAND) { f.broke = 3; this.slowTo = 1; this.v *= 0.72; this.hitGround(9); this.shotTo(null, 0.7); this.on.land?.(f); this.nova.emote('nod'); }
     // the branches that lost: their blocks go grey, their rails give way
