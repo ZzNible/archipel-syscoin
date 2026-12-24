@@ -202,6 +202,8 @@ export class Ballet {
   /** what a finger on a lotus means now */
   touch(s) { if (s.state === 'bud') return this.on.bud?.(s); if (s.state === 'ripe') return s.lock ? this.on.lock?.(s) : this.send(s); if (s.state === 'work') { if (s.left < 0.2) { s.early = true; return true; } this.on.refuse?.('raw', s); this.jolt(s); return false; } const q = this.lowest(); if (q) return this.feed(q, s); return false; }
   jolt(s) { s.shake = 1; }
+  /** a proof in progress goes back by t seconds */
+  back(s, t) { const d = Math.min(t, s.p * s.need); s.p -= d / s.need; s.left += d; }
   lowest() { let b = null; for (const q of this.queue) if (!b || q.n < b.n) b = q; return b; }
 
   // ----- batches -----
