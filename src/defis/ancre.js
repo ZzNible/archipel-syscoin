@@ -53,7 +53,7 @@ export function situation(g, kind, ref, top, hard = 0) {
 const ADV = /^(ok|stub|long|young|news|fade)$/, LABEL = { ok: 'l_ok', orphan: 'l_orphan', rival: 'l_rival', ghost: 'l_ghost', far: 'l_far', back: 'l_back', old: 'l_old', stub: 'l_stub', long: 'l_long' };
 
 export const defi = {
-  id: 'ancre', status: 'integration', seconds: 70, medals: [4000, 9000, 16000], text,
+  id: 'ancre', status: 'integration', seconds: 70, medals: [3500, 7000, 12000], text,
   async setup(g) {
     const lm = g.isle.landmark; lm.reset?.(); lm.main.visible = false; if (lm.tail) lm.tail.visible = false; g.offs.push(() => { lm.main.visible = true; if (lm.tail) lm.tail.visible = true; lm.reset?.(); }); g.env.target = 0.44; const tst = g.ui.$('#toast'); tst.style.top = g.portrait ? 'calc(70% + var(--st))' : '80%'; g.offs.push(() => { tst.style.top = ''; }); const sky = g.sky = new Crossing(g, { glide: 1.5 }), ring = g.ring.bind(g); g.ring = (at, c, o) => ring(at, c, { normal: sky.facing(), size: 4.6, dur: 0.55, ...o }); /* rings face the player instead of lying flat on the sea */ g.pads = pads(g, k => g.t(k)); g.pads.dim(0, 0);
     const a = g.int(0, 1) + 4; sky.set({ ref: 100, cand: { h: 103, on: 'a' }, a: { tip: 100 + a }, b: null, age: 12 }, 0.01); g.btop = 100 + a; g.ref = 100; await g.wait(1.2);
