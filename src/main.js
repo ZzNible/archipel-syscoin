@@ -18,6 +18,8 @@ import { clamp } from './core/noise.js';
 import { Ambient } from './core/ambient.js';
 import * as CX from './content/codex.js';
 import { Flight } from './flight.js';
+import { DEFIS } from './defis/index.js';
+import { Arena, runDefi, parseDefi, dailyDefi, defiModes } from './arcade.js';
 
 /** the wonders of the open sea and the drawn courses, when the world has them */
 const extra = globalThis.__wonders || 'wonders', WONDERS = (async () => { try { return await import(`./world_${extra}.js`); } catch { return null; } })();
@@ -30,7 +32,7 @@ class App {
     const s = store.get(), url = new URLSearchParams(location.search); this.test = url.has('test'); this.touch = matchMedia('(pointer:coarse)').matches; this.reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
     this.progress = { stars: s.stars || {}, seenIntro: s.seenIntro || false, shards: s.shards || [], v2: s.v2 }; this.lang = url.get('lang') || s.lang || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); if (!UI[this.lang]) this.lang = 'fr'; document.documentElement.lang = this.lang; document.title = UI[this.lang].title;
     this.manual = !!s.manual; this.quality = url.get('q') || s.quality || (this.touch || innerWidth < 800 ? 'medium' : 'high'); if (!Q[this.quality]) this.quality = 'high'; this.levels = LEVELS; this.order = ORDER; this.mode = 'title'; this.time = 0;
-    /** extra games: { id: { start(app, opts), update(dt, t, helm), stop(), own } }. own: the game has the whole screen and its own camera (app.mode is then 'play') */ this.modes = {}; this.game = null;
+    /** extra games: { id: { start(app, opts), update(dt, t, helm), stop(), own } }. own: the game has the whole screen and its own camera (app.mode is then 'play') */ this.modes = {}; this.game = null; this.defis = DEFIS; /** opened inside another page: ?embed=1 */ this.embed = url.has('embed'); /** robots that only check the rules draw nothing */ this.noRender = this.test && url.has('nr');
   }
   async init() {
     const boot = document.getElementById('boot'), bar = boot.querySelector('b'); document.getElementById('boot-t').textContent = UI[this.lang].loading; const step = async k => { bar.style.width = k + '%'; await new Promise(r => setTimeout(r, 16)); };
@@ -41,17 +43,17 @@ class App {
     this.fx = new FX(this.scene); this.audio = new AudioKit(); this.audio.on = store.get().sound !== false; this.chain = new LightChain(this.scene); this.post = new Post(r, this.scene, this.camera); this.post.on = q.post; this.rig = new Rig(this); this.ui = new Interface(this); this.input = new Input(r.domElement, this); this.player = new Player(this.scene, this.fx); this.shardList = CX['SHARDS'] || []; this.ambient = new Ambient(this); this.ambient.setShards(this.shardList, this.progress.shards);
     for (const k of ORDER) { const I = this.world.isles[k], L = LEVELS[k]; try { const lm = L.landmark?.(I, this) || {}; I.landmark = lm; if (lm.group) I.stage.add(lm.group); lm.setLit?.(this.progress.stars[k] ? 1 : 0); } catch (e) { console.error('landmark', k, e); I.landmark = {}; } }
     this.beacon = new THREE.Group(); const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.4, 120, 16, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms, vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY=uv.y; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.0); vV=normalize(-m.xyz); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform float uTime; varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float a=pow(max(1.0-vY,0.0),1.6)*pow(abs(dot(vN,vV)),1.5)*(0.75+0.25*sin(uTime*2.0-vY*20.0)); gl_FragColor=vec4(vec3(1.0,0.72,0.36)*1.3,a*0.5); }' })); bm.position.y = 60; bm.userData.noPick = true; this.beacon.add(bm); this.scene.add(this.beacon); this.noMirror = [this.fx.pts, this.beacon, this.ambient.sg]; this.world.group.traverse(o => { if (o.userData.veg === 'tuft') this.noMirror.push(o); }); /* too small to be seen in the water */ await step(80);
-    new Flight(this, await WONDERS); this.modes.regatta = this.flight.race; this.noMirror.push(...this.flight.air.list); addEventListener('resize', () => this.resize()); this.resize(); addEventListener('visibilitychange', () => { if (document.hidden) this.audio.sleep(); else { this.audio.wake(); this.clock = performance.now(); this._ad = null; } }); for (const n of ['pointerdown', 'click', 'keydown']) addEventListener(n, () => { if (this.audio.ctx || this.mode !== 'title') this.audio.start(); }, true); // browsers only allow sound after a gesture
-    this.env.target = this.nightFor(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k])); this.refreshMarks(); this.ui.refresh(); this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } r.compile(this.scene, this.camera); await step(100);
+    new Flight(this, await WONDERS); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); this.noMirror.push(...this.flight.air.list); addEventListener('resize', () => this.resize()); this.resize(); addEventListener('visibilitychange', () => { if (document.hidden) this.audio.sleep(); else { this.audio.wake(); this.clock = performance.now(); this._ad = null; } }); for (const n of ['pointerdown', 'click', 'keydown']) addEventListener(n, () => { if (this.audio.ctx || this.mode !== 'title') this.audio.start(); }, true); // browsers only allow sound after a gesture
+    this.env.target = this.titleLight(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k])); this.refreshMarks(); this.ui.refresh(); this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } if (!this.noRender) r.compile(this.scene, this.camera); await step(100);
     this.clock = performance.now(); r.setAnimationLoop(() => this.loop()); setTimeout(() => boot.classList.add('off'), 120); setTimeout(() => boot.remove(), 1500);
     // when the page is replaced by a newer version while someone plays, the voyage resumes where it was
     const hot = window.claude?.hot, resume = d => { try { this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data);
-    addEventListener('hashchange', () => { const k = location.hash.slice(1); if (LEVELS[k] && this.level?.id !== k) { this.ui.hideTitle(); this.goTo(k, true); } });
+    addEventListener('hashchange', () => { const k = location.hash.slice(1), d = parseDefi(k, DEFIS); if (d) this.startDefi(d.id, d); else if (LEVELS[k] && (this.level?.id !== k || this.ctx?.defi)) { this.ui.hideTitle(); this.goTo(k, true); } });
   }
   snapshot() { const p = this.player.pos; return { ...this.progress, lang: this.lang, quality: this.quality, sound: this.audio.on, mode: this.mode, level: this.level?.id || null, at: [p.x, p.y, p.z, this.player.yaw] }; }
   resume(d) {
     if (d.stars) { for (const k of ORDER) if (d.stars[k]) this.progress.stars[k] = Math.max(d.stars[k], this.progress.stars[k] || 0); this.progress.shards = [...new Set([...this.progress.shards, ...(d.shards || [])])]; this.progress.seenIntro ||= !!d.seenIntro; this.flight.prog.merge(d.v2); this.flight.apply(); this.flight.dress(); if (UI[d.lang] && d.lang !== this.lang) this.setLang(d.lang); this.audio.on = d.sound !== false; this.save(); this.syncWorld(); }
-    const h = location.hash.slice(1), k = LEVELS[h] ? h : LEVELS[d.level] && d.mode === 'level' ? d.level : null; if (k) { this.ui.hideTitle(); this.goTo(k, true); }
+    const h = location.hash.slice(1), q = parseDefi(h, DEFIS); if (q) return void this.startDefi(q.id, q); const k = LEVELS[h] ? h : LEVELS[d.level] && d.mode === 'level' ? d.level : null; if (k) { this.ui.hideTitle(); this.goTo(k, true); }
     else if (d.mode === 'fly' && Array.isArray(d.at)) { this.ui.hideTitle(); this.player.place(new THREE.Vector3(d.at[0], d.at[1], d.at[2]), d.at[3]); this.fly(); }
   }
   /** lights, links, pennants and shards follow the saved progress */
@@ -61,7 +63,7 @@ class App {
   save() { store.set({ ...this.progress, lang: this.lang, quality: this.manual ? this.quality : undefined, manual: this.manual || undefined, sound: this.audio?.on }); }
   setLang(l) { this.lang = l; document.documentElement.lang = l; document.title = UI[l].title; this.save(); this.refreshMarks(); this.ui.refresh(); this.ui.sideRefresh?.(); this.ui.shed(); this.flight?.words(); if (this.mode === 'level') this.restartHint(); else if (this.mode === 'fly') this.flyUI(true); else if (this.mode === 'cut') this._line?.(); if (this.ui.$('#title')) this.ui.title(); }
   /** changing the language inside a level restarts it: every line is then in the right language */
-  restartHint() { const k = this.level.id; this.endLevel(false); this.startLevel(k); }
+  restartHint() { const k = this.level.id, c = this.ctx; this.endLevel(false); if (c?.defi) this.startDefi(k, { seed: c.seed, rival: c.rival, daily: c.daily }); else this.startLevel(k); }
   toggleSound() { this.audio.start(); this.audio.setOn(!this.audio.on); if (this.audio.on) this.audio.play('good'); this.save(); this.ui.refresh(); }
   resetProgress() { if (this.mode === 'level') this.endLevel(false); this.ui.hush(); this.ui.shed(); this.ui.actions(null); this.ui.side(null); this.ui.$('#flyhelp').hidden = true; this.stopMode(true); this.flight.panel.closeYard(); this.player.autopilot(null); this.progress = { stars: {}, seenIntro: false, shards: [] }; this.flight.prog.wipe(); this.flight.apply(); this.flight.dress(); this.save(); this.dropHash(); this.syncWorld(); this.begin(); }
   /** a sandboxed frame refuses to change the address: never let that stop the game */
@@ -70,6 +72,8 @@ class App {
   nextKey() { return ORDER.find(k => !this.progress.stars[k]) || 'observatoire'; }
   allDone() { return ORDER.every(k => this.progress.stars[k]); }
   doneCount() { return ORDER.filter(k => this.progress.stars[k]).length; }
+  /** the title shows the best light of the voyage: a deep sunset, then the night that was earned */
+  titleLight() { return Math.max(0.26, this.nightFor()); }
   nightFor(k) { const i = k ? ORDER.indexOf(k) : Math.min(this.doneCount(), 7); return clamp(i / 7); }
   relink(instant) { for (let i = 0; i < ORDER.length - 1; i++) { const a = ORDER[i], b = ORDER[i + 1]; if (this.progress.stars[a] && !this.chain.links.some(l => l.a === a)) { const L = this.chain.link(this.world.isles[a].pos, this.world.isles[b].pos, instant); L.a = a; } } }
   refreshMarks() { const all = this.allDone(), nx = this.nextKey(); this.ui.setMarks(ORDER.map(k => ({ key: k, pos: this.world.isles[k].pos.clone().add(new THREE.Vector3(0, k === 'observatoire' ? 26 : 17, 0)), name: LEVELS[k].text[this.lang]._name, cls: k === nx && !all ? 'next' : this.progress.stars[k] ? 'ok' : '', on: () => this.goTo(k) }))); this.beacon.position.copy(this.world.isles[nx].pos); }
@@ -101,24 +105,31 @@ class App {
   }
   /** ends the current game and gives the boat back; quiet: something else starts at once */
   stopMode(quiet) { const g = this.game; if (!g) return; this.game = null; g.m.stop(); if (g.m.own) { this.camera.clearViewOffset(); this.fly(); } else if (!quiet && this.mode === 'fly') { this.refreshMarks(); this.flyUI(true); this.flight.guide.dirty(); } }
+  // ---------- challenges ----------
+  /** a replayable game of skill on an island. opts: { seed, rival (score to beat), daily } */
+  startDefi(id, opts = {}) {
+    const D = DEFIS[id]; if (!D) return false; this.audio.start(); this.ui.hideTitle(); this.ui.hush(); this.stopMode(true); this.flight.panel.closeYard(); this.flight.cine.end(); if (this.mode === 'level') this.endLevel(false); this.progress.seenIntro = true; this.startLevel(id, { defi: D, opts }); return true;
+  }
+  /** the challenge of the day: the same draw for everybody */
+  startDaily() { const d = dailyDefi(ORDER.filter(k => DEFIS[k])); return this.startDefi(d.id, d); }
   pause() { if (this.mode === 'fly' || this.mode === 'play') this.flight.panel.pause(); }
   // ---------- levels ----------
-  async startLevel(k) {
-    const L = LEVELS[k], I = this.world.isles[k], F = this.flight; F.cine.end(); F.leave(); if (!F.prog.v.lands) { F.prog.v.lands = 1; F.prog.save(); } this.post.look?.(k); this.ui.shed(); this.ui.setMarks([]); this.ui.actions(null); this.player.autopilot(null); this.mode = 'level'; document.body.dataset.mode = 'level'; this.audio.setMood(0); this.level = L; const c = this.ctx = new Ctx(this, I, L); this.env.target = this.nightFor(k); this.env.setShadowSpan(L.shadow || 46); this.audio.play('dock'); this.audio.wind(0); this.ui.refresh(); this.ui.chapter(ORDER.indexOf(k) + 1, L.text[this.lang]);
+  async startLevel(k, { defi = null, opts } = {}) {
+    const L = defi ? { ...LEVELS[k], defi, text: { fr: { ...LEVELS[k].text.fr, ...defi.text.fr }, en: { ...LEVELS[k].text.en, ...defi.text.en } } } : LEVELS[k], I = this.world.isles[k], F = this.flight; F.cine.end(); F.leave(); if (!defi && !F.prog.v.lands) { F.prog.v.lands = 1; F.prog.save(); } this.post.look?.(k); this.ui.shed(); this.ui.setMarks([]); this.ui.actions(null); this.player.autopilot(null); this.mode = 'level'; document.body.dataset.mode = 'level'; this.audio.setMood(0); this.level = L; const c = this.ctx = defi ? new Arena(this, I, L, defi, opts) : new Ctx(this, I, L); document.body.classList.toggle('defi', !!defi); this.env.target = this.nightFor(k); this.env.setShadowSpan(L.shadow || 46); this.audio.play('dock'); this.audio.wind(0); this.ui.refresh(); if (!defi) this.ui.chapter(ORDER.indexOf(k) + 1, L.text[this.lang]);
     I.stage.updateWorldMatrix(true, false); const far = this.camera.position.distanceTo(I.pos) > 75; if (far) { this.camera.position.copy(I.stage.localToWorld(new THREE.Vector3(-20, 17, 46))); this.camera.lookAt(I.stage.localToWorld(new THREE.Vector3(0, 4, 0))); this.player.pos.copy(I.stage.localToWorld(new THREE.Vector3(26, 12, 40))); this.player.yaw = I.stage.rotation.y + 2.6; this.player.rib.forEach(r => r.clear()); this.ui.blink(); } this.rig.pos.copy(I.stage.worldToLocal(this.camera.position.clone())); const f = new THREE.Vector3(); this.camera.getWorldDirection(f); this.rig.look.copy(I.stage.worldToLocal(this.camera.position.clone().addScaledVector(f, 20))); this.rig.fitK = 1; this.rig.framed = null; this.rig.fov = this.camera.fov / this.rig.fit().lens; { const { back } = this.rig.fit(); this.rig.pos.sub(this.rig.look).multiplyScalar(1 / back).add(this.rig.look); }
     // the skiff comes alongside, beside the plaza
-    const land = F.cine.land(I, this.quay(k), I.stage.rotation.y + 0.6, () => { if (L.hideSkiff) this.player.g.visible = false; }); c.on(dt => land(dt, this.time)); const show = !this.test && !this.reduced; this.ui.side([{ id: 'hint', label: this.ui.L.hint, on: () => this.useHint() }, { id: 'quit', label: this.ui.L.quit, on: () => { this.endLevel(false); this.leave(I); } }]);
-    try { if (show) await F.cine.dock(c, I, this.quay(k), land.dur); const r = await L.play(c); const stars = c.mistakes <= 1 ? 3 : c.mistakes <= 4 ? 2 : 1; await this.outro(c, L, stars, r); }
+    const land = F.cine.land(I, this.quay(k), I.stage.rotation.y + 0.6, () => { if (L.hideSkiff) this.player.g.visible = false; }); c.on(dt => land(dt, this.time)); const show = !this.test && !this.reduced; this.ui.side([...(defi ? [] : [{ id: 'hint', label: this.ui.L.hint, on: () => this.useHint() }]), { id: 'quit', label: defi ? this.ui.L.quitDefi : this.ui.L.quit, on: () => { this.endLevel(false); this.leave(I); } }]);
+    try { if (defi) { const r = await runDefi(this, c); if (c.dead) return; this.endLevel(false); if (r === 'again') this.startDefi(k, { seed: c.rival || c.daily ? c.seed : undefined, rival: c.rival, daily: c.daily }); else if (r === 'isle') this.startLevel(k); else if (r === 'list') { this.leave(I); this.ui.challenges(); } else this.leave(I); return; } if (show) await F.cine.dock(c, I, this.quay(k), land.dur); const r = await L.play(c); const stars = c.mistakes <= 1 ? 3 : c.mistakes <= 4 ? 2 : 1; await this.outro(c, L, stars, r); }
     catch (e) { if (e !== ABORT) { console.error(e); window.__lastError = String(e?.stack || e); if (!c.dead) { this.endLevel(false); this.leave(I); } } }
   }
   /** where the skiff is moored on an island */
   quay(k) { const I = this.world.isles[k]; I.stage.updateWorldMatrix(true, false); const own = LEVELS[k].dock, w = I.stage.localToWorld(new THREE.Vector3(...(own || [I.spec.plaza * 0.82, 1.2, I.spec.plaza * 0.72]))); return own ? w : this.flight.cine.moor(I, w); }
   async outro(c, L, stars, r = {}) {
-    const k = L.id, T = L.text[this.lang], I = this.world.isles[k]; c.hush(); c.objective(null); this.ui.side(null); this.audio.play('star'); I.landmark.setLit?.(1); this.fx.burst(I.stage.localToWorld(new THREE.Vector3(0, 5, 0)), PAL.lamp, 90, { speed: 11, life: 1.8, grav: -2 });
+    const k = L.id, T = L.text[this.lang], I = this.world.isles[k]; c.hush(); c.celebrate?.(); c.objective(null); this.ui.side(null); this.audio.play('star'); I.landmark.setLit?.(1); this.fx.burst(I.stage.localToWorld(new THREE.Vector3(0, 5, 0)), PAL.lamp, 90, { speed: 11, life: 1.8, grav: -2 });
     if (!r.noRecap) await c._p(ok => this.ui.recap({ title: T._done, points: T._points, where: L.where.map(([s, key]) => [s, T[key]]), stars }, ok));
     const first = !this.progress.stars[k]; this.progress.stars[k] = Math.max(stars, this.progress.stars[k] || 0); this.save(); this.player.setFlags(ORDER.map(q => this.progress.stars[q])); this.endLevel(true); this.leave(I); this.flight.relit(first, stars); this.ambient.party(I.pos, k === 'observatoire' ? 16 : 9); if (k === 'observatoire') { this.admire = 11; setTimeout(() => { if (this.mode === 'fly' && !this.ui.$('#card')) this.ui.share(); }, this.test ? 0 : 7200); } /* the fireworks first */ setTimeout(() => this.relink(false), 700); if (location.hash.slice(1) === k) this.dropHash();
   }
-  endLevel() { this.ui.shed(); const c = this.ctx; this.ctx = null; c?.abort(); this.rig.space = null; this.rig.follow = null; this.rig.framed = null; this.rig.fitK = 1; this.rig.busy = false; this.camera.clearViewOffset(); this.player.g.visible = true; this.ui.side(null); }
+  endLevel() { this.ui.shed(); const c = this.ctx; this.ctx = null; c?.abort(); document.body.classList.remove('defi'); for (const f of ['timer', 'score']) this.ui[f]?.(null); this.rig.space = null; this.rig.follow = null; this.rig.framed = null; this.rig.fitK = 1; this.rig.busy = false; this.camera.clearViewOffset(); this.player.g.visible = true; this.ui.side(null); }
   /** take-off: the camera follows from the plaza, the boat turns to the next island */
   leave(I) { const { p, yaw } = this.offshore(I); this.flight.cine.takeoff(I, this.quay(I.key), I.stage.rotation.y + 0.6, p, yaw); this.player.first = true; this.fly(true); if (!this.allDone()) this.ambient.path(p, yaw, this.world.isles[this.nextKey()].pos); }
   // ---------- hints ----------
@@ -133,19 +144,20 @@ class App {
   doHint(h) { if (h.do) return h.do(); if (h.dom) return document.querySelector(h.dom)?.click(); if (h.tap) return h.tap.onTap?.(this.input); if (h.drag) { const d = h.drag, o = d.obj, T = h.to; const a = o.position.clone(), b = o.parent.worldToLocal(T.obj.getWorldPosition(new THREE.Vector3())); d.enabled = false; d.onDown?.(this.input); d.dragging = false; this.ctx.tween(0.6, k => o.position.lerpVectors(a, b, k)).then(() => { d.enabled = true; if (!d.finish(T)) { /* refused: it flies back */ } }, () => {}); return; } if (h.hold) { h.hold.onDown?.(this.input); setTimeout(() => h.hold.onUp?.(this.input), h.ms || 900); } }
   // ---------- input & loop ----------
   onKey(key, e) {
-    if (key === 'Escape') { if (this.ui.pop) return this.ui.popover(null); const c = this.ui.$('#card [data-close]'); if (c) return c.click(); if (this.flight.panel.yard) return this.flight.panel.closeYard(); if (!this.ui.$('#card')) this.pause(); return; }
-    if (e.target.tagName === 'BUTTON') return; if (key === 'Enter' || (key === ' ' && this.mode !== 'fly')) { const d = this.ui.$('#dlg'); if (d && !d.classList.contains('wait')) { d.click(); return; } if (this.landed && key === 'Enter') return this.startLevel(this.landed); }
+    if (key === 'Escape') { if (this.ui.popEl) return this.ui.popover(null); const c = this.ui.$('#card [data-close]'); if (c) return c.click(); if (this.flight.panel.yard) return this.flight.panel.closeYard(); if (!this.ui.$('#card')) this.pause(); return; }
+    if (e.target.tagName === 'BUTTON') return; if (this.ctx?.onKey?.(key)) return; if (key === 'Enter' || (key === ' ' && this.mode !== 'fly')) { const d = this.ui.$('#dlg'); if (d && !d.classList.contains('wait')) { d.click(); return; } if (this.landed && key === 'Enter') return this.startLevel(this.landed); }
     const c = key.toLowerCase(), open = !!this.ui.$('#card') || this.flight.panel.yard; if (c === 'h' && this.mode === 'level') this.useHint(); if (this.mode !== 'fly' || open) return; if (c === 'e' && this.landed) this.startLevel(this.landed); else if (c === 'j' || c === 'l') this.flight.panel.log(); else if (c === 'p') this.pause(); else if (c === 'r' && this.game?.id === 'regatta') { const id = this.flight.race.id; this.startMode('regatta', { id }); }
   }
   /** buttons of a gamepad, outside steering */
   onPad(b) {
     const card = this.ui.$('#card'), box = card || this.flight.panel.yard?.el, list = box ? [...box.querySelectorAll('button:not([disabled])')] : [], at = list.indexOf(document.activeElement); if (box) { if (b === 'a') (list[at] || list.find(e => e.classList.contains('btn')) || list[0])?.click(); else if (b === 'b' || b === 'start') this.onKey('Escape', { target: document.body }); else if (b === 'right' || b === 'down') list[(at + 1) % list.length]?.focus(); else if (b === 'left' || b === 'up') list[(at + list.length - 1) % list.length]?.focus(); return; }
-    if (b === 'a') { const d = this.ui.$('#dlg'), t = this.ui.$('#title .btn'); if (t) t.click(); else if (d && !d.classList.contains('wait')) d.click(); else if (this.mode === 'level') this.ui.$('#acts .btn')?.click(); } else if (b === 'y' && this.landed) this.startLevel(this.landed); else if (b === 'start') this.pause(); else if (b === 'back' && this.mode === 'fly') this.flight.panel.log();
+    if (this.ctx?.defi && this.ctx.onKey({ a: ' ', left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[b])) return; if (b === 'a') { const d = this.ui.$('#dlg'), t = this.ui.$('#title .btn'); if (t) t.click(); else if (d && !d.classList.contains('wait')) d.click(); else if (this.mode === 'level') this.ui.$('#acts .btn')?.click(); } else if (b === 'y' && this.landed) this.startLevel(this.landed); else if (b === 'start') this.pause(); else if (b === 'back' && this.mode === 'fly') this.flight.panel.log();
   }
   loop() {
-    const now = performance.now(), raw = (now - this.clock) / 1000; this.clock = now; const n = this.fast || 1; for (let i = 0; i < n; i++) this.step(this.fast ? 0.05 : Math.min(raw, this.test ? 0.12 : 0.05), raw, i === n - 1); }
+    const now = performance.now(), raw = (now - this.clock) / 1000; this.clock = now; const n = this.fast || 1; for (let i = 0; i < n; i++) this.step(this.fast ? this.fastDt || 0.05 : Math.min(raw, this.test ? 0.12 : 0.05), raw, i === n - 1); }
   step(dt, raw, last) {
     this.time += dt; this.frameNo = (this.frameNo || 0) + 1; this.adapt(raw);
+    if (this.fast && !last && this.ctx?.defi && !this.ui.$('#card[data-pause]')) { this.ctx.tick(dt); this.rig.apply(dt, this.time); this.scene.updateMatrixWorld(); this.camera.updateMatrixWorld(); this.ui.update(this.camera); return; } // tests play faster than real time: only the challenge itself runs at each step
     const t = this.time, P = this.player; let focus = P.pos;
     for (const k of ORDER) this.world.isles[k].landmark.update?.(dt, t, this.level?.id === k);
     const F = this.flight; this.input.poll();

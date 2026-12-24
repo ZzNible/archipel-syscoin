@@ -8,6 +8,7 @@ import { Menus } from './ui_menu.js';
 import { Book } from './ui_book.js';
 import { Chart } from './ui_chart.js';
 import { Play } from './ui_play.js';
+import { Defi } from './ui_defi.js';
 export { rich };
 const CODEX = CX.CODEX;
 /** how many objectives each chapter gives, to show the way already covered */
@@ -183,4 +184,4 @@ export class Interface {
     }
   }
 }
-Object.assign(Interface.prototype, Menus, Book, Chart, Play);
+Object.assign(Interface.prototype, Menus, Book, Chart, Play, Defi);

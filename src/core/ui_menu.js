@@ -2,7 +2,7 @@
 import { icon, lantern, medal, medallion, ISLE } from './ui_art.js';
 import { esc, fill } from './ui_text.js';
 
-const DEF = { music: 0.8, fx: 0.9, motion: null, text: 0, easy: false, hand: false }, SCALE = [1, 1.14, 1.3];
+const DEF = { music: 0.8, fx: 0.9, motion: null, text: 0, easy: true, hand: false }, SCALE = [1, 1.14, 1.3];
 const loc = (v, l) => typeof v === 'function' ? loc(v(l), l) : v && typeof v === 'object' ? v[l] ?? v.fr ?? '' : v ?? '';
 
 export const Menus = {
@@ -13,7 +13,7 @@ export const Menus = {
   },
   applySettings() {
     const A = this.app, S = this.set, d = document.documentElement; A.reduced = S.motion ?? this.sysReduced; d.dataset.motion = A.reduced ? 'less' : 'full'; d.dataset.hand = S.hand ? 'left' : 'right'; d.dataset.text = S.text; d.style.setProperty('--us', SCALE[S.text] || 1);
-    A.audio?.volume?.('music', S.music); A.audio?.volume?.('fx', S.fx); if (this.dlg !== undefined && this.$('#top')) this.measure?.();
+    if (A.player && A.flight) { A.player.easy = !!S.easy; A.flight.prog.v.easy = !!S.easy; } A.audio?.volume?.('music', S.music); A.audio?.volume?.('fx', S.fx); if (this.dlg !== undefined && this.$('#top')) this.measure?.();
   },
   /** starting again from zero clears the progress, never the settings */
   keepSettings() { const p = this.app.progress; if (p.v2?.set === this.set) return; (p.v2 ||= {}).set = this.set; this.app.settings = this.set; this.app.save?.(); },
@@ -43,7 +43,7 @@ export const Menus = {
   pause() {
     if (this.app.game && this.app.flight?.panel?.pause) return this.app.flight.panel.pause(); // a race or a trial has its own way out
     const L = this.L, A = this.app, id = A.level?.id, back = () => this.pause(), quit = A.mode === 'level' && this.$('[data-side=quit]'), T = id && A.levels[id].text[A.lang], it = (x, ic, t) => `<button data-p="${x}"><i>${icon(ic)}</i><span>${t}</span></button>`;
-    const c = this.card(`<div class="seal">${id ? medallion(id) : `<span class="md">${icon('helm', 'em')}</span>`}</div><h2>${L.pause}</h2>${T ? `<p class="sub">${esc(T._name)}. ${esc(T._teach)}</p>` : ''}<button class="btn main" data-close data-snd="page" autofocus>${icon('sail')}${L.back}</button><div class="pm">${it('settings', 'gear', L.settings)}${it('map', 'map', L.map)}${it('codex', 'book', L.codex)}${it('log', 'log', L.logTitle)}${A.mode === 'fly' && A.flight?.panel?.log ? it('sail', 'sail', A.flight.t?.('log') || L.play) : ''}${this.modes().length ? it('modes', 'medal', L.challenges) : ''}${A.progress.stars.observatoire ? it('result', 'share', L.result) : ''}</div>${quit ? `<button class="btn line" data-p="quit">${icon('quit')}${L.quit}</button>` : ''}`, { pause: true, cls: 'mid pz' });
+    const c = this.card(`<div class="seal">${id ? medallion(id) : `<span class="md">${icon('helm', 'em')}</span>`}</div><h2>${L.pause}</h2>${T ? `<p class="sub">${esc(T._name)}. ${esc(T._teach)}</p>` : ''}<button class="btn main" data-close data-snd="page" autofocus>${icon('sail')}${L.back}</button><div class="pm">${it('settings', 'gear', L.settings)}${it('map', 'map', L.map)}${it('codex', 'book', L.codex)}${it('log', 'log', L.logTitle)}${A.mode === 'fly' && A.flight?.panel?.log ? it('sail', 'sail', A.flight.t?.('log') || L.play) : ''}${this.modes().length ? it('modes', 'medal', L.challenges) : ''}${A.progress.stars.observatoire ? it('result', 'share', L.result) : ''}</div>${quit ? `<button class="btn line" data-p="quit">${icon("quit")}${esc(quit.textContent)}</button>` : ''}`, { pause: true, cls: 'mid pz' });
     c.addEventListener('click', e => { const p = e.target.closest('[data-p]')?.dataset.p; if (!p) return; if (p === 'settings') this.settings(back); if (p === 'map') this.map(back); if (p === 'codex') this.codex(null, back); if (p === 'log') this.log(back); if (p === 'modes') this.challenges(back); if (p === 'sail') { this.closeCard(); A.flight.panel.log(); } if (p === 'result') this.share(back); if (p === 'quit') { this.closeCard(); quit.click(); } });
   },
   // ---------- settings ----------

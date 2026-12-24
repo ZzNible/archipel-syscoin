@@ -3,6 +3,7 @@
 import { THREE, PAL } from './core/kit.js';
 import { Ctx, ABORT } from './core/flow.js';
 import { clamp } from './core/noise.js';
+import { DEFIS } from './defis/index.js';
 
 /** small seeded generator: the same seed gives the same game to everybody */
 export const seeded = seed => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -24,22 +25,26 @@ export class Arena extends Ctx {
   int(a, b) { return Math.floor(this.range(a, b + 1)); }
   any(list) { return list[Math.floor(this.rand() * list.length)]; }
   chance(p) { return this.rand() < p; }
+  _show() { this.ui.score(this.points, { combo: this.mult, label: this.rival > 0 ? (this.points > this.rival ? this.ui.L.rivalBeaten : `${this.ui.L.rival} ${this.num(this.rival)}`) : '' }); }
+  num(n) { return Math.round(n).toLocaleString(this.lang === 'fr' ? 'fr-FR' : 'en-US'); }
+  /** true while a card (pause, codex...) covers the game: the clock and the gestures are stopped */
+  get paused() { return !!this.ui.$('#card'); }
   get mult() { return Math.min(5, 1 + Math.floor(this.combo / 4)); }
   _xy(at) { if (!at) return { x: innerWidth / 2, y: innerHeight * 0.36 }; const v = this.world(at).project(this.app.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight }; }
   /** a good move. quality: 'good' | 'great' | 'perfect'; at: object or stage position; word: text key shown instead of the points */
   hit(quality = 'good', { at = null, base = 100, word = null, quiet = false } = {}) {
     if (!this.live) return 0; const p = Math.round(base * QUAL[quality] * this.mult / 10) * 10; this.points += p; this.combo++; this.hits++; if (quality === 'perfect') this.perfects++; this.top = Math.max(this.top, this.combo);
-    const { x, y } = this._xy(at); this.ui.pop2?.(word ? this.t(word) : `+${p}`, { kind: quality, x, y }); this.ui.score?.(this.points, { combo: this.combo, mult: this.mult });
-    if (!quiet) this.sfx(quality === 'perfect' ? 'perfect' : quality === 'great' ? 'great' : 'good', { pitch: Math.min(12, this.combo) }); if (at) { this.burst(at, quality === 'perfect' ? PAL.lamp : PAL.good, quality === 'perfect' ? 26 : 12, { speed: quality === 'perfect' ? 5 : 3, life: 0.7 }); if (quality === 'perfect') this.ring(at, PAL.lamp); }
-    if (this.combo && this.combo % 10 === 0) { this.app.post?.pulse?.(0.6); this.sfx('combo'); } return p;
+    const { x, y } = this._xy(at); this.ui.pop(word ? this.t(word) : `+${p}`, { kind: quality, x, y }); this._show();
+    if (!quiet) this.audio.play(quality === 'good' ? 'ring' : quality, { pitch: Math.min(12, this.combo) }); if (at) { this.burst(at, quality === 'perfect' ? PAL.lamp : PAL.good, quality === 'perfect' ? 26 : 12, { speed: quality === 'perfect' ? 5 : 3, life: 0.7 }); if (quality === 'perfect') this.ring(at, PAL.lamp); }
+    if (this.combo && this.combo % 10 === 0) { this.app.post?.pulse?.(0.6); this.audio.play('combo'); } return p;
   }
   /** a wrong move: the combo breaks, a few seconds go, and the reason is said (not more than once every few seconds) */
   miss(key, { at = null, cost = 3, vars } = {}) {
-    if (!this.live) return; this.misses++; this.combo = 0; this.left = Math.max(0, this.left - cost); this.sfx('bad'); this.cam.shake(0.22); const { x, y } = this._xy(at); this.ui.pop2?.(cost ? `−${cost} s` : '×', { kind: 'miss', x, y }); this.ui.score?.(this.points, { combo: 0, mult: 1 });
+    if (!this.live) return; this.misses++; this.combo = 0; this.left = Math.max(0, this.left - cost); this.audio.play('bad'); this.act(null, 'worry'); this.cam.shake(0.22); const { x, y } = this._xy(at); this.ui.pop(cost ? `−${cost} s` : '×', { kind: 'miss', x, y }); this._show();
     if (key && !(this.time - (this._said[key] ?? -99) < 6)) { this._said[key] = this.time; this.ui.toast(this.t(key, vars), 'bad'); }
   }
   /** a present: seconds back on the clock */
-  gift(s, at) { if (!this.live) return; this.left = Math.min(this.total, this.left + s); const { x, y } = this._xy(at); this.ui.pop2?.(`+${s} s`, { kind: 'great', x, y }); this.sfx('good'); }
+  gift(s, at) { if (!this.live) return; this.left = Math.min(this.total, this.left + s); const { x, y } = this._xy(at); this.ui.pop(`+${s} s`, { kind: 'great', x, y }); this.audio.play('good'); }
   /** ends the game now (a tower that falls, a bridge that breaks) */
   finish() { this.left = 0; }
   /**
@@ -59,26 +64,31 @@ export class Arena extends Ctx {
   /** keyboard: fn(key) returns true when it used the key */
   key(fn) { const L = this._keys ||= new Set(); L.add(fn); return () => L.delete(fn); }
   onKey(k) { if (!this.live || this.paused) return false; for (const f of this._keys || []) if (f(k)) return true; return false; }
-  _clock() { return this.on(dt => { if (!this.live || this.paused) return; this.elapsed += dt; this.left = Math.max(0, this.left - dt); this.ui.timer?.(this.left, { max: this.total }); if (this.left <= 8 && Math.ceil(this.left) !== this._tick) { this._tick = Math.ceil(this.left); if (this._tick > 0) this.sfx('tick'); } if (this.left <= 0) { this.live = false; this.over = true; } }); }
+  _clock() { return this.on(dt => { if (!this.live || this.paused) return; this.elapsed += dt; this.left = Math.max(0, this.left - dt); this.ui.timer(this.left, { limit: 9 }); if (this.left <= 8 && Math.ceil(this.left) !== this._tick) { this._tick = Math.ceil(this.left); if (this._tick > 0) this.audio.play('tick', { pitch: 8 - this._tick }); } if (this.left <= 0) { this.live = false; this.over = true; } }); }
 }
 
 export const medalOf = (defi, points) => { const m = defi.medals || [1000, 2000, 3000]; return points >= m[2] ? 3 : points >= m[1] ? 2 : points >= m[0] ? 1 : 0; };
 
-/** runs one game from the rule card to the result. Returns 'again' or 'leave' */
+/** runs one game from the rule card to the result. Returns 'again' | 'leave' | 'isle' (play the story of the island) | 'list' */
 export async function runDefi(app, g) {
-  const D = g.defi, T = g.level.text[app.lang] || g.level.text.fr, V2 = app.progress.v2 ||= {}, S = (V2.defis ||= {})[D.id] ||= { best: 0, medal: 0, plays: 0 }, U = app.ui;
+  const D = g.defi, T = g.level.text[app.lang] || g.level.text.fr, V2 = app.progress.v2 ||= {}, S = (V2.defis ||= {})[D.id] ||= { best: 0, medal: 0, plays: 0 }, U = app.ui, info = { id: D.id, title: T._title, rule: T._rule, how: T._how, learn: T._learn, medals: D.medals, best: S.best, medal: S.medal, rival: g.rival, daily: g.daily, first: !S.plays };
   g.status(D.status || null); await D.setup?.(g); g.hint = { dom: '#card .foot .btn' };
-  await g._p(ok => U.briefing({ title: T._title, rule: T._rule, how: T._how, learn: T._learn, medals: D.medals, best: S.best, rival: g.rival, daily: g.daily, first: !S.plays }, ok));
-  g.hint = { wait: true }; if (U.countdown) await g._p(ok => U.countdown(3).then(ok)); g.live = true; g.points = 0; U.score?.(0, { combo: 0, mult: 1 }); const off = g._clock(); app.audio.setMood?.(3); g.sfx('go');
-  const work = Promise.resolve(D.run(g)).catch(e => { if (e !== ABORT) throw e; }); await g.until(() => g.over); off(); g.hint = { wait: true }; g.sfx('stop'); app.audio.setMood?.(0);
-  await Promise.race([work, g.wait(1.6)]); await D.end?.(g); g.hush(); g.objective(null); U.timer?.(null); U.score?.(null); g.buttons(null);
-  const rank = medalOf(D, g.points), record = g.points > S.best, won = g.rival > 0 && g.points > g.rival; S.plays++; S.best = Math.max(S.best, g.points); S.medal = Math.max(S.medal, rank); if (g.daily) { const d = V2.daily ||= {}, n = today(); if (d.day !== n) { d.streak = d.day === n - 1 ? (d.streak || 0) + 1 : 1; d.day = n; d.best = 0; } d.best = Math.max(d.best, g.points); }
-  app.save(); if (rank || record || won) { app.post?.pulse?.(1); g.sfx('star'); }
-  g.hint = { dom: '#card .foot .btn' }; return g._p(ok => U.medal({ rank, title: T._title, points: g.points, best: S.best, record, medals: D.medals, rival: g.rival, won, daily: g.daily ? V2.daily : null, learn: T._learn, stats: { hits: g.hits, perfects: g.perfects, misses: g.misses, combo: g.top }, link: `defi=${D.id}.${g.seed}.${g.points}`, seed: g.seed }).then(ok));
+  await g._p(ok => U.briefing(info, ok));
+  g.hint = { wait: true }; app.audio.setMood(2); await g._p(ok => U.countdown(3).then(ok)); g.live = true; g._show(); const off = g._clock();
+  const work = Promise.resolve(D.run(g)).catch(e => { if (e !== ABORT) throw e; }); let broke = null; work.catch(e => { broke = e; }); await g.until(() => g.over || broke); if (broke) throw broke; off(); g.hint = { wait: true }; app.audio.play('stop'); app.audio.setMood(0);
+  await Promise.race([work, g.wait(1.6)]); await D.end?.(g); g.hush(); g.objective(null); U.timer(null); U.score(null); g.buttons(null);
+  const old = S.medal, rank = medalOf(D, g.points), record = g.points > S.best && S.plays > 0, won = g.rival > 0 && g.points > g.rival; S.plays++; S.best = Math.max(S.best, g.points); S.medal = Math.max(old, rank);
+  if (g.daily) { const d = V2.daily ||= {}, n = today(); if (d.day !== n) { d.streak = d.day === n - 1 ? (d.streak || 0) + 1 : 1; d.day = n; d.best = 0; } d.best = Math.max(d.best, g.points); }
+  const up = rank - old; app.flight?.prog.gain({ xp: up > 0 ? 25 * up + 15 : 8, coins: up > 0 ? 25 * up : 8, quiet: true }); app.save(); if (rank || record || won) { app.post?.pulse?.(app.reduced ? 0.3 : 1); g.celebrate(); }
+  g.hint = { dom: '#card .foot .btn' }; return g._p(ok => U.result({ ...info, rank, up, points: g.points, best: S.best, record, won, streak: g.daily ? V2.daily.streak : 0, hits: g.hits, perfects: g.perfects, misses: g.misses, combo: g.top, seed: g.seed, code: codeOf(D.id, g.seed, g.points) }).then(ok));
 }
 
+/** a game that can be sent to somebody: same island, same draw, a score to beat */
+export const codeOf = (id, seed, points) => `${id}.${seed}.${points}`;
 /** the address of a challenge: #defi=fourches  or  #defi=fourches.<seed>.<score to beat> */
-export const parseDefi = (s, DEFIS) => { const m = /^#?defi=([a-z]+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(s || ''); return m && DEFIS[m[1]] ? { id: m[1], seed: m[2] ? +m[2] : undefined, rival: m[3] ? Math.min(+m[3], 9999999) : 0 } : null; };
+export const parseDefi = (s, DEFIS) => /* also accepts a bare code typed by hand */ { const m = /^#?(?:defi=)?([a-z]+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(String(s || '').trim().toLowerCase()); return m && (/defi=/.test(s) || m[2]) && DEFIS[m[1]] ? { id: m[1], seed: m[2] ? +m[2] : undefined, rival: m[3] ? Math.min(+m[3], 9999999) : 0 } : null; };
 /** the challenge of the day: same island and same draw for everybody */
 export const dailyDefi = ORDER => { const n = today(); return { id: ORDER[(n * 5 + 3) % ORDER.length], seed: 100000 + n, daily: true }; };
+/** what the board of challenges shows for each of them */
+export const defiModes = app => Object.fromEntries(Object.values(DEFIS).map(D => ['defi-' + D.id, { defi: D.id, name: { fr: D.text.fr._title, en: D.text.en._title }, text: { fr: D.text.fr._rule, en: D.text.en._rule }, get medal() { return app.progress.v2?.defis?.[D.id]?.medal || 0; }, get best() { const b = app.progress.v2?.defis?.[D.id]?.best; return b ? b.toLocaleString(app.lang === 'fr' ? 'fr-FR' : 'en-US') : ''; }, start: () => app.startDefi(D.id) }]));
 export { THREE };

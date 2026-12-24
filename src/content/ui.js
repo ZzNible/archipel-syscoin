@@ -25,6 +25,7 @@ export const UI = {
     // result
     postcard: 'Carte postale de l’archipel', savePic: 'Enregistrer l’image', sharePic: 'Partager', saved: 'Image enregistrée', cardLine: 'J’ai rallumé l’Archipel Syscoin', cardSub: 'Un jeu communautaire pour comprendre Syscoin', perfect: 'Toutes les lanternes brillent',
     // challenges
+    challenge: 'Défi', dailyDefi: 'Le défi du jour', rivalSays: 'Score à battre : {n}', rival: 'À battre', rivalBeaten: 'Battu !', ready: 'Commencer', toGo: 'encore {n} points', streak: 'Meilleure série', perfects: 'Coups parfaits', again2: 'Rejouer', dare: 'Défier quelqu’un', learnIt: 'Comprendre sur l’île', toSea: 'Reprendre la mer', quitDefi: 'Quitter le défi', dareText: 'J’ai fait {n} points au défi « {t} » de l’Archipel Syscoin. À ton tour, avec exactement le même tirage.', dareCode: 'Code du défi : {c}',
     rank0: 'Pas encore de médaille', rank1: 'Médaille de bronze', rank2: 'Médaille d’argent', rank3: 'Médaille d’or', record: 'Nouveau record', goNow: 'C’est parti !', boost: 'Vent arrière', timeLeft: 'Temps', key_enter: 'Entrée', key_space: 'Espace', north: 'N', south: 'S', east: 'E', west: 'O', compass: 'Boussole',
   },
   en: {
@@ -52,6 +53,7 @@ export const UI = {
     // result
     postcard: 'Postcard from the archipelago', savePic: 'Save the picture', sharePic: 'Share', saved: 'Picture saved', cardLine: 'I relit the Syscoin Archipelago', cardSub: 'A community game to understand Syscoin', perfect: 'Every lantern is shining',
     // challenges
+    challenge: 'Challenge', dailyDefi: 'Today’s challenge', rivalSays: 'Score to beat: {n}', rival: 'To beat', rivalBeaten: 'Beaten!', ready: 'Start', toGo: '{n} points to go', streak: 'Best streak', perfects: 'Perfect moves', again2: 'Play again', dare: 'Challenge a friend', learnIt: 'Learn it on the island', toSea: 'Back to the sea', quitDefi: 'Leave the challenge', dareText: 'I scored {n} points in the “{t}” challenge of the Syscoin Archipelago. Your turn, with exactly the same draw.', dareCode: 'Challenge code: {c}',
     rank0: 'No medal yet', rank1: 'Bronze medal', rank2: 'Silver medal', rank3: 'Gold medal', record: 'New best', goNow: 'Go!', boost: 'Tailwind', timeLeft: 'Time', key_enter: 'Enter', key_space: 'Space', north: 'N', south: 'S', east: 'E', west: 'W', compass: 'Compass',
   },
 };

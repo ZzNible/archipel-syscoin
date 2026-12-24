@@ -38,7 +38,7 @@ export class Flight {
   dress() { this.app.player.dress(this.prog.looks); }
   density() { this.app.fx.density = { high: 1, medium: 0.7, low: 0.42 }[this.app.quality] || 1; }
   /** options of the player */
-  apply() { const v = this.prog.v; this.app.player.easy = v.easy; this.app.input.invert = v.inv; }
+  apply() { const v = this.prog.v; if (this.app.settings) v.easy = this.app.settings.easy; this.app.player.easy = v.easy; this.app.input.invert = v.inv; }
   words() { this.hud.words(); this.guide.words(); this.race.placeSigns(); if (this.panel.yard) this.panel.drawYard(); }
   promote(r) { const n = this.t('ranks')[r]; setTimeout(() => { this.hud.note({ title: this.t('rankUp', { n }), text: r < 6 ? this.t('yardIntro') : this.t('rankTop'), ms: 6500 }); this.sfx('medal', 'star'); if (this.app.mode === 'fly') this.app.fx.confetti(this.app.player.pos.clone().addScaledVector(this.app.player.fwd, 12), 80); this.app.player.g.pilot?.emote('joy', 2.6); }, 900); }
   /** the autopilot takes the boat to an activity */
