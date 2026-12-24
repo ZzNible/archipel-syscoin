@@ -59,6 +59,12 @@ const KEYS = [
   { t: 1.0, top: '#030819', mid: '#0b1c4a', low: '#1b3a70', hor: '#4a6ea6', anti: '#1c3c70', sun: '#26305c', key: '#c6d8ff', ki: 3.0, hs: '#6b82d0', hg: '#2c3368', hi: 1.45, fs: '#aab8ea', fa: '#8ba2ee', bo: '#35457a', bk: 0.22, el: -16, night: 1.0, fog: 0.00165, sea: '#071737', shal: '#1f5c80' },
 ];
 
+const _im = new THREE.Matrix4(), _big = new WeakMap();
+/** largest scale among the copies of an instanced thing (64 of them at most are looked at, once) */
+const copies = o => { let s = _big.get(o); if (!s) { s = 0; for (let i = 0, d = Math.max(1, Math.floor(o.count / 64)); i < o.count; i += d) { o.getMatrixAt(i, _im); s = Math.max(s, _im.getMaxScaleOnAxis()); } if (s) _big.set(o, s); } return s || 1; };
+/** the wide shadow map has one point every 25 to 50 cm: what is less than a metre across is left out of it */
+const coarse = fr => { const see = fr.intersectsObject; fr.intersectsObject = function (o) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis() * (o.isInstancedMesh ? copies(o) : 1) >= 0.5 && see.call(this, o); }; };
+
 export class Env {
   constructor(scene) {
     this.t = 0; this.target = 0; this.storm = 0; this.stormTarget = 0;
@@ -71,7 +77,7 @@ export class Env {
     // the whole archipelago in one wide shadow map, redrawn only when the sun moves (no light of its own)
     this.far = new THREE.DirectionalLight('#fff', 0); this.far.name = 'far'; this.far.castShadow = true;
     const f = this.far.shadow; f.mapSize.set(2048, 2048); f.autoUpdate = false; f.needsUpdate = true; f.bias = -0.0012; f.normalBias = 0.55; f.radius = 1.5; f.camera.near = 10; f.camera.far = 900; f.camera.left = f.camera.bottom = -262; f.camera.right = f.camera.top = 262; f.camera.updateProjectionMatrix();
-    scene.add(this.key, this.key.target, this.far, this.far.target, this.hemi);
+    coarse(f.getFrustum()); scene.add(this.key, this.key.target, this.far, this.far.target, this.hemi);
     this.seaDeep = C('#1d5a86'); this.seaShal = C('#53c0b8');
     this.focus = new THREE.Vector3();
     this._a = C('#000'); this._b = C('#000'); this._x = new THREE.Vector3(); this._y = new THREE.Vector3(); this._f = new THREE.Vector3(); this._farDir = new THREE.Vector3(); this._farAge = 99;
@@ -147,8 +153,8 @@ export class Env {
     this.key.target.position.copy(this.focus);
     this.key.position.copy(this.focus).addScaledVector(this.keyDir, 200);
     this.key.target.updateMatrixWorld();
-    this._farAge += dt; const moved = this._farDir.dot(this.keyDir) < 0.99995;
-    if (on && (this._farAge > 98 || moved && this._farAge > 0.35 || this._farAge > 12 && this.span > 60)) { this._farAge = 0; this._farDir.copy(this.keyDir); f.position.copy(this.keyDir).multiplyScalar(420); f.target.position.set(0, 0, 0); f.target.updateMatrixWorld(); f.updateMatrixWorld(); f.shadow.needsUpdate = true; }
+    this._farAge += dt; const moved = this._farDir.dot(this.keyDir) < 0.99995, g = globalThis.__game, place = (g?.mode || '') + (g?.level?.id || ''); if (place !== this._farPlace) { this._farPlace = place; if (this._farAge < 98) this._farAge = Math.min(this._farAge, 0.4); } // the picture that opens an island has enough to do
+    if (on && (this._farAge > 98 || moved && this._farAge > 1 || this._farAge > 12 && this.span > 60)) { this._farAge = 0; this._farDir.copy(this.keyDir); f.position.copy(this.keyDir).multiplyScalar(420); f.target.position.set(0, 0, 0); f.target.updateMatrixWorld(); f.updateMatrixWorld(); f.shadow.needsUpdate = true; }
   }
 }
 
