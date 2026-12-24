@@ -14,7 +14,7 @@ for (const id of list) {
   p.on('console', m => { const t = m.text(); if (/GPU stall|swiftshader|GroupMarker/i.test(t)) return; if (m.type() === 'error') errs.push(t); else if (m.type() === 'warning') warns.push(t); }); p.on('pageerror', e => errs.push(String(e.stack || e)));
   await p.goto('file://' + path.resolve('dist/' + outName) + `?test=1&q=${opt('q', 'high')}&lang=${lang}${shots || has('render') ? '' : '&nr'}#${id}`); await p.waitForFunction('window.__game?.mode==="level"||window.__lastError', null, { timeout: 90000 });
   await p.evaluate('__game.noRender=true;__game.fast=' + (shots && !from ? 1 : 3));
-  k = 0; const t0 = Date.now(); let still = 0, done = false, lastSig = '', log = [], stars = 0;
+  k = 0; const t0 = Date.now(); let still = 0, done = false, lastSig = '', lastAct = '', log = [], stars = 0;
   const snap = async name => { if (!shots) return; k++; if ((k < from || k > to) && !/stuck|offscreen|end/.test(name)) return; await p.evaluate('new Promise(r=>{const g=__game,t=g.time+1.9;g.fast=2;const f=()=>g.time>=t?(g.fast=1,r()):requestAnimationFrame(f);f()})'); await p.evaluate('new Promise(r=>{__game.noRender=false;requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))})'); await p.screenshot({ path: `${dir}/${String(k).padStart(2, '0')}-${name}.png` }); await p.evaluate('__game.noRender=true'); };
   while ((Date.now() - t0) / 1000 < max) {
     const s = await p.evaluate(() => { const g = window.__game, u = g.ui, q = s => document.querySelector(s); const err = window.__lastError; if (g.mode !== 'level') return { mode: g.mode, err, stars: g.progress.stars }; const card = q('#card'), dlg = q('#dlg'); const box = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 40) }; };
@@ -25,7 +25,7 @@ for (const id of list) {
       if (h.tap && !h.tap.enabled || h.drag && !h.drag.enabled) return { ...base, act: 'wait' };
       const kind = h.drag ? 'drag' : h.hold ? 'hold' : h.move ? 'move' : 'click'; return { ...base, act: kind, what: h.dom || kind, ...pt, to: h.drag ? g.hintPoint({ tap: h.to }) : null, ms: h.ms }; });
     if (s.err) { errs.push(s.err); break; } if (s.mode !== 'level') { done = s.mode === 'fly'; stars = s.stars?.[id] || 0; break; }
-    const sig = [s.act, s.what, s.obj, s.dlg, s.q].join('|'); if (sig !== lastSig) { log.push(`${s.time?.toFixed(1)}s ${s.act}${s.what ? ':' + s.what : ''} | ${s.obj || ''} | ${(s.dlg || s.q || '').slice(0, 150)}`); if (shots) await snap(s.what?.replace(/\W+/g, '') || s.act); lastSig = sig; still = 0; } else still++;
+    const sig = [s.act, s.what, s.obj, s.dlg, s.q].join('|'); if (sig !== lastSig) { log.push(`${s.time?.toFixed(1)}s ${s.act}${s.what ? ':' + s.what : ''} | ${s.obj || ''} | ${(s.dlg || s.q || '').slice(0, 150)}`); if (shots && s.act !== 'wait' && lastAct !== 'wait') await snap(s.what?.replace(/\W+/g, '') || s.act); /* a picture takes two seconds: never between a wait and the touch that must fall right */ lastAct = s.act; lastSig = sig; still = 0; } else still++;
     if (still > (s.act === 'wait' || s.act === 'none' ? 260 : 60)) { errs.push('STUCK at ' + sig); await snap('stuck'); break; }
     if (s.act === 'none' || s.act === 'wait') { await p.waitForTimeout(90); continue; }
     if (s.x < 0 || s.y < 0 || s.x > W || s.y > H) { await p.waitForTimeout(150); if (still > 25) { errs.push(`OFFSCREEN ${s.x | 0},${s.y | 0} ${sig}`); await snap('offscreen'); break; } continue; }
