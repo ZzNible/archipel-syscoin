@@ -47,11 +47,11 @@ export class Interface {
   /** runs before the game reads the keyboard; what is used here goes no further */
   key(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const A = this.app, k = e.key, low = k.toLowerCase(), field = e.target.matches?.('input,textarea'), card = this.$('#card'), eat = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (k === 'Escape') { eat(); if (e.repeat) return; if (this.popEl) this.popover(null); else if (card) { const x = card.querySelector('[data-close],[data-back]'); if (x) x.click(); } else if (['level', 'fly', 'cut'].includes(A.mode) && !this.el.classList.contains('cine')) this.pause(); return; }
+    if (k === 'Escape') { eat(); if (e.repeat) return; if (this.popEl) this.popover(null); else if (card) { const x = card.querySelector('[data-close],[data-back]'); if (x) x.click(); } else if (A.flight?.panel?.yard) A.flight.panel.closeYard?.(); else if (['level', 'fly', 'cut', 'play'].includes(A.mode) && !this.el.classList.contains('cine')) this.pause(); return; }
     const scope = card || this.$('#title:not(.off)'); if (field && !(k === 'ArrowDown' && e.target.type === 'search')) return;
     if (scope && (k === 'ArrowDown' || k === 'ArrowUp')) { const F = [...scope.querySelectorAll('button:not([disabled]),a[href],input')].filter(x => x.offsetParent), i = F.indexOf(document.activeElement), n = i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : -1) + F.length) % F.length; F[n]?.focus(); A.audio?.play('hover'); eat(); return; }
     if (card && /^[1-4]$/.test(k)) { const q = card.querySelector(`.quiz button:nth-child(${k}):not([disabled])`); if (q) { eat(); q.click(); return; } }
-    if (e.repeat || card || !['fly', 'level'].includes(A.mode)) return; if (low === 'm') { eat(); this.map(); } else if (low === 'c') { eat(); this.codex(); } else if (low === 'l') { eat(); this.log(); }
+    if (e.repeat || card || A.flight?.panel?.yard || !['fly', 'level'].includes(A.mode)) return; if (low === 'm') { eat(); this.map(); } else if (low === 'c') { eat(); this.codex(); } else if (low === 'l' && A.mode === 'level') { eat(); this.log(); }
   }
   /** a tap on the empty scene also turns the page */
   advance() { const d = this.$('#dlg'); if (!d || !this.dlg || this.$('#card') || performance.now() - this.dlg.at < 260) return; if (this.dlg.typing()) this.dlg.all(); else if (this.dlg.done) d.click(); }

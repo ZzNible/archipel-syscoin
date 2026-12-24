@@ -1,6 +1,6 @@
 // Arcade parts of the interface, called by the flight: quest, score, timer, countdown, medals, compass, prompt, gauges. Mixed into Interface.
 import { icon, medal, ISLE } from './ui_art.js';
-import { esc, rich, clock } from './ui_text.js';
+import { esc, rich, plain, clock } from './ui_text.js';
 const again = (e, a) => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = a || ''; };
 
 export const Play = {
@@ -31,8 +31,9 @@ export const Play = {
   },
   /** ui.medal({ rank: 0..3, title, lines, best, actions: [{ id, label }] }) -> id of the button pressed. lines: 'text' | [label, value] | { label, value } */
   medal({ rank = 0, title = '', lines = [], best, record, actions } = {}) {
-    const L = this.L, acts = actions?.length ? actions : [{ id: 'ok', label: L.cont }], row = l => typeof l === 'string' ? ['', l] : Array.isArray(l) ? l : [l.label ?? '', l.value ?? ''];
-    return new Promise(res => { const c = this.card(`${rank ? '<div class="rays"></div>' : ''}<div class="bigm">${medal(rank)}</div><p class="kick">${L['rank' + rank]}</p><h2>${rich(title)}</h2>${record ? `<span class="rec">${L.record}</span>` : ''}<dl>${lines.map(row).map(([a, b], i) => `<div style="--i:${i}">${a ? `<dt>${rich(a)}</dt>` : ''}<dd>${rich(b)}</dd></div>`).join('')}${best != null && best !== '' ? `<div class="bst" style="--i:${lines.length}"><dt>${L.best}</dt><dd>${esc(typeof best === 'number' ? this.time(best) : best)}</dd></div>` : ''}</dl><div class="foot">${acts.map((a, i) => `<button class="btn ${a.kind ?? (i ? 'ghost' : '')}" data-id="${esc(a.id)}">${rich(a.label)}</button>`).join('')}</div>`, { close: false, pause: true, cls: `mid med r${rank} quiet` }); this.app.audio?.play(rank ? 'medal' : 'page', { rank }); if (rank) setTimeout(() => { const m = c.querySelector('.medal'); if (m?.isConnected) this.sparkle(m, 10 + rank * 5); }, 480); c.querySelector('.foot').onclick = e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id != null) { this.closeCard(); res(id); } }; });
+    const L = this.L, A = this.app, acts = actions?.length ? actions : [{ id: 'ok', label: L.cont }], row = l => typeof l === 'string' ? ['', l] : Array.isArray(l) ? l : [l.label ?? '', l.value ?? ''];
+    if (typeof best === 'boolean') { record ??= best; best = null; } const kick = L['rank' + rank], same = plain(title).trim().toLowerCase() === kick.toLowerCase(), hero = (a, b, i) => !i && !a && plain(b).trim().length <= 12 ? 'class="hero" ' : '', said = record ? lines.filter(l => typeof l !== 'string' || !/^(new|nouveau) /i.test(plain(l).trim())) : lines, heard = A.audio?.ctx?.currentTime - A.audio?.said?.medal0 < 2.5;
+    return new Promise(res => { const c = this.card(`${rank ? '<div class="rays"></div>' : ''}<div class="bigm">${medal(rank)}</div>${same ? '' : `<p class="kick">${kick}</p>`}<h2>${rich(title)}</h2>${record ? `<span class="rec">${L.record}</span>` : ''}<dl>${said.map(row).map(([a, b], i) => `<div ${hero(a, b, i)}style="--i:${i}">${a ? `<dt>${rich(a)}</dt>` : ''}<dd>${rich(b)}</dd></div>`).join('')}${best != null && best !== '' ? `<div class="bst" style="--i:${lines.length}"><dt>${L.best}</dt><dd>${esc(typeof best === 'number' ? this.time(best) : best)}</dd></div>` : ''}</dl><div class="foot">${acts.map((a, i) => `<button class="btn ${a.kind ?? (i ? 'ghost' : '')}" data-id="${esc(a.id)}">${rich(a.label)}</button>`).join('')}</div>`, { close: false, pause: true, cls: `mid med r${rank} quiet` }); if (!heard) A.audio?.play(rank ? 'medal' : 'page', { rank }); if (rank) setTimeout(() => { const m = c.querySelector('.medal'); if (m?.isConnected) this.sparkle(m, 10 + rank * 5); }, 480); c.querySelector('.foot').onclick = e => { const id = e.target.closest('[data-id]')?.dataset.id; if (id != null) { this.closeCard(); res(id); } }; });
   },
   /** ui.compass([{ id, x, z, name, lit, target }], { x, z, yaw }): a round brass chart that turns with the boat; null hides it */
   compass(list, pose) {

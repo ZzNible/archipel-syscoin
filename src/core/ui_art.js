@@ -38,7 +38,7 @@ const I = {
   core: '<path d="M6 20.500v-14h5v14M13 20.500v-11h5v11M6 10h5M13 13h5M4 20.500h16M6 6.500 8.500 3.500 11 6.500"/>', zksys: '<path d="M12 20.500c-5 0-7.500-3-8-6.500 3 0 5 .8 6.500 2.500C9 12 10 8 12 4.500c2 3.500 3 7.500 1.500 12 1.500-1.700 3.500-2.500 6.500-2.500-.5 3.500-3 6.500-8 6.500z"/>', pali: '<circle cx="8" cy="9" r="4"/><path d="m11 11.800 8 8M16.500 17.200l2-2M14 14.700l1.700-1.700"/>', all: '<path d="M5 6h14M5 12h14M5 18h14"/>',
 };
 export const icon = (k, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[k] || I.shard}</svg>`;
-const masks = () => ['hint', 'quit', 'helm', 'tap', 'drag', 'hold', 'pick', 'eye', 'medal', 'cam', 'wind', 'flag'].map(k => `--i-${k}:${uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${I[k].replace(/currentColor/g, '#000')}</svg>`)};`).join('');
+const masks = () => ['hint', 'quit', 'helm', 'tap', 'drag', 'hold', 'pick', 'eye', 'medal', 'cam', 'wind', 'flag', 'log'].map(k => `--i-${k}:${uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${I[k].replace(/currentColor/g, '#000')}</svg>`)};`).join('');
 
 // ---------- islands: one emblem and one colour each ----------
 export const ISLE = {
