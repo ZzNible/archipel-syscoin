@@ -12,6 +12,8 @@ const V = p => Array.isArray(p) ? new THREE.Vector3(...p) : p.clone(), Y = new T
 /** Squash and stretch that never fights with the chapter: if somebody else sets the scale in between, that new scale becomes the base. */
 const bases = new WeakMap();
 function squash(o, k) { let b = bases.get(o); if (!b) { if (k === 1) return; bases.set(o, b = { base: o.scale.clone(), last: o.scale.clone() }); } if (!o.scale.equals(b.last)) b.base.copy(o.scale); if (k === 1) { o.scale.copy(b.base); bases.delete(o); return; } const w = 1 / Math.sqrt(k); o.scale.set(b.base.x * w, b.base.y * k, b.base.z * w); b.last.copy(o.scale); }
+/** give back the memory of what a chapter built; anything shared is simply sent again to the graphics card at its next use */
+export const release = root => root.traverse(o => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton?.dispose(); for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]?.isCanvasTexture) m[k].dispose(); });
 let ringT; const ringTex = () => ringT ||= (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(0.62, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#fff'; x.lineCap = 'round'; x.lineWidth = 5; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(64, 64, 50, i * Math.PI / 2 + 0.28, (i + 1) * Math.PI / 2 - 0.28); x.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 
 /** Camera rig used in levels. All positions are given in stage coordinates (metres, y = 0 is the plaza). */
@@ -44,7 +46,7 @@ function orbit(p0, l0, p1, l1) {
 
 export class Ctx {
   constructor(app, isle, level) {
-    this.app = app; this.isle = isle; this.level = level; this.stage = isle.stage; this.root = new THREE.Group(); this.stage.add(this.root);
+    this.app = app; this.isle = isle; this.level = level; this.stage = isle.stage; this.root = new THREE.Group(); this.made = new Set(); this.stage.add(this.root);
     this.ui = app.ui; this.fx = app.fx; this.env = app.env; this.audio = app.audio; this.dead = false; this.rej = new Set(); this.ups = new Set(); this.offs = []; this.mistakes = 0; this.time = 0; this.hint = null; this.EASE = EASE; this.dir = { who: null, me: null, t: 0, hold: 0, said: '', pulse: -9 };
     const rig = app.rig, self = this; rig.space = this.stage; rig.follow = null;
     this.cam = {
@@ -70,7 +72,7 @@ export class Ctx {
   t(k, vars) { const T = this.level.text, s = (T[this.lang] || T.fr)[k] ?? T.fr[k]; if (s == null) { console.warn('missing text', this.level.id, k); return k; } return typeof s === 'string' && vars ? s.replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '') : s; }
   _p(fn) { if (this.dead) return Promise.reject(ABORT); return new Promise((res, rej) => { this.rej.add(rej); const ok = v => { this.rej.delete(rej); if (!this.dead) res(v); }; fn(ok, rej); }); }
   abort() { this.dead = true; this._quiet(); this.app.post?.focus?.(null); this.app.rig.leanTo = 0; for (const r of this.rej) r(ABORT); this.dispose(); }
-  dispose() { this.dead = true; this.offs.forEach(f => f()); this.offs = []; this.ups.clear(); this.stage.remove(this.root); this.ui.clearLevel(); this.app.input.items = []; this.app.input.active = null; this.app.input.hover = null; this.app.input.dom.style.cursor = ''; this.app.onPointer = null; this.app.onEmptyDown = null; this.app.audio.setMood(0); this.root.traverse(o => { if (o.isMesh && o.geometry?.userData.own) o.geometry.dispose(); }); }
+  dispose() { this.dead = true; this.offs.forEach(f => f()); this.offs = []; this.ups.clear(); this.stage.remove(this.root); this.ui.clearLevel(); this.app.input.items = []; this.app.input.active = null; this.app.input.hover = null; this.app.input.dom.style.cursor = ''; this.app.onPointer = null; this.app.onEmptyDown = null; this.app.audio.setMood(0); for (const o of [this.root, ...this.made]) release(o); this.made.clear(); }
   tick(dt) { this.time += dt; for (const f of [...this.ups]) f(dt, this.time); if (!this.dead) this._direct(dt); }
 
   // ----- staging: who is on stage, who speaks, who listens -----
@@ -178,7 +180,7 @@ export class Ctx {
   _spark(p, color, size) { if (this.dead || this.app.reduced) return; const g = glow(color, 1, 0); g.position.copy(p); this.app.scene.add(g); let t = 0; const kill = () => { this.app.scene.remove(g); g.material.dispose(); }, off = this.on(dt => { t += dt; const k = t / 0.36; if (k >= 1) { off(); kill(); const i = this.offs.indexOf(kill); if (i >= 0) this.offs.splice(i, 1); return; } g.scale.setScalar(size * (k < 0.18 ? 1 - k * 2.6 : 0.53 + (k - 0.18) * 2.1)); g.material.opacity = k < 0.18 ? 0.9 : 0.9 * (1 - (k - 0.18) / 0.82) ** 2; }); this.offs.push(kill); }
   ring(at, color, o) { this.fx.ring(this.world(at), color, o); }
   beam(a, b, color, o) { return this.fx.beam(this.world(a), this.world(b), color, o); }
-  add(...o) { this.root.add(...o); return o[0]; }
+  add(...o) { this.root.add(...o); for (const x of o) this.made.add(x); return o[0]; }
   glow(color, size, pos, op) { const g = glow(color, size, op); if (pos) g.position.set(...pos); this.root.add(g); return g; }
   light(color, intensity, pos, dist = 30) { const l = new THREE.PointLight(color, intensity, dist, 1.7); l.position.set(...pos); this.root.add(l); return l; }
 }

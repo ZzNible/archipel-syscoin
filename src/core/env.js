@@ -148,7 +148,7 @@ export class Env {
     this.key.position.copy(this.focus).addScaledVector(this.keyDir, 200);
     this.key.target.updateMatrixWorld();
     this._farAge += dt; const moved = this._farDir.dot(this.keyDir) < 0.99995;
-    if (on && (this._farAge > 12 || moved && this._farAge > 0.35)) { this._farAge = 0; this._farDir.copy(this.keyDir); f.position.copy(this.keyDir).multiplyScalar(420); f.target.position.set(0, 0, 0); f.target.updateMatrixWorld(); f.updateMatrixWorld(); f.shadow.needsUpdate = true; }
+    if (on && (this._farAge > 98 || moved && this._farAge > 0.35 || this._farAge > 12 && this.span > 60)) { this._farAge = 0; this._farDir.copy(this.keyDir); f.position.copy(this.keyDir).multiplyScalar(420); f.target.position.set(0, 0, 0); f.target.updateMatrixWorld(); f.updateMatrixWorld(); f.shadow.needsUpdate = true; }
   }
 }
 

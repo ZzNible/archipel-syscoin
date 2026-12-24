@@ -29,7 +29,7 @@ for (const id of list) {
     if (still > (s.act === 'wait' || s.act === 'none' ? 260 : 60)) { errs.push('STUCK at ' + sig); await snap('stuck'); break; }
     if (s.act === 'none' || s.act === 'wait') { await p.waitForTimeout(90); continue; }
     if (s.x < 0 || s.y < 0 || s.x > W || s.y > H) { await p.waitForTimeout(150); if (still > 25) { errs.push(`OFFSCREEN ${s.x | 0},${s.y | 0} ${sig}`); await snap('offscreen'); break; } continue; }
-    const M = p.mouse; if (s.act === 'click') { await M.move(s.x, s.y); await M.down(); await M.up(); } else if (s.act === 'hold') { await M.move(s.x, s.y); await M.down(); await p.waitForTimeout(s.ms || 700); await M.up(); } else if (s.act === 'move') await M.move(s.x, s.y); else if (s.act === 'drag') { await M.move(s.x, s.y); await M.down(); for (let i = 1; i <= 6; i++) { await M.move(s.x + (s.to.x - s.x) * i / 6, s.y + (s.to.y - s.y) * i / 6); await p.waitForTimeout(16); } await M.up(); }
+    const M = p.mouse; if (s.act === 'click') { await M.move(s.x, s.y); await M.down(); await M.up(); } else if (s.act === 'hold') { await M.move(s.x, s.y); await M.down(); await p.waitForFunction(t => !window.__game.ctx || window.__game.ctx.time >= t, s.time + (s.ms || 700) / 1000, { timeout: 15000 }).catch(() => {}); await M.up(); } else if (s.act === 'move') await M.move(s.x, s.y); else if (s.act === 'drag') { await M.move(s.x, s.y); await M.down(); for (let i = 1; i <= 6; i++) { await M.move(s.x + (s.to.x - s.x) * i / 6, s.y + (s.to.y - s.y) * i / 6); await p.waitForTimeout(16); } await M.up(); }
     await p.waitForTimeout(s.what === 'dlg' ? 40 : 110);
   }
   if (!done && !errs.length) errs.push('TIMEOUT after ' + max + ' s'); if (shots) await snap('end'); const gt = log.at(-1)?.split('s ')[0];

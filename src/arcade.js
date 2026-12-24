@@ -32,10 +32,10 @@ export class Arena extends Ctx {
   get mult() { return Math.min(5, 1 + Math.floor(this.combo / 4)); }
   _xy(at) { if (!at) return { x: innerWidth / 2, y: innerHeight * 0.36 }; const v = this.world(at).project(this.app.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight }; }
   /** a good move. quality: 'good' | 'great' | 'perfect'; at: object or stage position; word: text key shown instead of the points */
-  hit(quality = 'good', { at = null, base = 100, word = null, quiet = false } = {}) {
+  hit(quality = 'good', { at = null, base = 100, word = null, quiet = false, ring = 1.6 } = {}) {
     if (!this.live) return 0; const p = Math.round(base * QUAL[quality] * this.mult / 10) * 10; this.points += p; this.combo++; this.hits++; if (quality === 'perfect') this.perfects++; this.top = Math.max(this.top, this.combo);
     const { x, y } = this._xy(at); this.ui.pop(word ? this.t(word) : `+${p}`, { kind: quality, x, y }); this._show();
-    if (!quiet) this.audio.play(quality === 'good' ? 'ring' : quality, { pitch: Math.min(12, this.combo) }); if (at) { this.burst(at, quality === 'perfect' ? PAL.lamp : PAL.good, quality === 'perfect' ? 26 : 12, { speed: quality === 'perfect' ? 5 : 3, life: 0.7 }); if (quality === 'perfect') this.ring(at, PAL.lamp); }
+    if (!quiet) this.audio.play(quality === 'good' ? 'ring' : quality, { pitch: Math.min(12, this.combo) }); if (at) { this.burst(at, quality === 'perfect' ? PAL.lamp : PAL.good, quality === 'perfect' ? 26 : 12, { speed: quality === 'perfect' ? 5 : 3, life: 0.7 }); if (quality === 'perfect' && ring) this.ring(at, PAL.lamp, { size: ring, dur: 0.5 }); }
     if (this.combo && this.combo % 10 === 0) { this.app.post?.pulse?.(0.6); this.audio.play('combo'); } return p;
   }
   /** a wrong move: the combo breaks, a few seconds go, and the reason is said (not more than once every few seconds) */
