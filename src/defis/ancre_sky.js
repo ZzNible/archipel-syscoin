@@ -43,7 +43,7 @@ export function dial(size, n, color, dim = '#6a6fb0', color2 = PAL.btc) {
 const GROUP = `uniform float uL,uR,uS,uW,uA,uF; uniform vec3 uCL,uCR,uG; uniform sampler2D uT; varying vec2 vP;
 float mark(float i, vec2 q){ if(max(abs(q.x),abs(q.y))>.5) return 0.; return texture2D(uT,vec2((i+q.x+.5)/12.,q.y+.5)).a; }
 void main(){ float r=length(vP), w=fwidth(r)*1.2, left=step(vP.x,0.); vec3 mine=mix(uCR,uCL,left), won=mix(uCL,uCR,uW);
- float al=.80*smoothstep(.95+w,.95-w,r); vec3 c=mix(vec3(.016,.020,.075),vec3(.05,.035,.02),uS);
+ float al=.88*smoothstep(.95+w,.95-w,r); vec3 c=mix(vec3(.016,.020,.075),vec3(.05,.035,.02),uS);
  float u=(atan(abs(vP.x),-vP.y)/3.14159-.075)/.85, f=fract(u*8.), on=step(floor(u*8.)+.5,mix(uR,uL,left)), gap=smoothstep(.05,.13,f)*smoothstep(.95,.87,f)*step(0.,u)*step(u,1.), seg=smoothstep(.085+w,.085-w,abs(r-.76))*gap;
  c=mix(c,mine*mix(.20,1.45,on),seg); al=max(al,seg*mix(.75,1.,on));
  float n=mark(mix(floor(uR+.5),floor(uL+.5),left),(vP-vec2(mix(.29,-.29,left),.0))/vec2(.53,.70))*(1.-uS); c=mix(c,mix(mine,vec3(1.),.35)*1.9,n); al=max(al,n);
@@ -74,7 +74,7 @@ export function pads(g, t, { tap = false } = {}) {
   const box = document.createElement('div'); box.style.cssText = 'position:absolute;inset:0;pointer-events:none;'; const P = {}, O = { box, on: null };
   const one = (id, side, word, sub, c1, c2, clip, arrow) => {
     const e = document.createElement(tap ? 'button' : 'div'); if (tap) { e.type = 'button'; e.dataset.pad = id; e.onclick = () => O.on?.(id); }
-    e.style.cssText = `position:absolute;${side}:calc(clamp(8px,1.9vw,26px) + var(--s${side[0]}));bottom:calc(clamp(10px,2.6vh,22px) + var(--sb));width:clamp(134px,14.5vw,186px);padding:0;border:0;background:none;font:inherit;transition:opacity .2s;filter:drop-shadow(0 8px 12px #0b0e3a80);${tap ? 'cursor:pointer;' : ''}`;
+    e.style.cssText = `position:absolute;${side}:calc(clamp(8px,1.9vw,26px) + var(--s${side[0]}));bottom:calc(clamp(10px,2.6vh,22px) + var(--sb));width:clamp(134px,14.5vw,186px);transform-origin:${side} bottom;padding:0;border:0;background:none;font:inherit;transition:opacity .2s;filter:drop-shadow(0 8px 12px #0b0e3a80);${tap ? 'cursor:pointer;' : ''}`;
     e.innerHTML = `<span style="display:grid;justify-items:center;gap:1px;padding:clamp(8px,1.6vh,13px) 8px clamp(9px,1.8vh,15px);clip-path:${clip};background:linear-gradient(${c1},${c2});color:#fff;text-shadow:0 1px 5px #0006"><b style="font:800 clamp(18px,1.8vw,24px)/1.05 var(--body);letter-spacing:.01em;white-space:nowrap">${arrow[0]}${word}${arrow[1]}</b><span style="font:700 max(14px,var(--t1))/1.1 var(--body);white-space:nowrap">${sub}</span></span>`; box.append(e); P[id] = { e, k: 1, v: 0, dim: 1, want: 1 };
   };
   one('left', 'left', t('b_keep'), t('s_keep'), '#4b80ff', '#1746d8', 'polygon(9% 0,91% 0,100% 50%,91% 100%,9% 100%,0 50%)', ['‹ ', '']); one('right', 'right', t('b_adv'), t('s_adv'), '#d9690c', '#a84a04', 'polygon(0 0,88% 0,100% 50%,88% 100%,0 100%,6% 50%)', ['', ' ›']); g.ui.el.append(box);
@@ -111,9 +111,9 @@ export class Crossing {
     this.boat = skiff(); this.boat.scale.setScalar(SK); this.boat.rotation.order = 'ZYX'; root.add(this.boat); g.app.player.g.visible = false; g.offs.push(() => { g.app.player.g.visible = true; });
     if (this.o.maren && !q) { const m = this.maren = villager('#20707c', { hat: 'bun', scale: 0.62 }); m.position.set(0, -0.12, 0.86); this.boat.add(m); }
     this.lampK = 0; this.lampG = glow(PAL.lock, 9, 0); this.lampG.position.set(0, 1.4, 0); this.boat.add(this.lampG); this.dawnK = 0; this.dawn = glow(PAL.lock, 60, 0); this.dawn.visible = false; root.add(this.dawn);
-    if (!q) { const mk = (c, x) => new Ribbon(g.app.scene, c, x), L = [this.rib = mk(PAL.lamp, { n: 46, width: 0.15, k: 1.5 }), this.trail = mk(PAL.btcLight, { n: 20, width: 0.42, k: 1.7 })]; this.free = () => { for (const r of L) { r.m.removeFromParent(); r.m.geometry.dispose(); r.m.material.dispose(); } }; g.offs.push(this.free); }
+    if (!q) { const mk = (c, x) => new Ribbon(g.app.scene, c, x), L = [this.rib = mk(PAL.lamp, { n: 46, width: 0.15, k: 1.5 }), this.trail = mk(PAL.btc, { n: 20, width: 0.3, k: 1.3 })]; this.free = () => { for (const r of L) { r.m.removeFromParent(); r.m.geometry.dispose(); r.m.material.dispose(); } }; g.offs.push(this.free); }
     // the reticle on the candidate, the clock of the last Bitcoin block
-    this.ret = dial(this.port ? 7.7 : 8.2, 5, '#ffe2a8'); this.clock = dial(5.4, 12, '#ffd58a'); this.clock.u.uA.value = 0; root.add(this.ret, this.clock); this.tipGlow = glow(PAL.btcLight, 6, 0.5); root.add(this.tipGlow); this.ret.u.uA.value = 0;
+    this.ret = dial(this.port ? 7.7 : 7.9, 5, '#ffe2a8'); this.clock = dial(5.4, 12, '#ffd58a'); this.clock.u.uA.value = 0; root.add(this.ret, this.clock); this.tipGlow = glow(PAL.btcLight, 6, 0.5); root.add(this.tipGlow); this.ret.u.uA.value = 0;
     this.at = { cand: new THREE.Object3D(), tip: new THREE.Object3D(), rival: new THREE.Object3D(), ref: new THREE.Object3D(), votes: new THREE.Object3D() }; root.add(...Object.values(this.at));
     // physics of the pendulum
     this.th = 0.12; this.vth = 0; this.L = this.L0 = ROPE; this.mast = V3(); this.piv = V3(); this.fly = null; this.drops = []; this.roll = 0; this.lag = 0; this.punch = 0; this.sp = 0.3; this.litA = 1; this.litB = 0; this.bk = 0; this.age = 0; this.grip = 0; this.aim = V3(); this.kick = 0; this.jolt = 0; this.run = -1; this.heat = 0; this.puff = 0; this.side = 0; this.doubts = true;

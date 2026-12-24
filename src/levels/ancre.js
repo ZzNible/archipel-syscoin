@@ -104,7 +104,7 @@ async function play(ctx) {
 
   // ---------- act 2: the crossing. The skiff hangs from the Bitcoin chain, and every vote moves the anchor or keeps it ----------
   ctx.env.target = Math.max(night, 0.46); ctx.sfx('whoosh', { d: 1.6 }); at({ wide: 'low', flat: 'low', port: 71 }); ctx.audio.wind(0.35); [par.g, drum, probe, rope, W1.g, maren].forEach(o => { o.visible = false; }); tc.show(false); tp.show(false); lm.tail.visible = false; park(); lm.hang(false); ctx.offs.push(() => { lm.tail.visible = true; ctx.audio.wind(0); });
-  const X = new Crossing(ctx, { from: -92, glide: 2.4, drift: 0.35, draw: (h, on) => on === 'b' ? hashOf('bitcoin branche ' + h) : hashM(h - 100) }), P = pads(ctx, k => ctx.t(k), { tap: true }), pilot = X.boat.pilot, tags = []; P.dim(0, 0); X.gaze(null); X.sharp = { p: ctx.stage.localToWorld(V3(0, 6, -8)), range: 62, blur: 0.42 };
+  const X = new Crossing(ctx, { from: -89, glide: 2.4, drift: 0.35, draw: (h, on) => on === 'b' ? hashOf('bitcoin branche ' + h) : hashM(h - 100) }), P = pads(ctx, k => ctx.t(k), { tap: true }), pilot = X.boat.pilot, tags = []; P.dim(0, 0); X.gaze(null); X.sharp = { p: ctx.stage.localToWorld(V3(0, 6, -8)), range: 62, blur: 0.42 };
   const label = (r, k, o, v) => { const T = ctx.tag(X.at[r], ctx.t(k, v), o); tags.push(T); return T; }, wipe = () => { tags.forEach(T => T.remove()); tags.length = 0; }, rest = () => { X.ret.u.uA.value = 0; };
   /** one decision: no clock, and a wrong vote is acted out before the same question comes back. make() gives the situation; with `ready` it is already on stage the first time */
   const decide = async (make, good, why, { ready, before, marks, o = 'o4' } = {}) => {
@@ -120,9 +120,9 @@ async function play(ctx) {
     }
   };
   /** the other Sentries answer, group by group, and the lock closes. The rule stays in sight all along */
-  const rule = () => ctx.ui.objective(ctx.t('o_grp'), { icon: 'eye' }), voices = async (a, k, dur) => { if (!X.groups) X.gaze('ref'); rule(); await ctx.wait(0.35); const f = await X.votes(a, k, dur); await ctx.wait(0.25); await X.lock(f); }, over = async () => { ctx.objective(null); await X.hushVotes(); X.gaze(null); };
+  const rule = () => ctx.ui.objective(ctx.t('o_grp'), { icon: 'eye' }), voices = async (a, k, dur) => { if (!X.groups) X.gaze('ref'); rule(); await ctx.wait(0.35); const f = await X.votes(a, k, dur); await ctx.wait(0.25); await X.lock(f); ctx.objective(null); }, over = async () => { ctx.objective(null); await X.hushVotes(); X.gaze(null); };
   // 1. a healthy block
-  await decide(() => ({ ref: 100, cand: { h: 100 + goal, on: 'a' }, a: { tip: 107 }, b: null, age: 8 }), 'right', 'w1', { marks: () => { label('ref', 't_ref', { cls: '', dy: port ? 2 : 2.15 }); label('tip', 't_tip', { cls: 'btc', dy: 1.3, dx: port ? -30 : flat ? -34 : -10 }); }, before: async go => { if (go) return; X.view = { y: -0.7, ly: -0.7 }; await say('g1'); X.gaze(null); } });
+  await decide(() => ({ ref: 100, cand: { h: 100 + goal, on: 'a' }, a: { tip: 107 }, b: null, age: 8 }), 'right', 'w1', { marks: () => { label('ref', 't_ref', { cls: '', dy: port ? 2 : 2.15 }); label('tip', 't_tip', { cls: 'btc', dy: flat ? -1.35 : 1.3, dx: port ? -30 : flat ? -14 : -10 }); }, before: async go => { if (go) return; X.view = flat ? { y: 0.1, ly: 0.1 } : { y: -0.7, ly: -0.7 }; await say('g1'); X.gaze(null); } });
   await voices([8, 8, 8, 6], [1, 0, 2, 1], 1.2); await say('g3'); await over();
   // 2. the chain forks under the player's eyes; then the block to judge is on the branch that Bitcoin gave up
   X.bare = true; X.set({ ref: 104, cand: { h: 109, on: 'b' }, a: { tip: 107 }, b: { from: 107, tip: 107 }, age: 14 }, 0.9); if (!port) X.view = { x: 1.4, y: -0.5, ly: -0.5 };
@@ -135,8 +135,8 @@ async function play(ctx) {
   await voices([0, 1, 0, 0], [8, 8, 8, 5], 1); await say('g5'); await over();
   // 3. a rival catches up while you look, and the other voices are split
   await decide(() => ({ ref: 104, cand: { h: 114, on: 'a' }, a: { tip: 116 }, b: { from: 111, tip: 113 }, age: 6 }), 'left', 'w3', { o: 'o43', before: async go => {
-    const T = label('rival', 't_rival', { cls: 'num', dy: -1.5, dx: port ? -36 : 0 }, { n: 3 }); await ctx.wait(go ? 0.3 : 0.7); X.grow('b'); ctx.sfx('lamp', { pitch: 1 }); await ctx.wait(0.1); ctx.burst(X.spot('rival'), '#ff4f6a', 34, { speed: 6 }); ctx.sfx('alarm'); T.set(ctx.t('t_rival', { n: 2 })); T.cls('num bad'); if (go) return;
-    ctx.toast('r1'); await ctx.wait(1); X.gaze('cand'); rest(); await X.votes([4, 3, 4, 4], [7, 7, 6, 5], 1.2); } });
+    const T = label('rival', 't_rival', { cls: 'num', dy: flat ? 0.5 : -1.5, dx: port ? -36 : flat ? 128 : 0 }, { n: 3 }); await ctx.wait(go ? 0.3 : 0.7); X.grow('b'); ctx.sfx('lamp', { pitch: 1 }); await ctx.wait(0.1); ctx.burst(X.spot('rival'), '#ff4f6a', 34, { speed: 6 }); ctx.sfx('alarm'); T.set(ctx.t('t_rival', { n: 2 })); T.cls('num bad'); if (go) return;
+    ctx.toast('r1'); await ctx.wait(1.7); ctx.ui.unsay(); X.gaze('cand'); rest(); await X.votes([4, 3, 4, 4], [7, 7, 6, 5], 1.2); } });
   await voices([4, 3, 4, 4], [8, 8, 8, 5], 0.5); await say('g6'); await over();
   // Bitcoin makes up its mind: the rival falls, every Sentry says ADVANCE, and the skiff takes its great swing
   X.grow('a', 2); await ctx.wait(0.25); X.crumble('b'); X.S.b = null; ctx.sfx('burst'); ctx.toast('r2'); await ctx.wait(1); X.gaze('cand'); for (const d of await X.votes([9, 9, 9, 8], [0, 1, 0, 1], 0.7)) { d.u.uW.value = 1; d.u.uS.value = d.u.uF.value = 1; d.pop = 1; } ctx.sfx('dock'); await ctx.wait(0.45); await X.hushVotes(); X.view = { y: 0.9, z: 1.28, ly: 0.9 }; pilot.emote('joy', 2.4); await X.advance(1); ctx.sfx('hammer'); X.swing(1.6); ctx.glee?.(0.8); ctx.sfx('star'); for (let i = 0; i < 4; i++) ctx.wait(0.1 + i * 0.22).then(() => ctx.burst(X.spot('cand'), i % 2 ? PAL.lamp : PAL.btcLight, 30, { speed: 9 }), soft); await ctx.wait(1.9); clear();
