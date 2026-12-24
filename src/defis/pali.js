@@ -7,7 +7,7 @@ import { FRIENDS, Sheet, WORDS, wordsOf, stampTool, bellTool, counter, coin, tri
 const text = {
   fr: {
     ...WORDS.fr,
-    _title: 'Signe ou refuse', _rule: 'Signe seulement les demandes **identiques** à ce qui était convenu.', _how: 'Compare les deux papiers, puis glisse à droite pour **signer**, à gauche pour **refuser**.', _learn: 'Une signature autorise exactement ce qu’elle montre. Alors regarde, puis signe.',
+    _title: 'Signe ou refuse', _rule: 'Signe seulement les demandes **identiques** à ce qui était convenu.', _how: 'Compare les deux papiers, puis glisse à droite pour **signer**, à gauche pour **refuser**.', _learn: 'Une signature autorise exactement ce qu’elle montre. Alors regarde, puis signe.', _note: '[[protected|Deux clés]], file d’attente et [[frame|clé neuve]] sont encore en intégration.',
     yes: 'Signer', no: 'Refuser', ring: 'Sonner',
     s_who: 'L’argent va à l’adresse écrite, pas au visage.', s_addr: 'Deux signes changés : c’est une autre adresse.', s_amount: 'Tu signes le montant affiché, pas la promesse.', s_net: 'Ce n’est pas le bon réseau : lis son numéro.', s_inf: 'Sans plafond, tous ces jetons peuvent partir plus tard.', s_cap: 'Le plafond écrit est plus haut que prévu.', s_phrase: 'Ta phrase ouvre tout : ne la donne jamais.',
     s_second: 'Les deux clés doivent signer le même paiement.', s_print: 'Autre empreinte : ce n’est pas ce paiement.', s_early: 'Trop tôt : le délai n’est pas fini.', s_late: 'Trop tard : la fenêtre s’est refermée.', s_key: 'Cette clé a déjà signé : elle est retirée.',
@@ -16,7 +16,7 @@ const text = {
   },
   en: {
     ...WORDS.en,
-    _title: 'Sign or refuse', _rule: 'Sign only the requests that are **identical** to what was agreed.', _how: 'Compare the two papers, then swipe right to **sign**, left to **refuse**.', _learn: 'A signature authorizes exactly what it shows. So look first, then sign.',
+    _title: 'Sign or refuse', _rule: 'Sign only the requests that are **identical** to what was agreed.', _how: 'Compare the two papers, then swipe right to **sign**, left to **refuse**.', _learn: 'A signature authorizes exactly what it shows. So look first, then sign.', _note: '[[protected|Two keys]], the queue and the [[frame|fresh key]] are still in integration.',
     yes: 'Sign', no: 'Refuse', ring: 'Ring',
     s_who: 'Money goes to the written address, not to a face.', s_addr: 'Two characters changed: it is another address.', s_amount: 'You sign the amount shown, not the promise.', s_net: 'Wrong network: read its number.', s_inf: 'With no cap, all those tokens can leave later.', s_cap: 'The written cap is higher than agreed.', s_phrase: 'Your phrase opens everything: never give it.',
     s_second: 'Both keys must sign the same payment.', s_print: 'Another fingerprint: not that payment.', s_early: 'Too early: the delay is not over.', s_late: 'Too late: the window has closed.', s_key: 'That key has already signed: it is retired.',
@@ -29,6 +29,8 @@ const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p 
 const PRINTS = Array.from({ length: 11 }, (_, i) => hashOf('gate print ' + i)), KEYS = Array.from({ length: 9 }, (_, i) => hashOf('gate key ' + i)), CROWD = ['ferro', 'vega', 'maren', 'orso', 'ida', 'noe', 'zelie', 'nova'];
 /** when each new rule arrives, as a share of the time */
 const T_PERMIT = 0.24, T_DUO = 0.44, T_QUEUE = 0.62;
+/** an answer counts once the paper has landed; before READ nobody has compared anything, so it is never better than 'good' (in seconds). Then two shares of the time given */
+const LANDED = 0.3, READ = 0.55, PERFECT = 0.34, GREAT = 0.6;
 
 // ---------- the requests ----------
 const HEX = '0123456789ABCDEF', SPOTS = [0, 1, 2, 3, 5, 6, 7, 8];
@@ -41,7 +43,7 @@ const SUMS = [12, 15, 18, 24, 25, 32, 36, 45, 48, 52, 64, 75, 85, 96, 120, 140, 
 function otherSum(n, r, lvl) { const s = String(n), q = r(); if (lvl === 0 || q < 0.3) return n * 10; if (lvl === 2 && q > 0.62) { const d = Math.max(1, Math.floor(r() * 6)); return (n % 10) + d < 10 ? n + d : n - d; } if (s[0] !== s[1] && s[1] !== '0') return +(s[1] + s[0] + s.slice(2)); return n + 100; }
 
 export const defi = {
-  id: 'pali', status: 'mainnet', seconds: 75, medals: [3500, 10000, 20000], text,
+  id: 'pali', status: 'mainnet', statuses: ['mainnet', 'integration'], gesture: 'swipe', seconds: 75, medals: [3500, 10000, 20000], text,
   async setup(g) {
     const P = g.portrait, S = !P && innerHeight < 480, R = g.room = { P }, lm = g.isle.landmark, L = wordsOf(g), door = lm.lock; R.lm = lm; R.door = door; R.key = 0;
     door.setHash(KEYS[0]); door.open(0); door.setGlow(0.35); lm.swell(0.1); g.offs.push(() => { lm.swell(0); door.open(0); door.setHash(hashOf('pali key 7')); door.userData.wheel.rotation.z = 0; door.setGlow(g.app.progress.stars.pali ? 2.1 : 1); g.app.post?.focus?.(null); R.sheets.forEach(s => s.dispose()); });
@@ -62,6 +64,7 @@ export const defi = {
   },
 
   async run(g) {
+    g.messages('low');
     const R = g.room, { P, lm, door } = R, home = side => R.at[side];
     const labels = [g.tag(V(R.no.position.x, R.no.position.y, R.no.position.z), g.t('no'), { cls: 'bad', dy: P ? -0.35 : -0.12 }), g.tag(V(R.yes.position.x, R.yes.position.y, R.yes.position.z), g.t('yes'), { cls: 'good', dy: P ? -0.35 : -0.12 })], halo = g.stage.worldToLocal(g.app.camera.position.clone().lerp(g.world(V(R.at.right.x, R.at.right.y + 0.98, 9.2)), 3.6)); // far behind the paper: the sparks of a hit must never come between the player and the text
     const bellTag = g.tag(V(0, R.bell.position.y, R.bell.position.z), g.t('ring'), { cls: 'good', dy: P ? -0.22 : -0.14 }); bellTag.show(false); let cur = null, lean = 0, frame = false, sinceKey = 0, runOf = 0, lastAns = '', told = {}, wheel = 0, petals = 0; const seen = { permit: 0, duo: 0, queue: 0, phrase: 0, key: 0 };
@@ -98,7 +101,7 @@ export const defi = {
     const pay = (n, to, bad) => { for (let i = 0; i < n; i++) { const c = R.coins[R.coinI++ % R.coins.length], a = V(GATE[0], GATE[1], GATE[2] + 1); quiet(g.wait(i * 0.06).then(() => { c.visible = true; return g.tween(0.42, (e, k) => { c.position.lerpVectors(a, to, e); c.position.y += Math.sin(k * Math.PI) * 1.8; c.rotation.y = e * 9; c.scale.setScalar(2.4 - 1.3 * e); }, 'in'); }).then(() => { c.visible = false; g.burst(c, bad ? PAL.bad : PAL.sysLight, 8, { speed: 2, size: 0.22, life: 0.5 }); })); } };
 
     // ----- the answer of the player -----
-    const answer = d => { if (!cur || cur.over || cur.t < 0.13 || d === 'tap' || d === 'down') return; if (cur.kind === 'key' && d === 'up') return; if (cur.lit && d !== cur.ans) { /* first visitors: the paper resists once */ cur.lit = 0; } cur.over = true; cur.done(d); };
+    const answer = d => { if (!cur || cur.over || cur.t < LANDED || d === 'tap' || d === 'down') return; if (cur.kind === 'key' && d === 'up') return; if (cur.lit && d !== cur.ans) { /* first visitors: the paper resists once */ cur.lit = 0; } cur.over = true; cur.done(d); };
     g.gesture(answer, { swipe: true }); for (const [o, d] of [[R.no, 'left'], [R.yes, 'right'], [R.bell, 'up']]) g.pick(o, () => answer(d), { hover: false, tol: 40, center: V(0, 0.35, 0) }); R.keys.forEach((k, i) => g.pick(k, () => { if (cur?.kind === 'key') answer(i ? 'right' : 'left'); }, { hover: false, tol: 60 }));
     g.on((dt, t) => {
       wheel = damp(wheel, R.key * TAU * 0.4, 9, dt); door.userData.wheel.rotation.z = -wheel; petals = damp(petals, 0, 7, dt); door.open(petals); lm.swell(Math.min(0.5, 0.1 + g.combo / 50)); door.setGlow(0.35 + Math.min(0.4, g.combo / 40) + petals * 0.7);
@@ -109,31 +112,31 @@ export const defi = {
       R.yes.lit(Math.max(0, show)); R.no.lit(Math.max(0, -show)); R.bell.call(cur.kind === 'phrase' ? 0.55 + 0.35 * Math.sin(t * 9) : 0); bellTag.show(cur.kind === 'phrase');
       if (cur.t >= cur.limit) { cur.over = true; cur.done('late'); return; } g.hint = { key: cur.ans, id: cur.id, in: Math.max(0, cur.think - cur.t), bad: { key: cur.bad } };
     });
-    const PERFECT = 0.34, GREAT = 0.6, play = s => { s.t = 0; s.over = false; cur = s; return g._p(ok => { s.done = ok; }); }, grade = s => { const f = s.t / s.limit; return f < PERFECT ? 'perfect' : f < GREAT ? 'great' : 'good'; }, over = g.until(() => !g.live).then(() => 'end');
+    const play = s => { s.t = 0; s.over = false; cur = s; return g._p(ok => { s.done = ok; }); }, grade = (s, d) => { const f = s.t / s.limit; if (s.t < (d === 'up' ? 0.4 : READ)) return 'good'; return f < PERFECT ? 'perfect' : f < GREAT ? 'great' : 'good'; }, over = g.until(() => !g.live).then(() => 'end');
     const limit = s => (s.slow ? 9 : g.ramp(5.4, 2.9)) * ({ queue: 1.15, key: 0.85, phrase: 0.9 }[s.kind] || 1);
     const shown = async (s, d) => { // the wrong choice is played out: what was signed is what happens
       const p = R.people[s.who], o = s.b; if (d === 'right') { await slam(g, R.yes, o); o.seal(1); g.audio.play('lock'); g.cam.shake(0.3); s.a.flash(s.row, '#ff5a4a'); o.flash(s.row, '#ff5a4a', 0.5); o.tint('#ffc4ba'); R.desk.cat?.wake(1); pay(s.kind === 'phrase' || s.as.inf ? 5 : 2, V(P ? 2.4 : 5, 4.2, 6), true); if (s.kind === 'phrase') p.emote('joy'); } else { await slam(g, R.no, o, -1); o.cross(1); s.a.flash(null, '#3fe08c', 0.3); o.flash(null, '#3fe08c', 0.3); p.emote('worry'); }
-      await g.wait(0.62); s.a.flash(null, '#fff', 0); throwOff(o, d === 'right' ? 1 : -1); R.desk.cat?.wake(0); leave(p, s.kind === 'phrase' ? 'no' : d === 'right' ? 'no' : 'no');
+      await g.wait(1.05); s.a.flash(null, '#fff', 0); throwOff(o, d === 'right' ? 1 : -1); R.desk.cat?.wake(0); leave(p, s.kind === 'phrase' ? 'no' : d === 'right' ? 'no' : 'no');
     };
 
     // ----- the fresh key and the burnt one -----
     const keyRound = async () => {
-      const i = count++, r = rng((g.seed % 99991) * 13 + i * 101 + 5), side = r() < 0.5 ? 0 : 1, now = KEYS[R.key % KEYS.length], old = KEYS[(R.key + KEYS.length - 1 - (seen.key > 1 && r() < 0.5 ? 1 : 0)) % KEYS.length], s = { id: 'k' + i, kind: 'key', ans: side ? 'right' : 'left', bad: side ? 'left' : 'right', think: 0.85, slow: 0 }; seen.key++; tell('w_key'); s.limit = limit(s) * (seen.key < 2 ? 1.5 : 1);
+      const i = count++, r = rng((g.seed % 99991) * 13 + i * 101 + 5), side = r() < 0.5 ? 0 : 1, now = KEYS[R.key % KEYS.length], old = KEYS[(R.key + KEYS.length - 1 - (seen.key > 1 && r() < 0.5 ? 1 : 0)) % KEYS.length], s = { id: 'k' + i, kind: 'key', ans: side ? 'right' : 'left', bad: side ? 'left' : 'right', think: 0.85, slow: 0 }; seen.key++; g.fresh(); tell('w_key'); s.limit = limit(s) * (seen.key < 2 ? 1.5 : 1);
       R.lock.setHash(now); R.lock.open(0); R.lock.setGlow(0.5); labels.forEach(q => q.show(false)); quiet(g.pop(R.lock, 0.62, 0.22)); R.keys.forEach((k, j) => { k.userData.face.material.map = glyphTex(j === side ? now : old); k.fade(j === side || seen.key > 1 ? 1 : 0.35); k.position.copy(home(j ? 'right' : 'left')).add(V(0, -0.2, 0)); k.rotation.set(0, 0, 0); quiet(g.pop(k, P ? 0.62 : 0.78, 0.22 + j * 0.04)); }); g.audio.play('whoosh');
-      const d = await Promise.race([play(s), over]); if (d === 'end') return; const j = d === 'left' ? 0 : 1, k = R.keys[j], a = k.position.clone(), to = R.lock.position.clone().add(V(0, 0, 0.35)); if (d === 'late') g.miss('late', { at: R.lock, cost: 1 }); else {
-        await g.tween(0.12, e => { k.position.lerpVectors(a, to, e); }, 'in'); if (d === s.ans) { g.audio.play('lock'); g.hit(grade(s), { at: halo, base: 60 }); petals = 0.8; quiet(g.tween(0.22, e => { k.rotation.z = -e * 1.5; R.lock.open(e * 0.9); }, 'out')); await g.wait(0.16); } else { g.miss('s_key', { at: k, cost: 2 }); g.burst(k, ['#6a5a78', '#3a3048'], 22, { speed: 2, add: 0, kind: 4, size: 0.4 }); k.fade(0.1); await g.tween(0.34, e => { k.position.lerpVectors(to, a, e); k.position.y -= e * e * 1.2; k.rotation.z = e * 2.4; }, 'out'); await g.wait(0.2); } }
+      const d = await Promise.race([play(s), over]); if (d === 'end') return; const j = d === 'left' ? 0 : 1, k = R.keys[j], a = k.position.clone(), to = R.lock.position.clone().add(V(0, 0, 0.35)); if (d === 'late') { g.miss('late', { at: R.lock, cost: 1 }); await g.wait(0.7); } else {
+        await g.tween(0.12, e => { k.position.lerpVectors(a, to, e); }, 'in'); if (d === s.ans) { g.audio.play('lock'); g.hit(grade(s, d), { at: halo, base: 60 }); petals = 0.8; quiet(g.tween(0.22, e => { k.rotation.z = -e * 1.5; R.lock.open(e * 0.9); }, 'out')); await g.wait(0.16); } else { g.miss('s_key', { at: k, cost: 2 }); g.burst(k, ['#6a5a78', '#3a3048'], 22, { speed: 2, add: 0, kind: 4, size: 0.4 }); k.fade(0.1); await g.tween(0.34, e => { k.position.lerpVectors(to, a, e); k.position.y -= e * e * 1.2; k.rotation.z = e * 2.4; }, 'out'); await g.wait(0.8); } }
       labels.forEach(q => q.show(true)); quiet(g.vanish(R.lock, 0.14)); R.keys.forEach(q => quiet(g.vanish(q, 0.14))); cur = null;
     };
 
     // ----- the game -----
     while (g.live) {
-      const s = ink(); ready = null; const p = enter(); s.limit = limit(s); if (s.kind === 'phrase') tell('w_phrase'); if (s.kind === 'permit') tell('w_permit'); if (s.kind === 'duo') { tell('w_duo'); } if (s.kind === 'queue') tell('w_queue'); if ((s.kind === 'duo' || s.kind === 'queue') && !frame) { frame = true; g.status('integration'); petals = 0.9; R.key++; door.setHash(KEYS[R.key % KEYS.length]); g.burst(V(GATE[0], GATE[1], GATE[2] + 1), PAL.paliLight, 70, { speed: 9, grav: -1.5, life: 1.6, size: 0.5 }); }
+      const s = ink(); ready = null; const p = enter(); g.fresh(); s.limit = limit(s); if (s.kind === 'phrase') tell('w_phrase'); if (s.kind === 'permit') tell('w_permit'); if (s.kind === 'duo') { tell('w_duo'); } if (s.kind === 'queue') tell('w_queue'); if ((s.kind === 'duo' || s.kind === 'queue') && !frame) { frame = true; g.status('integration'); petals = 0.9; R.key++; door.setHash(KEYS[R.key % KEYS.length]); g.burst(V(GATE[0], GATE[1], GATE[2] + 1), PAL.paliLight, 70, { speed: 9, grav: -1.5, life: 1.6, size: 0.5 }); }
       flipIn(s.a); R.desk.cat?.jump(); comeIn(s.b); g.audio.play('page'); let step = s, d; s.id0 = s.id;
       for (;;) {
         d = await Promise.race([play(step), over]); if (d === 'end') return; const o = step.b, ok = d === step.ans || d === step.also;
-        if (d === 'late') { o.wick(null); if (step.ans === 'right') g.miss('late', { at: o.g, cost: 1 }); else g.audio.play('drop'); throwOff(o, -1); leave(p, 'no'); break; }
-        if (!ok) { if (d === 'up') { R.bell.ring(0.5); g.miss('r_bell', { at: R.bell, cost: 2 }); p.emote('surprise'); await g.wait(0.45); throwOff(o, -1); leave(p, 'no'); break; } g.miss(d === 'right' ? step.why : 'r_ok', { at: o.g, cost: d === 'right' ? 4 : 3 }); await shown(step, d); break; }
-        const q = grade(step);
+        if (d === 'late') { o.wick(null); if (step.ans === 'right') g.miss('late', { at: o.g, cost: 1 }); else g.audio.play('drop'); throwOff(o, -1); leave(p, 'no'); if (step.ans === 'right') await g.wait(0.8); break; }
+        if (!ok) { if (d === 'up') { R.bell.ring(0.5); g.miss('r_bell', { at: R.bell, cost: 2 }); p.emote('surprise'); await g.wait(1); throwOff(o, -1); leave(p, 'no'); break; } g.miss(d === 'right' ? step.why : 'r_ok', { at: o.g, cost: d === 'right' ? 3 : 2 }); await shown(step, d); break; }
+        const q = grade(step, d);
         if (d === 'right') {
           g.hit(q, { at: halo, base: 60 }); await slam(g, R.yes, o); o.seal(1, 1); g.audio.play('hammer'); g.cam.shake(0.09); g.burst(V(o.g.position.x, o.g.position.y, 8.95), PAL.paliLight, 16, { speed: 2.6, kind: 3, add: 0, k: 1, size: 0.18, life: 0.6, grav: -2, spin: 5 });
           if (step.two) { await g.wait(0.1); const two = step.two; two.a = s.a; two.b = o; two.who = s.who; two.limit = limit(two) * 0.95; two.two = null; o.draw(two.as); turnOver(o); step = two; continue; }

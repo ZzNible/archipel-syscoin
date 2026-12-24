@@ -62,7 +62,7 @@ window.HUMAN = function (P, seed) {
     let cur = null, busy = 0, r0 = null, dk = null; think = () => { const h = hint(); if (h.wait || now() < busy) return; const s = String(h.id);
       if (s[0] === 'r') { const e = s.split('-')[0]; if (r0 !== e) { r0 = e; busy = now() + react(1.25) + nov('reorg', 1.4); if (R() < (1 - K) * 0.5) { at(busy - 0.05, () => key('tap')); busy += 0.55; } return; } key('down'); busy = now() + 0.13 + R() * 0.07; return; }
       if (s[0] === 'd') { if (dk !== s) { dk = s; if (R() < (1 - K) * 0.55 + 0.03) at(now() + h.in + tim(), () => { if (g.pair?.dark || true) key('tap'); }); } return; }
-      if (s[0] === 'm') { if (cur === s) return; cur = s; const miss = nov('pour', 1) ? R() < 0.45 : false; at(now() + h.in + tim(1.1) + (miss ? 0.2 : 0), () => key('tap')); return; }
+      if (s[0] === 'm') { if (cur === s) return; cur = s; const miss = nov('pour', 1) ? R() < 0.2 : false; /* the first tube is slow and says what to do */ at(now() + h.in + tim(1.1) + (miss ? 0.2 : 0), () => key('tap')); return; }
       if (cur === s) return; const lead = Math.max(0.2, P.rt * 0.8); const q = g.pair; if (!q) return; if (h.in < lead || q.t < P.rt * 0.8) { return; } cur = s; const hes = R() < (1 - K) * 0.18; if (hes) return; at(now() + h.in + tim(1), () => { if (g.pair === q) key('tap'); }); };
   }
   // ---------------------------------------------------------------- genesis: juggle

@@ -79,8 +79,9 @@ export class Pour {
     this.mark = new THREE.Group(); const k = new Builder(); k.glow(G.tor(0.62, 0.05, 6, 28).rotateX(Math.PI / 2), PAL.sysLight, xf(), 2.2); for (const s of [-1, 1]) k.glow(new THREE.ConeGeometry(0.17, 0.34, 4).rotateZ(s * Math.PI / 2), PAL.sysLight, xf(s * 0.92, 0, 0), 2.2); this.mark.add(k.build()); o.add(this.mark); this.gl = glow('#ffb655', 4, 0); this.gl.position.set(0, 1.2, 0.3); o.add(this.gl);
     this.coins = [0, 1].map(() => { const c = coinGeo(); c.visible = false; g.add(c); return c; });
   }
-  start(y, amount, rate) {
-    const g = this.g; this.on = true; this.n++; this.t = 0; this.lvl = 0; this.done = null; this.amount = amount; this.goal = amount / 100; this.rate = rate; this.y = y; this.o.visible = true; this.mark.position.y = this.h * this.goal; this.coins[0].visible = true; this.coins[0].userData.fly = null; g.audio.play('whoosh'); this.tag = g.tag([0, 0, 1.6], g.t('pay', { n: amount }), { cls: 'sys num' }); this.tag.e.style.display = 'none'; return g._p(ok => { this.ok = ok; });
+  /** calm: the first tube of a game says what to do */
+  start(y, amount, rate, calm = false) {
+    const g = this.g; this.on = true; this.n++; this.t = 0; this.lvl = 0; this.done = null; this.amount = amount; this.goal = amount / 100; this.rate = rate; this.y = y; this.o.visible = true; this.mark.position.y = this.h * this.goal; this.coins[0].visible = true; this.coins[0].userData.fly = null; g.audio.play('whoosh'); this.tag = g.tag([0, 0, 1.6], g.t(calm ? 'cue' : 'pay', { n: amount }), { cls: calm ? 'big sys' : 'sys num' }); this.tag.e.style.display = 'none'; return g._p(ok => { this.ok = ok; });
   }
   stop() { if (!this.on || this.done || this.t < 0.5) return; const d = this.lvl - this.goal, a = Math.abs(d), q = a <= 0.04 ? 'perfect' : a <= 0.085 ? 'great' : a <= 0.15 ? 'good' : null; this.close(q ? { q } : { key: d < 0 ? 'less' : 'more' }); }
   close(res) {

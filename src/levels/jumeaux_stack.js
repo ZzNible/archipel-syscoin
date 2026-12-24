@@ -1,5 +1,5 @@
 // Storeys that pile up, and the flying crane that lays them two by two: a Core storey (blue stone, round windows, copper) and its
-// NEVM twin (violet crystal, pointed windows, pale gold). Used by the chapter (gentle version) and by the challenge "The twin tower".
+// NEVM twin (violet crystal, pointed windows, pale gold). Used by the chapter (gentle version) and by the challenge "Two towers, one tap".
 import { THREE, PAL, G, Builder, xf, mesh, newMat, glow } from '../core/kit.js';
 import { patch } from '../core/env.js';
 

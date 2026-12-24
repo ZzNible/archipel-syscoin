@@ -1,6 +1,7 @@
 // The counter of the garden gate: papers to compare, seals, bell, visitors. Shared by the chapter (slowly) and by the challenge (fast).
 import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, glow, lum, rng, glyphCanvas, logoTex, canvasTex, villager } from '../core/kit.js';
 import { patch } from '../core/env.js';
+import { portrait as shared } from '../core/ui_art.js';
 
 const TAU = Math.PI * 2, W = 560, H = 680, once = f => { let v; return () => v ??= f(); };
 /** size of a paper in metres */
@@ -9,17 +10,17 @@ const DISP = '"Syne Variable","Figtree Variable",sans-serif', BODY = '"Figtree V
 
 // ---------- who may come: a face, a hat, an address (all invented) ----------
 export const FRIENDS = {
-  ferro: { name: 'Ferro', cloak: '#b4552d', a: '4B7E…09D2', bg: '#ffd2a3', skin: '#c98a5e', hair: '#4a2a22' },
-  vega: { name: 'Vega', cloak: '#e2a63a', a: 'C16F…7A34', bg: '#bcd0ff', skin: '#e0a884', hair: '#ece6f2' },
-  maren: { name: 'Maren', cloak: '#20707c', a: '92AD…E5B8', bg: '#a9e4e2', skin: '#a86c4a', hair: '#2b2238' },
-  orso: { name: 'Orso', cloak: '#3f7a5c', a: '7F30…46C1', bg: '#cfe8b4', skin: '#d9a07a', hair: '#6b3f2a' },
-  ida: { name: 'Ida', cloak: '#3f63c9', a: 'E85C…B21F', bg: '#c8d6ff', skin: '#f0c4a0', hair: '#c9632f' },
-  noe: { name: 'Noé', cloak: '#8a55d6', a: '3D94…A07E', bg: '#e0ccff', skin: '#7a4c34', hair: '#2a1c2c' },
-  zelie: { name: 'Zélie', cloak: '#17907a', a: 'A6B2…5F83', bg: '#b9f2e2', skin: '#f3c9a4', hair: '#8f3f6a' },
-  nova: { name: 'Nova', cloak: '#3d57c4', a: '58E1…D94C', bg: '#b9d2ff', skin: '#e8b48c', hair: '#3a2a48' },
+  ferro: { name: 'Ferro', cloak: '#b4552d', a: '4B7E…09D2', bg: '#ffd2a3' },
+  vega: { name: 'Vega', cloak: '#e2a63a', a: 'C16F…7A34', bg: '#bcd0ff' },
+  maren: { name: 'Maren', cloak: '#20707c', a: '92AD…E5B8', bg: '#a9e4e2' },
+  orso: { name: 'Orso', cloak: '#3f7a5c', a: '7F30…46C1', bg: '#cfe8b4' },
+  ida: { name: 'Ida', cloak: '#3f63c9', a: 'E85C…B21F', bg: '#c8d6ff' },
+  noe: { name: 'Noé', cloak: '#8a55d6', a: '3D94…A07E', bg: '#e0ccff' },
+  zelie: { name: 'Zélie', cloak: '#17907a', a: 'A6B2…5F83', bg: '#b9f2e2' },
+  nova: { name: 'Nova', cloak: '#3d57c4', a: '58E1…D94C', bg: '#b9d2ff' },
   obs: { name: '', a: '2E8A…F471', bg: '#ddd2ff', place: true },
-  fox: { name: '???', a: 'F00D…6666', bg: '#d8cfe6', skin: '#fff', hair: '#5b3f8c' },
-  bob: { name: 'Bob', a: 'B0B5…1337', bg: '#ffc9bd', skin: '#e0a884', hair: '#5a4a74' },
+  fox: { own: 1, name: '???', a: 'F00D…6666', bg: '#d8cfe6', skin: '#fff', hair: '#5b3f8c' },
+  bob: { own: 1, name: 'Bob', a: 'B0B5…1337', bg: '#ffc9bd', skin: '#e0a884', hair: '#5a4a74' },
 };
 /** the networks and their real numbers */
 export const NETS = { 57: ['NEVM', '#7a48e0'], 570: ['Rollux', '#0f8f95'], 5700: ['Tanenbaum', '#c26a10'], 57057: ['zkSYS test', '#1f9a6c'] };
@@ -31,21 +32,28 @@ function star(x, cx, cy, r, c, n = 5, q = 0.45) { x.fillStyle = c; x.beginPath()
 /** five petals around a point: the emblem of the garden */
 function flower(x, cx, cy, r, c, hole = null) { x.save(); x.translate(cx, cy); x.fillStyle = c; for (let i = 0; i < 5; i++) { x.save(); x.rotate(i / 5 * TAU); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(r * 0.62, -r * 0.3, r * 0.6, -r * 0.98, r * 0.14, -r); x.lineTo(0, -r * 0.84); x.lineTo(-r * 0.14, -r); x.bezierCurveTo(-r * 0.6, -r * 0.98, -r * 0.62, -r * 0.3, 0, 0); x.fill(); x.restore(); } if (hole) disc(x, 0, 0, r * 0.26, hole); x.restore(); }
 
-/** the portrait of somebody in a medallion of radius r: recognised by the shape of the hat and hair, not only by the colour */
+/**
+ * The faces of the keepers are the portraits of the bubbles and of the map: one face for each character, everywhere. A portrait is a small drawing or one or two
+ * pictures laid over each other; it is turned into images here, once, and once more when the interface has found a better picture.
+ */
+const FACES = {}, waiting = new Set();
+function face(id) {
+  const s = shared(id), o = FACES[id]; if (o && o.s === s) return o; const n = FACES[id] = { s, pics: [], ready: false, old: o?.ready ? o : o?.old };
+  const src = [...new Set([...s.matchAll(/data:image\/(?:png|jpeg|webp|avif)[^"')\s]+/g)].map(m => m[0]))].slice(0, 2);
+  if (!src.length) src.push('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" ')));
+  let left = src.length; for (const u of src) { const i = new Image(); n.pics.push(i); i.onload = () => { if (--left) return; n.ready = true; n.old = null; for (const q of waiting) if (q.data?.who === id) q.draw(q.data, true); }; i.src = u; } return n;
+}
+/** asks for every face, so that they are there before the first paper is written */
+const meet = () => { for (const id in FRIENDS) if (!FRIENDS[id].own && !FRIENDS[id].place) face(id); };
+
+/** the portrait of somebody in a medallion of radius r. The observatory, the trickster and the stranger called Bob have no portrait of their own: they are drawn here */
 export function portrait(x, id, cx, cy, r) {
   const F = FRIENDS[id]; x.save(); x.translate(cx, cy); x.scale(r / 100, r / 100); disc(x, 0, 0, 100, '#ffffff'); disc(x, 0, 0, 92, F.bg); x.beginPath(); x.arc(0, 0, 92, 0, TAU); x.clip();
   if (F.place) { box(x, -50, 10, 100, 70, 6, '#5b4a9a'); x.fillStyle = '#7d6cc4'; x.beginPath(); x.arc(0, 12, 54, Math.PI, 0); x.fill(); x.save(); x.rotate(-0.6); box(x, -10, -82, 22, 78, 6, '#e0a254'); box(x, -14, -90, 30, 16, 5, '#a8702c'); x.restore(); star(x, -52, -48, 13, '#fff'); star(x, 58, -30, 9, '#fff'); x.restore(); return; }
+  if (!F.own) { let f = face(id); if (!f.ready && f.old) f = f.old; if (f.ready) for (const i of f.pics) x.drawImage(i, -96, -96, 192, 192); x.restore(); return; }
   const hair = F.hair, sk = F.skin, eyes = (y = 6) => { for (const s of [-1, 1]) { oval(x, s * 19, y, 6.5, 8.5, '#231634'); disc(x, s * 19 + 2, y - 3, 2.4, '#fff'); oval(x, s * 31, y + 17, 8, 5, '#ff7a6a55'); } x.strokeStyle = '#231634'; x.lineWidth = 4.5; x.lineCap = 'round'; x.beginPath(); x.arc(0, y + 12, 11, 0.35, Math.PI - 0.35); x.stroke(); };
   const body = c => { x.fillStyle = c; x.beginPath(); x.moveTo(-74, 110); x.quadraticCurveTo(-60, 44, 0, 44); x.quadraticCurveTo(60, 44, 74, 110); x.fill(); }, head = () => disc(x, 0, 4, 46, sk);
-  if (id === 'ferro') { body('#c65f32'); head(); oval(x, 0, 38, 40, 26, hair); oval(x, 0, 22, 27, 13, sk); eyes(0); x.fillStyle = '#d9964e'; x.beginPath(); x.arc(0, -8, 55, Math.PI, 0); x.fill(); box(x, -62, -14, 124, 11, 5, '#a86f3a'); for (const s of [-1, 1]) { disc(x, s * 21, -32, 18, '#6b4335'); disc(x, s * 21, -32, 12, '#a8e2f2'); } }
-  else if (id === 'vega') { body('#f0b83e'); for (const s of [-1, 1]) { oval(x, s * 48, 44, 12, 36, hair, s * 0.12); oval(x, s * 51, 74, 9, 7, '#e0604c'); } head(); eyes(10); oval(x, 0, -20, 84, 20, '#e8a820'); oval(x, 0, -24, 80, 16, '#f7c548'); x.fillStyle = '#f7c548'; x.beginPath(); x.ellipse(0, -28, 46, 44, 0, Math.PI, 0); x.fill(); box(x, -46, -36, 92, 9, 3, '#a8620f'); }
-  else if (id === 'maren') { body('#1f7f8c'); oval(x, 40, -34, 25, 25, hair); disc(x, 0, -2, 53, hair); head(); eyes(10); x.fillStyle = '#e0452f'; x.beginPath(); x.moveTo(-52, -12); x.quadraticCurveTo(0, -46, 52, -12); x.lineTo(50, -32); x.quadraticCurveTo(0, -66, -50, -32); x.fill(); x.beginPath(); x.moveTo(-50, -20); x.lineTo(-86, -34); x.lineTo(-70, -6); x.fill(); for (let i = -2; i < 3; i++) disc(x, i * 19, -38 + i * i * 3, 4, '#fff'); x.strokeStyle = '#ffcf5a'; x.lineWidth = 5; x.beginPath(); x.arc(-46, 34, 9, 0, TAU); x.stroke(); }
-  else if (id === 'orso') { disc(x, 0, -4, 68, '#2f6a4c'); body('#2f6a4c'); disc(x, 0, 2, 53, '#24513b'); head(); x.fillStyle = hair; x.beginPath(); x.moveTo(-47, 12); x.quadraticCurveTo(-44, 84, 0, 96); x.quadraticCurveTo(44, 84, 47, 12); x.quadraticCurveTo(26, 30, 0, 26); x.quadraticCurveTo(-26, 30, -47, 12); x.fill(); eyes(4); oval(x, 0, 24, 9, 6, '#b0603f'); }
-  else if (id === 'ida') { body('#3f6ee0'); disc(x, 0, -60, 30, hair); disc(x, 0, -4, 53, hair); head(); x.fillStyle = hair; x.beginPath(); x.arc(0, 0, 50, Math.PI * 1.02, -0.02 * Math.PI); x.quadraticCurveTo(0, -30, -50, 0); x.fill(); x.strokeStyle = '#2f62ff'; x.lineWidth = 12; x.beginPath(); x.arc(0, 6, 54, Math.PI * 1.13, -Math.PI * 0.13); x.stroke(); eyes(12); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) disc(x, s * (26 + i * 9), 24 + i * 3, 2.4, '#b0562c'); }
-  else if (id === 'noe') { body('#8a55d6'); for (let i = 0; i < 11; i++) { const a = Math.PI + i / 10 * Math.PI; disc(x, Math.cos(a) * 46, -2 + Math.sin(a) * 46, 22, hair); } disc(x, 0, -34, 34, hair); head(); eyes(8); x.strokeStyle = '#ffcf5a'; x.lineWidth = 6; for (const s of [-1, 1]) { x.beginPath(); x.arc(s * 20, 8, 17, 0, TAU); x.stroke(); } x.beginPath(); x.moveTo(-4, 6); x.lineTo(4, 6); x.stroke(); }
-  else if (id === 'zelie') { body('#17907a'); disc(x, 0, -58, 27, hair); disc(x, 0, -4, 54, hair); for (const s of [-1, 1]) oval(x, s * 46, 22, 11, 26, hair); head(); x.fillStyle = hair; x.beginPath(); x.arc(0, -2, 48, Math.PI, 0); x.quadraticCurveTo(-6, -34, -48, -2); x.fill(); x.strokeStyle = '#6b4335'; x.lineWidth = 6; x.beginPath(); x.moveTo(-34, -80); x.lineTo(30, -40); x.stroke(); eyes(12); x.strokeStyle = '#ffcf5a'; x.lineWidth = 7; x.beginPath(); x.arc(20, 12, 19, 0, TAU); x.stroke(); x.lineWidth = 3; x.beginPath(); x.moveTo(37, 20); x.lineTo(46, 62); x.stroke(); }
-  else if (id === 'nova') { body('#3d6ae0'); x.fillStyle = '#8a5638'; x.beginPath(); x.arc(0, 0, 57, 0, TAU); x.fill(); for (const s of [-1, 1]) oval(x, s * 50, 24, 14, 28, '#6f4229'); disc(x, 0, 8, 43, sk); eyes(14); for (const s of [-1, 1]) { disc(x, s * 23, -32, 21, '#e6b565'); disc(x, s * 23, -32, 14, '#5fc0ff'); } box(x, -6, -38, 12, 10, 3, '#e6b565'); }
-  else if (id === 'bob') { body('#7a3a4a'); disc(x, 0, -2, 52, hair); head(); eyes(10); box(x, -46, -52, 92, 34, 12, '#3a3358'); box(x, -62, -24, 124, 10, 5, '#3a3358'); x.strokeStyle = '#231634'; x.lineWidth = 6; x.beginPath(); x.moveTo(-16, 26); x.quadraticCurveTo(-8, 18, 0, 25); x.quadraticCurveTo(8, 18, 16, 26); x.stroke(); }
+  if (id === 'bob') { body('#7a3a4a'); disc(x, 0, -2, 52, hair); head(); eyes(10); box(x, -46, -52, 92, 34, 12, '#3a3358'); box(x, -62, -24, 124, 10, 5, '#3a3358'); x.strokeStyle = '#231634'; x.lineWidth = 6; x.beginPath(); x.moveTo(-16, 26); x.quadraticCurveTo(-8, 18, 0, 25); x.quadraticCurveTo(8, 18, 16, 26); x.stroke(); }
   else { body('#5b3f8c'); disc(x, 0, -4, 64, '#46307a'); x.fillStyle = '#fff'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 14, -36); x.lineTo(s * 48, -74); x.lineTo(s * 50, -10); x.fill(); } x.beginPath(); x.moveTo(-50, -20); x.quadraticCurveTo(0, -56, 50, -20); x.quadraticCurveTo(46, 32, 0, 62); x.quadraticCurveTo(-46, 32, -50, -20); x.fill(); x.fillStyle = '#e0452f'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 24, -40); x.lineTo(s * 43, -62); x.lineTo(s * 44, -26); x.fill(); x.beginPath(); x.moveTo(s * 50, 4); x.lineTo(s * 26, 14); x.lineTo(s * 42, 22); x.fill(); } x.strokeStyle = '#231634'; x.lineWidth = 6; x.lineCap = 'round'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * 10, 2); x.quadraticCurveTo(s * 22, -10, s * 34, -8); x.stroke(); } oval(x, 0, 46, 8, 6, '#231634'); }
   x.restore();
 }
@@ -115,7 +123,7 @@ const decal = (tex, s) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, 
 /** One paper with three lines. side: 'agreed' (pinned on a board) | 'ask' (a scroll). .draw(data) .flash(line, color) .seal(k) .cross(k) .wick(k) */
 export class Sheet {
   constructor(side, words) {
-    this.side = side; this.words = words; const c = document.createElement('canvas'); c.width = W; c.height = H; this.x = c.getContext('2d'); this.tex = new THREE.CanvasTexture(c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
+    this.side = side; this.words = words; if (!waiting.size) meet(); waiting.add(this); const c = document.createElement('canvas'); c.width = W; c.height = H; this.x = c.getContext('2d'); this.tex = new THREE.CanvasTexture(c); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
     const g = this.g = new THREE.Group(), { w, h } = PAPER, ge = new THREE.PlaneGeometry(w, h, 6, 8), p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / w, v = p.getY(i) / h; p.setZ(i, side === 'ask' ? Math.sin((v + 0.5) * Math.PI) * -0.03 + u * u * 0.05 : 0.012 * Math.sin(v * 7)); }
     const m = this.mat = new THREE.MeshBasicMaterial({ map: this.tex, side: THREE.DoubleSide }); m.color.setScalar(0.8); this.face = new THREE.Mesh(ge, m); this.face.castShadow = true; g.add(this.face); const b = new Builder();
     if (side === 'agreed') { b.add(G.rbox(w + 0.16, h + 0.16, 0.06, 0.03, 1), '#7a4a55', xf(0, 0, -0.05), 'wood'); for (const s of [-1, 1]) b.add(G.box(0.05, h + 0.22, 0.09), '#5a3547', xf(s * (w / 2 + 0.07), 0, -0.045), 'wood'); for (const s of [-1, 1]) for (const q of [-1, 1]) b.add(G.sph(0.028, 8, 6), '#e8b87a', xf(s * (w / 2 - 0.05), q * (h / 2 - 0.05), 0.03), 'brass'); for (const s of [-1, 1]) b.add(G.box(0.06, 0.62, 0.05), '#5a3547', xf(s * 0.34, -h / 2 - 0.2, -0.12, 0.25), 'wood'); }
@@ -124,7 +132,8 @@ export class Sheet {
     this.lines = [0, 1, 2].map(i => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w * (W - 40) / W, h * (ROWH + 6) / H), patch(new THREE.MeshBasicMaterial({ color: '#ff5a4a', transparent: true, opacity: 0, depthWrite: false }), { rim: 0 })); q.position.set(0, h * (0.5 - (ROW(i) + ROWH / 2) / H), 0.045); q.renderOrder = 2; q.visible = false; q.userData.noPick = true; g.add(q); return q; });
     if (side === 'ask') { this.fuse = new THREE.Group(); const bar = this.bar = mesh(new THREE.BoxGeometry(1, 0.05, 0.05).translate(0.5, 0, 0), glowMat(PAL.lock, 1.25), { cast: false, receive: false }); bar.position.set(-w / 2, h / 2 + 0.115, 0.02); this.ember = glow('#ff8a3a', 0.42, 0.95); this.ember.position.set(w / 2, h / 2 + 0.115, 0.05); const bed = mesh(new THREE.BoxGeometry(w, 0.075, 0.035), newMat('#3a2450', { rough: 0.6 }), { receive: false }); bed.position.set(0, h / 2 + 0.115, -0.005); this.notch = mesh(new THREE.BoxGeometry(0.02, 0.12, 0.07), newMat('#e8b87a', { rough: 0.4 }), { cast: false }); this.notch.position.set(0, h / 2 + 0.115, 0.01); this.fuse.add(bed, bar, this.ember, this.notch); g.add(this.fuse); this.fuse.visible = false; }
   }
-  draw(d) { this.data = d; const x = this.x; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.setLineDash([]); sheetOf(x, this.side, d, this.words); x.restore(); this.tex.needsUpdate = true; for (const s of this.seals) { s.visible = false; s.material.opacity = 0; } for (const l of this.lines) l.visible = false; this.mat.color.setScalar(0.8); return this; }
+  /** again: the same paper with a better portrait, whatever was stamped on it stays */
+  draw(d, again = false) { this.data = d; const x = this.x; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.setLineDash([]); sheetOf(x, this.side, d, this.words); x.restore(); this.tex.needsUpdate = true; if (again) return this; for (const s of this.seals) { s.visible = false; s.material.opacity = 0; } for (const l of this.lines) l.visible = false; this.mat.color.setScalar(0.8); return this; }
   /** colours a line (0 who, 1 how much, 2 where) */
   flash(i, c = '#ff5a4a', k = 0.42) { for (const j of i == null ? [0, 1, 2] : [].concat(i)) { const l = this.lines[j]; l.visible = k > 0.01; l.material.color.set(c); l.material.opacity = k; } }
   seal(k, big = 1) { const s = this.seals[0]; s.visible = k > 0.01; s.material.opacity = Math.min(1, k); s.scale.setScalar(big); }
@@ -132,7 +141,7 @@ export class Sheet {
   tint(c) { this.mat.color.set(c).multiplyScalar(0.84); }
   /** what is left of the time, 1 to 0; `mark` shows until where the answer is worth the most */
   wick(k, mark = null) { if (k == null) { this.fuse.visible = false; return; } this.fuse.visible = true; const w = PAPER.w; this.bar.scale.x = Math.max(0.001, k * w); this.ember.position.x = -w / 2 + k * w; if (mark != null) { this.notch.position.x = -w / 2 + mark * w; if (k > mark) this.bar.material.color.copy(lum('#8dffba', 1.1)); else this.bar.material.color.copy(lum(k > 0.3 ? PAL.lock : '#ff7a4a', 1.25)); } }
-  dispose() { this.tex.dispose(); this.mat.dispose(); }
+  dispose() { waiting.delete(this); this.tex.dispose(); this.mat.dispose(); }
 }
 
 // ---------- the counter ----------
