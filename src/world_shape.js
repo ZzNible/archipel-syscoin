@@ -1,0 +1,116 @@
+// The relief of the archipelago, as pure numbers. Everything is written in the coordinates of the stage of each
+// island (x = right, z = towards the arriving boat, metres), then sampled once into a grid that the ground mesh,
+// the sea and the boat all read: what you see is exactly what you fly over.
+import { fbm, noise2, clamp, lerp, smooth, smin, smax, segDist } from './core/noise.js';
+
+export const PLAZA_Y = 4.6;
+const hyp = Math.hypot;
+const hill = (x, z, cx, cz, r, h, p = 1.5) => { const d = hyp(x - cx, z - cz); return d < r ? Math.pow(1 - d / r, p) * h : 0; };
+const mesa = (x, z, cx, cz, r, edge, h) => h * smooth(r + edge, r, hyp(x - cx, z - cz));
+const ridge = (x, z, f, s) => 1 - Math.abs(fbm(x * f - s, z * f + s, 3)) * 2.2;
+/** flat steps with worn edges */
+export const terrace = (h, step, sharp = 0.72) => { const q = h / step, i = Math.floor(q); return (i + smooth(sharp, 1, q - i)) * step; };
+const poly = (x, z, P) => { let b = 1e9, bi = 0, bk = 0; for (let i = 0; i < P.length - 1; i++) { const [d, k] = segDist(x, z, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1]); if (d < b) { b = d; bi = i; bk = k; } } return [b, bi + bk]; };
+
+/**
+ * coast   : mean radius, as a share of R.   lobes: [angle in degrees from the front, clockwise; width; metres]
+ * spits   : low sand tongues [x0, z0, x1, z1, half width, height].   coves: [x, z, radius] bites in the coast
+ * cliff(x, z) : 0 beach .. 1 cliff.   relief(x, z, n, out) : metres added to the meadow
+ * paths   : worn ways [half width, [x, z]...].   ponds: [x, z, radius, level].   pads: flat ground for a house [x, z, r]
+ * streams : [half width, depth, [x, z]...]
+ */
+export const SHAPES = {
+  forge: { R: 44, seed: 3, plaza: 15, coast: 0.86, rough: 0.1, lobes: [[180, 46, 9], [60, 22, 5], [-50, 22, 2], [0, 14, 4]], coves: [[-24, 40, 13], [22, 44, 11], [44, -26, 9]], spits: [[32, -8, 53, -13, 5, 2.2], [-32, 18, -41, 33, 3.4, 1.1], [2, 36, 4, 50, 3.4, 1]], beach: 11, shelf: 9,
+    cliff: (x, z) => smooth(-14, -32, z), relief: (x, z, n) => {
+      const d = hyp(x, z + 33), a = Math.atan2(z + 33, x), c = clamp(1 - d / 31), ribs = noise2(a * 3.2 + 5, d * 0.06) * 3.4 + noise2(a * 7.5, 3) * 1.5; let v = Math.pow(c, 1.32) * 53 + ribs * Math.sin(Math.PI * clamp(c * 1.25)) ;
+      const lip = 7.4 + noise2(a * 1.4, 9) * 1.3; v = d < lip + 2 ? lerp(v, 20.5, smooth(lip + 0.4, lip - 3.2, d)) : v; return v + hill(x, z, -31, -1, 14, 4.5, 1) + n * 2; },
+    streams: [[2.1, 2.2, [-6, -38], [-12, -43], [-19, -46], [-27, -50], [-36, -58]]], ponds: [[-26, -6, 3.6, 8.4], [-31.5, -1.2, 3.8, 6.3], [-36, 5.4, 3.6, 3.7]], terr: [2.2, (x, z) => smooth(12, 3, hyp(x + 31, z + 1)) * 0.8],
+    paths: [[1.2, [13, 6], [20, 8], [27, 9], [34, 14], [38, 21]], [0.9, [-13, 5], [-20, 7], [-27, 5]], [1.1, [0, 15], [2, 24], [-2, 33]]], pads: [[25, 4, 3], [31, 5.5, 3], [27, 15, 3.2], [35, 9, 2.6]] },
+
+  phares: { R: 42, seed: 11, plaza: 17, coast: 0.82, rough: 0.12, lobes: [[150, 22, 8], [-60, 22, -4], [30, 16, 5], [-140, 24, 5], [90, 16, 4]], coves: [[-40, 2, 13], [36, 22, 12], [2, -46, 11]], spits: [[-22, 34, -46, 30, 3.2, 1.3], [-46, 30, -57, 12, 3.4, 1.7], [-57, 12, -58, -9, 3, 1.4], [36, 4, 52, 4, 3.2, 1.3], [52, 4, 58, -10, 3.4, 1.7], [30, 34, 42, 33, 2.6, 1]], beach: 15, shelf: 26, lagoon: 3,
+    cliff: (x, z) => smooth(24, 34, x * 0.55 - z * 0.84), relief: (x, z, n) => hill(x, z, 22, -31, 18, 11, 0.8) + hill(x, z, -20, -28, 15, 6, 1) + n * 1.6, terr: [2.6, (x, z) => smooth(18, 8, hyp(x - 24, z + 31))],
+    ponds: [[13, 33, 2, 1.7], [17.5, 29.5, 1.7, 2.1], [9, 37.5, 1.6, 1.15]],
+    paths: [[1.2, [0, 17], [-4, 27], [-12, 33], [-24, 34]], [1, [-16, 3], [-22, 4], [-28, 3]], [1.1, [16, 6], [24, 7], [36, 4]]], pads: [[26, 11, 3], [25, -2, 3]] },
+
+  ancre: { R: 38, seed: 23, plaza: 15, coast: 0.96, rough: 0.09, lobes: [[142, 15, 12], [185, 34, 5], [-72, 18, 5], [36, 16, 4], [-30, 14, 3]], coves: [[2, 43, 11], [43, -14, 12], [-38, -30, 11]], spits: [[-20, 32, -36, 38, 3.4, 1]], beach: 9, shelf: 6,
+    cliff: (x, z) => Math.max(smooth(-8, -20, z), smooth(24, 32, x) * smooth(12, 2, z)), relief: (x, z, n) => smooth(-13, -25, z) * (13.5 + n * 3) + hill(x, z, 31, -33, 17, 9, 0.7) + smooth(-20, -29, x) * smooth(18, 4, z) * 6.5 + smooth(18, 30, x) * smooth(20, -6, z) * 3 + n * 1.2, terr: [3.4, (x, z) => smooth(-12, -22, z) * 0.85 + smooth(-18, -26, x) * 0.9],
+    paths: [[1.1, [-14, 5], [-20, 8], [-26, 5], [-29, -4], [-26, -13], [-18, -24], [-8, -30]], [1.2, [0, 15], [-4, 23], [-15, 28], [-23, 32]], [1, [14, 6], [22, 9], [28, 8]]], pads: [[-24, 1, 2.8], [-32, 1, 2.8], [-33, -8, 2.8], [-24, -8, 2.8], [-29, 10, 3], [-9, -31, 4], [25, 14, 2.8]] },
+
+  fourches: { R: 44, seed: 31, plaza: 15, coast: 0.93, rough: 0.12, lobes: [[180, 40, 8], [90, 24, 4], [-90, 24, 4], [-40, 14, 4]], coves: [[33, 38, 11], [-14, 47, 11]], spits: [[-30, 30, -45, 38, 3.4, 1], [10, 38, 14, 48, 3.4, 0.9]], beach: 9, shelf: 6,
+    cliff: (x, z) => Math.max(smooth(-14, -26, z), smooth(26, 36, Math.abs(x)) * smooth(22, 8, z)), relief: (x, z, n) => { const s = Math.abs(x), r = ridge(x, z, 0.045, 31); return smooth(18, 30, s) * smooth(30, 10, z) * (12 + r * 6) + smooth(-17, -26, z) * (15 + r * 5) * smooth(46, 20, s) + hill(x, z, -12, -46, 20, 9, 1) + n * 1.5; }, terr: [3.1, (x, z) => clamp(smooth(-14, -22, z) + smooth(20, 27, Math.abs(x))) * 0.8],
+    canyon: [[-62, -12], [-46, -22], [-28, -31], [-8, -34.5], [12, -33], [32, -29], [48, -18], [62, -6]], canyonW: 5.2,
+    paths: [[1.2, [0, 15], [3, 24], [10, 31], [19, 35]], [1, [-14, 6], [-20, 12], [-27, 17]]], pads: [[-28, 19, 4], [23, 21, 3], [30, 25, 2.6]] },
+
+  jumeaux: { R: 44, seed: 47, plaza: 17, coast: 0.92, rough: 0.09, lobes: [[-140, 26, 8], [130, 26, 8], [60, 16, 4], [-30, 16, 5], [90, 14, -4]], coves: [[34, 37, 9], [-46, 6, 9], [2, -46, 12]], spits: [[9, 36, 20, 52, 3.6, 0.9], [40, -6, 52, 2, 3.6, 1.3]], beach: 12, shelf: 10,
+    cliff: (x, z) => smooth(-26, -36, z) * 0.9, relief: (x, z, n) => mesa(x, z, -25, -27, 5, 16, 9.5) + mesa(x, z, 28, -25, 7, 14, 6.5) + n * 2.6 + hill(x, z, 0, -36, 16, 4, 1), streams: [[1.1, 0.7, [-26, -13], [-31, -6], [-31, 3], [-28, 12], [-34, 19], [-40, 25], [-46, 30]]], ponds: [[-28, 13, 4.6, 3.55]],
+    paths: [[1.2, [0, 17], [3, 27], [9, 36], [13, 43]], [1, [-16, 4], [-21, -4], [-21, -14], [-24, -21]], [1, [16, 5], [24, 7], [30, 13], [30, 18]], [0.8, [17, -4], [24, -12], [27, -20]]], pads: [[-25, -27, 4], [31, 18, 4], [24, 23, 3], [-22, 9, 3], [28, -25, 6]] },
+
+  genesis: { R: 44, seed: 53, plaza: 17, coast: 0.94, rough: 0.1, lobes: [[165, 30, 8], [100, 20, 6], [-55, 18, 5], [-125, 20, 4], [20, 14, 3]], coves: [[34, 34, 14], [-12, 49, 10], [-20, -47, 9]], spits: [[-26, 33, -40, 41, 3.4, 0.9], [44, 2, 56, 10, 3.4, 1.2]], beach: 10, shelf: 10,
+    cliff: (x, z) => smooth(-10, -24, z), relief: (x, z, n) => { const b = smooth(-8, -32, z + Math.max(0, x) * 0.12); return b * 14.5 + smooth(24, 40, x) * smooth(18, -8, z) * 2.5 + n * 2; }, terr: [2.7, (x, z) => smooth(-6, -18, z) * 0.95],
+    ponds: [[-27, -24, 4.8, 13.2], [-34, -18, 4.6, 10.4], [-29, -12.5, 4, 7.8], [-36.5, -8.5, 4.4, 5.6], [-31, -2.5, 3.8, 3.9], [-38, 1.5, 3.8, 2.4], [18, -31, 4, 16.6]], streams: [[1.2, 0.8, [18, -31], [24, -34], [30, -39], [38, -46]]],
+    paths: [[1.2, [0, 17], [-3, 27], [-2, 38]], [1, [16, 4], [24, 4], [31, -2], [33, -11]], [0.9, [-16, 5], [-22, 7], [-27, 6]]], pads: [[27, 10, 3], [-24, 12, 3]] },
+
+  pali: { R: 40, seed: 67, plaza: 15, coast: 0.93, rough: 0.09, lobes: [[142, 22, 8], [-140, 20, 6], [80, 20, 7], [-42, 14, 5], [12, 12, 3]], coves: [[-43, 12, 12], [28, 36, 10], [-2, -44, 11]], spits: [[-22, 30, -34, 42, 3.2, 0.9]], beach: 10, shelf: 9,
+    cliff: (x, z) => smooth(-20, -30, z), relief: (x, z, n) => mesa(x, z, 22, -28, 5, 14, 9.5) + hill(x, z, -20, -28, 17, 6, 0.9) + n * 1.8, ponds: [[28, 3, 7.4, 4], [-25, 8, 3, 4.1]], streams: [[1, 0.6, [22, -17], [27, -11], [28, -4]], [1, 0.6, [32, 8], [38, 13], [46, 18]]],
+    paths: [[1.1, [0, 15], [2, 24], [8, 29], [10, 36]], [1, [14, -6], [20, -9], [22, -18], [21, -24]], [1, [-14, -2], [-22, 0], [-27, -3]], [0.8, [14, 7], [19, 9], [22, 14], [30, 14]]], pads: [[22, -28, 4.4], [-28, -4, 3.6], [-22, -17, 3], [32, 17, 2.6]] },
+
+  observatoire: { R: 78, seed: 5, plaza: 14, py: 26, coast: 0.86, rough: 0.12, lobes: [[180, 40, 10], [58, 22, 11], [-28, 14, 8], [100, 14, -5]], coves: [[-76, 20, 20], [28, 78, 15], [82, -6, 15], [-22, 84, 12]], spits: [[-26, 70, -44, 78, 4, 1.1], [70, 34, 84, 40, 4, 1.2]], beach: 13, shelf: 9, blend: 11,
+    cliff: (x, z) => Math.max(smooth(-20, -46, z), smooth(-34, -52, x) * smooth(4, -10, z)), relief: (x, z, n, out) => {
+      const r = hyp(x, z), c = clamp(1 - r / 60), rg = ridge(x, z, 0.045, 5); let v = Math.pow(c, 1.5) * 31 + rg * 5.5 * smooth(0.02, 0.4, c) * smooth(16, 26, r) + Math.max(0, n) * 4 * smooth(18, 34, r);
+      const back = smooth(-26, -44, z), peak = Math.max(hill(x, z, -27, -52, 32, 45, 1.12), hill(x, z, 31, -52, 28, 34, 1.12), hill(x, z, -2, -56, 26, 26, 1), hill(x, z, 46, -46, 22, 22, 1.1)); v = Math.max(v, 0) + back * (peak + ridge(x, z, 0.075, 9) * 4.2 * clamp(peak / 14)); return v; }, terr: [3.6, (x, z) => 0.55 * smooth(20, 34, hyp(x, z)) * smooth(26, 8, z)],
+    canyon: [[-92, -14], [-72, -30], [-52, -45], [-30, -54], [-4, -56.5], [22, -55], [46, -46], [66, -32], [88, -16]], canyonW: 6.4, roof: [2.05, 5.7, 14.5],
+    streams: [[1.6, 0.9, [-19, 4], [-27, 6], [-34, 5], [-41, 9], [-50, 10], [-60, 14]]], ponds: [[-28, 6, 3.6, 17.6], [-42, 9, 4.6, 9.4], [-54, 11, 4.4, 3.4]],
+    paths: [[1.7, [0, 16], [-1.5, 30], [-2, 44], [0, 58], [4, 68]], [1.3, [4, 60], [18, 58], [34, 50], [50, 38], [60, 32]], [1.1, [13, 8], [22, 14], [33, 14], [42, 20], [50, 32]]], pads: [[44, 44, 4], [52, 40, 4], [57, 27, 4], [47, 31, 3.4], [38, 38, 3], [36, 52, 3.4], [24, 16, 3.2], [-34, 34, 4]] },
+};
+
+/** small lands between the big ones: no plaza, no chapter, only a surprise */
+export const ISLETS = {
+  winter: { R: 17, seed: 71, coast: 0.95, rough: 0.1, wild: true, base: 1.6, lobes: [[70, 30, 3], [-110, 30, 2]], coves: [], spits: [[-6, 14, -14, 21, 2.2, 0.8]], beach: 5, shelf: 5, cliff: (x, z) => smooth(4, -4, z) * 0.8, relief: (x, z, n) => hill(x, z, 1, -4, 15, 19, 0.85) + hill(x, z, -8, 1, 8, 6, 1) + ridge(x, z, 0.12, 4) * 1.6 * smooth(14, 6, hyp(x, z + 3)) + n, canyon: [[-24, -9], [-9, -5], [1, -3], [11, -5], [24, -10]], canyonW: 3.7, roof: [1.02, 2.98, 9.2] },
+  tiny: { R: 6, seed: 77, coast: 0.95, rough: 0.14, wild: true, base: 0.9, lobes: [], coves: [[5.5, 3, 2.4]], spits: [[-3, 3, -9, 6, 1.2, 0.5]], beach: 3.4, shelf: 7, cliff: () => 0, relief: (x, z) => hill(x, z, 0, 0, 5, 1, 1) },
+  needle: { R: 7, seed: 83, coast: 0.86, rough: 0.12, wild: true, base: 15.5, lobes: [], coves: [], spits: [], beach: 2, shelf: 4, cliff: () => 1, relief: (x, z, n) => n * 0.6, pads: [[0, 0, 3.6]] },
+  temple: { R: 20, seed: 91, coast: 0.62, rough: 0.12, wild: true, base: -0.7, lobes: [], coves: [], spits: [], beach: 1, shelf: 12, lagoon: 1.1, cliff: () => 0, relief: () => 0 },
+  cairn: { R: 11, seed: 97, coast: 0.92, rough: 0.12, wild: true, base: 2.2, lobes: [[40, 30, 2]], coves: [[-9, 5, 4]], spits: [[5, 8, 12, 13, 1.6, 0.6]], beach: 4, shelf: 6, cliff: (x, z) => smooth(0, -5, z) * 0.9, relief: (x, z, n) => mesa(x, z, 1, -2, 3, 6, 4.4) + n, pads: [[1, -2, 3.4]] },
+};
+function stats(S) { // positions along a path, with a smoothed height for each
+  return P => { const out = []; for (let i = 0; i < P.length - 1; i++) { const L = hyp(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), n = Math.max(1, Math.round(L / 1.6)); for (let k = 0; k < n; k++) out.push([lerp(P[i][0], P[i + 1][0], k / n), lerp(P[i][1], P[i + 1][1], k / n)]); } out.push(P[P.length - 1]); void S; return out; };
+}
+/** the island before paths, ponds and houses touch it. Returns metres above the sea. d (optional) receives the distance to the coast */
+export function rawHeight(S, x, z, o) {
+  const r = hyp(x, z), py = S.py || PLAZA_Y; if (!S.wild && r < S.plaza - 0.5) { if (o) o.d = S.R; return py - 0.05; }
+  const a = Math.atan2(x, z), ca = Math.cos(a), sa = Math.sin(a), s = S.seed;
+  let Rc = S.R * (S.coast + S.rough * fbm(ca * 1.4 + s, sa * 1.4 + s * 2, 3) + 0.035 * noise2(ca * 5 + s, sa * 5)); for (const [g, w, m] of S.lobes) { const e = Math.abs(Math.atan2(Math.sin(a - g * Math.PI / 180), Math.cos(a - g * Math.PI / 180))) * 180 / Math.PI; Rc += m * Math.exp(-e * e / (w * w)); }
+  let D = Rc - r + noise2(x * 0.35 + s, z * 0.35) * 0.5; for (const [cx, cz, cr] of S.coves) D = smin(D, hyp(x - cx, z - cz) - cr, 5);
+  let main = D, sh = 0.9; for (const [ax, az, bx, bz, w, h] of S.spits) { const [d] = segDist(x, z, ax, az, bx, bz), e = w * (0.8 + 0.5 * noise2(x * 0.12 + s, z * 0.12)) - d; if (e > D - 3) sh = Math.max(sh, h); D = smax(D, e, 3.5); }
+  const cl = S.cliff(x, z), out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.052 + s, z * 0.052 - s, 4);
+  let h = (S.base ?? (S.py ? 5 : PLAZA_Y * 0.84)) + S.relief(x, z, n, out) * out;
+  if (S.terr) { const k = S.terr[1](x, z); if (k > 0.01) h = lerp(h, terrace(h + noise2(x * 0.09 + 3, z * 0.09) * 1.3, S.terr[0]), k * (S.wild ? 1 : smooth(S.plaza + 2, S.plaza + 9, r))); }
+  if (D > 0) { const low = Math.min(0.22 + D * 0.1, sh) + noise2(x * 0.2, z * 0.2) * 0.12 * clamp(D), w = lerp(S.beach, 2.6, cl); h = lerp(low, h, smooth(lerp(1.6, 0.1, cl), w + 1.5, main)); h = Math.min(h, D * lerp(0.9, 9, cl) + 0.05); }
+  else { const q = -D, L = lerp(S.shelf, 4, cl); h = S.lagoon ? -lerp(Math.min(q * 0.42, S.lagoon + noise2(x * 0.1, z * 0.1) * 0.5), 9.5, smooth(S.shelf * 0.62, S.shelf * 1.25, q)) : -9.5 * (1 - Math.exp(-q / L)) * lerp(1, 1.05, cl); }
+  if (o) o.d = D;
+  return S.wild ? h : lerp(py - 0.05, h, smooth(S.plaza - 0.5, S.plaza + (S.blend || 7), r));
+}
+
+/** samples the island once. Cells are `cell` metres wide, the grid is centred on the plaza. */
+export function sampleIsland(k, cell = 0.75) {
+  const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), top = S.roof ? new Float32Array(N * N).fill(-99) : null, at = i => -ext + i * cell;
+  const base = (x, z) => rawHeight(S, x, z); const dens = stats(S);
+  const paths = (S.paths || []).map(p => { const q = dens(p.slice(1)), y = q.map(([x, z]) => Math.max(base(x, z), 0.5)), ys = y.map((_, i) => { let s = 0, c = 0; for (let j = -3; j <= 3; j++) if (y[i + j] != null) { s += y[i + j]; c++; } return s / c; }); return { w: p[0], q, y: ys }; });
+  const streams = (S.streams || []).map(p => { const q = dens(p.slice(2)); let y = 99; const ys = q.map(([x, z]) => y = Math.min(y, base(x, z))); return { w: p[0], dig: p[1], q, y: ys }; });
+  const pads = (S.pads || []).map(([x, z, r]) => ({ x, z, r, y: Math.max(1.3, (base(x, z) * 2 + base(x + r * 0.6, z) + base(x - r * 0.6, z) + base(x, z + r * 0.6) + base(x, z - r * 0.6)) / 6) }));
+  const cw = S.canyonW;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = at(i), z = at(j), r = hyp(x, z), id = j * N + i; if (r > ext) continue; let h = rawHeight(S, x, z); const h0 = h;
+    if ((S.wild || r > S.plaza - 1) && h > -3) {
+      for (const p of pads) { const d = hyp(x - p.x, z - p.z); if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
+      for (const p of paths) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const dx = p.q[q][0] - x, dz = p.q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], [d1, k1] = segDist(x, z, A[0], A[1], M[0], M[1]), [d2, k2] = segDist(x, z, M[0], M[1], B[0], B[1]), f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], smooth(w + 0.5, w - 0.35, d)); } }
+      for (const p of streams) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const d = hyp(p.q[q][0] - x, p.q[q][1] - z); if (d < b) { b = d; bi = q; } } if (b < p.w + 3) h = Math.min(h, lerp(p.y[bi] - p.dig, h + 0.4, smooth(p.w * 0.7, p.w + 1.7, b))); }
+      for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
+    }
+    if (S.canyon) { const [d, u] = poly(x, z, S.canyon), w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } }
+    void h0; H[id] = h;
+  }
+  return { S, k, ext, N, cell, H, way, top, paths, streams, pads };
+}
+const bil = (A, G, x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= G.N - 1 || j >= G.N - 1) return -10; const a = u - i, b = v - j, k = j * G.N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.N] * (1 - a) + A[k + G.N + 1] * a) * b; };
+export const gridAt = (G, x, z) => bil(G.H, G, x, z);
+export const wayAt = (G, x, z) => Math.max(0, bil(G.way, G, x, z));
