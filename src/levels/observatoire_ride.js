@@ -9,6 +9,9 @@ const KEYS = Object.keys(COL), CLS = { pali: '', forge: 'btc', genesis: 'zk', ju
 /** world way-points: signature, work, over the summit, twins, scales, lighthouses, home */
 const PATH = [[-14, 47, 36], [-18, 35, 88], [2, 21, 126], [44, 17, 141], [94, 15, 131], [135, 17, 109], [147, 21, 82], [122, 30, 54], [70, 52, 35], [16, 62, 24], [-34, 52, 40], [-68, 28, 74], [-97, 19, 97], [-127, 17, 80], [-142, 17, 42], [-141, 17, 0], [-129, 18, -50], [-97, 19, -99], [-48, 18, -128], [12, 15, -135], [66, 17, -122], [106, 19, -96], [124, 22, -60], [104, 32, -24], [64, 43, 2], [28, 40, 12]];
 
+/** seen from the sky, the whole archipelago is the subject: no soft far shore until the returned function is called, or until the chapter ends */
+export function farSharp(ctx) { const p = ctx.app.post; if (!p) return () => {}; p.focus?.(null); p.miniature = false; const back = () => { p.miniature = true; }; ctx.offs.push(back); return back; }
+
 export async function ride(ctx, { orb, hub, lm, port, cue = null }) {
   const { app, cam } = ctx, rig = cam.rig, W = app.world.isles, stage = ctx.stage, P = app.progress.stars, start = ctx.world(hub);
   const curve = new THREE.CatmullRomCurve3([start, ...PATH.map(p => new THREE.Vector3(...p)), start.clone().add(new THREE.Vector3(6, 3.5, 6)), start], false, 'centripetal'); curve.arcLengthDivisions = 900; const LEN = curve.getLength();
@@ -25,7 +28,7 @@ export async function ride(ctx, { orb, hub, lm, port, cue = null }) {
   const halo = glow(PAL.sysLight, 9, 0.85); world.add(halo);
   // ---- camera state, in world space
   const pos = new THREE.Vector3(), prev = new THREE.Vector3(), camP = app.camera.position.clone(), camL = start.clone(), a = new THREE.Vector3(), b = new THREE.Vector3(), tan = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0); let s = 0, t = 0, v = 0, acc = 0, focus = 0, focusK = null; const still = app.reduced;
-  const world2 = (V, out) => out.copy(stage.worldToLocal(a.copy(V))); app.focusOverride = pos; ctx.offs.push(() => { app.focusOverride = null; }); ctx.ui.cine(true); ctx.narrate('n3'); ctx.wait(2.6).then(() => ctx.hush(), () => {}); ctx.sfx('whoosh', { d: 1.6 }); ctx.audio.wind(0.8); ctx.offs.push(() => ctx.audio.wind(0));
+  const world2 = (V, out) => out.copy(stage.worldToLocal(a.copy(V))); app.focusOverride = pos; ctx.offs.push(() => { app.focusOverride = null; }); const soft = farSharp(ctx); ctx.ui.cine(true); ctx.narrate('n3'); ctx.wait(2.6).then(() => ctx.hush(), () => {}); ctx.sfx('whoosh', { d: 1.6 }); ctx.audio.wind(0.8); ctx.offs.push(() => ctx.audio.wind(0));
   if (ctx.quiet) ctx.quiet.at = 150; rig.framed = null; rig.fitK = 0; const sc0 = orb.scale.x; rig.follow = (p, l) => { world2(camP, p); world2(camL, l); }; ctx.burst(orb, PAL.sysLight, 90, { speed: 9, grav: 0 }); cam.shake(0.8);
   // caption: above the island on wide screens, a subtitle on phones and with reduced motion, where labels would collide
   const sub = document.createElement('div'); sub.style.cssText = 'position:absolute;left:4vw;right:4vw;bottom:calc(9% + 62px);text-align:center;pointer-events:none;font:800 21px/1.25 var(--disp);text-shadow:0 2px 12px #070a26,0 0 4px #070a26;opacity:0;transition:opacity .35s;'; const low = port || still; if (low) { ctx.ui.el.append(sub); ctx.offs.push(() => sub.remove()); } let turn = 0;
@@ -48,6 +51,6 @@ export async function ride(ctx, { orb, hub, lm, port, cue = null }) {
     if (s >= end - 0.01) { off(); quiet(); done(); }
   }); ctx.hint = { wait: true }; });
   // ---- back on the console: hand the camera to the rig without a jump
-  world2(camP, rig.pos); world2(camL, rig.look); rig.follow = null; rig.fitK = 0; if (ctx.quiet) ctx.quiet.at = 30; ctx.ui.cine(false); ctx.audio.wind(0); halo.visible = false; app.focusOverride = null; orb.rotation.set(0, 0, 0); orb.position.copy(hub); ctx.burst(orb, PAL.sysLight, 80, { speed: 6 }); ctx.ring(new THREE.Vector3(0, 0.5, hub.z), PAL.sys, { size: 7 }); ctx.sfx('dock'); ctx.hint = null; tm.uniforms.uS.value = LEN + 400; cols.forEach(m => { m.material.uniforms.uK.value = 0.5; }); lm.lamps.forEach(() => {});
+  world2(camP, rig.pos); world2(camL, rig.look); rig.follow = null; rig.fitK = 0; if (ctx.quiet) ctx.quiet.at = 30; ctx.ui.cine(false); ctx.audio.wind(0); halo.visible = false; app.focusOverride = null; soft(); orb.rotation.set(0, 0, 0); orb.position.copy(hub); ctx.burst(orb, PAL.sysLight, 80, { speed: 6 }); ctx.ring(new THREE.Vector3(0, 0.5, hub.z), PAL.sys, { size: 7 }); ctx.sfx('dock'); ctx.hint = null; tm.uniforms.uS.value = LEN + 400; cols.forEach(m => { m.material.uniforms.uK.value = 0.5; }); lm.lamps.forEach(() => {});
   return { show(k) { tube.visible = k > 0; tm.uniforms.uB.value = 0.7 * k; cols.forEach(m => { m.material.uniforms.uK.value = 0.75 * k; }); }, group: world };
 }
