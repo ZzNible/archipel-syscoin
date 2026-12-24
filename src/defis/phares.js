@@ -32,7 +32,7 @@ function round(g, S, n) {
 const grain = (g, base, at) => { const p = Math.round(base * g.mult / 10) * 10, { x, y } = g._xy(at); g.points += p; g.ui.pop(`+${p}`, { kind: 'good', x, y }); g._show(); };
 
 export const defi = {
-  id: 'phares', status: 'mainnet', seconds: 70, medals: [5000, 12000, 16000], gesture: 'drag', turns: true, text,
+  id: 'phares', status: 'mainnet', seconds: 70, medals: [5000, 12500, 15500], gesture: 'drag', turns: true, text,
   async setup(g) {
     const { app, cam } = g; app.post?.look('storm'); app.env.target = 1; app.audio.setMood(1); g.isle.landmark.dark?.(); g.messages('low'); let told = {}, seals = 0, offer = null; const drop = () => { offer?.remove(); offer = null; };
     /** the bargain, written on the block and above the last group during the first three seals: seal now, or dare the fourth lighthouse */
