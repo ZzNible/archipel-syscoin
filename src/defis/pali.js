@@ -66,7 +66,7 @@ export const defi = {
   async run(g) {
     g.messages('low');
     const R = g.room, { P, lm, door } = R, home = side => R.at[side];
-    const labels = [g.tag(V(R.no.position.x, R.no.position.y, R.no.position.z), g.t('no'), { cls: 'bad', dy: P ? -0.35 : -0.12 }), g.tag(V(R.yes.position.x, R.yes.position.y, R.yes.position.z), g.t('yes'), { cls: 'good', dy: P ? -0.35 : -0.12 })], halo = g.stage.worldToLocal(g.app.camera.position.clone().lerp(g.world(V(R.at.right.x, R.at.right.y + 0.98, 9.2)), 3.6)); // far behind the paper: the sparks of a hit must never come between the player and the text
+    const labels = [g.tag(V(R.no.position.x, R.no.position.y, R.no.position.z), g.t('no'), { cls: 'bad', dy: -0.12 }), g.tag(V(R.yes.position.x, R.yes.position.y, R.yes.position.z), g.t('yes'), { cls: 'good', dy: -0.12 })], halo = g.stage.worldToLocal(g.app.camera.position.clone().lerp(g.world(V(R.at.right.x, R.at.right.y + 0.98, 9.2)), 3.6)); // far behind the paper: the sparks of a hit must never come between the player and the text
     const bellTag = g.tag(V(0, R.bell.position.y, R.bell.position.z), g.t('ring'), { cls: 'good', dy: P ? -0.22 : -0.14 }); bellTag.show(false); let cur = null, lean = 0, frame = false, sinceKey = 0, runOf = 0, lastAns = '', told = {}, wheel = 0, petals = 0; const seen = { permit: 0, duo: 0, queue: 0, phrase: 0, key: 0 };
     const tell = key => { if (told[key]) return; told[key] = 1; const T = g.tag(P ? V(0, 3.66, 9.3) : V(0, 0.98, 9.5), g.t(key), { cls: P ? 'nevm' : 'big', dy: P ? 0.25 : 0 }); g.audio.play('quest'); quiet(g.wait(2.6).then(() => T.remove())); };
 
