@@ -1,28 +1,13 @@
-// The circular console of the summit: a star map in a brass ring, with one small instrument per island.
-import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, lum, glow, canvasTex, logoTex, rng } from '../core/kit.js';
+// The basin of the summit: a star map in a brass ring. Around it, the tools of the finale: payment, shield, wheel, eyepiece.
+import { THREE, PAL, G, Builder, xf, mesh, newMat, lum, glow, canvasTex, rng } from '../core/kit.js';
 import { patch, uniforms } from '../core/env.js';
-import { damp } from '../core/noise.js';
 
-export const CZ = 4.6, RING = 4.25;
+export const CZ = 4.6;
 const GOLD = '#dba65a', GOLDL = '#ffd48a', GOLDD = '#a9743f', IV = '#d9cfe4', ST = '#7b729f', STD = '#544d7e';
-/** one instrument per island, clockwise from the front left; the two that a simple payment does not need are at the sides */
-export const TOOLS = [
-  { k: 'pali', c: PAL.pali }, { k: 'genesis', c: PAL.zk }, { k: 'forge', c: PAL.btc }, { k: 'jumeaux', c: PAL.nevm }, { k: 'fourches', c: '#6ea2ff' }, { k: 'ancre', c: '#ffbf70' }, { k: 'phares', c: PAL.lock },
-];
 
 const ringSlab = (r0, r1, h, n = 56) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, 0, Math.PI * 2, false); const p = new THREE.Path(); p.absarc(0, 0, r0, 0, Math.PI * 2, true); s.holes.push(p); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: n }).rotateX(-Math.PI / 2); };
 
-const MAKE = {
-  pali(b) { b.glow(G.tor(0.36, 0.1, 6, 20), '#ff7f9c', xf(0, 1.28, 0), 0.75); b.add(G.cyl(0.085, 0.085, 1, 8), '#ffd0dc', xf(0, 0, 0)); b.add(G.box(0.34, 0.12, 0.12), '#ffd0dc', xf(0.2, 0.12, 0)); b.add(G.box(0.24, 0.12, 0.12), '#ffd0dc', xf(0.16, 0.36, 0)); b.add(G.cyl(0.15, 0.15, 0.1, 8), GOLDL, xf(0, 0.9, 0)); b.glow(G.oct(0.19), PAL.pali, xf(0, 1.28, 0), 2); },
-  forge(b) { b.add(G.slab(0.66, 0.2, 0.46), '#4a4570', xf(0, 0, 0)); b.add(G.slab(0.36, 0.3, 0.3), '#6d6896', xf(0, 0.18, 0)); b.add(G.slab(0.92, 0.24, 0.42), '#a5a0ca', xf(0, 0.46, 0)); b.add(G.cone(0.19, 0.46, 7), '#a5a0ca', xf(-0.44, 0.58, 0, 0, 0, Math.PI / 2)); b.glow(G.box(0.44, 0.12, 0.24), PAL.btc, xf(0.05, 0.76, 0), 2.1); b.add(G.cyl(0.05, 0.05, 0.95, 6), '#8a5a44', xf(0.62, 0.86, 0, 0, 0, 0.85)); b.add(G.box(0.3, 0.52, 0.3), GOLD, xf(0.02, 1.4, 0, 0, 0, 0.85)); },
-  jumeaux(b) { for (const [s, c, l] of [[-1, '#3f6dff', PAL.sysLight], [1, '#9a6bff', PAL.nevmLight]]) { b.add(G.cyl(0.21, 0.25, 1.25, s < 0 ? 10 : 6), c, xf(s * 0.32, 0, 0)); b.add(G.cyl(0.27, 0.23, 0.12, s < 0 ? 10 : 6), GOLDL, xf(s * 0.32, 1.22, 0)); b.add(G.cone(0.2, 0.34, s < 0 ? 10 : 6), c, xf(s * 0.32, 1.33, 0)); for (const y of [0.35, 0.68, 1]) b.glow(G.box(0.1, 0.13, 0.06), l, xf(s * 0.32, y, 0.23), 1.7); } for (const y of [0.42, 0.72, 1.02]) b.glow(G.cyl(0.022, 0.022, 0.3, 4), '#ffffff', xf(0.15, y, 0, 0, 0, Math.PI / 2), 1.6); },
-  fourches(b) { b.add(G.cyl(0.06, 0.1, 1.35, 8), GOLD, xf(0, 0, 0)); b.add(G.sph(0.12, 8, 6), GOLDL, xf(0, 1.4, 0)); b.add(G.box(1.24, 0.07, 0.09), GOLDL, xf(0, 1.24, 0, 0, 0, 0.17)); for (const s of [-1, 1]) { const y = 1.24 + s * 0.1; for (const d of [-0.13, 0.13]) b.add(G.cyl(0.013, 0.013, 0.5, 3), GOLDD, xf(s * 0.58, y - 0.5, 0, 0, 0, d * 1.4)); b.add(G.cyl(0.26, 0.17, 0.09, 12), GOLD, xf(s * 0.58, y - 0.56, 0)); } b.glow(G.box(0.17, 0.17, 0.17), '#6ea2ff', xf(-0.58, 0.77, 0), 1.6); b.glow(G.box(0.17, 0.17, 0.17), '#6ea2ff', xf(0.52, 0.97, 0), 1.6); b.glow(G.box(0.17, 0.17, 0.17), '#6ea2ff', xf(0.66, 0.97, 0.02), 1.6); b.glow(G.box(0.17, 0.17, 0.17), '#6ea2ff', xf(-0.58, 0.77, 0), 1.6); },
-  phares(b) { for (let i = 0; i < 4; i++) b.add(G.cyl(0.27 - i * 0.03, 0.3 - i * 0.03, 0.26, 10), i % 2 ? '#c8544f' : '#f3e6e0', xf(0, i * 0.26, 0)); b.add(G.cyl(0.29, 0.24, 0.08, 10), GOLD, xf(0, 1.04, 0)); b.glow(G.cyl(0.13, 0.13, 0.24, 8), PAL.lock, xf(0, 1.12, 0), 2.3); b.add(G.cone(0.23, 0.26, 10), '#4a4aa0', xf(0, 1.36, 0)); for (const s of [-1, 1]) b.glow(G.cone(0.1, 0.62, 6), PAL.lock, xf(s * 0.8, 1.24, 0, 0, 0, s * Math.PI / 2), 0.55); },
-  genesis(b) { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; b.add(G.cone(0.13, 0.75, 4), '#1f8f7c', xf(Math.cos(a) * 0.3, 0.05, Math.sin(a) * 0.3, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5)); } b.glow(new THREE.OctahedronGeometry(0.3, 0).scale(0.85, 1.75, 0.85), PAL.zk, xf(0, 0.78, 0), 1.15); b.add(G.tor(0.5, 0.03, 5, 24).rotateX(Math.PI / 2), GOLDL, xf(0, 0.86, 0, 0.25)); },
-  ancre(b) { b.add(G.cyl(0.075, 0.075, 1.15, 8), '#ffb867', xf(0, 0.12, 0)); b.add(G.tor(0.16, 0.05, 6, 14), '#ffd9a0', xf(0, 1.4, 0)); b.add(G.box(0.62, 0.09, 0.09), '#ffd9a0', xf(0, 1.02, 0)); b.add(new THREE.TorusGeometry(0.44, 0.08, 6, 16, Math.PI).rotateZ(Math.PI), '#ffb867', xf(0, 0.58, 0)); for (const s of [-1, 1]) b.add(G.cone(0.15, 0.3, 4), '#ffb867', xf(s * 0.45, 0.56, 0)); b.glow(G.oct(0.11), '#ffb867', xf(0, 1.02, 0.1), 1.8); },
-};
-
-/** star map drawn once in a canvas: circles, graduations and the lines that lead to the seven instruments */
+/** star map drawn once in a canvas: circles, graduations and the lines that lead to the seven guardians */
 function starMap() {
   return canvasTex(1024, 1024, (x, w) => {
     const c = w / 2, R = rng(12), g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, '#2f48b4'); g.addColorStop(0.5, '#182668'); g.addColorStop(1, '#0c1238'); x.fillStyle = g; x.beginPath(); x.arc(c, c, c, 0, 7); x.fill();
@@ -43,7 +28,7 @@ function quietSea(ctx) {
   ctx.on(() => { const v = Math.hypot(c.position.x - I.pos.x, c.position.z - I.pos.z) < ctx.quiet.at; if (v && !back) back = noMirror(ctx, unlit(I.group)); else if (!v && back) { back(); back = null; } }); ctx.offs.push(() => back?.());
 }
 
-export function makeConsole(ctx, { bare = false } = {}) {
+export function makeConsole(ctx) {
   quietSea(ctx);
   const g = new THREE.Group(); g.position.set(0, 0, CZ); ctx.add(g); const b = new Builder();
   b.add(ringSlab(3.35, 5.15, 0.24), STD, xf(0, 0.12, 0)); b.add(ringSlab(3.6, 4.9, 0.52), ST, xf(0, 0.34, 0)); b.add(ringSlab(3.42, 5.08, 0.14), IV, xf(0, 0.84, 0)); b.add(ringSlab(3.38, 3.5, 0.2), GOLD, xf(0, 0.84, 0)); b.add(ringSlab(5, 5.13, 0.2), GOLD, xf(0, 0.84, 0));
@@ -51,20 +36,7 @@ export function makeConsole(ctx, { bare = false } = {}) {
   g.add(b.build());
   const map = mesh(new THREE.CircleGeometry(3.4, 64).rotateX(-Math.PI / 2), patch(new THREE.MeshBasicMaterial({ map: starMap() }), { rim: 0 }), { cast: false, receive: false, pos: [0, 0.26, 0] }); map.material.color.setScalar(0.85); g.add(map);
   const pool = glow(PAL.sys, 9, 0.22); pool.position.y = 0.9; g.add(pool);
-  const tools = {}; if (!bare) TOOLS.forEach((T, i) => {
-    const a = (i - 3) / 7 * Math.PI * 2 + Math.PI, o = new THREE.Group(); o.position.set(-Math.sin(a) * RING, 0.98, Math.cos(a) * RING); g.add(o); const s = new Builder(); s.add(G.cyl(0.6, 0.68, 0.14, 18), STD, xf()); s.add(G.cyl(0.54, 0.56, 0.1, 18), GOLD, xf(0, 0.13, 0)); o.add(s.build());
-    const ring = mesh(G.ring(0.6, 0.72, 40), glowMat(T.c, 1.3), { cast: false, receive: false, pos: [0, 0.16, 0] }); o.add(ring); const fig = new THREE.Group(), f = new Builder(); MAKE[T.k](f); fig.add(f.build()); fig.position.y = 0.24; o.add(fig); const h = glow(T.c, 2.9, 0.3); h.position.y = 0.95; o.add(h); const spot = new THREE.Object3D(); spot.position.y = 0.85; o.add(spot);
-    const t = { ...T, o, fig, ring, halo: h, spot, on: 0.5, want: 0.5, hot: 0, fold: 0, gone: 0, angle: a }; t.set = k => { t.want = k; }; tools[T.k] = t;
-  });
-  const C = { g, map, pool, tools, away: 0 }; // away = 1: every instrument folds into the ring, only the coloured rings stay ; tool.fold = 1: the same for one of them
-  ctx.on((dt, t) => { map.rotation.y = t * 0.03; Object.values(tools).forEach((T, i) => { T.on = damp(T.on, T.want, 5, dt); T.hot = damp(T.hot, 0, 1.6, dt); const gone = T.gone = damp(T.gone, Math.max(C.away, T.fold), T.fold || C.away ? 3.2 : 5.5, dt); const v = T.on + T.hot; T.ring.material.color.copy(lum(T.c, 0.25 + 1.7 * v)); T.halo.material.opacity = 0.05 + 0.42 * v; T.fig.position.y = 0.24 + Math.sin(t * 1.4 + i) * 0.035 + T.hot * 0.35; T.fig.rotation.y = Math.sin(t * 0.6 + i * 1.7) * 0.28 + T.hot * 6; const s = 0.86 + 0.16 * T.on + T.hot * 0.12; T.fig.scale.setScalar(s * Math.max(0.001, 1 - gone)); T.fig.visible = gone < 0.98; T.halo.material.opacity *= 1 - gone * 0.6; }); });
-  return C;
-}
-
-/** a digital coin: a disc of light with the Syscoin mark */
-export function coin(r = 0.6) {
-  const g = new THREE.Group(), b = new Builder(); b.add(new THREE.CylinderGeometry(r, r, 0.16, 28).rotateX(Math.PI / 2), '#3d78ff'); b.add(G.tor(r, 0.055, 6, 32), '#cfe0ff', xf(0, 0, 0)); b.add(G.tor(r * 0.8, 0.02, 4, 28), '#9fc0ff', xf(0, 0, 0.09)); const m = b.build({ receive: false, material: newMat('#ffffff', { emissive: '#1f4fd8', ei: 0.7, rim: 0.4 }) }); m.userData.lit.material.vertexColors = true; g.add(m);
-  const l = new THREE.MeshBasicMaterial({ map: logoTex(), transparent: true, depthWrite: false }); l.color.copy(lum('#ffffff', 1.35)); for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.15, r * 1.15), patch(l, { rim: 0 })); p.position.z = s * 0.1; if (s < 0) p.rotation.y = Math.PI; g.add(p); } const h = glow(PAL.sys, r * 5, 0.5); g.add(h); g.halo = h; return g;
+  ctx.on((dt, t) => { map.rotation.y = t * 0.03; }); return { g, map, pool };
 }
 
 /** the payment of the story: a small plaque of blue glass that reads 80 SYS on both faces */
