@@ -5,7 +5,7 @@ import { SHAPES } from '../world_shape.js';
 import { energyMat, crates } from './_props.js';
 
 // Behind the arch the gorge opens on the sea: a low pass between two walls, right where the sun goes down.
-{ const F = SHAPES.fourches, relief = F.relief; F.relief = (x, z, n, o) => { const h = relief(x, z, n, o), w = 9.5 + Math.max(0, -z - 16) * 0.4, k = smooth(w + 5, w, Math.abs(x + 2.4)) * smooth(-13, -17, z); const low = k > 0 ? lerp(h, Math.min(h, lerp(5.6, 1.6, smooth(-34, -41, z)) + n * 1.2), k) : h, e = smooth(6, 3, Math.abs(x - 26)) * smooth(-19.5, -21.5, z); /* a notch on the right: no water hanging in front of the sky */ return e > 0 ? lerp(low, Math.min(low, 5.5), e) : low; }; }
+{ const F = SHAPES.fourches, relief = F.relief; F.relief = (x, z, n, o) => { const h = relief(x, z, n, o), w = 9.5 + Math.max(0, -z - 16) * 0.4, k = smooth(w + 5, w, Math.abs(x + 2.4)) * smooth(-13, -17, z); const low = k > 0 ? lerp(h, Math.min(h, lerp(5.6, 1.6, smooth(-34, -41, z)) + n * 1.2), k) : h, e = Math.max(smooth(6, 3, Math.abs(x - 26)) * smooth(-19.5, -21.5, z), smooth(4.5, 2, Math.abs(x + 20)) * smooth(-21.5, -23, z)); /* two notches: no water hanging in front of the sky */ return e > 0 ? lerp(low, Math.min(low, x > 0 ? 5.5 : 2.6), e) : low; }; }
 
 export const FY = 3, BY = 4.4; // height of the front plateau and of the back ledge
 export const HUB = [0, 15.1, -8.4], SPAN = 6.6; // the scales
