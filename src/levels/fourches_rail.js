@@ -101,12 +101,15 @@ function cliff(C0, s0, s1, sd, clear, tall) {
 }
 /** a hill with the line running through it */
 function hill(C0, s0, s1) {
-  const fine = FINE.level, rows = Math.round((s1 - s0) / 2.2), n = fine ? 20 : 12, out = V(), RAD = 5.4, G0 = [];
+  const fine = FINE.level, rows = Math.round((s1 - s0) / 2.2), n = fine ? 22 : 12, feet = fine ? 2 : 1, out = V(), RAD = 5.4, G0 = [];
   const inn = (s, a) => { const k = RAD * (1 + noise3(s * 0.22, Math.cos(a) * 1.7, Math.sin(a) * 1.7) * 0.16 + noise2(a * 3, 3) * 0.05); return C0.side(s, Math.cos(a) * k * 1.02, 1.3 + Math.sin(a) * k * 0.98, true, out); };
   const outer = (s, a, u) => { const e = ease(Math.min(u, 1 - u) * 5.5), R = lerp(RAD + 1.2, 15 + noise3(s * 0.06, a, 2) * 5, e), h = lerp(RAD + 1.4, 13 + noise2(s * 0.07, 6) * 4, e), c = Math.cos(a), d = Math.sin(a), st = noise2(d * h * 0.5, 4) * 1.1 + noise3(s * 0.2, c * 2, d * 2) * 1.5; return C0.side(s, c * (R + st) * (1 + 0.25 * (1 - Math.abs(d)) * e), 1.0 + d * (h + st * 0.6), true, out); };
-  const mid = Math.floor(rows / 2) * (n + 1) + Math.floor(n / 2); G0.push(lit(face(grid(rows, n, (a, b) => inn(lerp(s0, s1, a), lerp(-0.62, Math.PI + 0.62, b))), mid, 0, -1, 0), -4, 12, { shade: () => 1 })); { const c = G0[0].attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, 2.1, 1.75, 1.95); }
-  G0.push(lit(face(grid(rows, n, (a, b) => { const k = lerp(-0.95, Math.PI + 0.95, b); return outer(lerp(s0, s1, a), k, a); }), mid, 0, 1, 0), -2, 12));
-  for (const [s, u, f] of [[s0, 0, 1], [s1, 1, 0]]) { const g = grid(3, n, (a, b) => { const p = inn(s, lerp(-0.62, Math.PI + 0.62, b)).clone(), q = outer(s, lerp(-0.95, Math.PI + 0.95, b), u); const w = Math.sin(a * Math.PI) * 0.9 * (f ? -1 : 1), t = C0.at(s, C0._w ||= {}); return p.lerp(q, a).addScaledVector(t.f, w); }); const t = C0.at(s, {}), e = f ? -1 : 1; G0.push(lit(face(g, n + 1 + Math.floor(n / 2), t.f.x * e, t.f.y * e, t.f.z * e), -2, 10)); }
+  /** the vault, then its two walls down to the bottom of the sea: b = 0 and 1 are the feet */
+  const full = (f, b, low, lean) => { const i = Math.round(b * n), k = Math.max(feet - i, i - n + feet, 0), p = f(lerp(low, Math.PI - low, clamp((i - feet) / (n - 2 * feet)))); if (k) { const t = k / feet, c = f.mid; p.x += (p.x - c.x) * lean * t; p.z += (p.z - c.z) * lean * t; p.y = lerp(p.y, -2.5, t); if (t < 1) { const q = noise3(p.x * 0.2, p.y * 0.3, p.z * 0.2) * 0.14; p.x += (p.x - c.x) * q; p.z += (p.z - c.z) * q; } } return p; };
+  const line = s => C0.side(s, 0, 0, true).clone(), IN = (s, b) => { const f = a => inn(s, a); f.mid = line(s); return full(f, b, -0.42, 0.06); }, OUT = (s, b, u) => { const f = a => outer(s, a, u); f.mid = line(s); return full(f, b, -0.12, 0.16); };
+  const mid = Math.floor(rows / 2) * (n + 1) + Math.floor(n / 2); G0.push(lit(face(grid(rows, n, (a, b) => IN(lerp(s0, s1, a), b)), mid, 0, -1, 0), -4, 12, { shade: () => 1 })); { const c = G0[0].attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, 2.1, 1.75, 1.95); }
+  G0.push(lit(face(grid(rows, n, (a, b) => OUT(lerp(s0, s1, a), b, a)), mid, 0, 1, 0), -2, 12));
+  for (const [s, u, f] of [[s0, 0, 1], [s1, 1, 0]]) { const g = grid(3, n, (a, b) => { const p = IN(s, b).clone(), q = OUT(s, b, u); const w = Math.sin(a * Math.PI) * 0.9 * (f ? -1 : 1), t = C0.at(s, C0._w ||= {}); return p.lerp(q, a).addScaledVector(t.f, w); }); const t = C0.at(s, {}), e = f ? -1 : 1; G0.push(lit(face(g, n + 1 + Math.floor(n / 2), t.f.x * e, t.f.y * e, t.f.z * e), -2, 10)); }
   return G0;
 }
 
