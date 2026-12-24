@@ -113,6 +113,7 @@ export function forger(g, B, o = {}) {
     const n = B.next, sl = B.slots.get(n); if (!sl || S.on) return false; const s = F.s || B.st.filter(q => q.state === 'work').sort((a, c) => c.left - a.left)[0] || B.st[B.st.length > 2 ? 2 : 0]; if (!s) return false; S.on = true; S.t = 0; S.dur = F.dur || 1e9; S.n = n; S.s = s; S.out = 0; S.fly = false; S.side = F.side; S.dx = F.dx ?? -Math.sign(s.bx) * 0.8; S.p = proof(n, F.sig ?? (sl.sig + F.off) % SIGS, true); S.p.scale.setScalar(0.01); g.add(S.p); b.visible = line.visible = true; S.from = [s.x + F.side * 7, 9, s.z - 4]; b.position.set(...S.from); b.body.rotation.set(0, 0, 0); b.eye.mood(3); g.sfx('alarm'); S.h = B.press(zone, () => S.take(), 44); return true;
   };
   S.take = () => { if (S.out || S.fly || S.t < 0.35) return; const p = S.p, sl = B.slots.get(S.n)?.state === 'empty' ? B.slots.get(S.n) : B.slots.get(B.next) || B.slots.values().next().value; g.sfx('whoosh', { d: 0.3 }); if (o.stay) { S.fly = true; line.visible = false; B.launch(p, sl, () => { B.refuse(sl); o.taken?.(S.n, sl); const a = p.position.clone(); g.wait(0.7).then(() => g.tween(0.7, (k, r) => { p.position.lerpVectors(a, S.at, k); p.position.y += Math.sin(r * Math.PI) * 0.8; }, 'sine')).then(() => { S.fly = false; if (!S.out) line.visible = true; }, () => {}); }); return; } S.p = null; S.leave(true); B.launch(p, sl, () => { B.break(p, sl); o.taken?.(S.n, sl); }); };
+  B.fake = s => { const d = S.on && !S.out && !S.fly && S.p ? B.px(S.p) : 1e9; if (d > 44 || d > B.px(s.g, 1.1)) return false; S.take(); return true; }; // on a small screen the false stone may hang over a flower: the nearest one answers
   S.leave = happy => { if (S.out) return; S.out = 1; S.t = 0; S.h?.off(); S.h = null; line.visible = false; b.eye.mood(happy ? 2 : 1); if (S.p) { g.burst(S.p, [PAL.bad, '#8a5a6a'], 14, { speed: 3, life: 0.6 }); S.p.removeFromParent(); S.p.free(); S.p = null; } };
   S.at = V3(); const up = V3(), Y = V3(0, 1, 0);
   g.on((dt, t) => {
@@ -179,7 +180,7 @@ export class Ballet {
   /** a closed bud comes up on the water: nobody works there yet */
   station(i = this.st.length) {
     const { ctx, L } = this, [x, z, bx, by, bz] = L.S[i], s = { i, x, z, bx, by, bz, k: 0, open: 0.12, want: 0.12, state: 'bud', p: 0, job: null, hold: null, age: 0, ph: i * 1.7, g: new THREE.Group(), bot: dancer(), dial: dial(), heart: glow(PAL.zk, 3.4, 0.2), glow: 0.4 }; s.g.position.set(x, WATER, z); s.bot.scale.setScalar(L.r); s.dial.position.y = 0.09; s.dial.scale.setScalar(L.k); s.heart.position.y = 0.7; s.zone = this.proxy(3.5, 3.4, 3.0, 1.5); s.g.add(s.dial, s.heart, s.zone); this.g.add(s.g); this.st.push(s); this.g.add(s.bot);
-    s.bot.visible = false; s.h = this.press(s.zone, () => { if (s.state === 'ripe' || !this.front?.()) this.touch(s); }, 52, 1.1); s.h.station = s; ctx.sfx('open'); this.water.drop(x, z, 0.5); ctx.ring(V3(x, WATER + 0.1, z), PAL.zkLight, { size: 3.4 }); ctx.tween(0.9, k => { s.k = k; }, 'back').catch(() => {}); return s;
+    s.bot.visible = false; s.h = this.press(s.zone, () => { if (this.fake?.(s) || s.state !== 'ripe' && this.front?.()) return; this.touch(s); }, 52, 1.1); s.h.station = s; ctx.sfx('open'); this.water.drop(x, z, 0.5); ctx.ring(V3(x, WATER + 0.1, z), PAL.zkLight, { size: 3.4 }); ctx.tween(0.9, k => { s.k = k; }, 'back').catch(() => {}); return s;
   }
   /** its prover comes down from the sky and the bud opens */
   async wake(s, dur = 1.3) {
@@ -209,7 +210,9 @@ export class Ballet {
     const { L } = this, b = lantern(q.n, q.sig, q.big), i = this.queue.length; b.position.set(Math.max(L.lane.x + i * L.lane.d + 4, L.lane.x + 5 * L.lane.d + 1.2), WATER + 0.05, L.lane.z); b.scale.setScalar(0.01); b.s = 0; b.v = 0; b.ph = q.n * 2.1; b.zone = this.proxy(L.lane.d * 0.96, 2.6, 2.4, 0.75); b.add(b.zone); this.g.add(b); this.queue.push(b); b.h = this.press(b.zone, () => this.give(b), 46, 0.8 * (L.kl || L.k)); b.h.batch = b; return b;
   }
   /** a finger between a lantern and an open flower means the flower when no prover is free */
-  near() { const { ptr } = this.ctx.app.input || {}, cam = this.ctx.app.camera; if (!ptr || !cam) return null; let best = null, bd = 74; for (const s of this.st) if (s.state === 'ripe' && !s.lock) { s.g.getWorldPosition(TV); TV.y += 1.1; TV.project(cam); const d = Math.hypot((TV.x * 0.5 + 0.5) * innerWidth - ptr.x, (0.5 - TV.y * 0.5) * innerHeight - ptr.y); if (d < bd) { bd = d; best = s; } } return best; }
+  near() { let best = null, bd = 74; for (const s of this.st) if (s.state === 'ripe' && !s.lock) { const d = this.px(s.g, 1.1); if (d < bd) { bd = d; best = s; } } return best; }
+  /** how far the finger is from an object, in pixels */
+  px(obj, up = 0) { const { input, camera } = this.ctx.app, p = input?.ptr; if (!p || !camera) return 1e9; obj.getWorldPosition(TV); TV.y += up; TV.project(camera); return Math.hypot((TV.x * 0.5 + 0.5) * innerWidth - p.x, (0.5 - TV.y * 0.5) * innerHeight - p.y); }
   give(b) { const s = this.free_; if (!s) { const r = this.near(); if (r) return this.touch(r); b.no = 1; this.on.busy?.(b); return false; } return this.feed(b, s); }
   feed(b, s = this.free_) {
     if (!s || s.state !== 'idle') return false; const i = this.queue.indexOf(b); if (i < 0) return false; this.queue.splice(i, 1); b.h.off(); b.zone.removeFromParent(); this.water.drop(b.position.x, b.position.z, 0.34); s.state = 'work'; s.job = b; s.p = 0; s.early = false; s.need = (b.big ? 4 : 2) * this.o.beat(); s.left = s.need + 0.3; s.wait = 0.3; s.want = 0.55; s.bot.eye.mood(1);
