@@ -4,13 +4,13 @@ import { watch, SHAPE, NEED } from '../levels/phares_watch.js';
 
 const text = {
   fr: {
-    _title: 'Tempête sur les feux', _rule: 'Balaie la mer avec ta lumière : 3 lanternes de la même forme allument un phare. Avec 3 phares sur 4, éclaire le bloc pour le sceller.', _how: 'Glisse le doigt ou la souris (ou les flèches) : la lumière te suit.',
+    _title: 'Tempête sur les feux', _rule: 'Balaie la mer avec ta lumière : 3 lanternes de la même forme allument un phare. Avec 3 phares sur 4, éclaire vite le bloc pour le sceller.', _how: 'Glisse le doigt ou la souris (ou les flèches) : la lumière te suit.',
     _learn: '240 Sentries sur 400 font signer un quorum ; 3 quorums sur 4 scellent le bloc. Ici, une lanterne en vaut 80.',
     o1: 'Éclaire 3 formes pareilles', o2: 'Il faut 3 phares sur 4', o3: 'Éclaire le bloc !', gale: 'Un grain ! Il éteint les groupes incomplets', dark: 'Autre bloc, même hauteur : évite-le',
     late: 'Cinq blocs de plus : la cible a changé, on passe au suivant.', twin: 'Même hauteur, autre bloc : un signataire honnête refuse.',
   },
   en: {
-    _title: 'Storm on the lights', _rule: 'Sweep the sea with your light: 3 lanterns of the same shape light a lighthouse. With 3 lighthouses out of 4, light the block to seal it.', _how: 'Slide your finger or the mouse (or use the arrow keys): the light follows you.',
+    _title: 'Storm on the lights', _rule: 'Sweep the sea with your light: 3 lanterns of the same shape light a lighthouse. With 3 lighthouses out of 4, quickly light the block to seal it.', _how: 'Slide your finger or the mouse (or use the arrow keys): the light follows you.',
     _learn: '240 Sentries out of 400 make a quorum sign; 3 quorums out of 4 seal the block. Here, one lantern stands for 80.',
     o1: 'Light 3 matching shapes', o2: '3 lighthouses out of 4 needed', o3: 'Light the block!', gale: 'A squall! It puts out unfinished groups', dark: 'Different block, same height: avoid it',
     late: 'Five more blocks: the target has moved, on to the next one.', twin: 'Same height, different block: an honest signer refuses.',
@@ -30,13 +30,14 @@ function round(g, S, n) {
 }
 
 export const defi = {
-  id: 'phares', status: 'mainnet', seconds: 70, medals: [4500, 9500, 13500], text,
+  id: 'phares', status: 'mainnet', seconds: 70, medals: [6000, 11500, 18500], text,
   async setup(g) {
     const { app, cam } = g; app.post?.look('storm'); app.env.target = 1; app.audio.setMood(1); g.isle.landmark.dark?.(); let told = {};
     const S = g.S = watch(g, { storm: true, clock: true, on: {
       light(L) { S.multi = g.time - S.at < 0.32 ? S.multi + 1 : 0; S.at = g.time; g.hit(S.multi >= 2 ? 'perfect' : S.multi ? 'great' : 'good', { at: L.p.toArray(), base: 10, quiet: true }); g.sfx('ring', { pitch: Math.min(12, S.groups.reduce((s, f) => s + Math.min(3, f.lit), 0)) }); },
       group(f, n) { if (n === 3) { g.sfx('good'); if (S.n < 3) S.tell('o3', S.overSky, null, 'btc'); } else if (n < 3 && !S.n) S.tell('o2', S.overSky); },
-      seal(all) { const left = Math.max(0, 5 - Math.floor(S.t / S.T * 5)); S.tell(null); g.hit(all ? 'perfect' : 'great', { at: S.sky.position.toArray(), base: 60 + left * 14, quiet: true }); g.sfx(all ? 'perfect' : 'great', { pitch: Math.min(9, g.combo) }); S.close3(all); g.wait(0.42).then(() => S.pass(true, () => round(g, S, S.n + 1))).catch(() => {}); },
+      /* the earlier in the tide, the more it is worth: the five squares under the block show what is left */
+      seal(all) { const left = Math.max(0, 5 - Math.floor(S.t / S.T * 5)); S.tell(null); g.hit(all ? 'perfect' : 'great', { at: S.sky.position.toArray(), base: 40 + left * left * 14, quiet: true }); g.sfx(all ? 'perfect' : 'great', { pitch: Math.min(9, g.combo) }); S.close3(all); g.wait(0.42).then(() => S.pass(true, () => round(g, S, S.n + 1))).catch(() => {}); },
       late() { S.tell(null); g.miss('late', { at: S.sky.position.toArray(), cost: 3 }); S.pass(false, () => round(g, S, S.n + 1)); },
       twin(at) { g.miss('twin', { at, cost: 3 }); },
       ship() { g.sfx('alarm'); if (told.ship) return; told.ship = 1; const T = S.twin; S.tell('dark', p => { p.copy(S.ship.position); p.y += 21 * S.ship.scale.x; }, null, 'bad'); g.until(() => S.twin !== T || T.t > 4.5).then(() => S.tell(null)).catch(() => {}); },
