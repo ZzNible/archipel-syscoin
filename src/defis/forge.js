@@ -21,11 +21,11 @@ const text = {
 };
 const PI = Math.PI, SWING = 1.2, WORK = '#ffcf8a', D2R = PI / 180;
 /** how the game grows: seconds for one swing, half widths of the two targets */
-const PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 1.02], [1, 0.92]], WIDE = 25 * D2R, NARROW = 16 * D2R, HEART = 0.27;
+const PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 1.02], [1, 0.84]], WIDE = 25 * D2R, NARROW = 15 * D2R, HEART = 0.27;
 const at = (T, k) => { let i = 1; while (i < T.length - 1 && k > T[i][0]) i++; const [a, b] = [T[i - 1], T[i]], u = clamp((k - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; };
 
 export const defi = {
-  id: 'forge', status: 'mainnet', seconds: 70, medals: [4000, 9000, 16000], text,
+  id: 'forge', status: 'mainnet', seconds: 70, medals: [10000, 25000, 48000], text,
   async setup(g) {
     const lm = g.lm = g.isle.landmark, port = g.portrait; lm.reset(); g.offs.push(() => lm.reset()); const D = lm.dial, ring = g.ring.bind(g); g.ring = (at, c, o = { size: 2, dur: 0.26 }) => ring(at, c, o); // blows follow each other: short rings only
      g.H = new Hammer(g, lm); g.H.heat = 0.15;
