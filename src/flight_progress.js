@@ -1,6 +1,7 @@
 // What the player earns while flying: experience, ranks, glimmers and the looks of the boat. Saved under progress.v2.
 import { ORDER } from './world.js';
 import { clamp } from './core/noise.js';
+import { mergeV2 } from './core/save.js';
 
 export const RANKS = [0, 140, 380, 760, 1300, 2050, 3000];
 /** boatyard: [id, price, rank needed]. The first of each list is free. */
@@ -23,7 +24,7 @@ export class Progress {
     v.coins ??= 0; v.own ||= {}; v.wear = { ...START, ...(v.wear || {}) }; v.race ||= {}; v.mail ||= {}; v.photo ||= {}; v.best ||= 0; v.easy ??= true; v.inv ??= false; v.ghost ??= true; this.v = v; return v;
   }
   /** two saves of the same player become one: the best of each */
-  merge(d) { if (!d) return; const v = this.v; v.xp = Math.max(v.xp, d.xp || 0); v.coins = Math.max(v.coins, d.coins || 0); for (const k in d.own || {}) v.own[k] = [...new Set([...(v.own[k] || []), ...d.own[k]])]; if (d.wear) v.wear = { ...v.wear, ...d.wear }; for (const k in d.race || {}) if (!v.race[k] || d.race[k].t < v.race[k].t) v.race[k] = d.race[k]; Object.assign(v.mail, d.mail); Object.assign(v.photo, d.photo); v.tuto ||= d.tuto; v.best = Math.max(v.best, d.best || 0); }
+  merge(d) { if (!d) return; mergeV2(this.v, JSON.parse(JSON.stringify(d))); this.app.ui?.applySettings?.(); }
   wipe() { this.pics = {}; this.ghosts = {}; write('archipel-syscoin-photos', {}); write('archipel-syscoin-ghosts', {}); this.load(); }
   save() { clearTimeout(this._t); this._t = setTimeout(() => this.app.save(), 250); }
   get rank() { let r = 0; while (r < RANKS.length - 1 && this.v.xp >= RANKS[r + 1]) r++; return r; }
@@ -36,6 +37,6 @@ export class Progress {
   wear(cat, id) { if (!this.owns(cat, id)) return; this.v.wear[cat] = id; this.save(); }
   get looks() { return this.v.wear; }
   // ---------- pictures and ghosts live in their own drawers: they are heavier ----------
-  photo(id, img) { const first = !this.v.photo[id]; this.v.photo[id] = 1; if (img) { this.pics[id] = img; if (!write('archipel-syscoin-photos', this.pics)) { delete this.pics[Object.keys(this.pics)[0]]; write('archipel-syscoin-photos', this.pics); } } this.save(); return first; }
-  ghost(id, rec) { if (rec) { this.ghosts[id] = rec; write('archipel-syscoin-ghosts', this.ghosts); } return this.ghosts[id]; }
+  photo(id, img) { const first = !this.v.photo[id]; this.v.photo[id] = 1; if (img) { this.pics = { ...this.pics, ...read('archipel-syscoin-photos'), [id]: img }; /* another tab may have taken some too */ if (!write('archipel-syscoin-photos', this.pics)) { delete this.pics[Object.keys(this.pics)[0]]; write('archipel-syscoin-photos', this.pics); } } this.save(); return first; }
+  ghost(id, rec) { if (rec) { this.ghosts = { ...this.ghosts, ...read('archipel-syscoin-ghosts'), [id]: rec }; write('archipel-syscoin-ghosts', this.ghosts); } return this.ghosts[id]; }
 }

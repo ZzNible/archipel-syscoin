@@ -20,18 +20,19 @@ import * as CX from './content/codex.js';
 import { Flight } from './flight.js';
 import { DEFIS } from './defis/index.js';
 import { Arena, runDefi, parseDefi, dailyDefi, defiModes } from './arcade.js';
+import { Store } from './core/save.js';
+import { YARD } from './flight_progress.js';
 
 /** the wonders of the open sea and the drawn courses, when the world has them */
 const extra = globalThis.__wonders || 'wonders', WONDERS = (async () => { try { return await import(`./world_${extra}.js`); } catch { return null; } })();
 
-const KEY = 'archipel-syscoin-v1';
-const store = { get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode */ } } };
+const store = new Store({ isles: ORDER, langs: Object.keys(UI), levels: Object.keys(Q), looks: Object.fromEntries(Object.entries(YARD).map(([k, l]) => [k, l.map(i => i[0])])) });
 
 class App {
   constructor() {
-    const s = store.get(), url = new URLSearchParams(location.search); this.test = url.has('test'); this.touch = matchMedia('(pointer:coarse)').matches; this.reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    this.progress = { stars: s.stars || {}, seenIntro: s.seenIntro || false, shards: s.shards || [], v2: s.v2 }; this.lang = url.get('lang') || s.lang || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); if (!UI[this.lang]) this.lang = 'fr'; document.documentElement.lang = this.lang; document.title = UI[this.lang].title;
-    this.manual = !!s.manual; this.quality = url.get('q') || s.quality || (this.touch || innerWidth < 800 ? 'medium' : 'high'); if (!Q[this.quality]) this.quality = 'high'; this.levels = LEVELS; this.order = ORDER; this.mode = 'title'; this.time = 0;
+    const s = store.open(), url = new URLSearchParams(location.search); this.test = url.has('test'); this.touch = matchMedia('(pointer:coarse)').matches; this.reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    this.progress = { stars: s.stars, seenIntro: s.seenIntro, shards: s.shards, v2: s.v2, born: s.born }; this.lang = url.get('lang') || s.lang || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); if (!Object.hasOwn(UI, this.lang)) this.lang = 'fr'; document.documentElement.lang = this.lang; document.title = UI[this.lang].title;
+    this.manual = !!s.manual; this.quality = url.get('q') || s.quality || (this.touch || innerWidth < 800 ? 'medium' : 'high'); if (!Object.hasOwn(Q, this.quality)) this.quality = 'high'; this.levels = LEVELS; this.order = ORDER; this.mode = 'title'; this.time = 0;
     /** extra games: { id: { start(app, opts), update(dt, t, helm), stop(), own } }. own: the game has the whole screen and its own camera (app.mode is then 'play') */ this.modes = {}; this.game = null; this.defis = DEFIS; /** opened inside another page: ?embed=1 */ this.embed = url.has('embed') && url.get('embed') !== '0'; if (this.embed) document.documentElement.classList.add('embed'); /** robots that only check the rules draw nothing */ this.noRender = this.test && url.has('nr');
   }
   async init() {
@@ -44,7 +45,7 @@ class App {
     for (const k of ORDER) { const I = this.world.isles[k], L = LEVELS[k]; try { const lm = L.landmark?.(I, this) || {}; I.landmark = lm; if (lm.group) I.stage.add(lm.group); lm.setLit?.(this.progress.stars[k] ? 1 : 0); } catch (e) { console.error('landmark', k, e); I.landmark = {}; } }
     this.beacon = new THREE.Group(); const bm = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 2.4, 120, 16, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms, vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY=uv.y; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.0); vV=normalize(-m.xyz); gl_Position=projectionMatrix*m; }', fragmentShader: 'uniform float uTime; varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float a=pow(max(1.0-vY,0.0),1.6)*pow(abs(dot(vN,vV)),1.5)*(0.75+0.25*sin(uTime*2.0-vY*20.0)); gl_FragColor=vec4(vec3(1.0,0.72,0.36)*1.3,a*0.5); }' })); bm.position.y = 60; bm.userData.noPick = true; this.beacon.add(bm); this.scene.add(this.beacon); this.noMirror = [this.fx.pts, this.beacon, this.ambient.sg]; this.world.group.traverse(o => { if (o.userData.veg === 'tuft') this.noMirror.push(o); }); /* too small to be seen in the water */ await step(80);
     new Flight(this, await WONDERS); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); this.noMirror.push(...this.flight.air.list); this.ui.applySettings(); /* the flight follows the settings from now on */ addEventListener('resize', () => this.resize()); this.resize(); addEventListener('visibilitychange', () => { if (document.hidden) this.audio.sleep(); else { this.audio.wake(); this.clock = performance.now(); this._ad = null; } }); for (const n of ['pointerdown', 'click', 'keydown']) addEventListener(n, () => { if (this.audio.ctx || this.mode !== 'title') this.audio.start(); }, true); // browsers only allow sound after a gesture
-    this.env.target = this.titleLight(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k])); this.refreshMarks(); this.ui.refresh(); if (!this.straight(location.hash)) this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } if (!this.noRender) r.compile(this.scene, this.camera); await step(100);
+    this.env.target = this.titleLight(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k])); this.refreshMarks(); this.ui.refresh(); if (!this.straight(location.hash)) this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } if (!this.noRender) r.compile(this.scene, this.camera); await step(100); store.fine();
     this.clock = performance.now(); r.setAnimationLoop(() => this.loop()); setTimeout(() => boot.classList.add('off'), 120); setTimeout(() => boot.remove(), 1500);
     // when the page is replaced by a newer version while someone plays, the voyage resumes where it was
     const hot = window.claude?.hot, resume = d => { try { this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data);
@@ -62,12 +63,12 @@ class App {
   syncWorld() { for (const k of ORDER) this.world.isles[k].landmark.setLit?.(this.progress.stars[k] ? 1 : 0); this.chain.clear(); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k])); this.ambient.setShards(this.shardList, this.progress.shards); this.env.target = this.nightFor(); this.refreshMarks(); }
   resize() { const w = innerWidth, h = innerHeight, q = Q[this.quality], pr = Math.min(devicePixelRatio || 1, q.pr) * (this.squeeze || 1); this.renderer.setPixelRatio(pr); this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.post.resize(w, h, pr); this.sea.resize(w * pr, h * pr); this.fx.mat.uniforms.uS.value = h * pr * 0.95; if (this.sky.userData.stars?.material.uniforms?.uPR) this.sky.userData.stars.material.uniforms.uPR.value = pr; this.ui.measure(); this.rig.refit(); }
   setQuality(k, manual = false) { this.quality = k; if (manual) this.manual = true; this.squeeze = 1; this._ad = null; const q = Q[k], sh = this.env.key.shadow; this.post.on = q.post; this.sea.enabled = q.refl > 0; this.sea.scale = q.refl || 0.3; this.env.key.castShadow = q.shadow; if (sh.mapSize.x !== q.sh) { if (sh.map) { sh.map.depthTexture?.dispose(); sh.map.dispose(); sh.map = null; } sh.mapSize.set(q.sh, q.sh); } this.flight?.density(); this.save(); this.resize(); }
-  save() { store.set({ ...this.progress, lang: this.lang, quality: this.manual ? this.quality : undefined, manual: this.manual || undefined, sound: this.audio?.on }); }
+  save() { store.put(this.progress, { lang: this.lang, quality: this.manual ? this.quality : undefined, manual: this.manual || undefined, sound: this.audio?.on }); }
   setLang(l) { this.lang = l; document.documentElement.lang = l; document.title = UI[l].title; this.save(); this.refreshMarks(); this.ui.refresh(); this.ui.sideRefresh?.(); this.ui.shed(); this.flight?.words(); if (this.mode === 'level') this.restartHint(); else if (this.mode === 'fly') this.flyUI(true); else if (this.mode === 'cut') this._line?.(); if (this.ui.$('#title')) this.ui.title(); }
   /** changing the language inside a level restarts it: every line is then in the right language */
   restartHint() { const k = this.level.id, c = this.ctx; this.endLevel(false); if (c?.defi) this.startDefi(k, { seed: c.seed, rival: c.rival, daily: c.daily }); else this.startLevel(k); }
   toggleSound() { this.audio.start(); this.audio.setOn(!this.audio.on); if (this.audio.on) this.audio.play('good'); this.save(); this.ui.refresh(); }
-  resetProgress() { if (this.mode === 'level') this.endLevel(false); this.ui.hush(); this.ui.shed(); this.ui.actions(null); this.ui.side(null); this.ui.$('#flyhelp').hidden = true; this.stopMode(true); this.flight.panel.closeYard(); this.player.autopilot(null); this.progress = { stars: {}, seenIntro: false, shards: [] }; this.flight.prog.wipe(); this.flight.apply(); this.flight.dress(); this.save(); this.dropHash(); this.syncWorld(); this.begin(); }
+  resetProgress() { if (this.mode === 'level') this.endLevel(false); this.ui.hush(); this.ui.shed(); this.ui.actions(null); this.ui.side(null); this.ui.$('#flyhelp').hidden = true; this.stopMode(true); this.flight.panel.closeYard(); this.player.autopilot(null); this.progress = { stars: {}, seenIntro: false, shards: [], born: Date.now() }; this.flight.prog.wipe(); this.flight.apply(); this.flight.dress(); this.save(); this.dropHash(); this.syncWorld(); this.begin(); }
   /** a sandboxed frame refuses to change the address: never let that stop the game */
   dropHash() { if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandbox */ } }
   // ---------- progression ----------
@@ -194,4 +195,4 @@ class App {
   }
 }
 addEventListener('unhandledrejection', e => { if (e.reason === ABORT) e.preventDefault(); }); // leaving an island cancels its running animations
-const app = new App(); window.__game = app; app.init().catch(e => { console.error(e); window.__lastError = String(e?.stack || e); const b = document.querySelector('.boot-in'); if (b) b.innerHTML = `<p style="max-width:34ch">${UI[app.lang].crash}</p>`; });
+const app = new App(); window.__game = app; app.init().catch(e => { console.error(e); window.__lastError = String(e?.stack || e); if (store.rescue()) return location.reload(); const b = document.querySelector('.boot-in'); if (b) b.innerHTML = `<p style="max-width:34ch">${UI[app.lang].crash}</p>`; });
