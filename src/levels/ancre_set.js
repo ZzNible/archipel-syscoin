@@ -1,5 +1,5 @@
 // Scenery and props of chapter 3 (the Anchor): monument, train, telescope view, council rings, violet city.
-import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, glow, lum, block, glyphMesh, canvasTex, logoGeo, matFlat, arch, rng } from '../core/kit.js';
+import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, glow, lum, block, glyphMesh, logoGeo, matFlat, arch, rng } from '../core/kit.js';
 import { clamp } from '../core/noise.js';
 import { energyMat, gear, crates, crystal } from './_props.js';
 
@@ -131,26 +131,6 @@ export function receipt(hash, color, size = 1) {
 }
 /** drum that holds the rope of the probe */
 export function winch() { const b = new Builder(); b.add(G.slab(1.9, 0.24, 1.2), PAL.woodD, xf()); for (const s of [-1, 1]) { b.add(G.slab(0.18, 1.15, 0.5), BR, xf(s * 0.72, 0.2, 0)); b.add(new THREE.CylinderGeometry(0.56, 0.56, 0.1, 14).rotateZ(Math.PI / 2), BRL, xf(s * 0.55, 1, 0)); } b.add(new THREE.CylinderGeometry(0.4, 0.4, 1.05, 12).rotateZ(Math.PI / 2), '#d8b48a', xf(0, 1, 0)); for (let i = 0; i < 5; i++) b.add(new THREE.TorusGeometry(0.42, 0.05, 4, 12).rotateY(Math.PI / 2), '#b98f62', xf(-0.4 + i * 0.2, 1, 0)); return b.build(); }
-
-// ---------- what a Sentry sees ----------
-export function lens(r = 4.2) {
-  const g = new THREE.Group(), tex = canvasTex(512, 512, (x, w) => { const q = x.createRadialGradient(w / 2, w * 0.55, 20, w / 2, w / 2, w / 2); q.addColorStop(0, '#26358c'); q.addColorStop(0.55, '#161f5e'); q.addColorStop(1, '#0a0e33'); x.fillStyle = q; x.fillRect(0, 0, w, w); const R = rng(41); for (let i = 0; i < 260; i++) { x.globalAlpha = 0.25 + R() * 0.7; x.fillStyle = R() > 0.8 ? '#ffdfb0' : '#cfdcff'; const s = 0.5 + Math.pow(R(), 5) * 2.4; x.beginPath(); x.arc(R() * w, R() * w, s, 0, 7); x.fill(); } x.globalAlpha = 0.13; x.strokeStyle = '#9fb4ff'; x.lineWidth = 1.4; for (const k of [0.2, 0.32, 0.44]) { x.beginPath(); x.arc(w / 2, w / 2, w * k, 0, 7); x.stroke(); } x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, w); x.moveTo(0, w / 2); x.lineTo(w, w / 2); x.stroke(); });
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshBasicMaterial({ map: tex })); disc.userData.noPick = true; g.add(disc);
-  const b = new Builder(); b.add(G.tor(r + 0.22, 0.34, 9, 72), BR, xf()); b.add(G.tor(r + 0.02, 0.12, 6, 72), BRL, xf(0, 0, 0.26)); b.add(G.tor(r + 0.62, 0.1, 6, 72), BRD, xf()); for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, l = i % 4 ? 0.16 : 0.32; b.add(G.box(l, 0.055, 0.06), i % 4 ? BRL : '#fff0cc', new THREE.Matrix4().makeRotationZ(a).setPosition(Math.cos(a) * (r + 0.26), Math.sin(a) * (r + 0.26), 0.34)); } for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; b.add(new THREE.CylinderGeometry(0.42, 0.42, 0.5, 8).rotateX(Math.PI / 2), BRL, xf(Math.cos(a) * (r + 0.4), Math.sin(a) * (r + 0.4), 0.14)); b.glow(G.sph(0.16, 8, 6), PAL.lamp, xf(Math.cos(a) * (r + 0.4), Math.sin(a) * (r + 0.4), 0.46), 2); }
-  g.add(b.build({ receive: false })); const field = new THREE.Group(); field.position.z = 0.5; g.add(field); return { g, field, r };
-}
-/** two yokes that carry the lens from the ground */
-export function lensMount(y, r) { const b = new Builder(); for (const s of [-1, 1]) b.add(G.tube([V3(s * 1.2, 0.2, -0.6), V3(s * (r * 0.75), y * 0.22, -0.6), V3(s * (r + 1), y * 0.62, -0.4), V3(s * (r + 0.7), y, 0)], 0.26, 18, 7), BRD, xf()); b.add(G.cyl(1.7, 2.1, 0.5, 12), '#6a5f86', xf(0, 0, -0.6)); b.add(G.cyl(1.2, 1.5, 0.35, 12), BR, xf(0, 0.5, -0.6)); return b.build(); }
-/** corner brackets that frame the aimed block */
-export function reticle(s = 1.7) { const b = new Builder(), h = s / 2, l = s * 0.28, t = 0.07; for (const x of [-1, 1]) for (const y of [-1, 1]) { b.glow(G.box(l, t, t), '#ffffff', xf(x * (h - l / 2), y * h, 0), 1.7); b.glow(G.box(t, l, t), '#ffffff', xf(x * h, y * (h - l / 2), 0), 1.7); } return b.build({ cast: false }); }
-
-/** council: two separate sets of four wheels, twelve lights each */
-export function council(places, r) {
-  const g = new THREE.Group(), b = new Builder(), S = new THREE.InstancedMesh(new THREE.SphereGeometry(r * 0.15, 8, 6), new THREE.MeshBasicMaterial(), 96), hub = new THREE.InstancedMesh(new THREE.CircleGeometry(r * 0.6, 28), new THREE.MeshBasicMaterial(), 8), m = new THREE.Matrix4(), c = new THREE.Color(), cols = { adv: ADV, keep: KEEP }, W = {}; let n = 0;
-  for (const set of ['adv', 'keep']) W[set] = places[set].map(p => { const id = n++; b.add(new THREE.CylinderGeometry(r * 1.18, r * 1.18, 0.16, 28).rotateX(Math.PI / 2), IRON, xf(p[0], p[1], p[2] - 0.14)); b.add(new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.1, 28).rotateX(Math.PI / 2), NIGHT, xf(p[0], p[1], p[2] - 0.06)); b.add(G.tor(r * 1.14, r * 0.07, 6, 36), set === 'adv' ? BRL : '#a9b8ea', xf(p[0], p[1], p[2])); const w = { set, id, p: V3(...p), v: 0, bulbs: [] }; for (let i = 0; i < 12; i++) { const a = Math.PI / 2 - (i + 0.5) / 12 * Math.PI * 2, q = V3(p[0] + Math.cos(a) * r * 0.82, p[1] + Math.sin(a) * r * 0.82, p[2] + 0.04); w.bulbs.push(q); m.makeTranslation(q.x, q.y, q.z); S.setMatrixAt(id * 12 + i, m); S.setColorAt(id * 12 + i, c.set('#39407e')); } const a8 = Math.PI / 2 - 8 / 12 * Math.PI * 2; b.glow(G.box(r * 0.34, r * 0.06, 0.06), PAL.lock, new THREE.Matrix4().makeRotationZ(a8).setPosition(p[0] + Math.cos(a8) * r * 0.9, p[1] + Math.sin(a8) * r * 0.9, p[2] + 0.06), 1.6); m.makeTranslation(p[0], p[1], p[2] + 0.02); hub.setMatrixAt(id, m); hub.setColorAt(id, c.set('#1d2559')); return w; });
-  g.add(b.build({ receive: false }), S, hub); S.frustumCulled = hub.frustumCulled = false;
-  return { g, W, set(w, v) { w.v = v; for (let i = 0; i < 12; i++) S.setColorAt(w.id * 12 + i, i < v ? c.copy(lum(cols[w.set], 1.7)) : c.set('#39407e')); S.instanceColor.needsUpdate = true; hub.setColorAt(w.id, v >= 8 ? c.copy(lum(cols[w.set], 0.62)) : c.set('#1d2559')); hub.instanceColor.needsUpdate = true; }, reset() { for (const k in W) for (const w of W[k]) this.set(w, 0); } };
-}
 
 // ---------- NEVM, the violet city ----------
 export function city() {
