@@ -1,7 +1,7 @@
 // "Le ballet des preuves": sealed batches drift in on the pond, each prover needs time for its proof, each proof settles its own batch, in order.
 import { THREE, PAL, glow, villager, G, Builder, xf, canvasTex } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
-import { Ballet, forger, SIGS, WATER, LAYOUT } from '../levels/genesis_pond.js';
+import { Ballet, calm, forger, SIGS, WATER, LAYOUT } from '../levels/genesis_pond.js';
 
 const text = {
   fr: {
@@ -28,10 +28,11 @@ function draw(g) {
 
 /** a flat ferry that carries the data of a batch away: tap it to keep a copy */
 function ferry(g, B) {
-  const b = new Builder(); b.add(G.rbox(2.3, 0.3, 1.2, 0.1, 1), '#8a5a44', xf(0, 0.05, 0), 'wood'); b.add(G.box(2.1, 0.06, 1), '#c08a5c', xf(0, 0.22, 0), 'wood'); for (const s of [-1, 1]) b.add(G.cyl(0.05, 0.06, 1.3, 6), '#7a4b3c', xf(s * 0.95, 0.2, -0.35), 'wood'); b.add(G.box(2.1, 0.06, 0.9), '#3f63c9', xf(0, 1.52, -0.05, 0.12), 'cloth'); const o = b.build(), S = { on: false, o }; o.visible = false; g.add(o);
-  const roll = new THREE.Group(), rb = new Builder(); rb.add(G.cyl(0.36, 0.36, 0.09, 12), '#e8c788', xf(0, 0, 0), 'brass'); rb.add(G.cyl(0.36, 0.36, 0.09, 12), '#e8c788', xf(0, 0.78, 0), 'brass'); rb.glow(G.cyl(0.29, 0.29, 0.7, 14), PAL.sysLight, xf(0, 0.09, 0), 1.25); for (let i = 0; i < 18; i++) rb.glow(G.box(0.1, 0.06, 0.02), '#1f49c8', xf(Math.sin(i * 1.1) * 0.29, 0.16 + (i % 6) * 0.11, Math.cos(i * 1.1) * 0.29, 0, i * 1.1), 0.7); roll.add(rb.build(), glow(PAL.sys, 2.6, 0.5)); roll.position.set(0, 0.26, 0.05); o.add(roll); o.scale.setScalar(B.L === LAYOUT.port ? 0.85 : 1.05); const zone = B.proxy(2.6, 2.6, 2, 0.8); o.add(zone);
-  S.come = F => { if (S.on) return; S.on = true; S.kept = false; S.side = F.side; S.x = -F.side * B.L.ferry.x; o.position.set(S.x, WATER, B.L.ferry.z); o.visible = true; roll.visible = true; roll.position.set(0, 0.26, 0.05); g.sfx('dock'); S.h = B.press(zone, () => S.take(), 46); };
-  S.take = () => { if (S.kept) return; S.kept = true; S.h.off(); g.hit('great', { at: o, base: BASE * 1.5, word: 'kept' }); g.gift(2, [o.position.x, 2.4, o.position.z]); const y = roll.position.y; g.tween(0.5, k => { roll.position.y = y + 4 * k; roll.rotation.y = k * 9; roll.scale.setScalar(Math.max(0.01, 1 - k)); }, 'in').then(() => { roll.visible = false; roll.scale.setScalar(1); }, () => {}); };
+  const b = new Builder(), sh = new THREE.Shape(); b.add(G.rbox(2.5, 0.3, 1.2, 0.1, 1), '#a4654a', xf(0, 0.05, 0), 'wood'); b.add(G.box(2.2, 0.06, 1), '#d9a271', xf(0, 0.22, 0), 'wood'); for (const s of [-1, 1]) { b.add(G.cone(0.34, 0.7, 5), '#a4654a', xf(s * 1.35, 0.12, 0, 0, 0, -s * 1.15), 'wood'); b.glow(G.sph(0.13, 8, 6), PAL.lamp, xf(s * 1.5, 0.75, 0), 2); b.add(G.cyl(0.03, 0.03, 0.5, 5), '#e8c788', xf(s * 1.5, 0.2, 0), 'brass'); } b.add(G.cyl(0.05, 0.08, 3.5, 7), '#a4654a', xf(-0.45, 0.2, -0.3), 'wood');
+  sh.moveTo(0, 0); sh.quadraticCurveTo(1.7, 0.5, 1.75, 1.0); sh.quadraticCurveTo(1.0, 1.6, 0.1, 2.5); sh.closePath(); b.glow(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: false }), (x, y) => new THREE.Color('#2f62e8').lerp(new THREE.Color('#a9c8ff'), clamp(y / 2.6)), xf(-0.38, 1.05, -0.3), 1.05); const o = b.build(), S = { on: false, o }; o.visible = false; g.add(o);
+  const roll = new THREE.Group(), rb = new Builder(); for (const y of [0, 0.78]) rb.add(G.cyl(0.38, 0.38, 0.1, 12), '#e8c788', xf(0, y, 0), 'brass'); rb.glow(G.cyl(0.3, 0.3, 0.7, 14), PAL.sysLight, xf(0, 0.09, 0), 1.35); for (let i = 0; i < 18; i++) rb.glow(G.box(0.1, 0.06, 0.02), '#1f49c8', xf(Math.sin(i * 1.1) * 0.3, 0.16 + (i % 6) * 0.11, Math.cos(i * 1.1) * 0.3, 0, i * 1.1), 0.7); roll.add(rb.build(), glow(PAL.sys, 3.4, 0.6)); o.add(roll); o.scale.setScalar(B.L.ferry.s); const zone = B.proxy(3.2, 3.6, 2.4, 1.3); o.add(zone); const rest = () => { roll.visible = true; roll.scale.setScalar(1.25); roll.position.set(0.55, 0.28, 0.12); };
+  S.come = F => { if (S.on) return; S.on = true; S.kept = false; S.side = F.side; S.x = -F.side * B.L.ferry.x; o.position.set(S.x, WATER, B.L.ferry.z); o.visible = true; rest(); g.sfx('dock'); S.h = B.press(zone, () => S.take(), 46); };
+  S.take = () => { if (S.kept) return; S.kept = true; S.h.off(); g.hit('great', { at: o, base: BASE * 1.5, word: 'kept' }); g.gift(2, [o.position.x, 2.4, o.position.z]); const y = roll.position.y; g.tween(0.5, k => { roll.position.y = y + 4 * k; roll.rotation.y = k * 9; roll.scale.setScalar(Math.max(0.01, 1.25 * (1 - k))); }, 'in').then(() => { roll.visible = false; }, () => {}); };
   g.on((dt, t) => { if (!S.on) return; S.x += S.side * dt * B.L.ferry.x * 2 / 5.2; o.position.x = S.x; o.position.y = WATER + 0.04 + Math.sin(t * 2.2) * 0.05; o.rotation.set(0, S.side > 0 ? 0 : Math.PI, Math.sin(t * 1.7) * 0.03); if (Math.random() < dt * 5) B.water.drop(S.x - S.side, B.L.ferry.z, 0.12); if (S.x * S.side > B.L.ferry.x) { S.on = false; o.visible = false; if (!S.kept) { S.h.off(); if (g.live && !S.told) { S.told = true; g.toast('left'); } } } }); return S;
 }
 const V = new THREE.Vector3();
@@ -40,7 +41,7 @@ let markT = null; const markTex = () => markT ||= canvasTex(128, 128, x => { x.s
 export const defi = {
   id: 'genesis', status: 'integration', seconds: 70, medals: [2500, 6000, 10000], text,
   async setup(g) {
-    const D = g.D = draw(g), lm = g.isle.landmark; lm.drive(0.1, 0.35, 0); lm.riders(false); g.offs.push(() => lm.release()); g.env.target = Math.max(g.env.target, 0.56); g.done = 0;
+    const D = g.D = draw(g), lm = g.isle.landmark; calm(g); lm.drive(0.1, 0.35, 0); lm.riders(false); g.offs.push(() => lm.release()); g.env.target = Math.max(g.env.target, 0.56); g.done = 0;
     const ring = g.ring; g.ring = (at, c, o) => ring.call(g, at, c, o || { size: 2, normal: [0, 0.3, 1], dur: 0.5, width: 0.09 }); // small rings: the pond must stay readable
     const beat = () => g.ramp(1.2, 0.8);
     const B = g.B = new Ballet(g, { first: 24, cap: 5, fresh: FRESH, beat, list: n => D.items[n - 24], on: {
@@ -49,11 +50,12 @@ export const defi = {
       settle: (sl, chain, at) => { const q = sl.age < 0.45 ? 'perfect' : sl.age < 1.15 ? 'great' : 'good', c = Math.min(4, chain); g.done++; g.hit(q, { at, base: BASE * (sl.big ? 1.5 : 1) * (1 + 0.35 * c) }); if (chain >= 2) { g.ui.pop(g.t('run', { n: chain + 1 }), { kind: 'great', ...g._xy([0, B.L.rack.y - 1.9, B.L.rack.z]) }); g.act('zelie', 'joy'); } lm.drive(0.1 + 0.9 * clamp(g.done / 60), 0.35 + 0.65 * clamp(g.done / 45), 0); },
       refuse: (k, s, vars) => g.miss(k, { at: [s.x, 1.6, s.z], cost: k === 'raw' ? 1 : 2, vars }),
     } });
-    const L = B.L, z = villager('#17907a', { hat: 'bun', scale: L === LAYOUT.port ? 1.15 : 1.4 }), port = L === LAYOUT.port, zp = port ? [-3.9, 0.5, -3.2] : L === LAYOUT.short ? [-9.9, 0.5, -1.4] : [-8.4, 0.5, 4.2]; { const b = new Builder(); b.add(G.cyl(0.95, 1.1, 0.5, 9), '#8d8cb8', null, 'stone'); b.add(G.cyl(1, 1, 0.08, 9), '#ddd6e2', xf(0, 0.48, 0), 'stone'); const o = b.build(); o.position.set(zp[0], 0, zp[2]); g.add(o); } z.position.set(zp[0], 0.56, zp[2]); z.rotation.y = 0.5; g.add(z); g.z = z;
+    const say = g.app.ui.$('#toast'); if (say) { const old = say.style.cssText; say.style.cssText = `top:auto;bottom:calc(${B.L === LAYOUT.port ? 18 : 6}px + var(--sb))`; g.offs.push(() => { say.style.cssText = old; }); }
+    const L = B.L, z = villager('#17907a', { hat: 'bun', scale: L === LAYOUT.port ? 1.5 : 1.4 }), port = L === LAYOUT.port, zp = port ? [-3.6, 0.5, -3] : L === LAYOUT.short ? [-9.9, 0.5, -1.4] : [-8.4, 0.5, 4.2]; { const b = new Builder(); b.add(G.cyl(0.95, 1.1, 0.5, 9), '#8d8cb8', null, 'stone'); b.add(G.cyl(1, 1, 0.08, 9), '#ddd6e2', xf(0, 0.48, 0), 'stone'); const o = b.build(); o.position.set(zp[0], 0, zp[2]); g.add(o); } z.position.set(zp[0], 0.56, zp[2]); z.rotation.y = 0.5; g.add(z); g.z = z;
     g.fg = forger(g, B, { taken: (n, sl) => g.miss('fake', { at: B.at(sl), vars: { n } }), gone: b => { if (g.live) g.hit('good', { at: b, base: BASE, word: 'seen' }); } }); g.fy = ferry(g, B);
     const m = g.mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex(), color: '#fff1c4', transparent: true, opacity: 0, depthWrite: false, depthTest: false })); m.renderOrder = 7; g.add(m);
     for (const i of [0, 1]) B.prover(i, 1.1); g.app.post?.focus?.(g.world([0, 1.5, 1]), { range: 26, blur: 0.7 }); g.offs.push(() => g.app.post?.focus?.(null));
-    const box = port ? { at: [0, 1.6, 2.0], w: 9.9, h: 17.5, pitch: 0.74, fov: 38 } : L === LAYOUT.short ? { at: [0, 1.7, 1.6], w: 20, h: 9.6, pitch: 0.46, fov: 36 } : { at: [0, 1.75, 1.35], w: 18.5, h: 12.2, pitch: 0.5, fov: 38 }; await g.cam.frame(box, 1.6);
+    const box = port ? { at: [0, 1.5, 1.3], w: 9.7, h: 17.5, pitch: 0.96, fov: 38 } : L === LAYOUT.short ? { at: [0, 2.4, 1.7], w: 20, h: 10.8, pitch: 0.48, fov: 36 } : { at: [0, 1.75, 1.35], w: 18, h: 11.9, pitch: 0.48, fov: 38 }; await g.cam.frame(box, 1.6);
   },
   async run(g) {
     const { B, D } = g; let i = 0, wait = 0.05, full = 0, idle = { id: null, t: 0 }, acts = 0; const F = [...D.forgers], Y2 = [...D.ferries], port = B.L === LAYOUT.port;
@@ -85,6 +87,6 @@ export const defi = {
   async end(g) {
     const { B } = g, lm = g.isle.landmark, k = clamp(g.done / 55); g.mark.material.opacity = 0; if (g.fg.on) g.fg.leave(false); for (const s of B.st) { s.bot.eye.mood(2); s.bot.spin = 1; s.bot.hop = 1; s.want = 1; B.water.drop(s.x, s.z, 0.5); }
     // the lotus shows how far the evening went, one small lantern leaves the water for each settled batch
-    g.app.post?.focus?.(null); g.act('zelie', 'joy', 'camera'); B.water.lotus(0.25 + 0.55 * k); lm.drive(0.25 + 0.75 * k, 0.45 + 0.55 * k, k * k); lm.flash(1); lm.spin(4); g.sfx('star'); B.release(Math.max(12, Math.min(90, g.done))); g.app.rig.leanTo = 0; g.cam.frame(B.L === LAYOUT.port ? { at: [0, 8.6, -6], w: 15, h: 22, pitch: 0.2, fov: 50 } : { at: [0, 7.4, -5], w: 24, h: 18, pitch: 0.14, fov: 50 }, 2).catch(() => {}); await g.wait(2.1);
+    g.app.post?.focus?.(null); g.act('zelie', 'joy', 'camera'); B.water.lotus(0.25 + 0.55 * k); lm.drive(0.25 + 0.75 * k, 0.45 + 0.55 * k, k * k); lm.flash(1); lm.spin(4); g.sfx('star'); B.release(Math.max(12, Math.min(90, g.done))); g.app.rig.leanTo = 0; g.cam.frame(B.L === LAYOUT.port ? { at: [0, 8.6, -6], w: 15, h: 22, pitch: 0.2, fov: 50 } : { at: [0, 8.6, -6], w: 24, h: 19, pitch: 0.12, fov: 50 }, 2).catch(() => {}); await g.wait(2.1);
   },
 };
