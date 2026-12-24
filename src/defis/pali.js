@@ -11,7 +11,7 @@ const text = {
     yes: 'Signer', no: 'Refuser', ring: 'Sonner',
     s_who: 'L’argent va à l’adresse écrite, pas au visage.', s_addr: 'Deux signes changés : c’est une autre adresse.', s_amount: 'Tu signes le montant affiché, pas la promesse.', s_net: 'Ce n’est pas le bon réseau : lis son numéro.', s_inf: 'Sans plafond, tous ces jetons peuvent partir plus tard.', s_cap: 'Le plafond écrit est plus haut que prévu.', s_phrase: 'Ta phrase ouvre tout : ne la donne jamais.',
     s_second: 'Les deux clés doivent signer le même paiement.', s_print: 'Autre empreinte : ce n’est pas ce paiement.', s_early: 'Trop tôt : le délai n’est pas fini.', s_late: 'Trop tard : la fenêtre s’est refermée.', s_key: 'Cette clé a déjà signé : elle est retirée.',
-    r_ok: 'Tout correspondait : tu pouvais signer.', r_bell: 'La cloche, c’est pour qui veut ta phrase.', late: 'Parti sans signature : rien n’a bougé.',
+    r_ok: 'Tout correspondait : tu pouvais signer.', r_bell: 'La cloche, c’est pour qui veut ta phrase.', late: 'Pas de signature : rien n’a bougé.',
     w_phrase: 'Ta phrase ? Sonne la cloche', w_permit: 'Permissions : cherche le plafond', w_duo: 'Deux clés : vérifie deux fois', w_queue: 'Même empreinte, et le bon jour', w_key: 'Prends la clé de la serrure',
   },
   en: {
@@ -20,7 +20,7 @@ const text = {
     yes: 'Sign', no: 'Refuse', ring: 'Ring',
     s_who: 'Money goes to the written address, not to a face.', s_addr: 'Two characters changed: it is another address.', s_amount: 'You sign the amount shown, not the promise.', s_net: 'Wrong network: read its number.', s_inf: 'With no cap, all those tokens can leave later.', s_cap: 'The written cap is higher than agreed.', s_phrase: 'Your phrase opens everything: never give it.',
     s_second: 'Both keys must sign the same payment.', s_print: 'Another fingerprint: not that payment.', s_early: 'Too early: the delay is not over.', s_late: 'Too late: the window has closed.', s_key: 'That key has already signed: it is retired.',
-    r_ok: 'Everything matched: you could sign.', r_bell: 'The bell is for those who want your phrase.', late: 'Gone without a signature: nothing moved.',
+    r_ok: 'Everything matched: you could sign.', r_bell: 'The bell is for those who want your phrase.', late: 'No signature: nothing moved.',
     w_phrase: 'Your phrase? Ring the bell', w_permit: 'Permissions: look for the cap', w_duo: 'Two keys: check twice', w_queue: 'Same fingerprint, right day', w_key: 'Take the key of the lock',
   },
 };
