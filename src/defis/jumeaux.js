@@ -7,13 +7,13 @@ import { Yard, Pour } from './jumeaux_yard.js';
 
 const text = {
   fr: {
-    _title: 'La tour jumelle', _rule: 'Empile les blocs Core et leurs jumeaux NEVM, toujours par deux, le plus haut possible.', _how: 'Touche l’écran quand la paire est au-dessus des tours. Étages transparents : glisse vers le bas (flèche bas).',
+    _title: 'La tour jumelle', _rule: 'Empile les blocs Core et NEVM, deux par deux.', _how: 'Touche l’écran quand la paire est au-dessus des tours. Étages transparents : glisse vers le bas (flèche bas).',
     _learn: 'Chaque bloc Core scelle un seul bloc NEVM : les deux tours avancent et reculent ensemble.',
     slip: 'Trop décalés : un bloc Core ne va jamais sans son jumeau.', stale: 'Retire d’abord les étages transparents : une autre branche les remplace.', keep: 'Cet étage est sur la bonne branche : on le garde.', dark: 'NEVM n’a pas encore répondu « connected » : Core attend.',
     less: 'Pas assez versé : le paiement n’est pas complet.', more: 'Trop versé : le reste devait te revenir.', pay: 'Payer {n}', reo: 'Réorganisation', branch: 'Nouvelle branche', lock: 'ChainLock', conn: '« connected »', sumC: '**{n}** blocs Core', sumN: '**{n}** blocs NEVM',
   },
   en: {
-    _title: 'Two towers, one tap', _rule: 'Stack Core blocks and their NEVM twins, always two by two, as high as you can.', _how: 'Tap when the pair is above the towers. See-through floors: swipe down (down arrow).',
+    _title: 'Two towers, one tap', _rule: 'Stack Core and NEVM blocks, two by two.', _how: 'Tap when the pair is above the towers. See-through floors: swipe down (down arrow).',
     _learn: 'Each Core block seals exactly one NEVM block: both towers move forward and back together.',
     slip: 'Too far off: a Core block never goes without its twin.', stale: 'Take off the see-through floors first: another branch replaces them.', keep: 'This floor is on the right branch: keep it.', dark: 'NEVM has not answered “connected” yet: Core waits.',
     less: 'Not enough poured: the payment is not complete.', more: 'Too much poured: the rest was your change.', pay: 'Pay {n}', reo: 'Reorganization', branch: 'New branch', lock: 'ChainLock', conn: '“connected”', sumC: '**{n}** Core blocks', sumN: '**{n}** NEVM blocks',
@@ -58,7 +58,7 @@ function stage(g, dt, t) {
   // ----- the pair on the crane
   if (q) { q.t += dt; q.show = damp(q.show, q.gone ? 0 : 1, 16, dt); const up = (1 - Math.min(1, q.t / 0.2)) ** 2 * 1.2 + q.lift, yy = g.craneY + HANG + up + Math.sin(t * 2.1) * 0.02; q.lean = damp(q.lean, clamp(q.dir * q.v * 0.045 + g.gust * 0.1, -0.3, 0.3), 7, dt); C.set(q.p, q.w, { y: up, tilt: q.lean, k: q.show });
     q.lampN = damp(q.lampN, q.dark ? 0 : 1.05, 18, dt); if (q.tag) { q.tag.pos.set(q.p, yy + 0.42, 1.35); if (!q.dark && (q.say -= dt) < 0) { q.tag.remove(); q.tag = null; } } const dim = q.lift > 0.1 ? 0.35 : 1, tl = q.lean * 0.55, z = 0; if (!q.gone) { Y.stack.put(0, -q.p, yy, q.w, { lamp: (1.05 + q.flash) * dim, seed: q.seed, gold: 0, rot: tl, k: Math.min(1, 0.5 + q.t * 4), z }); Y.stack.put(1, q.p, yy, q.w, { lamp: (q.lampN + q.flash) * dim, seed: q.seed, gold: 0, rot: -tl, k: Math.min(1, 0.5 + q.t * 4), z }); if (!q.dark && !g.reo && q.lift < 0.1) Y.threads(q, yy, t); if (!g.reo && q.lift < 0.1) Y.guides(F.at(-1), y, q, yy); } q.flash = damp(q.flash, 0, 5, dt); } else C.set(D + OUT * 0.7, W0, { k: 0.01 });
-  if (g.high) { const n = F.length - 1, f = F[n], yy = Math.max(H, g.craneY - H * 0.5), off = f.r + W0 / 2 + (g.portrait ? 1 : 1.55); if (g.hn !== n) { g.hn = n; g.high[0].set(`${g.portrait ? '' : 'Core '}**${g.num(1317500 + n)}**`); g.high[1].set(`${g.portrait ? '' : 'NEVM '}**${n + 1}**`); } g.high.forEach((T, i) => { T.show(g.view === 'play' && (g.live || g.over)); T.pos.set((i ? 1 : -1) * off, yy, 1); }); }
+  if (g.high) { const n = F.length - 1, f = F[n], yy = Math.max(H, g.craneY - H * 0.5), off = f.r + W0 / 2 + (g.portrait ? 1 : innerHeight < 500 ? 2.1 : 1.55); if (g.hn !== n) { g.hn = n; g.high[0].set(`${g.portrait ? '' : 'Core '}**${g.num(1317500 + n)}**`); g.high[1].set(`${g.portrait ? '' : 'NEVM '}**${n + 1}**`); } g.high.forEach((T, i) => { T.show(g.view === 'play' && (g.live || g.over)); T.pos.set((i ? 1 : -1) * off, yy, 1); }); }
   Y.tick(dt, t, g.craneY); Y.stack.end(); g.pour.tick(dt, t);
   // lever, light, night
   const L = C.lever, hot = g.reo ? 1 : 0; g.hot = damp(g.hot || 0, hot, 8, dt); L.halo.material.opacity = g.hot * (0.5 + 0.35 * Math.sin(t * 9)); L.scale.setScalar(1 + g.hot * (0.24 + 0.08 * Math.sin(t * 9))); g.pull = damp(g.pull || 0, 0, 6, dt); L.arm.rotation.x = -0.35 + g.pull * 1.1;
