@@ -74,7 +74,7 @@ export class Interface {
   /** on a phone, the side chips move up to leave room for the action buttons */
   room() { const w = this.$('#acts'); this.el.style.setProperty('--ah', (w.children.length ? w.offsetHeight + 28 : 0) + 'px'); }
   /** another language restarts the island: ask first, in the language that was asked for */
-  swapLang() { const A = this.app, l = A.lang === 'fr' ? 'en' : 'fr', now = performance.now(); if (A.mode === 'level' && A.ctx?.time > 15 && !(now - this._ask < 9000)) { this._ask = now; this.toast(UI[l].langSure); return false; } this._ask = undefined; A.setLang(l); return true; }
+  swapLang() { const A = this.app, l = A.lang === 'fr' ? 'en' : 'fr', now = performance.now(); if (A.mode === 'level' && (A.ctx?.live || A.ctx?.time > 15) && !(now - this._ask < 9000)) { this._ask = now; this.toast(UI[l].langSure); return false; } this._ask = undefined; A.setLang(l); return true; }
   /** drops the short-lived messages (the language has just changed) */
   shed() { this.$('#toast').innerHTML = ''; this.$('#shard')?.remove(); this.$('#chap')?.remove(); this.popover(null); }
   refresh() {

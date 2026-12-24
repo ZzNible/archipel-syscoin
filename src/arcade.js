@@ -45,7 +45,7 @@ export class Arena extends Ctx {
     if (!this.live) return 0; const p = Math.round(base * QUAL[quality] * this.mult / 10) * 10; this.points += p; this.combo++; this.hits++; this.row = 0; this.ui.unsay('bad'); if (quality === 'perfect') this.perfects++; this.top = Math.max(this.top, this.combo);
     const { x, y } = this._xy(at); this.ui.pop(word ? this.t(word) : `+${p}`, { kind: quality, x, y }); this._show();
     if (!quiet) this.audio.play(quality === 'good' ? 'ring' : quality, { pitch: Math.min(12, this.combo) }); if (at) { this.burst(at, quality === 'perfect' ? PAL.lamp : PAL.good, quality === 'perfect' ? 26 : 12, { speed: quality === 'perfect' ? 5 : 3, life: 0.7 }); if (quality === 'perfect' && ring) this.ring(at, PAL.lamp, { size: ring, dur: 0.5 }); }
-    if (this.combo && this.combo % 10 === 0) { this.app.post?.pulse?.(0.6); this.audio.play('combo'); } return p;
+    if (this.combo && this.combo % 10 === 0) { this.app.post?.pulse?.(this.app.reduced ? 0.2 : 0.6); this.audio.play('combo'); } return p;
   }
   /** a wrong move: the streak is halved, a few seconds go (never more than LOST in one game), and the reason is said. It is kept for the result card */
   miss(key, { at = null, cost = 3, vars } = {}) {
