@@ -101,6 +101,7 @@ export class Post {
   resize(w, h, pr) { this.w = Math.max(4, Math.round(w * pr)); this.h = Math.max(4, Math.round(h * pr)); this.free(); }
   /** the shaders of the previous size are kept until the new ones have drawn once: they share the same programs, so nothing is compiled again */
   free() { for (const t of this.all || []) { t.depthTexture?.dispose(); t.dispose(); } (this.old ||= []).push(...(this.mats || [])); this.all = this.mats = null; }
+  sweep() { if (this.old?.length) { for (const m of this.old) m.dispose(); this.old.length = 0; } }
   target(w, h, o = {}) { const t = new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o }); this.all.push(t); return t; }
   mat(frag, uniforms = {}, blending = THREE.NoBlending) { const m = new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader: frag, depthTest: false, depthWrite: false, blending, toneMapped: false }); this.mats.push(m); return m; }
   build(q) {
@@ -118,6 +119,7 @@ export class Post {
   scenePass() { this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.camera); }
   animate(dt) {
     const g = globalThis.__game, f = this.f, s = this.s, fu = this.fu, cam = this.camera; this.time += dt; s.uTime.value = this.reduced ? 0 : this.time % 1000;
+    const place = (g?.mode || '') + (g?.level?.id || ''); if (place !== this._place) { if (this._place !== undefined) this.lookId = null; this._place = place; } // a new place brings back its own look: a storm never follows the player inside a chapter
     const id = this.lookId || (g?.mode === 'level' && LOOKS[g.level?.id] ? g.level.id : g?.mode === 'title' ? 'title' : 'sea'), L = LOOKS[id]; if (id !== this._lk) { this._lk = id; this._to = flat(L); if (g?.env) g.env.stormTarget = id === 'storm' ? 1 : 0; } const k = 1 - Math.exp(-dt * 2.2), v = this.lk; for (let i = 0; i < v.length; i++) v[i] += (this._to[i] - v[i]) * (this.time < 0.3 ? 1 : k);
     const n = U.uNight.value; fu.uLo.value.set(v[0], v[1], v[2]); fu.uHi.value.set(v[3], v[4], v[5]); fu.uK.value = v[6]; fu.uSat.value = v[7] * (1 - 0.06 * n); fu.uExp.value = this.exposure * v[8] * (1 + 0.10 * n); fu.uVig.value = v[9]; fu.uGlow.value = v[10] * (0.95 + 0.25 * n); this.th.value = 1.3 - 0.42 * n; /* at night a small lamp is enough to glow */ this.wsh = v[11];
     // focus: glides from one subject to the next
@@ -129,7 +131,7 @@ export class Post {
   }
   render(dt) {
     const r = this.r, q = current(), old = r.shadowMap.autoUpdate; this.animate(dt); this.passes = 0;
-    if (!this.on || !q.post) { if (this.all) this.free(); const p = this.fu; r.toneMappingExposure = this.fu.uExp.value * (1 + p.uPulse.value.y * 0.35 + p.uFlash.value * 2); r.setRenderTarget(null); r.render(this.scene, this.camera); return; }
+    if (!this.on || !q.post) { if (this.all) this.free(); this.sweep(); const p = this.fu; r.toneMappingExposure = this.fu.uExp.value * (1 + p.uPulse.value.y * 0.35 + p.uFlash.value * 2); r.setRenderTarget(null); r.render(this.scene, this.camera); return; }
     r.toneMappingExposure = this.exposure; if (!this.all || this.q !== q) this.build(q); const { s, fu, camera: c } = this; this.scenePass(); r.shadowMap.autoUpdate = false; const e = c.projectionMatrix.elements; s.uPr.value.set(1 / e[0], 1 / e[5], e[8], e[9]); s.uNF.value.set(c.near, c.far);
     this.draw(this.mHalf, this.half);
     if (q.ao) { const lvl = globalThis.__game?.mode === 'level'; this.mAO.uniforms.uR.value.set(lvl ? 1.25 : 2.4, lvl ? 95 : 190); this.draw(this.mAO, this.ao); const d = this.mAB.uniforms, w = this.ao.width, h = this.ao.height; d.tC.value = this.ao.texture; d.uD.value.set(1 / w, 0); this.draw(this.mAB, this.ao2); d.tC.value = this.ao2.texture; d.uD.value.set(0, 1 / h); this.draw(this.mAB, this.ao); }
@@ -140,7 +142,7 @@ export class Post {
     const moon = U.uNight.value > 0.62, dir = moon ? U.uMoonDir.value : U.uSunDir.value, v = this._v.copy(dir).multiplyScalar(1000).add(c.getWorldPosition(this._w ||= new THREE.Vector3())), ahead = c.getWorldDirection(this._d ||= new THREE.Vector3()).dot(dir); let k = 0; if (q.shafts && ahead > 0.1) { v.project(c); const o = Math.max(Math.abs(v.x), Math.abs(v.y)); k = clamp((1.55 - o) / 0.6) * (moon ? 0.42 : 1) * this.wsh * (1 - U.uStorm.value * 0.7) * (moon ? 1 : clamp(1.15 - U.uNight.value * 1.3)); }
     if (k > 0.01) { const u = this.mSh.uniforms; u.uSun.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0, 0); u.tC.value = this.half.texture; u.uFirst.value = 1; this.draw(this.mSh, this.sh[0]); u.tC.value = this.sh[0].texture; u.uFirst.value = 0; this.draw(this.mSh, this.sh[1]); fu.uShaftC.value.copy(moon ? this._m ||= new THREE.Color('#9fb8ff') : U.uSunCol.value).multiplyScalar(1.05 * k); }
     const dof = q.dof && s.uFocus.value.w > 0.015; if (dof) this.draw(this.mDof, this.dof);
-    fu.uOn.value.set(q.ao ? 1 : 0, dof ? 1 : 0, k > 0.01 ? 1 : 0, this.reduced ? 0 : U.uStorm.value); this.draw(this.mFinal, q.fxaa ? this.ldr : null); if (q.fxaa) this.draw(this.mFx, null); r.setRenderTarget(null); r.shadowMap.autoUpdate = old; if (this.old?.length) { for (const m of this.old) m.dispose(); this.old.length = 0; }
+    fu.uOn.value.set(q.ao ? 1 : 0, dof ? 1 : 0, k > 0.01 ? 1 : 0, this.reduced ? 0 : U.uStorm.value); this.draw(this.mFinal, q.fxaa ? this.ldr : null); if (q.fxaa) this.draw(this.mFx, null); r.setRenderTarget(null); r.shadowMap.autoUpdate = old; this.sweep();
   }
 }
 export { LOOKS };

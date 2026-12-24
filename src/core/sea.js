@@ -42,7 +42,8 @@ export class Sea {
       ${SWELL_GLSL}
       void main(){ vec4 w = vec4(position.x+cameraPosition.x, 0.0, position.z+cameraPosition.z, 1.0); float ht = textureLod(tDepth, clamp(w.xz/(2.0*uExt)+0.5,0.0,1.0), 0.0).r, d = max(-ht, 0.0), r = length(position.xz);
         float k = uSwell * (0.10+0.90*smoothstep(0.3,6.5,d)) * (1.0-smoothstep(${FADE[0].toFixed(1)},${FADE[1].toFixed(1)},r)); vec3 s = r < ${FADE[1].toFixed(1)} ? swell(w.xz, uTime) : vec3(0.0); s *= k;
-        vUv4 = uTexM*w; w.y = s.y - 0.14*(1.0-smoothstep(0.0,0.45,d)); /* no puddles behind the beach */ vWP = w.xyz; vSw = s; gl_Position = projectionMatrix*viewMatrix*w; }`,
+        vUv4 = uTexM*w; w.y = s.y - 0.14*(1.0-smoothstep(0.0,0.45,d)); w.y -= 4.0*step(30.0, ht)*step(r, 140.0); // no puddles behind the beach
+         vWP = w.xyz; vSw = s; gl_Position = projectionMatrix*viewMatrix*w; }`,
       fragmentShader: /* glsl */`${SKY_GLSL}\n${HAZE_GLSL}
       uniform sampler2D tRefl, tDepth, tNoise, tRip, tWake; uniform float uRefl, uExt, uStorm, uBed, uAmbK; uniform vec3 uDeep, uShal, uKeyDir, uKeyCol, uAmb; uniform vec4 uGust, uCloudOff, uWake, uBoat;
       uniform highp sampler2DShadow tShade; uniform mat4 uShadeM; uniform float uShade;
@@ -115,7 +116,15 @@ export class Sea {
     this.mesh = new THREE.Mesh(disc(current().sea), mat); this.mesh.frustumCulled = false; this._n = current().sea; this.mesh.userData.noPick = true;
     this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.q = new THREE.Vector4(); this.v = new THREE.Vector3(); this.cp = new THREE.Vector4();
-    const im = depthTex?.image; if (im?.data) { const d = im.data, h = d instanceof Uint16Array; this._d = (i, j) => { const v = d[clamp(j, 0, im.height - 1) * im.width + clamp(i, 0, im.width - 1)]; return h ? THREE.DataUtils.fromHalfFloat(v) : v; }; this._w = im.width; }
+    const im = depthTex?.image; if (im?.data) { const d = im.data, h = d instanceof Uint16Array; this._d = (i, j) => { const v = d[clamp(j, 0, im.height - 1) * im.width + clamp(i, 0, im.width - 1)]; return h ? THREE.DataUtils.fromHalfFloat(v) : v; }; this._w = im.width; this.dry(depthTex, im, h); }
+  }
+  /** hollows of the land that are lower than the sea but not linked to it stay dry: they are marked 60 in the height map, and the water sinks there */
+  dry(tex, im, half) {
+    const W = im.width, H = im.height, D = im.data, d = this._d, open = new Uint8Array(W * H), q = []; const wet = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !open[j * W + i] && d(i, j) < 0;
+    for (let i = 0; i < W; i++) for (const j of [0, H - 1]) if (wet(i, j)) { open[j * W + i] = 1; q.push(j * W + i); } for (let j = 0; j < H; j++) for (const i of [0, W - 1]) if (wet(i, j)) { open[j * W + i] = 1; q.push(j * W + i); }
+    while (q.length) { const c = q.pop(), i = c % W, j = c / W | 0; if (wet(i + 1, j)) { open[c + 1] = 1; q.push(c + 1); } if (wet(i - 1, j)) { open[c - 1] = 1; q.push(c - 1); } if (wet(i, j + 1)) { open[c + W] = 1; q.push(c + W); } if (wet(i, j - 1)) { open[c - W] = 1; q.push(c - W); } }
+    const v = half ? THREE.DataUtils.toHalfFloat(60) : 60, holes = []; for (let c = 0; c < W * H; c++) if (!open[c] && d(c % W, c / W | 0) < 0) holes.push(c); if (!holes.length) return;
+    for (const c of holes) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = c + a + b * W; if (k >= 0 && k < W * H && !open[k]) D[k] = v; } tex.needsUpdate = true;
   }
   resize(w, h) { this.rt.setSize(Math.max(64, w * this.scale | 0), Math.max(64, h * this.scale | 0)); }
   /** depth of the sea bed under a point, positive under water */

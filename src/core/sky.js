@@ -18,7 +18,7 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
           // the galaxy, seamless because it is unrolled along its own equator
           const vec3 K = vec3(0.6196,0.5055,-0.6005), A = vec3(-0.6716,0.7269,-0.0811) ; vec3 ax = normalize(cross(K, A)), t2 = cross(ax, K);
           float lon = atan(dot(d,t2), dot(d,K)), lat = asin(clamp(dot(d,ax),-1.0,1.0)); vec3 g = textureLod(tMilky, vec2(lon/6.2831853 + 0.3024, lat/1.5707963 + 0.5), 0.0).rgb;
-          g *= g; c += g * (0.34+1.05*dot(g,vec3(0.3333))) * night * smoothstep(0.0, 0.30, d.y) * vec3(0.98,1.0,1.28);
+          g *= g; c += g * (0.34+0.52*dot(g,vec3(0.3333))) * night * smoothstep(0.0, 0.30, d.y) * vec3(0.86,0.90,1.30);
           // dust of stars, denser in the bright arms
           vec2 sg = vec2(lon*cos(lat)*190.0, lat*190.0), si = floor(sg); float sh = fract(sin(dot(si, vec2(127.1,311.7)))*43758.5453), s2 = fract(sh*917.3); vec2 so = fract(sg)-0.5-(vec2(s2, fract(sh*331.7))-0.5)*0.6; float gl = g.r+g.g+g.b;
           c += mix(vec3(0.72,0.84,1.0), vec3(1.0,0.86,0.70), s2) * step(0.975-0.26*min(gl,1.0), sh) * exp(-dot(so,so)*42.0) * (0.10+0.62*s2*s2+0.25*min(gl,1.0)) * night * smoothstep(0.02,0.25,d.y);
