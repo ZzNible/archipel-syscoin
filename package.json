@@ -11,7 +11,8 @@
     "test": "node tools/playtest.mjs",
     "challenges": "node tools/defi.mjs",
     "voyage": "node tools/voyage.mjs",
-    "pages": "node tools/pages.mjs"
+    "pages": "node tools/pages.mjs",
+    "check": "node tools/smoke.mjs"
   },
   "dependencies": {
     "three": "^0.186.1"
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/syne": "^5.3.1",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "playwright": "1.63.0"
   }
 }

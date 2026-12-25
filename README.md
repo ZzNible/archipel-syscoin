@@ -91,15 +91,22 @@ Tout tient dans un seul fichier : code, polices, sons (synthétisés) et images 
 
 ## Vérifier le jeu
 
-Ces commandes jouent toutes seules et signalent la moindre erreur. Elles demandent Playwright (`npm install --no-save playwright`) :
+Ces commandes jouent toutes seules et signalent la moindre erreur. Elles demandent le navigateur de Playwright (`npx playwright install chromium`) :
 
 ```bash
-npm test                     # les huit chapitres, du début à la fin
-node tools/defi.mjs forge    # le défi d'une île, avec trois niveaux d'adresse
-node tools/voyage.mjs        # du titre à la deuxième île rallumée, avec de vrais clics
+npm run pages && npm run check    # chaque écran, île et défi démarre et s'affiche
+npm test                          # les huit chapitres, du début à la fin
+node tools/defi.mjs forge         # le défi d'une île, avec trois niveaux d'adresse
+node tools/voyage.mjs             # du titre à la deuxième île rallumée, avec de vrais clics
 ```
 
 Les médailles des défis sont réglées avec des joueurs modélisés (`tools/players/sim.mjs`), de la première à la dixième partie, et non avec un panel de vraies personnes.
+
+## Publier
+
+Chaque changement sur `main` met le jeu en ligne tout seul (`.github/workflows/site.yml`) : construction, vérification de chaque écran, puis un robot joue les huit chapitres. Si une seule vérification échoue, le jeu en ligne ne change pas. Le résultat s'affiche dans l'onglet [Actions](https://github.com/ZzNible/archipel-syscoin/actions).
+
+La branche `gh-pages` contient le site servi : elle est écrite par le robot, ne la modifie pas à la main. Une pull request est vérifiée de la même façon, sans être mise en ligne.
 
 ## Exactitude
 
@@ -196,15 +203,22 @@ Everything fits in one file: code, fonts, sounds (synthesized) and pictures (dra
 
 ### Checking the game
 
-These commands play on their own and report any error. They need Playwright (`npm install --no-save playwright`):
+These commands play on their own and report any error. They need Playwright's browser (`npx playwright install chromium`):
 
 ```bash
-npm test                     # the eight chapters, from start to finish
-node tools/defi.mjs forge    # the challenge of an island, with three levels of skill
-node tools/voyage.mjs        # from the title to the second island relit, with real clicks
+npm run pages && npm run check    # every screen, island and challenge starts and is drawn
+npm test                          # the eight chapters, from start to finish
+node tools/defi.mjs forge         # the challenge of an island, with three levels of skill
+node tools/voyage.mjs             # from the title to the second island relit, with real clicks
 ```
 
 The medals of the challenges are set with modelled players (`tools/players/sim.mjs`), from their first to their tenth game, not with a panel of real people.
+
+### Publishing
+
+Every change on `main` puts the game online by itself (`.github/workflows/site.yml`): it is built, every screen is checked, then a robot plays the eight chapters. If a single check fails, the game online does not change. The result shows in the [Actions](https://github.com/ZzNible/archipel-syscoin/actions) tab.
+
+The `gh-pages` branch holds the site being served: a robot writes it, so do not edit it by hand. A pull request is checked in the same way, without being put online.
 
 ### Accuracy
 
