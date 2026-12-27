@@ -26,6 +26,7 @@ import { Arena, runDefi, linkOf, dailyDefi, defiModes } from './arcade.js';
 import { Store } from './core/save.js';
 import { guard, news, warm, WORDS } from './core/guard.js';
 import { Lamps } from './core/lamps.js';
+import { prepareMatter } from './core/matter.js';
 import { YARD } from './flight_progress.js';
 import { Express } from './express/run.js';
 
@@ -48,9 +49,9 @@ class App {
   async init() {
     const boot = document.getElementById('boot'), bar = boot.querySelector('b'); if (location.hash !== '#express') document.getElementById('boot-t').textContent = UI[this.lang].loading; /* the short version has said its own words */ const step = async k => { bar.style.width = k + '%'; await new Promise(r => setTimeout(r, 16)); };
     const q = Q[this.quality]; let r; try { r = new THREE.WebGLRenderer({ antialias: !q.post, powerPreference: 'high-performance' }); } catch { const at = location.href.split('?')[0].split('#')[0] + (location.hash || ''); document.querySelector('.boot-in').innerHTML = `<p style="max-width:34ch">${UI[this.lang].nowebgl}</p>${/^https?:/.test(at) ? '<a target="_blank" rel="noopener"></a>' : ''}`; const link = document.querySelector('.boot-in a'); if (link) { link.href = at; link.textContent = at.replace(/^https?:\/\//, ''); } return; } // the address, ready to be opened in another browser
-    this.renderer = r; document.getElementById('view').append(r.domElement); r.shadowMap.enabled = true; /* the key light decides, so that a better quality chosen later brings the shadows back */ r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; await step(25);
+    this.renderer = r; document.getElementById('view').append(r.domElement); r.shadowMap.enabled = true; /* the key light decides, so that a better quality chosen later brings the shadows back */ r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; const brushes = prepareMatter(r); await step(25);
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 2400); this.env = new Env(this.scene); this.env.key.shadow.mapSize.set(q.sh, q.sh); this.env.key.castShadow = q.shadow; this.sky = makeSky(); this.scene.add(this.sky); await step(40);
-    this.world = buildWorld(this.scene, { veg: q.veg }); await step(62); this.sea = new Sea(r, this.env, this.world.depthTex, this.world.extent); this.sea.enabled = q.refl > 0; this.sea.scale = q.refl || 0.3; this.scene.add(this.sea.mesh);
+    this.world = buildWorld(this.scene, { veg: q.veg }); await step(56); await brushes; await step(62); this.sea = new Sea(r, this.env, this.world.depthTex, this.world.extent); this.sea.enabled = q.refl > 0; this.sea.scale = q.refl || 0.3; this.scene.add(this.sea.mesh);
     this.fx = new FX(this.scene); this.audio = new AudioKit(); this.audio.on = store.get().sound !== false; this.chain = new LightChain(this.scene); this.post = new Post(r, this.scene, this.camera); this.post.on = q.post; this.rig = new Rig(this); this.ui = new Interface(this); this.express = new Express(this); this.input = new Input(r.domElement, this); this.player = new Player(this.scene, this.fx); this.shardList = CX['SHARDS'] || []; this.ambient = new Ambient(this); this.ambient.setShards(this.shardList, this.progress.shards);
     for (const k of ORDER) { const I = this.world.isles[k], L = LEVELS[k]; try { const lm = L.landmark?.(I, this) || {}; I.landmark = lm; if (lm.group) I.stage.add(lm.group); lm.setLit?.(this.progress.stars[k] ? 1 : 0); } catch (e) { console.error('landmark', k, e); I.landmark = {}; } }
     this.ray = new Ray(this.scene); this.noMirror = [this.fx.pts, this.ambient.sg]; this.world.group.traverse(o => { if (o.userData.veg === 'tuft') this.noMirror.push(o); }); /* too small to be seen in the water */ await step(80);

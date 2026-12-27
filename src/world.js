@@ -45,7 +45,7 @@ function seaRocks(W, detail) {
 }
 
 export function buildWorld(scene, quality) {
-  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level ? 1 : 0, W = { isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [], hard: [] }; FINE.level = level; scene.add(W.group);
+  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level, W = { isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [], hard: [] }; FINE.level = level; scene.add(W.group);
   for (const k of ORDER) {
     const I = ISLES[k], g = new THREE.Group(); g.position.set(I.p[0], 0, I.p[1]); g.name = k; const land = new THREE.Group(); land.rotation.y = I.ry; g.add(land);
     const ground = groundMesh(k, { step: [1.7, 1.3, 1][level], detail }); land.add(ground); const vg = vaultGeo(k); if (vg) { const m = new THREE.Mesh(vg, paintOf(k, detail)); m.castShadow = m.receiveShadow = true; m.name = 'vault'; land.add(m); W.hard.push(m); }
