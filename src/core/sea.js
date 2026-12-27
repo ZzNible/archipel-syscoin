@@ -67,7 +67,7 @@ export class Sea {
         // ---- surface: swell + three layers of ripples, stronger under the gusts
         vec2 r1 = rip(p*0.013 + vec2(t*0.0044,t*0.0028)), r2 = rip(p*0.037 - vec2(t*0.0080,-t*0.0054)), r3 = rip(rot(p)*0.104 + vec2(t*0.0125,t*0.0096));
         vec2 wp = vec2(p.x*0.8139+p.y*0.5810, p.y*0.8139-p.x*0.5810); // along the wind, across it
-        float streak = texture2D(tFine, wp*vec2(0.0021,0.0098)+vec2(t*0.0007,0.0)).b, lane = smoothstep(0.30,0.70,streak), amp = (0.15 + 0.20*lane + 0.26*gust + 0.9*uStorm) * (0.30+0.70*smoothstep(0.0,3.0,depth)); vec2 sl = vSw.xz + (r1*0.62*exp(-dist*0.0030) + r2*0.48*exp(-dist*0.0110) + r3*0.30*near) * amp;
+        float streak = texture2D(tFine, wp*vec2(0.0021,0.0098)+vec2(t*0.0007,0.0)).b, lane = smoothstep(0.30,0.70,streak), amp = (0.21 + 0.20*lane + 0.26*gust + 0.9*uStorm) * (0.30+0.70*smoothstep(0.0,3.0,depth)); vec2 sl = vSw.xz + (r1*0.62*exp(-dist*0.0030) + r2*0.48*exp(-dist*0.0110) + r3*0.30*near) * amp;
         float wakeF = 0.0, wakeH = 0.0;
         if (uWake.w > 0.0) { vec2 wu = (p-uWake.xy)*uWake.z + 0.5; vec2 e2 = abs(wu-0.5)*2.0; float in1 = 1.0-smoothstep(0.80,0.98,max(e2.x,e2.y)); if (in1 > 0.0) { float e = 1.0/uWake.w; vec4 w0 = texture2D(tWake, wu); float wx = texture2D(tWake, wu+vec2(e,0.0)).r, wz = texture2D(tWake, wu+vec2(0.0,e)).r; sl += vec2(wx-w0.r, wz-w0.r)*uWake.z*uWake.w*1.15*in1; wakeF = w0.b*in1; wakeH = w0.r*in1; } }
         if (uStorm > 0.02 && dist < 90.0) sl += (rain(p*0.9, t) + rain(p*1.7+5.3, t*1.13)*0.8)*0.55*uStorm*(1.0-dist/90.0);
@@ -80,7 +80,7 @@ export class Sea {
             float hill = smoothstep(0.02,0.40,ph)*(1.0-smoothstep(0.52,0.66,ph))*(1.0-steep), q = (be-0.7)/1.15, b = exp(-q*q)*hill; crest += b; up += vOut.xy*(-q*b*0.42); }
           sl += up*(0.4+0.6*near);
           // round the rocks the swell never stops licking
-          float lick = 0.55 + 0.45*sin(c*12.566+vOut.z*9.0) + 1.5*(lace-0.4) + r2.x*1.6, ring = smoothstep(lick+1.0, lick-0.7, sd)*steep*0.86; surf = max(surf, smoothstep(0.84-ring*0.78, 1.15-ring*0.58, net)*smoothstep(0.0,0.25,ring)*(0.5+0.45*ring));
+          float lick = 0.40 + 0.40*sin(c*12.566+vOut.z*9.0) + 1.1*(lace-0.4) + r2.x*1.4, ring = smoothstep(lick+0.9, lick-0.8, sd)*steep*0.80; surf = max(surf, smoothstep(0.84-ring*0.78, 1.15-ring*0.58, net)*smoothstep(0.0,0.25,ring)*(0.5+0.45*ring));
           float wd = vWP.y - ht; film = smoothstep(0.34, 0.02, wd)*(1.0-steep)*step(-3.0, sd); float rim = smoothstep(0.02,0.05+sf,wd)*smoothstep(0.16+sf*1.5,0.05,wd); surf = max(surf, rim*smoothstep(0.22,0.60,net)*0.75*(1.0-0.5*steep)); // the wet edge draws a thin broken line
         }
         vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); float nv = max(dot(N,V), 0.0);
@@ -99,8 +99,8 @@ export class Sea {
         vec3 body = veil*(0.86+0.55*clamp(vSw.y+0.15,0.0,1.0));
         if (uBed > 0.5 && depth < 9.0 && dist < 420.0) {
           vec2 b = p - V.xz/max(V.y+0.25,0.35)*depth*0.62 + N.xz*depth*0.9; float bh = deep(b).r, bd = clamp(-bh, 0.0, 10.0); vec4 n0 = texture2D(tNoise, b*0.019), n1 = texture2D(tNoise, b*0.11);
-          vec3 sand = mix(vec3(0.43,0.345,0.23), vec3(0.60,0.50,0.35), n1.r); sand *= 0.90+0.20*smoothstep(0.35,0.65,n1.b); sand = mix(sand, vec3(0.34,0.245,0.135), film*0.8); sand = mix(sand, vec3(0.085,0.085,0.060)*(0.7+n1.g), steep*0.85);
-          float weed = smoothstep(0.50,0.60, n0.r*0.72+n0.g*0.20+n1.g*0.16 - 0.05)*smoothstep(0.7,2.2,bd); sand = mix(sand, mix(vec3(0.055,0.085,0.045), vec3(0.16,0.17,0.075), n1.g*n1.r*1.6), weed*0.86); // meadows of weed with ragged edges
+          vec3 sand = mix(vec3(0.43,0.345,0.23), vec3(0.60,0.50,0.35), n1.r); sand *= 0.90+0.20*smoothstep(0.35,0.65,n1.b); sand *= 1.0-0.34*smoothstep(0.0,0.5,bd); sand = mix(sand, vec3(0.34,0.245,0.135), film*0.8); sand = mix(sand, vec3(0.085,0.085,0.060)*(0.7+n1.g), steep*0.85);
+          float weed = smoothstep(0.50,0.60, n0.r*0.72+n0.g*0.20+n1.g*0.16 + 0.03)*smoothstep(0.7,2.2,bd); sand = mix(sand, mix(vec3(0.055,0.085,0.045), vec3(0.16,0.17,0.075), n1.g*n1.r*1.6), weed*0.86); // meadows of weed with ragged edges
           float c1 = texture2D(tNoise, b*0.075+vec2(t*0.010,t*0.006)+N.xz*0.05).a, c2 = texture2D(tNoise, b*0.092-vec2(t*0.008,-t*0.011)).a; float ca = min(c1,c2)*1.7 + c1*c2*0.7; ca *= smoothstep(0.05,0.9,bd)*exp(-bd*0.26)*shade*exp(-dist*0.012);
           vec3 floorC = sand*(li + key*ca*2.5*(1.0+uNight*0.6)); body = mix(veil, floorC, T*exp(-path*0.045)*(1.0-smoothstep(4.5,8.8,depth))); // the bed is lost in the blue before it ends
         }

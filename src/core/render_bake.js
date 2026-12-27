@@ -66,7 +66,7 @@ const PLAN = `${HASH} varying vec2 vUv; const float S = ${SPAN.toFixed(1)};
     for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++){ vec2 o = vec2(x,y); vec3 h = h3(vec3(wrap(i+o,P), s)); vec2 c = o + 0.12 + h.xy*0.76; float r = mix(lo,hi,h.z*h.z); r *= smoothstep(need, need+0.26, m + (h.x-0.5)*0.24); vec2 q = f-c; float d = r*r-dot(q,q); if (d > 0.0) z = smax(z, sqrt(d), 0.09); }
     return z*S/P; }
   void main(){ vec2 p = vUv*S; vec2 w = vec2(fbmT(p/S*24.0,24.0,220.0,3), fbmT(p/S*24.0,24.0,230.0,3)); p += w*0.13;
-    float m = wide(p), a = domes(p, 1.25, 201.0, 0.34, 0.74, 0.12, m)*0.72, b = domes(p+0.3, 0.52, 202.0, 0.36, 0.72, 0.10, m), body = smax(a, b*0.8, 0.10);
+    float m = wide(p), a = domes(p, 1.25, 201.0, 0.34, 0.74, 0.12, m)*0.72, b = domes(p+0.3, 0.52, 202.0, 0.36, 0.72, 0.10, m), body = max(smax(a, b*0.8, 0.10) - 0.12*(fbmT(p/S*45.0,45.0,240.0,3)+0.22), 0.0);
     float k = smoothstep(0.0,0.16,body), c = domes(p, 0.21, 203.0, 0.34, 0.70, -9.0, m), d = domes(p, 0.10, 204.0, 0.34, 0.70, -9.0, m); // cauliflower on the heaps
     float t = body*0.80 + k*(c*0.95 + d*0.80 - 0.045); gl_FragColor = vec4(clamp(t,0.0,1.6), k, 0.0, 1.0); }`;
 // ---------- then the view from the sea: a ray crosses the layer; what the sun and the sky send through the clouds is written down for two heights of the sun ----------
@@ -79,7 +79,7 @@ const HEAPS = n => `${HASH} varying vec2 vUv; uniform sampler2D tPlan, tN; const
     vec3 s1 = vec3(${[Math.sin(AZ) * 0.89, 0.455, -Math.cos(AZ) * 0.89].map(x => x.toFixed(4)).join(',')}), s2 = vec3(${[Math.sin(AZ) * 0.992, 0.12, -Math.cos(AZ) * 0.992].map(x => x.toFixed(4)).join(',')});
     float blur = clamp(log2(t0*0.10), 0.0, 3.0), fine = min(st, 0.065);
     for (int i=0;i<${n * 2};i++){ if (t > t1 || T < 0.02) break; vec3 p = v*t; p.y -= B; float h = top(p.xz);
-      if (p.y > h + 0.02 || h < 0.035) { t += st; continue; } // clear air: long steps
+      if (p.y > h + 0.02 || h < 0.075) { t += st; continue; } // clear air: long steps
       vec2 q = p.xz + p.y*vec2(0.62,-0.45); float n1 = textureLod(tN, q*0.62, blur).g, n2 = textureLod(tN, q*2.1+p.y*0.8, blur).g, e = (1.0-n1)*0.75 + (1.0-n2)*0.55 - 0.42; // small billows eat the edge
       float dn = clamp((h-p.y)*6.0 - e, 0.0, 1.0)*smoothstep(-0.015, 0.07 + 0.07*n1, p.y);
       if (dn > 0.01) { float a = 1.0-exp(-dn*fine*46.0), o1 = od(p, s1, e*0.5), o2 = od(p, s2, e*0.5), w = T*a, up = clamp(p.y/0.42,0.0,1.0);

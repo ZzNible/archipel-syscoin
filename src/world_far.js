@@ -1,22 +1,22 @@
-// The far mountains: ranges of ridges and valleys behind the horizon, lit from one side, each one paler and bluer. One mesh, no shadow, no collision.
+// The far mountains: ranges of ridges and valleys behind the horizon, lit from one side, each one paler and bluer. Six pieces, so that only what is in front of the eye is drawn; no shadow, no collision.
 import * as THREE from 'three';
 import { uniforms, SKY_GLSL, HAZE_GLSL } from './core/env.js';
 import { fbm, noise2, clamp, smooth } from './core/noise.js';
 
 // distance, depth, height, seed, share of the horizon that stays open, haze
-const RANGES = [[760, 210, 74, 3.1, 0.04, 0.46], [1080, 260, 170, 8.4, 0.06, 0.66], [1480, 260, 320, 15.7, 0.10, 0.80]];
+const RANGES = [[760, 210, 70, 3.1, 0.04, 0.46], [1080, 260, 150, 8.4, 0.06, 0.64], [1480, 260, 265, 15.7, 0.10, 0.77]];
 /** sharp ridges, round valleys: each finer layer grows on the crests of the one before */
-function ridged(x, y, oct) { let s = 0, a = 0.5, w = 1; for (let i = 0; i < oct; i++) { let n = 1 - Math.sqrt(noise2(x, y) ** 2 + 0.012) * 1.6; n = Math.max(0, n) ** 1.7 * w; s += n * a; w = clamp(n * 1.8); x = x * 2.07 + 5.3; y = y * 2.07 - 3.1; a *= 0.5; } return s; }
+function ridged(x, y, oct) { let s = 0, a = 0.5, w = 1; for (let i = 0; i < oct; i++) { let n = 1 - Math.sqrt(noise2(x, y) ** 2 + 0.012) * 1.6; n = Math.max(0, n) ** 1.35 * w; s += n * a; w = clamp(n * 1.8); x = x * 2.07 + 5.3; y = y * 2.07 - 3.1; a *= 0.5; } return s; }
 
 export function farRanges(detail = 2) {
-  const N = [300, 420, 560][detail], M = [8, 11, 14][detail], P = [], K = [], I = [];
+  const N = [300, 540, 780][detail], M = [6, 8, 11][detail], P = [], K = [], I = [[], [], [], [], [], []];
   for (const [r0, depth, top, seed, gap, haze] of RANGES) { const at = P.length / 3;
     for (let i = 0; i <= N; i++) { const a = (i % N) / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), mass = smooth(gap - 0.10, gap + 0.36, fbm(c * 1.7 + seed, s * 1.7 - seed, 3) + 0.10);
-      for (let j = 0; j <= M; j++) { const v = j / M, r = r0 + depth * v, x = c * r, z = s * r, f = 5.4 / top, prof = Math.pow(Math.sin(Math.min(1, v / 0.72) * Math.PI / 2), 1.15); // up to the crest, the far side is never seen
-        const h = mass * prof * (0.30 + 0.95 * ridged(x * f * 0.155 + seed, z * f * 0.155, 5)) * top; P.push(x, h - 4 - 8 * (1 - smooth(0, 0.1, v)), z); K.push(haze, h / top); } }
-    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const k = at + i * (M + 1) + j; I.push(k, k + M + 1, k + 1, k + 1, k + M + 1, k + M + 2); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(I); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms, vertexShader: 'attribute vec2 k; varying vec3 vP, vN; varying vec2 vK; void main(){ vP = position; vN = normal; vK = k; gl_Position = projectionMatrix*viewMatrix*vec4(position,1.0); }',
+      for (let j = 0; j <= M; j++) { const v = j / M, r = r0 + depth * v, bend = fbm(c * r * 0.006 + seed, s * r * 0.006, 2) * 0.55, x = c * r, z = s * r, f = 3.6 / top + 0.009, prof = Math.pow(Math.sin(Math.min(1, v / 0.72) * Math.PI / 2), 1.15); // up to the crest, the far side is never seen
+        const h = mass * prof * (0.36 + 0.82 * ridged(x * f * 0.155 + seed + bend, z * f * 0.155 - bend, 5)) * top; P.push(x, h - 4 - 8 * (1 - smooth(0, 0.1, v)), z); K.push(haze, h / top); } }
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const k = at + i * (M + 1) + j; I[Math.floor(i / N * 6)].push(k, k + M + 1, k + 1, k + 1, k + M + 1, k + M + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(I.flat()); g.computeVertexNormals();
+  const out = new THREE.Group(), mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms, vertexShader: 'attribute vec2 k; varying vec3 vP, vN; varying vec2 vK; void main(){ vP = position; vN = normal; vK = k; gl_Position = projectionMatrix*viewMatrix*vec4(position,1.0); }',
     fragmentShader: /* glsl */`${SKY_GLSL}\n${HAZE_GLSL} uniform sampler2D tNoise; uniform float uStorm; uniform vec3 uKeyCol; varying vec3 vP, vN; varying vec2 vK;
     void main(){ vec3 v = vP-cameraPosition; float d = length(v); v /= d; vec3 n = normalize(vN); if (n.y < 0.0) n = -n; float al = atan(vP.z, vP.x);
       // gullies too fine for the mesh
@@ -32,6 +32,8 @@ export function farRanges(detail = 2) {
     #ifdef TONE_MAPPING
       gl_FragColor.a = 1.0;
     #endif
-    }`.replace('uniform sampler2D tNoise;', 'uniform sampler2D tNoise;') }));
-  m.frustumCulled = false; m.matrixAutoUpdate = false; m.userData.noPick = true; m.raycast = () => {}; m.name = 'far'; return m;
+    }` });
+  I.forEach((list, k) => { const p = new THREE.BufferGeometry(); for (const n in g.attributes) p.setAttribute(n, g.attributes[n]); p.setIndex(list); const a = (k + 0.5) / 6 * Math.PI * 2; p.boundingSphere = new THREE.Sphere(new THREE.Vector3(Math.cos(a) * 1250, 60, Math.sin(a) * 1250), 950);
+    const m = new THREE.Mesh(p, mat); m.userData.noPick = true; m.raycast = () => {}; m.name = 'far'; out.add(m); });
+  return out;
 }
