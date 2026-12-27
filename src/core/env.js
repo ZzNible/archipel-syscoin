@@ -46,17 +46,19 @@ export const uniforms = {
   uBounce: { value: C('#000000') }, // light sent back by the ground
   uCloudOff: { value: new THREE.Vector4(0, 0, 0.0017, 0.4) }, // drift (x, z), scale and strength of the shadows of clouds
   tNoise: maps.tNoise,
+  uCalm: { value: new THREE.Vector4(0, 0, 0, 0) }, // the stage (x, y, z) and how much the rest melts into the light, 0..1
+  uCalmR: { value: new THREE.Vector2(16, 40) }, // radius of the stage, radius where only the light is left
 };
 
 // t: 0 = golden sunset ... 1 = deep starry night. The night falls as the chapters are completed.
 // ki, hi: strength of the key and of the sky; fs, fa: tint of the sky light on the sun side and away from it; bo: bounce of the ground
 const KEYS = [
-  { t: 0.0, top: '#1f4a9c', mid: '#7793d6', low: '#ffa66c', hor: '#ffd68c', anti: '#b79ac6', sun: '#ffb258', key: '#ffc588', ki: 4.9, hs: '#a9b9f4', hg: '#6d5a86', hi: 1.5, fs: '#ffdcb4', fa: '#a9b6ff', bo: '#c98a5c', bk: 0.42, el: 13, night: 0.0, fog: 0.00175, sea: '#0d4a72', shal: '#3fd0be' },
-  { t: 0.22, top: '#1b3786', mid: '#7f78bd', low: '#ff8d64', hor: '#ffc174', anti: '#957bb8', sun: '#ff8f45', key: '#ffa96e', ki: 4.5, hs: '#98a4ef', hg: '#64507f', hi: 1.45, fs: '#ffcaa0', fa: '#9fabff', bo: '#c0745a', bk: 0.38, el: 6.5, night: 0.1, fog: 0.00185, sea: '#113f6c', shal: '#3cb4b4' },
-  { t: 0.42, top: '#13266a', mid: '#514f9f', low: '#cf7480', hor: '#ffa56c', anti: '#5b5a9c', sun: '#ff7440', key: '#f5a08e', ki: 3.2, hs: '#8794ea', hg: '#54457a', hi: 1.45, fs: '#ffb8a0', fa: '#97a4f6', bo: '#a45f68', bk: 0.32, el: 1.2, night: 0.35, fog: 0.0019, sea: '#123462', shal: '#35929f' },
-  { t: 0.6, top: '#0b1b4e', mid: '#2b3f8d', low: '#735b9c', hor: '#e08f74', anti: '#34488c', sun: '#d06a5c', key: '#b9c6ff', ki: 2.7, hs: '#7f90e2', hg: '#3f3b70', hi: 1.4, fs: '#f0b8b4', fa: '#93a4f2', bo: '#6a5a86', bk: 0.28, el: -5, night: 0.7, fog: 0.00185, sea: '#0e2a55', shal: '#2c7a94' },
-  { t: 0.8, top: '#061136', mid: '#172e6e', low: '#38528f', hor: '#8a86aa', anti: '#24407c', sun: '#5e4c74', key: '#bccfff', ki: 2.9, hs: '#7489d8', hg: '#343a70', hi: 1.45, fs: '#cdbedd', fa: '#93a6ee', bo: '#46507e', bk: 0.24, el: -10, night: 0.92, fog: 0.00175, sea: '#0a2048', shal: '#246688' },
-  { t: 1.0, top: '#030819', mid: '#0b1c4a', low: '#1b3a70', hor: '#4a6ea6', anti: '#1c3c70', sun: '#26305c', key: '#c6d8ff', ki: 3.0, hs: '#6b82d0', hg: '#2c3368', hi: 1.45, fs: '#aab8ea', fa: '#8ba2ee', bo: '#35457a', bk: 0.22, el: -16, night: 1.0, fog: 0.00165, sea: '#071737', shal: '#1f5c80' },
+  { t: 0.0, top: '#4a8fdc', mid: '#9cc9ee', low: '#d7e9f2', hor: '#fff0d8', anti: '#c4d9ee', sun: '#ffe9bd', key: '#fff0d6', ki: 3.9, hs: '#d2e2ff', hg: '#a9a79c', hi: 1.75, fs: '#fff1df', fa: '#cfdfff', bo: '#e6cfa6', bk: 0.34, el: 26, night: 0.0, fog: 0.0021, sea: '#1a84a8', shal: '#7fe3d6' },
+  { t: 0.22, top: '#3f7fd2', mid: '#a5c4ea', low: '#ffe0c2', hor: '#ffd39a', anti: '#d3cbe4', sun: '#ffcf8a', key: '#ffe0b4', ki: 3.9, hs: '#cbdaff', hg: '#a89a94', hi: 1.65, fs: '#ffe9cf', fa: '#c7d6ff', bo: '#e4b98e', bk: 0.34, el: 14, night: 0.05, fog: 0.0021, sea: '#17759c', shal: '#73d6cc' },
+  { t: 0.42, top: '#2f5fae', mid: '#8f9fd6', low: '#ffbf9f', hor: '#ffc08a', anti: '#a9a6d0', sun: '#ff9f66', key: '#ffcaa0', ki: 3.5, hs: '#b9c8fb', hg: '#8d8390', hi: 1.6, fs: '#ffd9bf', fa: '#b9c8fb', bo: '#d39d86', bk: 0.32, el: 5, night: 0.25, fog: 0.0021, sea: '#155f8a', shal: '#5fbfc0' },
+  { t: 0.6, top: '#15356f', mid: '#4a6bb0', low: '#b495b8', hor: '#f0b294', anti: '#5f79b4', sun: '#e0846a', key: '#cfdcff', ki: 2.9, hs: '#9db4f0', hg: '#5c6385', hi: 1.5, fs: '#e8cfd6', fa: '#a5baf6', bo: '#8a7d9c', bk: 0.26, el: -4, night: 0.62, fog: 0.0020, sea: '#103f6e', shal: '#3c93a6' },
+  { t: 0.8, top: '#0a1f4a', mid: '#24508f', low: '#5a86b8', hor: '#b7bcc8', anti: '#35649c', sun: '#6a5a78', key: '#cadbff', ki: 3.0, hs: '#8aa6ec', hg: '#414f7c', hi: 1.5, fs: '#cfd6ec', fa: '#9fb6f4', bo: '#566a94', bk: 0.24, el: -10, night: 0.9, fog: 0.0019, sea: '#0c2f58', shal: '#2f7f98' },
+  { t: 1.0, top: '#050f2a', mid: '#12305f', low: '#2b5a8a', hor: '#7fa3c4', anti: '#23507f', sun: '#2a3560', key: '#d2e0ff', ki: 3.1, hs: '#7e9ae2', hg: '#34406e', hi: 1.5, fs: '#b9c6ee', fa: '#96aef0', bo: '#425888', bk: 0.22, el: -16, night: 1.0, fog: 0.0018, sea: '#08213f', shal: '#267088' },
 ];
 
 const _im = new THREE.Matrix4(), _big = new WeakMap();
@@ -67,7 +69,7 @@ const coarse = fr => { const see = fr.intersectsObject; fr.intersectsObject = fu
 
 export class Env {
   constructor(scene) {
-    this.t = 0; this.target = 0; this.storm = 0; this.stormTarget = 0;
+    this.t = 0; this.target = 0; this.storm = 0; this.stormTarget = 0; this.U = uniforms;
     this.key = new THREE.DirectionalLight('#fff', 2); this.key.name = 'key';
     this.hemi = new THREE.HemisphereLight('#fff', '#334', 1);
     this.key.castShadow = true;
@@ -179,11 +181,12 @@ vec3 skyBase(vec3 d){
 }`;
 /** haze: thick near the water, thinner above; it glows towards the sun and cools away from it. xyz = its colour, w = its amount. Needs SKY_GLSL. */
 export const HAZE_GLSL = /* glsl */`
+uniform vec4 uCalm; uniform vec2 uCalmR;
 vec4 sysHaze(vec3 v, float dist, float y0){
   float k = v.y * dist * 0.0135, od = uFog * dist * exp(-max(y0,0.0)*0.0135) * (abs(k) > 0.002 ? (1.0-exp(-clamp(k,-30.0,30.0)))/k : 1.0-k*0.5);
   float a = 1.0 - exp(-pow(max(od, 0.0), 1.42)); vec3 c = skyBase(normalize(vec3(v.x, max(v.y, 0.012), v.z)));
   float s = max(dot(v, uSunDir), 0.0); s *= s; s *= s; c += uSunCol * s * s * 0.20 * (1.0 - uNight*0.85);
-  return vec4(c, clamp(a, 0.0, 1.0)); }`;
+  vec3 wp = cameraPosition + v*dist; float q = smoothstep(uCalmR.x, uCalmR.y, length(wp.xz - uCalm.xz)) * uCalm.w; a = max(a, q*0.93); return vec4(c, clamp(a, 0.0, 1.0)); }`;
 /** 0..1: a gust passing over the point p (world xz). Needs uGust. */
 export const GUST_GLSL = /* glsl */`
 float gustAt(vec2 p){ float s = dot(p, uGust.xy)*0.052 - uGust.z, x = dot(p, vec2(-uGust.y, uGust.x)); float w = (0.5+0.5*sin(s + sin(x*0.043+uGust.z*0.3)*1.4)) * (0.6+0.4*sin(x*0.061 - s*0.37)); return smoothstep(0.22, 0.95, w) * uGust.w; }`;

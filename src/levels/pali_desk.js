@@ -6,7 +6,7 @@ import { portrait as shared } from '../core/ui_art.js';
 const TAU = Math.PI * 2, W = 560, H = 680, once = f => { let v; return () => v ??= f(); };
 /** size of a paper in metres */
 export const PAPER = { w: 1.25, h: 1.25 * H / W };
-const DISP = '"Syne Variable","Figtree Variable",sans-serif', BODY = '"Figtree Variable",Figtree,sans-serif', MONO = 'ui-monospace,Menlo,Consolas,"Liberation Mono",monospace';
+const DISP = '"Google Sans Flex Rounded",sans-serif', BODY = '"Google Sans Flex Rounded",sans-serif', MONO = 'ui-monospace,Menlo,Consolas,"Liberation Mono",monospace';
 
 // ---------- who may come: a face, a hat, an address (all invented) ----------
 export const FRIENDS = {

@@ -57,7 +57,7 @@ void main(){ float r=length(vP), w=fwidth(r)*1.2, left=step(vP.x,0.); vec3 mine=
 }`;
 let marks = null; // the ten digits and a closed padlock, in one small picture
 const marksTex = () => marks ||= canvasTex(96 * 12, 128, x => {
-  x.fillStyle = x.strokeStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 116px "Figtree Variable", Figtree, sans-serif'; for (let i = 0; i < 10; i++) x.fillText(i, 48 + i * 96, 68);
+  x.fillStyle = x.strokeStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 116px "Google Sans Flex Rounded", sans-serif'; for (let i = 0; i < 10; i++) x.fillText(i, 48 + i * 96, 68);
   const c = 48 + 960; x.lineWidth = 12; x.beginPath(); x.moveTo(c - 19, 64); x.lineTo(c - 19, 44); x.arc(c, 44, 19, Math.PI, 0); x.lineTo(c + 19, 64); x.stroke(); x.beginPath(); x.roundRect(c - 33, 58, 66, 52, 9); x.fill(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(c, 79, 7.5, 0, 7); x.fill(); x.beginPath(); x.roundRect(c - 3.5, 80, 7, 16, 3); x.fill(); x.globalCompositeOperation = 'source-over';
 });
 /** one group of Sentries: its KEEP voices light the left arc, its ADVANCE voices the right one, each with its own count. A full arc of eight closes the padlock */

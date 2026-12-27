@@ -139,7 +139,7 @@ const MAIN = /* glsl */`
   if (own && kind > 0.5) {
     vec2 U = vSu.xy, dx = dFdx(U), dy = dFdy(U); float px = sqrt(max(max(dot(dx, dx), dot(dy, dy)), 1e-12)); // metres per pixel: every detail fades out before it can shimmer
     float mid = 1.0 - smoothstep(0.03, 0.12, px), fin = 1.0 - smoothstep(0.007, 0.03, px);
-    vec3 col = diffuseColor.rgb; float h1 = fract(seed * 0.6180), h2 = fract(seed * 0.3819 + 0.31);
+    vec3 col = diffuseColor.rgb, col0 = col; float h1 = fract(seed * 0.6180), h2 = fract(seed * 0.3819 + 0.31);
     // distance to the edge of the piece, and which way it lies
     float e; vec2 en, H = abs(vSu.zw); if (vSu.z < 0.0) { float r = length(U); e = H.x - r; en = U / max(r, 1e-4); } else { vec2 d = H - abs(U); if (vSid.w > 2.5) { if (vSid.w < 3.5) d.x = 1000.0; else d.y = 1000.0; } if (d.x < d.y) { e = d.x; en = vec2(U.x < 0.0 ? -1.0 : 1.0, 0.0); } else { e = d.y; en = vec2(0.0, U.y < 0.0 ? -1.0 : 1.0); } }
     float small = min(H.x, H.y), bw = clamp(small * 0.2, 0.004, 0.05); vec2 push = vec2(0.0); float hgt = 0.0;
@@ -221,7 +221,7 @@ const MAIN = /* glsl */`
       float aa = 1.0 - smoothstep(bw * 0.7, bw * 3.2, px), ww = bw * (0.55 + 1.1 * A.r), b1 = smoothstep(ww, ww * 0.25, e) * aa, b2 = smoothstep(bw * 1.15, 0.0, e) * aa; float g = wood ? 0.42 : brass || metal ? 0.55 : iron ? 0.5 : cloth ? 0.0 : flag ? 0.24 : 0.34;
       col = mix(col, col * (1.0 + g) + 0.018 * g, b1 * (0.35 + 0.65 * D.g)); push += en * b2 * (cloth ? 0.0 : flag ? 0.55 : 0.85);
     }
-    diffuseColor.rgb = max(col, vec3(0.0));
+    diffuseColor.rgb = max(mix(col0, col, 0.42), vec3(0.0)); push *= 0.55; hgt *= 0.35;
     #if SQ > 0
     { // bend the normal: bevels, joints and grain catch the light
       vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), a1 = cross(q1, normal), a0 = cross(normal, q0), T = a1 * dx.x + a0 * dy.x, Bt = a1 * dx.y + a0 * dy.y; float det = max(dot(T, T), dot(Bt, Bt));

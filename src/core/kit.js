@@ -23,14 +23,14 @@ export const PAL = {
 const cache = new Map();
 const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 /** Vertex-coloured material used for all architecture; each piece brings its own matter (see surface.js). */
-export const matFlat = () => once('flat', () => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))));
+export const matFlat = () => once('flat', () => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: false }))));
 export const matSway = () => once('sway', () => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { sway: 0.03, rim: 0.1 })));
 /** Unlit vertex colours, values above 1 feed the bloom. */
 export const matGlow = () => once('glow', () => patch(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }), { rim: 0 }));
 export function mat(color, o = {}) { return once(JSON.stringify([color, o]), () => newMat(color, o)); }
 /** Same as mat() but never shared: use it when the material is animated. kind: 'wood' | 'stone' | 'brass'... forces the matter, null = guessed from the colour */
 export function newMat(color, o = {}) {
-  const { flat = true, emissive = '#000', ei = 1, rough = 0.6, metal = 0, opacity = 1, rim = 0.22, sway = 0, side = THREE.FrontSide, unlit = false, kind = null, soft = false } = o;
+  const { flat = false, emissive = '#000', ei = 1, rough = 0.6, metal = 0, opacity = 1, rim = 0.22, sway = 0, side = THREE.FrontSide, unlit = false, kind = null, soft = false } = o;
   const base = { color, transparent: opacity < 1, opacity, side };
   if (opacity < 1) base.depthWrite = false;
   const m = unlit ? new THREE.MeshBasicMaterial(base)
@@ -48,6 +48,16 @@ export function glowMat(hex, k = 1.8, opacity = 1) {
 }
 
 // ---------- geometry ----------
+/** one place repaints the whole archipelago: pale, warm, a little colour left */
+const lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+export function tone(c) {
+  const r = c.r, g = c.g, b = c.b, l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  let L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI; if (h < 0) h += 360;
+  const violet = Math.max(0, 1 - Math.abs(((h - 295 + 540) % 360) - 180) / 42); // violets become pale warm stone
+  L = 0.30 + 0.70 * Math.pow(L, 0.86); C *= 0.82 * (1 - 0.86 * violet); const H = (h * (1 - violet) + 75 * violet) * Math.PI / 180; L += 0.05 * violet; A = Math.cos(H) * C; B = Math.sin(H) * C; if (violet > 0.3) { A += 0.004; B += 0.010; }
+  const l2 = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m2 = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s2 = (L - 0.0894841775 * A - 1.291485548 * B) ** 3; const q = v => Math.min(1, Math.max(0, v));
+  return c.setRGB(q(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2), q(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2), q(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.707614701 * s2), THREE.LinearSRGBColorSpace);
+}
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color();
 export function xf(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
@@ -88,8 +98,8 @@ export class Builder {
     if (m) g.applyMatrix4(m);
     for (const q of Object.keys(g.attributes)) if (q !== 'position' && q !== 'normal') g.deleteAttribute(q);
     if (!g.attributes.normal) g.computeVertexNormals();
-    if (fn) { for (let i = 0; i < n; i++) { _c.set(color(p.getX(i), p.getY(i), p.getZ(i), i)); a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
-    else { _c.set(color); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
+    if (fn) { for (let i = 0; i < n; i++) { _c.set(color(p.getX(i), p.getY(i), p.getZ(i), i)); if (lit) tone(_c); a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
+    else { _c.set(color); if (lit) tone(_c); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData = { s }; list.push(g); return this;
   }
   /** lit primitive. kind: name of the matter ('stone', 'wood', 'plaster', 'tile', 'brass', 'iron', 'cloth', 'paper', 'leaf', 'leather', 'straw', 'rope', 'floor', 'plain'), guessed from the colour when left out */
@@ -141,7 +151,7 @@ export function glyphMesh(hex, size = 1, color = '#ffffff', k = 1.6) {
   return new THREE.Mesh(new THREE.PlaneGeometry(size, size), patch(m, { rim: 0 }));
 }
 /** Text on a plane (in-world signs). Prefer ctx.tag() for anything the player must read. */
-export function textMesh(str, { size = 1, color = '#fff', k = 1.4, weight = 700, font = '"Syne Variable", "Figtree Variable", sans-serif' } = {}) {
+export function textMesh(str, { size = 1, color = '#fff', k = 1.4, weight = 700, font = '"Google Sans Flex Rounded", sans-serif' } = {}) {
   const c = document.createElement('canvas').getContext('2d'); c.font = `${weight} 96px ${font}`; const w = Math.ceil(c.measureText(str).width) + 32;
   const t = canvasTex(w, 128, (x) => { x.font = `${weight} 96px ${font}`; x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText(str, 16, 70); });
   const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.color.copy(lum(color, k));

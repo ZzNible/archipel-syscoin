@@ -43,7 +43,7 @@ const text = {
   },
 };
 
-const FONT = 'Figtree Variable, Figtree, sans-serif', FEE = 0.1, V3 = (x, y, z) => new THREE.Vector3(x, y, z), cylZ = (r, d, n = 32) => new THREE.CylinderGeometry(r, r, d, n).rotateX(Math.PI / 2);
+const FONT = '"Google Sans Flex Rounded", sans-serif', FEE = 0.1, V3 = (x, y, z) => new THREE.Vector3(x, y, z), cylZ = (r, d, n = 32) => new THREE.CylinderGeometry(r, r, d, n).rotateX(Math.PI / 2);
 /** a UTXO: copper rim, blue enamel, its value struck in the middle */
 function coin(label, r) {
   const b = new Builder(), d = 0.24; b.add(cylZ(r, d, 40), reeded(0, 0, 40, '#ffd7a2', '#e89352', 'z')); b.add(cylZ(r * 0.92, d + 0.05), '#f3ae6c'); b.add(cylZ(r * 0.8, d + 0.07), '#b8683a'); b.glow(cylZ(r * 0.75, d + 0.1), '#2453e6', xf(), 0.5);

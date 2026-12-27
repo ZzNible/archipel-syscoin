@@ -26,7 +26,7 @@ export function faceTex(kind, n, sig) {
     const paper = kind === 'paper', slot = kind === 'slot', fake = kind === 'fake', col = INK[sig][paper ? 1 : 0]; x.textAlign = 'center'; x.lineJoin = 'round';
     if (kind === 'gem' || fake) { const g = x.createRadialGradient(96, 80, 10, 96, 96, 92); g.addColorStop(0, fake ? '#4a1636' : '#0d4c55'); g.addColorStop(1, fake ? '#1c0c26' : '#05222f'); x.fillStyle = g; x.beginPath(); x.arc(96, 96, 90, 0, TAU); x.fill(); x.lineWidth = 7; x.strokeStyle = fake ? '#ff8f7a' : '#baffea'; if (fake) x.setLineDash([20, 12]); x.beginPath(); x.arc(96, 96, 86, 0, TAU); x.stroke(); x.setLineDash([]); }
     x.save(); x.translate(96, paper ? 50 : 52); x.beginPath(); shapes[sig](x, paper ? 35 : 32); x.closePath(); x.lineWidth = 9; x.strokeStyle = paper ? '#fffdf2' : '#05222fcc'; x.stroke(); x.fillStyle = col; x.globalAlpha = slot ? 0.92 : 1; x.fill(); x.restore();
-    x.font = `800 ${paper ? 100 : 92}px "Figtree Variable", sans-serif`; x.fillStyle = paper ? '#123146' : slot ? '#dcebff' : '#ffffff'; x.fillText(String(n), 96, paper ? 166 : 156);
+    x.font = `800 ${paper ? 100 : 92}px "Google Sans Flex Rounded", sans-serif`; x.fillStyle = paper ? '#123146' : slot ? '#dcebff' : '#ffffff'; x.fillText(String(n), 96, paper ? 166 : 156);
   });
 }
 const FACE = new THREE.PlaneGeometry(1, 1);

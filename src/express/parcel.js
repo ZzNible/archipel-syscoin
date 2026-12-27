@@ -3,7 +3,7 @@ import { THREE, block, textMesh, lum } from '../core/kit.js';
 
 /** what is written on its face, on two lines */
 export function label(color = '#ffffff', k = 1.5) {
-  const g = new THREE.Group(), L = [['80', 0.72, 0.1], ['SYS', 0.38, -0.265]].map(([s, size, y]) => { const m = textMesh(s, { size, k, weight: 800, color, font: '"Figtree Variable", Figtree, sans-serif' }); m.position.y = y; m.material.depthTest = false; m.renderOrder = 40; g.add(m); return m; });
+  const g = new THREE.Group(), L = [['80', 0.72, 0.1], ['SYS', 0.38, -0.265]].map(([s, size, y]) => { const m = textMesh(s, { size, k, weight: 800, color, font: '"Google Sans Flex Rounded", sans-serif' }); m.position.y = y; m.material.depthTest = false; m.renderOrder = 40; g.add(m); return m; });
   /** the ink changes when the block turns to gold */ g.tint = c => L.forEach(m => m.material.color.copy(lum(c, 1))); g.position.z = 0.62; return g;
 }
 /** the block itself, dark until it is mined */

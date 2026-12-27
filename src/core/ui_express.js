@@ -4,7 +4,7 @@ import { icon } from './ui_art.js';
 import { esc, rich, fill } from './ui_text.js';
 
 /** the block of the payment, as a jewel: blue once mined, gold once locked */
-const gem = (gold = true) => { const [a, b, c, d] = gold ? ['#fff0b8', '#ffc24a', '#e08a1c', '#6b3300'] : ['#a9c4ff', '#4b80ff', '#1b4ee6', '#ffffff']; return `<svg class="gem" viewBox="0 0 100 108" aria-hidden="true"><path d="M50 4 94 27 50 50 6 27z" fill="${a}"/><path d="M6 27 50 50v54L6 80z" fill="${b}"/><path d="M94 27 50 50v54l44-24z" fill="${c}"/><path d="M50 50v54M6 27l44 23 44-23" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><g transform="matrix(.88 .46 0 1 6 27)" fill="${d}" text-anchor="middle" font-family="'Figtree Variable',Figtree,sans-serif" font-weight="800"><text x="25" y="31" font-size="27">80</text><text x="25" y="45" font-size="13.500">SYS</text></g></svg>`; };
+const gem = (gold = true) => { const [a, b, c, d] = gold ? ['#fff0b8', '#ffc24a', '#e08a1c', '#6b3300'] : ['#a9c4ff', '#4b80ff', '#1b4ee6', '#ffffff']; return `<svg class="gem" viewBox="0 0 100 108" aria-hidden="true"><path d="M50 4 94 27 50 50 6 27z" fill="${a}"/><path d="M6 27 50 50v54L6 80z" fill="${b}"/><path d="M94 27 50 50v54l44-24z" fill="${c}"/><path d="M50 50v54M6 27l44 23 44-23" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><g transform="matrix(.88 .46 0 1 6 27)" fill="${d}" text-anchor="middle" font-family="'Google Sans Flex Rounded',sans-serif" font-weight="800"><text x="25" y="31" font-size="27">80</text><text x="25" y="45" font-size="13.500">SYS</text></g></svg>`; };
 const MOVES = ['tap', 'drag', 'swipe'];
 
 export const Express = {
