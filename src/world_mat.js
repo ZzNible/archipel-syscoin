@@ -1,6 +1,7 @@
 // Materials of the landscape: ground, cliffs, leaves, grass and running water. No image file: the grain of rock, turf, sand and earth is painted
 // at start-up (matter.js); one small noise tile makes the tones vary over metres, so that no two places look the same.
 import * as THREE from 'three';
+import { press } from './core/foliage.js';
 import { patch, uniforms, SKY_GLSL, HAZE_GLSL } from './core/env.js';
 import { noiseTile } from './core/noise.js';
 import { matter, MATTER_GLSL } from './core/matter.js';
@@ -12,6 +13,7 @@ export function blow(dt, t, boat, speed) {
   const w = W.wind.value, g = uniforms.uGust?.value, u = uniforms.uWind?.value, k = typeof u === 'number' ? u : u?.w ?? 1;
   if (g?.isVector4) { const l = Math.hypot(g.x, g.y) || 1; w.x = g.x / l || 0.86; w.z = g.y / l || 0.5; }
   w.y += dt * (g?.isVector4 && g.w > 0 ? 0.8 + g.w * 0.5 : 1); w.w = k * (0.75 + 0.35 * Math.sin(t * 0.13) + 0.2 * Math.sin(t * 0.37 + 1)); if (g?.isVector4) w.w = Math.max(w.w, k * 0.6 + g.w * 0.5);
+  if (boat) press.value.set(boat.x, boat.y, boat.z, Math.min(1.4, 0.5 + speed / 40)); else press.value.w *= 0.96;
   if (boat) W.boat.value.set(boat.x, boat.y, boat.z, Math.min(1.4, 0.5 + speed / 40));
 }
 const own = () => ({ uNz: { value: noiseTex() }, uWindW: W.wind, uBoatW: W.boat, uFarW: W.far, uTimeW: uniforms.uTime, uNightW: uniforms.uNight, uSunDirW: uniforms.uSunDir, uSunColW: uniforms.uSunCol });

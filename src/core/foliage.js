@@ -13,6 +13,8 @@ import { rng, clamp } from './noise.js';
 export const CUTS = ['broad', 'small', 'olive', 'maple', 'pine', 'fern', 'palm', 'ivy', 'grass', 'reed', 'bloom', 'blossom'], CUT = Object.fromEntries(CUTS.map((k, i) => [k, i]));
 /** R shade, G share of the second colour (petals, ears), B how young and yellow the leaf is, A cut */
 export const leaves = { uLeaf: { value: null } };
+/** what blows from above (the boat): x, y, z, strength */
+export const press = { value: new THREE.Vector4(0, -99, 0, 0) };
 
 const PAINT = `${HASH} varying vec2 vUv; uniform float uCut, uPx; float R = 0.45, G = 0.0, B = 0.5, A = 0.0; const float PI = 3.14159265;
   float r1(float n){ return h3(vec3(n, uCut + 3.0, 1.7)).x; }
@@ -44,16 +46,16 @@ export function bakeLeaves(renderer, again = false, m = leafBrush()) {
   renderer.setRenderTarget(old); m.dispose(); o.geometry.dispose(); leaves.uLeaf.rt?.dispose(); leaves.uLeaf.rt = t; leaves.uLeaf.value = t.texture;
 }
 
-const VPARS = 'attribute vec4 aLf; attribute vec3 aTwo; varying vec4 vLf; varying vec3 vTwo;', READ = `uniform highp sampler2DArray uLeaf; varying vec4 vLf; varying vec3 vTwo;
+const VPARS = 'attribute vec4 aLf; attribute vec3 aTwo; varying vec4 vLf; varying vec3 vTwo; uniform vec4 uPress; uniform float uFade;', READ = `uniform highp sampler2DArray uLeaf; varying vec4 vLf; varying vec3 vTwo;
   /** the leaf under this pixel; its edge stays a pixel wide, and a far crown does not get thinner */
   vec4 sysLeaf(){ vec4 q = texture(uLeaf, vLf.xyz); vec2 s = vLf.xy*vec2(textureSize(uLeaf, 0).xy), dx = dFdx(s), dy = dFdy(s); float a = q.a*(1.0 + 0.22*max(0.0, 0.5*log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-6)))); q.a = clamp((a - 0.42)/max(fwidth(a), 1e-3) + 0.5, 0.0, 1.0); return q; }`;
 // aLf.w: how far, in metres, the wind moves this point
-const WIND = `{ vec3 wq = (sysM * vec4(position, 1.0)).xyz; float gu = gustAt(wq.xz); vec3 wo = (vec3(uGust.x, -0.25, uGust.y)*(0.35 + 1.3*gu)*(0.6 + 0.4*sin(uTimeV*1.5 + dot(wq.xz, vec2(0.21, 0.17)))) + vec3(sin(uTimeV*5.1 + dot(wq, vec3(3.1, 1.7, 2.3))), cos(uTimeV*4.3 + dot(wq, vec3(1.9, 2.9, 1.1))), sin(uTimeV*4.7 + dot(wq, vec3(2.3, 1.3, 3.7))))*(0.10 + 0.28*gu))*aLf.w*uWind; mat3 im = mat3(sysM); transformed += (wo*im)/max(dot(im[0], im[0]), 1e-6); vLf = aLf; vTwo = aTwo; }`;
-let mat = null, dep = null;
-/** the matter of every leaf of the game: one single program */
-export function leafMat() {
-  if (mat) return mat; mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor }); // the cut decides how many samples of a pixel are covered; the alpha that is stored stays 0, "nothing transparent here", for the lens
-  patch(mat, { rim: 0.05, uni: { ...leaves, uGust: uniforms.uGust }, key: 'leaf', extraVert: WIND, pars: READ, surf: /* glsl */`
+const WIND = `{ if (uFade > 0.0) { vec3 fo = sysM[3].xyz; float fr = fract(sin(dot(fo.xz, vec2(12.9898, 78.233)))*43758.5453); transformed *= 1.0 - smoothstep(uFade*(0.45 + 0.4*fr), uFade*(0.6 + 0.4*fr), distance(cameraPosition.xz, fo.xz)); } vec3 wq = (sysM * vec4(transformed, 1.0)).xyz; float gu = gustAt(wq.xz); vec3 wo = (vec3(uGust.x, -0.25, uGust.y)*(0.35 + 1.3*gu)*(0.6 + 0.4*sin(uTimeV*1.5 + dot(wq.xz, vec2(0.21, 0.17)))) + vec3(sin(uTimeV*5.1 + dot(wq, vec3(3.1, 1.7, 2.3))), cos(uTimeV*4.3 + dot(wq, vec3(1.9, 2.9, 1.1))), sin(uTimeV*4.7 + dot(wq, vec3(2.3, 1.3, 3.7))))*(0.10 + 0.28*gu))*aLf.w*uWind; vec2 pb = wq.xz - uPress.xz; float pd = length(pb) + 0.01; wo += vec3(pb.x/pd, -0.5, pb.y/pd)*uPress.w*(1.0 - smoothstep(1.5, 9.0, pd))*(1.0 - smoothstep(3.0, 11.0, abs(uPress.y - wq.y)))*min(aLf.w*4.0, 0.6); mat3 im = mat3(sysM); transformed += (wo*im)/max(dot(im[0], im[0]), 1e-6); vLf = aLf; vTwo = aTwo; }`;
+const mats = {}; let dep = null;
+/** the matter of every leaf of the game: one single program. fade: metres where low plants shrink into the ground */
+export function leafMat(fade = 0) {
+  if (mats[fade]) return mats[fade]; const mat = mats[fade] = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor }); // the cut decides how many samples of a pixel are covered; the alpha that is stored stays 0, "nothing transparent here", for the lens
+  patch(mat, { rim: 0.05, uni: { ...leaves, uGust: uniforms.uGust, uPress: press, uFade: { value: fade } }, key: 'leaf', extraVert: WIND, pars: READ, surf: /* glsl */`
     if (!gl_FrontFacing) sysN = -sysN; vec4 lf = sysLeaf(); if (lf.a < 0.05) discard; diffuseColor.a = lf.a;
     diffuseColor.rgb = mix(diffuseColor.rgb*mix(vec3(0.84, 0.95, 0.78), vec3(1.20, 1.08, 0.86), lf.b), vTwo, lf.g)*(0.28 + 1.40*lf.r); sysN = normalize(sysN + (vec3(lf.b, lf.r, fract(lf.b*7.0)) - 0.5)*0.55); roughnessFactor = 0.72;`,
   extraFrag: 'outgoingLight += diffuseColor.rgb*vec3(1.10, 1.12, 0.52)*(uKeyCol*sysSh*(0.075 + 0.32*pow(max(dot(sysV, uKeyDir), 0.0), 3.0)) + uBounce*0.10); // the sun comes through' });
@@ -61,7 +63,7 @@ export function leafMat() {
 }
 /** the same cut for the shadows: mesh.customDepthMaterial = leafDepth() */
 export function leafDepth() {
-  if (dep) return dep; dep = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); dep.onBeforeCompile = sh => { sh.uniforms.uLeaf = leaves.uLeaf; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VPARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n vLf = aLf; vTwo = aTwo;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${READ}`).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n if (sysLeaf().a < 0.5) discard;'); }; dep.customProgramCacheKey = () => 'leafdepth'; return dep;
+  if (dep) return dep; dep = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); dep.onBeforeCompile = sh => { sh.uniforms.uLeaf = leaves.uLeaf; sh.uniforms.uPress = press; sh.uniforms.uFade = { value: 0 }; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VPARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n vLf = aLf; vTwo = aTwo;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${READ}`).replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n if (sysLeaf().a < 0.5) discard;'); }; dep.customProgramCacheKey = () => 'leafdepth'; return dep;
 }
 
 const _c = new THREE.Color(), _d = new THREE.Color(), _u = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _r = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
@@ -77,11 +79,11 @@ export class Foliage {
   /** grass, ferns, flowers: upright cards crossed on one foot. n: the slope of the ground */
   tuft(cut, x, y, z, h, { cards = 3, lean = 0.22, n = Y, ...o } = {}) { const a0 = this.R() * 6.28; for (let i = 0; i < cards; i++) { const a = a0 + i / cards * Math.PI + (this.R() - 0.5) * 0.5; _s.set(Math.cos(a), 0, Math.sin(a)); _u.set((this.R() - 0.5) * lean * 2, 1, (this.R() - 0.5) * lean * 2).add(n).normalize(); this.card(cut, _r.set(x + (this.R() - 0.5) * h * 0.25, y - h * 0.03, z + (this.R() - 0.5) * h * 0.25), _u, _s, h * (0.8 + this.R() * 0.4), { n, root: 0, ...o }); } return this; }
   /** a mass of leaves: twigs on the skin of an egg (centre c, radii r), pointing out. count, size: how many and how large ; hollow: 0 filled, 1 only the skin ; rise: how much they look up ; droop: how much they hang ; color: one colour or a function of the height 0..1 */
-  cloud(cut, c, r, count, size, { color = '#5f7a38', two, hollow = 0.62, rise = 0.25, droop = 0, flat = 0, ...o } = {}) {
+  cloud(cut, c, r, count, size, { color = '#5f7a38', two, hollow = 0.62, rise = 0.25, droop = 0, flat = 0, about = null, ...o } = {}) {
     const R = this.R, K = typeof color === 'function' ? color : () => color; for (let i = 0; i < count; i++) {
       const y = 1 - (i + R()) / count * 1.86, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + R() * 0.7, d = hollow + (1 - hollow) * Math.cbrt(R()); _n.set(Math.cos(a) * q / r[0], y / r[1], Math.sin(a) * q / r[2]).normalize(); const px = c[0] + Math.cos(a) * q * r[0] * d, py = c[1] + y * r[1] * d, pz = c[2] + Math.sin(a) * q * r[2] * d;
-      _u.copy(_n).multiplyScalar(0.75); _u.x += (R() - 0.5) * 1.3; _u.y += (R() - 0.5) * 1.3 * (1 - flat) + rise - droop; _u.z += (R() - 0.5) * 1.3; if (flat) _u.y *= 1 - flat; _u.normalize(); _s.set(R() - 0.5, (R() - 0.5) * (1 - flat), R() - 0.5).cross(_u).normalize(); const s = size * (0.75 + R() * 0.5), n = _n.clone(); n.y += 0.35; n.normalize();
-      this.card(cut, _r.set(px - _u.x * s * 0.5, py - _u.y * s * 0.5, pz - _u.z * s * 0.5), _u, _s, s, { n, color: K(clamp(y * 0.5 + 0.5)), two, k: (0.62 + 0.38 * d) * (0.80 + 0.22 * clamp(y * 0.5 + 0.5)) * (0.9 + R() * 0.2), root: 0.5, ...o }); } return this; }
+      _u.copy(_n).multiplyScalar(0.75); _u.x += (R() - 0.5) * 1.3; _u.y += (R() - 0.5) * 1.3 * (1 - flat) + rise - droop; _u.z += (R() - 0.5) * 1.3; if (flat) _u.y *= 1 - flat; _u.normalize(); _s.set(R() - 0.5, (R() - 0.5) * (1 - flat), R() - 0.5).cross(_u).normalize(); const s = size * (0.75 + R() * 0.5), n = _n.clone(); let dark = (0.62 + 0.38 * d) * (0.80 + 0.22 * clamp(y * 0.5 + 0.5)); if (about) { const [ax, ay, az, ar] = about, e = Math.hypot(px - ax, py - ay, pz - az) / ar; n.multiplyScalar(0.55); n.x += (px - ax) / ar; n.y += (py - ay) / ar; n.z += (pz - az) / ar; dark *= 0.42 + 0.62 * clamp(e * 1.15 - 0.1); } n.y += 0.35; n.normalize();
+      this.card(cut, _r.set(px - _u.x * s * 0.5, py - _u.y * s * 0.5, pz - _u.z * s * 0.5), _u, _s, s, { n, color: K(clamp(y * 0.5 + 0.5)), two, k: dark * (0.9 + R() * 0.2), root: 0.5, ...o }); } return this; }
   /** leaves on a wall: from a to b on the ground, up to h (a number or a function of 0..1), n: out of the wall */
   climb(cut, a, b, h, n, count, size, o = {}) { const N = new THREE.Vector3(...n).normalize(), E = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), H = typeof h === 'function' ? h : () => h; for (let i = 0; i < count; i++) { const t = this.R(), y = Math.pow(this.R(), 1.35) * H(t); _u.set((this.R() - 0.5) * 0.7, 1, (this.R() - 0.5) * 0.7).addScaledVector(N, 0.25 + this.R() * 0.3).normalize(); _s.crossVectors(_u, N).normalize(); _r.set(a[0] + E.x * t + N.x * 0.03, a[1] + E.y * t + y - size * 0.5, a[2] + E.z * t + N.z * 0.03); this.card(cut, _r, _u, _s, size * (0.7 + this.R() * 0.6), { n: _n.copy(N).addScaledVector(Y, 0.35).normalize().clone(), flex: size * 0.05, k: 0.8 + this.R() * 0.35, ...o }); } return this; }
   geometry() { const g = new THREE.BufferGeometry(), A = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); A('position', this.p, 3); A('normal', this.n, 3); A('color', this.c, 3); A('aLf', this.l, 4); A('aTwo', this.t, 3); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
@@ -90,14 +92,14 @@ export class Foliage {
 
 /**
  * The wood of a tree and the places where its leaves go. h: height ; r: width at the foot ; first: where the first branch leaves (0..1) ; kids: how many branches at each step ; reach: length of the first branches (share of h) ;
- * rise: -0.3 hanging, 0 flat, 1 upright ; bow: how much they bend up ; lean: how crooked the trunk is ; top: the trunk goes on to the top (a fir) or ends in branches.
+ * rise: -0.3 hanging, 0 flat, 1 upright ; bow: how much they bend up ; lean: how crooked the trunk is ; top: the trunk goes on to the top (a fir) or ends in branches ; fine: 2 near, 1 further away, 0 far.
  * wood: geometries for the kind 'bark' ; tips: [x, y, z, size] of every end of a twig
  */
-export function grow({ h = 6, r = 0.26, seed = 1, first = 0.35, kids = [7, 4], reach = 0.42, rise = 0.45, bow = 0.25, lean = 0.06, top = false, taper = 0.62 } = {}) {
+export function grow({ h = 6, r = 0.26, seed = 1, first = 0.35, kids = [7, 4], reach = 0.42, rise = 0.45, bow = 0.25, lean = 0.06, top = false, taper = 0.62, fine = 2 } = {}) {
   const R = rng(seed * 331 + 7), wood = [], tips = [], H = h * (top ? 0.97 : 0.78), T = []; let x = 0, z = 0; for (let i = 0; i <= 6; i++) { const t = i / 6; if (i > 1) { x += (R() - 0.5) * h * lean; z += (R() - 0.5) * h * lean; } T.push(new THREE.Vector3(x, t * H, z)); }
-  const C = new THREE.CatmullRomCurve3(T), W = t => r * (1 - t * taper) * (1 + 0.55 * Math.exp(-t * 16)) * (top ? 1 - t * 0.9 : 1); wood.push(sweep(T, W, { sides: r > 0.14 ? 11 : 7, steps: 12, lobes: [5, 0.05] }));
+  const C = new THREE.CatmullRomCurve3(T), W = t => r * (1 - t * taper) * (1 + 0.55 * Math.exp(-t * 16)) * (top ? 1 - t * 0.9 : 1); wood.push(sweep(T, W, { sides: fine > 1 ? (r > 0.14 ? 11 : 7) : fine ? 6 : 4, steps: [4, 7, 12][fine], lobes: fine ? [5, 0.05] : null, caps: fine > 1 }));
   const branch = (o, az, el, len, w, d) => { const P = [o.clone()], v = new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), p = o.clone(), n = 4; for (let i = 0; i < n; i++) { p.addScaledVector(v, len / n); P.push(p.clone()); v.y += bow / n; v.x += (R() - 0.5) * 0.34; v.z += (R() - 0.5) * 0.34; v.normalize(); }
-    wood.push(sweep(P, t => w * (1 - t * 0.72), { sides: w > 0.07 ? 7 : w > 0.03 ? 5 : 4, steps: d ? 4 : 6, caps: false })); const c = new THREE.CatmullRomCurve3(P), k = kids[d + 1] || 0; if (!k) { tips.push([p.x, p.y, p.z, len]); return; } for (let i = 0; i < k; i++) { const t = 0.38 + 0.62 * (i + R() * 0.6) / k, q = c.getPoint(Math.min(1, t)), s = i % 2 ? 1 : -1; branch(q, az + s * (0.45 + R() * 0.7), el + (R() - 0.35) * 0.7, len * (0.62 - 0.22 * t) * (0.8 + R() * 0.4), w * 0.52, d + 1); } tips.push([p.x, p.y, p.z, len * 0.6]); };
+    if (fine > 1 || d < fine) wood.push(sweep(P, t => w * (1 - t * 0.72), { sides: fine > 1 ? (w > 0.07 ? 7 : w > 0.03 ? 5 : 4) : 3, steps: fine > 1 ? (d ? 4 : 6) : 3, caps: false })); const c = new THREE.CatmullRomCurve3(P), k = kids[d + 1] || 0; if (!k) { tips.push([p.x, p.y, p.z, len]); return; } for (let i = 0; i < k; i++) { const t = 0.38 + 0.62 * (i + R() * 0.6) / k, q = c.getPoint(Math.min(1, t)), s = i % 2 ? 1 : -1; branch(q, az + s * (0.45 + R() * 0.7), el + (R() - 0.35) * 0.7, len * (0.62 - 0.22 * t) * (0.8 + R() * 0.4), w * 0.52, d + 1); } tips.push([p.x, p.y, p.z, len * 0.6]); };
   const n = kids[0] || 0; for (let i = 0; i < n; i++) { const t = first + (0.98 - first) * (i + R() * 0.5) / n, u = (t - first) / (1 - first); branch(C.getPoint(t), i * 2.39996 + R() * 0.6, rise * 1.25 + u * 0.45 * (top ? 0 : 1) + (R() - 0.5) * 0.25, h * reach * (top ? 1.05 - u * 0.92 : 1 - 0.42 * u) * (0.85 + R() * 0.3), W(t) * 0.55, 0); } if (top) tips.push([T[6].x, T[6].y, T[6].z, h * 0.08]);
   return { wood, tips };
 }

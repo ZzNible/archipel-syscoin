@@ -5,7 +5,7 @@ import { PAL, G as K, Builder, arch, sides, xf, villager, rng } from './core/kit
 import { clamp, lerp, noise2, noise3 } from './core/noise.js';
 import { gridAt } from './world_shape.js';
 import { gridOf, FINE } from './world_terrain.js';
-import { Sprig, plantGeo, mergeGeometries } from './world_flora.js';
+import { Sprig, mergeGeometries } from './world_flora.js';
 import { leafMat, flowMat } from './world_mat.js';
 
 /** the shapes of the kit, with fewer sides on phones (never fewer than what gives the silhouette) */
@@ -27,7 +27,7 @@ export function prism(r, h, tip = 0) {
 
 /** one place: an island or an islet. x, z in the coordinates of its stage, y in metres above the sea */
 export class Site {
-  constructor(k, land, W, level) { this.k = k; this.land = land; this.W = W; this.level = level; this.G = gridOf(k); this.b = new Builder(); this.s = new Sprig(k.length * 13 + 1); this.green = []; this.occ = []; this.water = { p: [], c: [], f: [], i: [] }; this.R = rng(k.length * 991 + this.G.S.seed); land.updateWorldMatrix(true, false); this.M = land.matrixWorld; }
+  constructor(k, land, W, level) { this.k = k; this.land = land; this.W = W; this.level = level; this.G = gridOf(k); this.b = new Builder(); this.s = new Sprig(k.length * 13 + 1); this.occ = []; this.water = { p: [], c: [], f: [], i: [] }; this.R = rng(k.length * 991 + this.G.S.seed); land.updateWorldMatrix(true, false); this.M = land.matrixWorld; }
   H(x, z) { return gridAt(this.G, x, z); }
   /** ground, or the surface of the sea */
   y(x, z) { return Math.max(0, this.H(x, z)); }
@@ -38,7 +38,7 @@ export class Site {
   add(g, c, m, M, kind = null) { this.b.add(g, c, M ? M.clone().multiply(m) : m, kind); return this; }
   glow(g, c, m, k, M) { this.b.glow(g, c, M ? M.clone().multiply(m) : m, k); return this; }
   /** a plant that the composition asks for, in the mesh of the trees of this place */
-  tree(type, x, y, z, s = 1, ry = 0, M = null) { const m = xf(x, y, z, 0, ry, 0, s); this.green.push(plantGeo(type, 0).clone().applyMatrix4(M ? M.clone().multiply(m) : m)); return this; }
+  tree(type, x, y, z, s = 1, ry = 0, M = null) { const m = xf(x, y, z, 0, ry, 0, s); this.W.forest.add(type, this.land, M ? M.clone().multiply(m) : m); return this; }
   /** a light: halo in the air, pool on the ground */
   light(x, y, z, { size = 3.4, color = PAL.lamp, pool = 2.6, ground = null } = {}) { const p = this.world(x, y, z); this.W.lamps.push([p.x, p.y, p.z, size, color]); if (pool) { const h = ground ?? this.H(x, z); if (h > 0.1) { const r = pool, e = 0.8, n = V((this.H(x - e, z) - this.H(x + e, z)) / (2 * e), 1, (this.H(x, z - e) - this.H(x, z + e)) / (2 * e)).normalize().transformDirection(this.M); const q = this.world(x, h + 0.1, z); this.W.pools.push([q, n, r, color]); } } return this; }
   smoke(x, y, z, k = 1) { const p = this.world(x, y, z); this.W.smokes.push([p.x, p.y, p.z, k]); }
@@ -46,7 +46,6 @@ export class Site {
   boat(x, z, yaw, kind = 'row', color = '#ffffff', s = 1) { const p = this.world(x, 0, z); const e = new THREE.Euler().setFromRotationMatrix(this.M, 'YXZ'); this.W.boats.push({ kind, x: p.x, z: p.z, yaw: yaw + e.y, color, s, ph: this.R() * 6 }); return this; }
   finish() {
     const g = this.b.build(); g.traverse(o => { if (o.isMesh) o.name = 'site'; }); this.land.add(g); const leaf = (geo, name, cast) => { const m = new THREE.Mesh(geo, leafMat()); m.castShadow = cast; m.receiveShadow = true; m.name = name; this.land.add(m); return m; };
-    if (this.green.length) leaf(mergeGeometries(this.green), 'trees', true);
     if (this.s.p.length) { const m = leaf(this.s.build(), 'cloth', this.level > 1), c = this.world(0, 0, 0); m.userData.veg = 'tuft'; this.W.lods.push({ x: c.x, z: c.z, r: this.G.S.R, set: d => { m.visible = d < [45, 75, 115][this.W.now]; } }); }
     if (this.water.p.length) { const w = this.water, q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(w.p, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(w.c, 3)); q.setAttribute('aF', new THREE.Float32BufferAttribute(w.f, 4)); q.setIndex(w.i); const m = new THREE.Mesh(q, flowMat()); m.name = 'water'; m.renderOrder = 1; this.land.add(m); } return this;
   }
