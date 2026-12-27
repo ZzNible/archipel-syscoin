@@ -24,10 +24,11 @@ export class Express {
     if (!a.embed && location.hash !== '#express') try { history.replaceState(history.state, '', '#express'); } catch { /* sandbox */ } // a page that is reloaded comes back here
     Object.assign(this, { on: true, act: act || K?.act || 1, time: K?.time || 0, seen: (K?.act || act || 1) > 1, touched: 0, keys: false }); this.enter();
   }
-  /** the glass shards belong to the long story */
-  enter() { this.app.ambient.sg.visible = false; this.app.startLevel(PLACE[this.act], { xp: this }); }
+  /** the glass shards and the ship of mist belong to the long voyage: nothing passes behind the lesson */
+  alone(v) { const a = this.app; a.ambient.sg.visible = !v; if (a.world.ghost) a.world.ghost.visible = !v; }
+  enter() { this.alone(true); this.app.startLevel(PLACE[this.act], { xp: this }); }
   /** the title, a new chapter, the open sea: the express is over */
-  off() { if (!this.on) return; this.on = false; kept.set(null); document.body.classList.remove('xp'); this.app.ui.xpSteps(0); this.shot = null; this.silence(false); this.bow(null); this.app.ambient.sg.visible = true; }
+  off() { if (!this.on) return; this.on = false; kept.set(null); document.body.classList.remove('xp'); this.app.ui.xpSteps(0); this.shot = null; this.silence(false); this.bow(null); this.alone(false); }
   step(n) { this.act = n; kept.set({ act: n, time: Math.round(this.time) }); this.app.ui.xpSteps(n); }
 
   /** called once the island is ready */
