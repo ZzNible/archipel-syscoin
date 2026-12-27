@@ -3,6 +3,9 @@ import { icon } from './ui_art.js';
 import { esc, fill } from './ui_text.js';
 import { dailyState, findCode, medalOf } from '../arcade.js';
 
+/** the words of the board that no longer speak of lanterns */
+const W = { fr: { day0: 'Un point par jour joué de suite', next: 'Prochaine île' }, en: { day0: 'One dot for each day played in a row', next: 'Next island' } };
+
 export const Board = {
   /** the words of a challenge in the language of the player */
   defiText(id) { const T = this.app.defis?.[id]?.text; return T ? T[this.app.lang] || T.fr : null; },
@@ -14,14 +17,14 @@ export const Board = {
   tally() { const A = this.app, D = Object.keys(A.defis || {}), R = A.flight?.race?.ids || [], V = A.progress.v2?.race || {}; return { won: D.reduce((s, k) => s + this.record(k).rank, 0), of: D.length * 3, race: R.reduce((s, k) => s + (V[k]?.m || 0), 0), raceOf: R.length * 3 }; },
   /** one plain sentence: what separates the player from the next medal */
   nextGoal(id) { const L = this.L, r = this.record(id); return !r.next ? L.goldGot : !r.plays ? fill(L.firstMetal, { n: this.num(r.medals[0]) }) : fill(L.toMetal, { n: this.num(r.left), m: L['metal' + r.next] }); },
-  streakLine(n) { const L = this.L; return n > 1 ? fill(L.streakN, { n }) : n ? L.streak1 : L.streak0; },
+  streakLine(n) { const L = this.L; return n > 1 ? fill(L.streakN, { n }) : n ? L.streak1 : W[this.app.lang].day0; },
   /** the days in a row, one dot for each */
   garland(n) { return `<span class="week" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; },
 
   // ---------- what to offer next ----------
   /** the most tempting thing to do now, after the challenge `from` or from the title: { go, kick, title, ic } or null. `go` is understood by App.follow */
   tempt(from) {
-    const A = this.app, L = this.L, O = A.order, st = A.progress.stars, D = O.filter(k => A.defis?.[k]), day = dailyState(A, O), all = O.every(k => st[k]), nx = O.find(k => !st[k]), V = A.progress.v2?.race || {}, isle = k => ({ go: 'isle:' + k, kick: L.tIsle, title: this.name(k), ic: 'map' }), defi = (k, kick) => ({ go: 'defi:' + k, kick, title: this.defiText(k)._title, ic: 'medal' });
+    const A = this.app, L = this.L, O = A.order, st = A.progress.stars, D = O.filter(k => A.defis?.[k]), day = dailyState(A, O), all = O.every(k => st[k]), nx = O.find(k => !st[k]), V = A.progress.v2?.race || {}, isle = k => ({ go: 'isle:' + k, kick: W[A.lang].next, title: this.name(k), ic: 'map' }), defi = (k, kick) => ({ go: 'defi:' + k, kick, title: this.defiText(k)._title, ic: 'medal' });
     if (from && !st[from]) return { go: 'isle:' + from, kick: L.tStory, title: this.name(from), ic: 'map' };
     if (!all) return isle(nx); // the story first: the other challenges use words it has not taught yet
     if (day && !day.done && day.id !== from) return { go: 'daily', kick: L.dailyDefi, title: this.defiText(day.id)._title, ic: 'bolt' };
