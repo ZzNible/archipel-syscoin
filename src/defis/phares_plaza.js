@@ -13,7 +13,7 @@ export const FORM = { ring: [0, 1, 2, 3, 4].map(i => [i / 5, 1]), star: [0, 1, 2
 const picture = () => {
   const W = innerWidth, H = innerHeight;
   if (W / H < 0.95) return { fov: 40, pitch: 0.52, w: 12.4, look: [0, 4.4, 0], R: 2.1, ring: 2.4, dwell: 0.95, sky: [0, 8.3, -4.5], size: 2.4, max: 2, spots: [[-3.05, -4.6], [3.05, -4.6], [-3.05, 5], [3.05, 5]], lamp: 0.95, wide: 5.6, say: 0, gale: 1.9, twin: 1.5 };
-  if (H < 520) return { fov: 34, pitch: 0.44, w: 26.5, look: [0, 3.0, 0], R: 1.75, ring: 1.95, dwell: 0.95, sky: [0, 4.7, -2], size: 1.9, max: 2, spots: [[-8.6, 0.7], [-3, -0.5], [3, -0.5], [8.6, 0.7]], lamp: 1.0, wide: 11, say: 7, gale: 2.0, twin: 1.6 };
+  if (H < 520) return { fov: 34, pitch: 0.44, w: 26.5, look: [0, 3.0, 0], R: 1.75, ring: 1.95, dwell: 1.12, sky: [0, 4.7, -2], size: 1.9, max: 2, spots: [[-8.6, 0.7], [-3, -0.5], [3, -0.5], [8.6, 0.7]], lamp: 1.0, wide: 11, say: 7, gale: 2.0, twin: 1.6 };
   return { fov: 34, pitch: 0.42, w: 21.5, look: [0, 2.65, 0], R: 1.5, ring: 1.65, dwell: 0.85, sky: [0, 4.75, -2], size: 2.1, max: 3, spots: [[-7.5, 0.5], [-2.55, -0.5], [2.55, -0.5], [7.5, 0.5]], lamp: 0.78, wide: 9.8, say: 6.4, gale: 1.7, twin: 1.4 };
 };
 
