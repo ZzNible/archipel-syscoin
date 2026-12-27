@@ -30,9 +30,9 @@ function draw(g) {
 class Garden {
   constructor(g, S, on, beat) {
     Object.assign(this, { g, S, on, beat, queue: [], st: [], slots: new Map(), next: FIRST, chain: 0 }); const port = this.port = g.portrait, flat = !port && innerHeight < 480, P = this.P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 });
-    this.a = P.m(port ? 44 : flat ? 62 : 56); this.b = P.m(port ? 46 : flat ? 60 : 52); this.c = P.m(port ? 47 : flat ? 78 : 58); this.gap = P.m(port ? 11 : flat ? 16 : 20); this.w = P.m(port ? 132 : flat ? 178 : 164); this.reach = port ? 46 : flat ? 30 : 48;
-    this.row = i => P([10 + 16 * (i + 1), -4], [(flat ? 50 : 53) + (flat ? 6.7 : 6.1) * (i + 1), 7]); this.home = [[[25, 27], [60, 48]], [[75, 27], [76, 48]], [[25, 66], [44, 48]], [[75, 66], [92, 48]]].map(q => P(...q)); this.foot = P.m(port ? 53 : flat ? 58 : 54); this.lane = P([5, 103], [flat ? 40 : 50, 92]); this.keys = port ? [0, 1, 2, 3] : [2, 0, 1, 3];
-    for (let i = 0; i < AHEAD; i++) this.slot(FIRST + i, true); const t = this.tail = S.add(new Lot({ size: this.a, n: FIRST - 1, kind: 'sys' })); t.position.copy(this.row(-1)); const e = this.row(-1); this.line = S.add(new Thread([e.clone().add(V(-7, 0, -0.05)), e.clone().add(V(0, 0, -0.05))], { width: this.a * 0.05, tail: 0.5 })); g.on((dt, t) => this.tick(dt, t));
+    this.a = P.m(port ? 46 : flat ? 62 : 60); this.b = P.m(port ? 54 : 62); this.c = P.m(port ? 50 : flat ? 78 : 68); this.gap = P.m(port ? 11 : flat ? 16 : 20); this.w = P.m(port ? 152 : 184); this.reach = port ? 46 : flat ? 30 : 48;
+    this.row = i => P([10 + 16 * (i + 1), -4], [44 + 6.9 * (i + 1), 5]); this.home = [[[25, 27], [60, 48]], [[75, 27], [76, 48]], [[25, 66], [44, 48]], [[75, 66], [92, 48]]].map(q => P(...q)); this.foot = P.m(port ? 57 : flat ? 58 : 62); this.lane = P([1, 104], [flat ? 38 : 41.4, 95]); this.keys = port ? [0, 1, 2, 3] : [2, 0, 1, 3];
+    for (let i = 0; i < AHEAD; i++) this.slot(FIRST + i, true); const t = this.tail = S.add(new Lot({ size: this.a, n: FIRST - 1, kind: 'sys' })); t.position.copy(this.row(-1)); const e = this.row(-1); this.line = S.add(new Thread([e.clone().add(V(port ? -2 : -2.6, 0, -0.05)), e.clone().add(V(0, 0, -0.05))], { width: this.a * 0.05, tail: 0.5 })); g.on((dt, t) => this.tick(dt, t));
   }
   slot(n, now) { const m = this.S.add(new Slot(this.S, n, this.a)), s = { n, m, state: 'empty', x: this.row(n - this.next + (now ? 0 : 1)).x }; m.position.copy(this.row(n - this.next)).x = s.x; m.k = now ? 1 : 0; this.slots.set(n, s); return s; }
   /** answers as soon as the finger lands ; the help button uses the same function */
@@ -48,7 +48,7 @@ class Garden {
   give(q) { const s = this.free; if (!s) { q.no = 1; this.on.busy(q); return; } this.feed(q, s); }
   feed(q, s) {
     const i = this.queue.indexOf(q); if (i < 0) return; if (!this.slots.has(q.item.n)) { q.no = 1; this.on.far(this.next); return; } // no place yet for this one: its proof would keep a flower busy for good
-    this.queue.splice(i, 1); q.h.off(); s.state = 'work'; s.lot = q.lot; s.item = q.item; s.p = 0; s.early = false; s.need = (q.item.big ? 4 : 2) * this.beat(); s.left = s.need + 0.3; const l = q.lot, a = l.position.clone(), b = s.at.clone().add(V(0, -this.foot, 0)); quiet(this.g.tween(0.32, (k, t) => { l.position.lerpVectors(a, b, k); l.position.z += Math.sin(Math.PI * t) * 0.5; l.scale.setScalar(1 + (this.b / this.c - 1) * k); }, 'sine')); this.on.feed(q.item);
+    this.queue.splice(i, 1); this.still = 0.2; q.h.off(); s.state = 'work'; s.lot = q.lot; s.item = q.item; s.p = 0; s.early = false; s.need = (q.item.big ? 4 : 2) * this.beat(); s.left = s.need + 0.3; const l = q.lot, a = l.position.clone(), b = s.at.clone().add(V(0, -this.foot, 0)); quiet(this.g.tween(0.32, (k, t) => { l.position.lerpVectors(a, b, k); l.position.z += Math.sin(Math.PI * t) * 0.5; l.scale.setScalar(1 + (this.b / this.c - 1) * k); }, 'sine')); this.on.feed(q.item);
   }
   /** what a finger on a flower means now */
   touch(s) { if (s.state === 'ripe') return this.send(s); if (s.state === 'false') return this.on.fake(s); if (s.state === 'work') { if (s.left < 0.2) { s.early = true; return; } s.shake = 1; const d = Math.min(0.8, s.p * s.need); s.p -= d / s.need; s.left += d; return this.on.raw(s); } const q = s.state === 'idle' && this.lowest(); if (q) this.feed(q, s); }
@@ -65,11 +65,11 @@ class Garden {
   /** Core checks the proof, the batch turns blue, the chain moves on. A batch that was waiting next follows at once */
   settle(sl) {
     if (sl.state === 'done') return; sl.state = 'done'; const lot = sl.lot; this.on.settle(sl, this.chain); this.chain++; quiet(this.g.tween(0.17, (k, t) => { lot.tint('sys', k); lot.lit(0.5 * Math.sin(Math.PI * t)); lot.scale.setScalar(this.a / this.c * (1 + 0.14 * Math.sin(Math.PI * t))); }, 'lin').then(() => {
-      const old = this.tail; this.tail = lot; this.next++; this.slots.delete(sl.n); sl.m.removeFromParent(); this.slot(this.next + AHEAD - 1); const x = old.position.x; this.g.tween(0.25, k => { old.position.x = x - this.a * 1.3 * k; old.fade(k); }, 'out').then(() => { old.removeFromParent(); old.dispose(); }, () => {});
+      const old = this.tail; this.tail = lot; this.next++; this.slots.delete(sl.n); sl.m.removeFromParent(); this.slot(this.next + AHEAD - 1); const x = old.position.x; this.g.tween(0.25, k => { old.position.x = x - this.a * 1.1 * k; old.scale.setScalar(this.a / old.size * Math.max(1e-3, 1 - k)); }, 'out').then(() => { old.removeFromParent(); old.dispose(); }, () => {});
       const nx = this.slots.get(this.next); if (nx?.state === 'wait') quiet(this.g.wait(0.09).then(() => { if (nx.n === this.next) this.settle(nx); })); else this.chain = 0; }));
   }
   tick(dt, t) {
-    this.queue.forEach((q, i) => { const o = q.lot, x = this.end(i) + o.len * this.c / 2; q.no = Math.max(0, q.no - dt * 3.4); o.position.x = damp(o.position.x, x, o.position.x - x > 2 ? 3.4 : 8, dt); o.rotation.z = Math.sin(q.no * 16) * 0.10 * q.no; o.scale.setScalar(damp(o.scale.x, q.h.hovered ? 1.06 : 1, 10, dt)); });
+    let edge = -1e9; this.still = Math.max(0, (this.still || 0) - dt); this.queue.forEach((q, i) => { const o = q.lot, x = this.end(i) + o.len * this.c / 2; q.no = Math.max(0, q.no - dt * 3.4); if (!this.still || o.position.x - x > 2) o.position.x = damp(o.position.x, x, o.position.x - x > 2 ? 3.4 : 8, dt); const w = o.len * this.c / 2; o.position.x = Math.max(o.position.x, edge + this.gap * 0.7 + w); edge = o.position.x + w; /* never through its neighbour */ o.rotation.z = Math.sin(q.no * 16) * 0.10 * q.no; o.scale.setScalar(damp(o.scale.x, q.h.hovered ? 1.06 : 1, 10, dt)); });
     for (const s of this.st) {
       s.shake = Math.max(0, s.shake - dt * 3); s.l.position.x = s.at.x + Math.sin(s.shake * 22) * 0.05 * s.shake;
       if (s.state === 'work') { s.left -= dt; s.p = clamp(1 - s.left / s.need); s.l.open(0.06 + 0.28 * s.p); s.lot?.lit(0.16 * s.p * (1 + 0.5 * Math.sin(t * 9))); if (s.left <= 0) this.ripen(s, s.item && this.on.lie(s)); }
