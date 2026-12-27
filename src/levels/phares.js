@@ -57,7 +57,7 @@ const text = {
 };
 
 /** a coin of the payment, with the logo on both faces */
-function coin() {
+export function coin() {
   const g = new THREE.Group(), b = new Builder(); b.add(G.cyl(0.62, 0.62, 0.16, 26).translate(0, -0.08, 0).rotateX(Math.PI / 2), '#5d8dff', xf()); b.add(G.tor(0.62, 0.075, 7, 30), '#ffd98f', xf()); const q = b.build({ receive: false, material: newMat('#ffffff', { rough: 0.25, metal: 0.2, emissive: PAL.sys, ei: 0.45 }) }); q.userData.lit.material.vertexColors = true; g.add(q);
   const m = new THREE.MeshBasicMaterial({ map: logoTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide }); m.color.copy(lum('#ffffff', 1.5)); patch(m, { rim: 0 }); for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), m); p.position.z = s * 0.095; if (s < 0) p.rotation.y = Math.PI; g.add(p); } const h = glow(PAL.sysLight, 3, 0.55); g.add(h); g.halo = h; return g;
 }

@@ -28,10 +28,11 @@ export const SHAPE = {
 /**
  * Builds the set in ctx.root and plays it: S.round({...}) starts a block, S.live says whether the light counts.
  * on: { light(L), group(f, n), seal(all), early(n), late(), twin(at), squall(), snuff(L), ship() }: what the chapter or the challenge does with each event. dwell: seconds of light a lantern needs; clock: the ring of the tide around the block; S.pace: speed of the tide. S.leave() hides the post, S.arrive() opens it again
+ * view(P): another picture, from the usual one; S.dwell and S.rest can change on the way; S.veil: the lanterns step back, 0 to 1
  */
-export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, ship = storm } = {}) {
+export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, ship = storm, view = null } = {}) {
   const { app, fx } = g, root = new THREE.Group(), C = app.camera; g.root.add(root);
-  const S = { root, n: 0, live: false, groups: [], L: [], G: [], sky: new THREE.Group(), tipSky: new V3(), t: 0, T: 1e9, sail: 1, high: 1005, sealK: 0, sealed: true, k: 0, chain: Array.from({ length: 7 }, (_, i) => ({ sealed: true, h: 1000 - i * 5 })), wave: { r: 0, k: 0 }, twin: null, wind: null, up: 0, home: false, storm, pace: 1 };
+  const S = { root, n: 0, live: false, groups: [], L: [], G: [], sky: new THREE.Group(), tipSky: new V3(), t: 0, T: 1e9, sail: 1, high: 1005, sealK: 0, sealed: true, k: 0, chain: Array.from({ length: 7 }, (_, i) => ({ sealed: true, h: 1000 - i * 5 })), wave: { r: 0, k: 0 }, twin: null, wind: null, up: 0, home: false, storm, pace: 1, dwell, rest: 0.55, veil: 0 };
   // ---------- the set: whatever does not depend on the shape of the screen ----------
   S.sign = signs(20 + 4); S.hull = buoys(20); S.beam = beam(WARM, { rain: storm ? 1 : 0.12 }); S.rays = FLEET.map(f => beam(f.c, { order: 4, rain: storm ? 0.5 : 0, tail: 0.9 })); S.gale = squall(); root.add(S.sign, S.hull, S.beam, ...S.rays, S.gale);
   const flat = [S.beam, ...S.rays, S.gale];
@@ -49,7 +50,7 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
 
   // ---------- the layout, again each time the screen turns ----------
   S.lay = () => {
-    const P = S.P = plan(), pitch = Math.atan((0.5 - P.hz) * 2 * Math.tan(P.fov * Math.PI / 360)), E = S.eye = new Eye([-6, SEA + 14, -38], { pitch, fov: P.fov }); S.w = innerWidth; S.h = innerHeight; S.R = P.R;
+    const P = S.P = view ? view(plan()) : plan(), pitch = Math.atan((0.5 - P.hz) * 2 * Math.tan(P.fov * Math.PI / 360)), E = S.eye = new Eye([-6, SEA + 14, -38], { pitch, fov: P.fov }); S.w = innerWidth; S.h = innerHeight; S.R = P.R;
     if (S.sea) { S.sea.removeFromParent(); S.sea.geometry.dispose(); S.sea.material.dispose(); } S.sea = seaLight(g, E, { low: P.tall ? 0.96 : 1.02 }); root.add(S.sea);
     P.lights.forEach((u, i) => { const o = S.lights[i], q = E.sea(u, P.hz + 0.066 + (i % 3 ? 0.012 : 0)), k = 0.13 * innerHeight * E.px(q.d) / 15 * (P.tall ? 0.74 : P.low ? 0.78 : 1) * [1, 1.14, 1.05, 0.95][i]; o.position.set(q.x, SEA, q.z); o.scale.setScalar(k); o.rotation.y = Math.atan2(E.p.x - q.x, E.p.z - q.z); o.top = new V3(q.x, SEA + 19.3 * k, q.z); o.sign = new V3(q.x, SEA + 27.5 * k, q.z); });
     S.sky.position.copy(E.at(P.sky[0], P.sky[1], 96)); S.size = P.sky[2] * E.px(96); S.sky.scale.setScalar(S.size); S.tipSky.copy(S.sky.position).y -= S.size * (clock ? 1.72 : 1.36); S.right = E.r.clone(); S.fwd = E.f.clone().setY(0).normalize();
@@ -61,11 +62,11 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
   S.enter = async (dur = 1.5) => { await g.cam._go(S.eye.p.clone(), goal(), S.eye.fov, 0, dur, 'cine', null); S.home = true; let lx = 0, ly = 0; app.rig.follow = (p, l, dt) => { const k = app.reduced ? 0 : 1, t = g.time; p.copy(S.eye.p); l.copy(goal()); app.rig.fov = S.eye.fov; lx = damp(lx, S.ax / S.w - 0.5, 2.4, dt); ly = damp(ly, S.ay / S.h - 0.6, 2.4, dt); l.addScaledVector(S.eye.r, (lx * 0.7 + Math.sin(t * 0.53) * 0.05) * k); l.y += (-ly * 0.35 + Math.sin(t * 0.71) * 0.05) * k + S.up * 4; }; };
 
   // ---------- a new block to seal ----------
-  /** spec: { height, T: seconds before the tide, groups: [{ s, to, form, a, w, amp, ph, k }], twin, wind, still } */
+  /** spec: { height, T: seconds before the tide, groups: [{ s, to, form, a, w, amp, ph, k }], twin, wind, still, face: something else than its number written on the block } */
   S.round = spec => {
     Object.assign(S, { t: 0, T: spec.T ?? 1e9, high: spec.height, G: spec.groups, twin: spec.twin || null, wind: spec.wind || null, sealK: 0, sealed: false, warn: 0 }); S.groups = FLEET.map(() => ({ lit: 0, done: false, mute: false }));
     for (const L of S.L) { L.lit = 0; L.ch = 0; L.mute = false; L.was = [L.u, L.v]; } S.sail = spec.still ? 1 : 0;
-    const label = (o, host, color) => { S[o]?.removeFromParent(); const m = S[o] = textMesh(num(S.high, g.lang), { size: 0.46, k: 1.5, weight: 800, color }); m.position.z = 0.62; m.material.depthTest = false; m.renderOrder = 40; host.add(m); }; label('numT', S.sky, '#ffffff'); if (S.fake) label('fakeT', S.fake, '#ffd5cf');
+    const label = (o, host, color) => { S[o]?.removeFromParent(); const m = S[o] = textMesh(num(S.high, g.lang), { size: 0.46, k: 1.5, weight: 800, color }); m.tint = c => m.material.color.set(c); m.position.z = 0.62; m.material.depthTest = false; m.renderOrder = 40; host.add(m); }; if (spec.face) S.sky.add(S.numT = spec.face); else { label('numT', S.sky, '#ffffff'); if (S.fake) label('fakeT', S.fake, '#ffd5cf'); }
     S.cur.setColor(PAL.sys); S.cur.setGlow(0.8); S.arcs.arcs.forEach(A => { A.visible = false; A.k = 0; }); S.arcs.clamp(0); S.arcs.scale.setScalar(ARC); S.arcs.halo.material.opacity = 0;
   };
   /** the block goes back into the chain, sealed or not, and the next one comes */
@@ -73,7 +74,7 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
   /** the seal closes: everything turns gold and a wave of light runs over the sea */
   S.close3 = all => {
     if (S.tide) { S.tide.u.uWon.value = 1; S.tide.u.uK.value = 1; g.tween(0.42, k => { S.tide.u.uO.value = (1 - k) * 1.2; }, 'lin').catch(() => {}); }
-    S.sealed = true; S.numT.material.color.set('#6b3300'); S.cur.setColor(GOLD); S.cur.setGlow(1); S.arcs.tint(GOLD, 0.6); S.arcs.halo.material.color.set('#ff8a1e'); S.arcs.halo.material.opacity = 0.36; g.sfx('lock'); g.cam.shake(0.35); const w = g.world(S.sky.position, new V3()); app.post?.pulse?.(app.reduced ? 0.25 : all ? 0.5 : 0.35, w); for (const c of S.chain) if (!c.sealed) { c.sealed = true; c.fresh = 1; }
+    S.sealed = true; S.numT.tint('#6b3300'); S.cur.setColor(GOLD); S.cur.setGlow(1); S.arcs.tint(GOLD, 0.6); S.arcs.halo.material.color.set('#ff8a1e'); S.arcs.halo.material.opacity = 0.36; g.sfx('lock'); g.cam.shake(0.35); const w = g.world(S.sky.position, new V3()); app.post?.pulse?.(app.reduced ? 0.25 : all ? 0.5 : 0.35, w); for (const c of S.chain) if (!c.sealed) { c.sealed = true; c.fresh = 1; }
     Object.assign(S.wave, { r: 1, k: all ? 1.5 : 1 }); fx.burst(w, [GOLD, '#fff4d0', WARM], 46, { speed: S.size * 2.4, size: S.size * 0.22, life: 1.2, grav: -S.size * 0.5, up: S.size * 0.4 }); S.vega.emote(all ? 'joy' : 'proud'); S.flare = 1; const hm = S.arcs.halo.material; g.tween(1.5, k => { if (S.sealed) hm.opacity = 0.36 - 0.3 * k; }, 'out').catch(() => {}); return g.tween(0.5, k => { S.arcs.clamp(k); S.arcs.scale.setScalar(ARC + 0.24 * (1 - k)); S.arcs.rotation.y = 0.3 + (1 - k) * 3; }, 'out').catch(() => {});
   };
 
@@ -92,7 +93,7 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
   };
 
   const steer = dt => { // the light follows the hand, softly
-    const H = S.hand.update(dt), f = 1 - Math.exp(-15 * dt), R = S.R; S.ax += (H.x - S.ax) * f; S.ay += (H.y - S.ay) * f; S.k = damp(S.k, S.live ? 1 : S.home ? 0.55 : 0, 4, dt); C.updateMatrixWorld(); ray.set(S.ax / S.w * 2 - 1, 1 - S.ay / S.h * 2, 0.5).unproject(C).sub(C.position).normalize(); const far = Math.min(ray.y < -0.004 ? C.position.y / -ray.y : 1e9, 150); B.copy(C.position).addScaledVector(ray, far);
+    const H = S.hand.update(dt), f = 1 - Math.exp(-15 * dt), R = S.R; S.ax += (H.x - S.ax) * f; S.ay += (H.y - S.ay) * f; S.k = damp(S.k, S.live ? 1 : S.home ? S.rest : 0, 4, dt); C.updateMatrixWorld(); ray.set(S.ax / S.w * 2 - 1, 1 - S.ay / S.h * 2, 0.5).unproject(C).sub(C.position).normalize(); const far = Math.min(ray.y < -0.004 ? C.position.y / -ray.y : 1e9, 150); B.copy(C.position).addScaledVector(ray, far);
     S.lamp.gun.lookAt(B); S.lamp.gun.rotateY(Math.PI); S.lamp.gun.localToWorld(A.set(0, 0, -1)); S.beam.u.uK.value = S.k * (1 + 0.5 * (S.flare || 0)); S.beam.between(C, A, B, 0.55 / (A.distanceTo(C.position) * 2 * S.eye.T) * S.h, R); S.flare = damp(S.flare || 0, 0, 3, dt);
     const U = S.sea.u, w = S.wave; U.uAim.value.set(S.ax / S.w * 2 - 1, 1 - S.ay / S.h * 2, R * 2 / S.h, C.aspect); U.uK.value = S.k * 1.15; if (w.k > 0) { w.r += dt * (46 + w.r * 0.7); w.k = Math.max(0, w.k - dt * 0.62); } world(S.sky.position, W1); U.uW.value.set(W1.x, W1.z, w.r, w.k);
   };
@@ -106,12 +107,12 @@ export function watch(g, { on = {}, dwell = 0.4, storm = false, clock = false, s
       place(L); const F = S.groups[L.f]; L.u = L.was[0] + (L.tu - L.was[0]) * se; L.v = L.was[1] + (L.tv - L.was[1]) * se;
       const E = S.eye, q = E.sea(L.u, L.v, L.p), rs = R * 0.35 * Math.pow(clamp(40 / q.d, 0.2, 1.2), 0.18) * E.px(q.d), y = waterAt(app, q.x, q.z), kb = rs * 0.66, tx = Math.sin(t * 1.3 + L.i * 2) * 0.13, tz = Math.cos(t * 1.1 + L.i) * 0.13; L.pop = damp(L.pop, 0, 6, dt); S.hull.put(L.i, q.x, y - 0.1 * kb, q.z, kb, tx, tz, L.i); L.p.set(q.x - tz * rs * 1.6, y + kb * 2 + rs * 0.95, q.z); L.r = rs;
       [L.sx, L.sy] = px(L.p); L.in = S.k > 0.7 && Math.hypot(L.sx - S.ax, L.sy - S.ay) < R * 0.98;
-      if (play && !F.done) { if (Math.abs(L.sx / S.w - wx) < ww) { if (L.lit) { L.lit = 0; F.lit--; g.sfx('close'); if (!S.wind.hurt) { S.wind.hurt = 1; on.snuff?.(L); } } L.ch = Math.max(0, L.ch - dt * 3); } else if (!L.lit) { if (L.in) { L.ch += dt / (dwell * S.P.dwell) * (L.mute ? 0.55 : 1); if (L.mute && L.ch > 0.45) { L.ch = 0.05; on.mute?.(L); } if (L.ch >= 1) { L.ch = 1; light(L); } } else L.ch = Math.max(0, L.ch - dt * 0.9); } }
-      L.on = damp(L.on, L.lit ? 1 : 0, 9, dt); S.hull.shine(L.i, 1.6 + 5 * L.on + (L.in ? 6 : 0), L.on > 0.5 ? FLEET[L.f].c : WARM); S.sign.put(L.i, L.p, { size: rs * (1 + L.pop * 0.7 + (L.ch > 0 && L.ch < 1 ? 0.06 * Math.sin(t * 30) * L.ch : 0)), shape: FLEET[L.f].shape, color: L.mute ? '#7d7896' : FLEET[L.f].c, fill: Math.max(L.ch, L.on), on: L.on, dim: L.mute ? 0.55 : L.lit || !F.done ? 1 : 0.6, streak: 0.8 });
+      if (play && !F.done) { if (Math.abs(L.sx / S.w - wx) < ww) { if (L.lit) { L.lit = 0; F.lit--; g.sfx('close'); if (!S.wind.hurt) { S.wind.hurt = 1; on.snuff?.(L); } } L.ch = Math.max(0, L.ch - dt * 3); } else if (!L.lit) { if (L.in) { L.ch += dt / (S.dwell * S.P.dwell) * (L.mute ? 0.55 : 1); if (L.mute && L.ch > 0.45) { L.ch = 0.05; on.mute?.(L); } if (L.ch >= 1) { L.ch = 1; light(L); } } else L.ch = Math.max(0, L.ch - dt * 0.9); } }
+      L.on = damp(L.on, L.lit ? 1 : 0, 9, dt); S.hull.shine(L.i, 1.6 + 5 * L.on + (L.in ? 6 : 0), L.on > 0.5 ? FLEET[L.f].c : WARM); S.sign.put(L.i, L.p, { size: rs * (1 - 0.4 * S.veil) * (1 + L.pop * 0.7 + (L.ch > 0 && L.ch < 1 ? 0.06 * Math.sin(t * 30) * L.ch : 0)), shape: FLEET[L.f].shape, color: L.mute ? '#7d7896' : FLEET[L.f].c, fill: Math.max(L.ch, L.on), on: L.on, dim: (L.mute ? 0.55 : L.lit || !F.done ? 1 : 0.6) * (1 - 0.88 * S.veil), streak: 0.8 });
     } S.hull.instanceMatrix.needsUpdate = S.hull.instanceColor.needsUpdate = true;
   };
   const shine = dt => { // the lighthouses and the rays they send to the block
-    S.lights.forEach((o, i) => { const F = S.groups[i] || { lit: 0 }, s = S.R * (S.P.tall ? 0.30 : 0.33) * S.eye.px(o.position.distanceTo(S.eye.p)), r = S.rays[i]; o.on = damp(o.on, F.done ? 1 : 0, 6, dt); o.pop = damp(o.pop, 0, 5, dt); S.sign.put(20 + i, o.sign, { size: s * (1 + o.pop * 0.9), shape: FLEET[i].shape, color: F.mute ? '#7d7896' : FLEET[i].c, fill: Math.min(1, F.lit / NEED), on: o.on, dim: F.mute ? 0.6 : 1 }); r.u.uK.value = o.on * (0.85 + 0.15 * Math.sin(g.time * 7 + i)) * 0.9; B.copy(o.top).sub(S.sky.position); B.addScaledVector(S.fwd, -B.dot(S.fwd)).normalize().multiplyScalar(S.size * (clock ? TIDE : 1.05)).add(S.sky.position); r.between(C, world(o.top, A), world(B, W1), 3, S.P.sky[2] * 0.2); }); // the ray stops at the ring: the number of the block stays readable
+    S.lights.forEach((o, i) => { const F = S.groups[i] || { lit: 0 }, s = S.R * (S.P.tall ? 0.30 : 0.33) * S.eye.px(o.position.distanceTo(S.eye.p)), r = S.rays[i]; o.on = damp(o.on, F.done ? 1 : 0, 6, dt); o.pop = damp(o.pop, 0, 5, dt); S.sign.put(20 + i, o.sign, { size: s * (1 - 0.4 * S.veil) * (1 + o.pop * 0.9), shape: FLEET[i].shape, color: F.mute ? '#7d7896' : FLEET[i].c, fill: Math.min(1, F.lit / NEED), on: o.on, dim: (F.mute ? 0.6 : 1) * (1 - 0.88 * S.veil) }); r.u.uK.value = o.on * (0.85 + 0.15 * Math.sin(g.time * 7 + i)) * 0.9 * (1 - 0.7 * S.veil); B.copy(o.top).sub(S.sky.position); B.addScaledVector(S.fwd, -B.dot(S.fwd)).normalize().multiplyScalar(S.size * (clock ? TIDE : 1.05)).add(S.sky.position); r.between(C, world(o.top, A), world(B, W1), 3, S.P.sky[2] * 0.2); }); // the ray stops at the ring: the number of the block stays readable
   };
   const above = (dt, play) => { // the block, its seal, and the five blocks to come
     const t = g.time, done = S.groups.filter(f => f.done).length, ready = S.ready = done >= 3 && !S.sealed, [bx, by] = px(S.sky.position), lit = ready && play && Math.hypot(bx - S.ax, by - S.ay) < S.R + S.P.sky[2] * 0.45, h = S.arcs.halo.material; S.done = done; S.sealK = lit ? S.sealK + dt / 0.26 : Math.max(0, S.sealK - dt * 3);

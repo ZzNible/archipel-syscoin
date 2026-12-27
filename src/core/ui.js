@@ -11,6 +11,7 @@ import { Play } from './ui_play.js';
 import { Defi } from './ui_defi.js';
 import { Board } from './ui_board.js';
 import { Field } from './ui_field.js';
+import { Express } from './ui_express.js';
 import { WORDS } from './ui_words.js';
 export { rich };
 const CODEX = CX.CODEX;
@@ -86,7 +87,7 @@ export class Interface {
   refresh() {
     const L = this.L, A = this.app, P = A.progress; for (const [a, k, i] of [['map', L.map, 'map'], ['codex', L.codex, 'book'], ['menu', L.pause, 'menu']]) { const b = this.$(`.tools [data-a=${a}]`); b.setAttribute('aria-label', k); b.dataset.tip = k; b.innerHTML = icon(i); }
     const lan = this.$('.lanterns'), n = A.order.filter(k => P.stars[k]).length, cur = A.level?.id; lan.innerHTML = `<svg class="rope" viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2Q100 22 200 2" fill="none"/></svg>` + A.order.map((k, i) => `<i style="--i:${i}" class="${cur === k ? 'cur' : ''}">${lantern(!!P.stars[k])}</i>`).join('') + `<b class="nb">${cur ? medallion(cur) : icon('map')}<span>${cur ? `${A.order.indexOf(cur) + 1}/${A.order.length}` : `${n}/${A.order.length}`}</span></b>`; lan.setAttribute('aria-label', `${L.map}${this.colon}${fill(L.islesOf, { n, t: A.order.length })}`);
-    document.body.style.setProperty('--isle', `var(--c-${cur || 'sea'},#4b80ff)`); if (A.embed) { this.$('.fg')?.remove(); this.$('.tools').insertAdjacentHTML('beforebegin', `${this.fullLink(cur, 'fg')}${L.fullGame}${icon('out')}</a>`); } this.keepSettings(); A.audio?.scene?.(cur || 'sea', A.env?.target ?? 0);
+    document.body.style.setProperty('--isle', `var(--c-${cur || 'sea'},#4b80ff)`); if (A.embed) { this.$('.fg')?.remove(); this.$('.tools').insertAdjacentHTML('beforebegin', `${this.fullLink(cur, 'fg')}${L.fullGame}${icon('out')}</a>`); } this.keepSettings(); this.xpDress(); A.audio?.scene?.(cur || 'sea', A.env?.target ?? 0);
   }
   show(id, v) { this.$('#' + id).hidden = !v; }
   // ---------- dialogue ----------
@@ -228,4 +229,4 @@ export class Interface {
     }
   }
 }
-Object.assign(Interface.prototype, Menus, Book, Chart, Play, Defi, Board, Field);
+for (const part of [Menus, Book, Chart, Play, Defi, Board, Field, Express]) Object.defineProperties(Interface.prototype, Object.getOwnPropertyDescriptors(part));

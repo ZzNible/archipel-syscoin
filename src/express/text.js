@@ -1,0 +1,61 @@
+// Words of the two-minute version. One idea per bubble, and every word that is not everyday language is explained where it first appears.
+export const text = {
+  fr: {
+    _name: 'Un paiement, trois gestes', _teach: 'Syscoin en deux minutes',
+    n1: '**Syscoin** est un registre public de paiements. J’y envoie **80 SYS**, sa monnaie. Rien n’est encore écrit : à toi de rendre ce paiement **définitif** !',
+    o1: '**Mine le bloc** : clique quand l’aiguille est en haut, dans le **bleu** ou l’**orange**', o1_touch: '**Mine le bloc** : touche l’écran quand l’aiguille est en haut, dans le **bleu** ou l’**orange**',
+    miss: 'Raté, retente ! Une vraie machine fait des milliers de milliards d’essais par seconde, au hasard.', soon: 'Presque ! Attends que l’aiguille arrive tout en haut.',
+    mined: 'Miné !', twice: 'Coup double !', g_sys: 'Syscoin accepte', g_btc: 'Bitcoin accepte aussi', g_no: 'Bitcoin : pas cette fois',
+    f1: 'Un **bloc**, c’est une page du registre. Des mineurs de **Bitcoin** font déjà ce travail : il peut servir aussi à Syscoin. Mais une page récente peut encore être remplacée.',
+    five: 'Cinq blocs plus tard…',
+    v1: 'Je suis **Vega**. Ces lanternes, ce sont les **Sentries**, des machines de garde. Quand assez d’entre eux **signent** notre bloc, il ne peut plus être remplacé.',
+    o2: '**Verrouille-le** : éclaire 3 lanternes de la **même forme** pour allumer un phare. Phares : **{n} / 3**', o2b: 'Trois phares ! **Monte la lumière** sur le bloc', here: 'Monte la lumière ici', locked: 'Verrouillé !',
+    v2: 'Trois groupes de Sentries sur quatre ont signé : notre paiement est **définitif**. Mais… quelqu’un veut mettre ça à l’épreuve.',
+    n2: 'Quelqu’un a réécrit l’histoire **sans notre paiement**. Aide ton **nœud**, l’ordinateur qui vérifie tout, à refuser ces chaînes !',
+    o3: '**Défends-le** : tranche les chaînes **rouges**, laisse passer les blocs **bleus**', without: 'Histoire sans nos 80 SYS', keeps: 'Il garde le bloc doré : laisse-le passer', cut: 'Refusée !', cut2: 'Double !',
+    alone: 'Elle est passée… et s’est brisée : le verrou tient.', let_be: 'Ce bloc garde le verrou : il passe.',
+    last: 'Celle-ci a coûté plus de travail que notre chaîne. Cette fois, **ne touche à rien**.', hands: 'Pas besoin de toi : ton nœud s’en charge.', refused: 'Refusée, sans toi !',
+    n3: 'Ton nœud regarde le **verrou** avant de comparer le travail. Une histoire qui oublie notre bloc ne passe plus, même la plus lourde.',
+  },
+  en: {
+    _name: 'One payment, three moves', _teach: 'Syscoin in two minutes',
+    n1: '**Syscoin** is a public ledger of payments. I am sending **80 SYS**, its currency. Nothing is written yet: make this payment **final**!',
+    o1: '**Mine the block**: click when the needle is at the top, in the **blue** or the **orange**', o1_touch: '**Mine the block**: tap when the needle is at the top, in the **blue** or the **orange**',
+    miss: 'Missed, try again! A real machine makes trillions of random tries every second.', soon: 'Almost! Wait until the needle is right at the top.',
+    mined: 'Mined!', twice: 'Double hit!', g_sys: 'Syscoin accepts', g_btc: 'Bitcoin accepts too', g_no: 'Bitcoin: not this time',
+    f1: 'A **block** is a page of the ledger. **Bitcoin** miners already do this work: it can serve Syscoin too. But a recent page can still be replaced.',
+    five: 'Five blocks later…',
+    v1: 'I am **Vega**. These lanterns are the **Sentries**, machines that stand guard. Once enough of them **sign** our block, it can no longer be replaced.',
+    o2: '**Lock it**: light 3 lanterns of the **same shape** to turn on a lighthouse. Lighthouses: **{n} / 3**', o2b: 'Three lighthouses! **Raise the light** to the block', here: 'Raise the light here', locked: 'Locked!',
+    v2: 'Three groups of Sentries out of four have signed: our payment is **final**. But… someone wants to put that to the test.',
+    n2: 'Someone has rewritten history **without our payment**. Help your **node**, the computer that checks everything, refuse these chains!',
+    o3: '**Defend it**: slice the **red** chains, let the **blue** blocks through', without: 'History without our 80 SYS', keeps: 'It keeps the golden block: let it through', cut: 'Refused!', cut2: 'Double!',
+    alone: 'It got through… and broke: the lock holds.', let_be: 'This block keeps the lock: it gets through.',
+    last: 'This one took more work than our chain. This time, **do not touch anything**.', hands: 'No need for you: your node has this.', refused: 'Refused, without you!',
+    n3: 'Your node checks the **lock** before it compares the work. A history that leaves out our block no longer gets through, not even the heaviest one.',
+  },
+};
+
+/** what is written around the game: the three moves, the title, the last card */
+export const words = {
+  fr: {
+    steps: ['Miner', 'Verrouiller', 'Défendre'], sound: 'Son', quit: 'Quitter', leave: 'Tu pourras recommencer quand tu veux.', kick: 'Paiement de 80 SYS',
+    end: 'Paiement définitif', why: 'Assez de Sentries ont signé son bloc. Désormais, les nœuds refusent toute histoire qui l’oublie.', zero: 'Tu n’as touché à rien pendant l’attaque finale : ton nœud a tout refusé seul.',
+    time: 'Ton temps : {t}', best: 'ton meilleur : {t}', min: '{m} min {s}', sec: '{s} s',
+    pts: ['**Miné avec Bitcoin.** Un même calcul peut servir aux deux réseaux.', '**Verrouillé par les Sentries.** Trois groupes sur quatre ont signé le bloc.', '**Défendu par les nœuds.** Un nœud qui applique le verrou refuse toute histoire sans ce bloc, même avec plus de travail.'],
+    note: 'Tout cela fonctionne déjà sur Syscoin. Ici, le temps est accéléré : en vrai, le verrou arrive en moyenne 20 minutes après l’envoi. Jeu communautaire, non officiel.',
+    tease: 'Et si les Sentries tombent en panne ? Et si un ordinateur quantique imite leur signature ?', full: 'Jouer l’histoire complète', fullD: '8 îles, environ 5 min chacune', back: 'Retourner à l’archipel',
+    share: 'Partager', copied: 'Lien copié', again: 'Rejouer', voice: 'Donner mon avis', shareText: 'Dans ce jeu, j’ai suivi un paiement Syscoin jusqu’à ce que plus personne ne puisse l’effacer. Trois gestes, deux minutes.', shareTime: ' Mon temps : {t}.', turn: ' À toi :',
+    open: 'Version express', openD: 'Un paiement, trois gestes, 2 min',
+  },
+  en: {
+    steps: ['Mine', 'Lock', 'Defend'], sound: 'Sound', quit: 'Leave', leave: 'You can start again whenever you like.', kick: 'A payment of 80 SYS',
+    end: 'Payment final', why: 'Enough Sentries signed its block. From now on, the nodes refuse any history that leaves it out.', zero: 'You touched nothing during the final attack: your node refused it all by itself.',
+    time: 'Your time: {t}', best: 'your best: {t}', min: '{m} min {s} s', sec: '{s} s',
+    pts: ['**Mined with Bitcoin.** The same work can serve both networks.', '**Locked by the Sentries.** Three groups out of four signed the block.', '**Defended by the nodes.** A node that enforces the lock refuses any history without this block, even with more work behind it.'],
+    note: 'All of this already works on Syscoin. Time runs faster here: in reality, the lock comes 20 minutes after sending, on average. Unofficial community game.',
+    tease: 'What if the Sentries go silent? What if a quantum computer fakes their signature?', full: 'Play the full story', fullD: '8 islands, about 5 min each', back: 'Back to the archipelago',
+    share: 'Share', copied: 'Link copied', again: 'Play again', voice: 'Give feedback', shareText: 'In this game, I followed a Syscoin payment until nobody could erase it. Three moves, two minutes.', shareTime: ' My time: {t}.', turn: ' Your turn:',
+    open: 'Two-minute version', openD: 'One payment, three moves',
+  },
+};
