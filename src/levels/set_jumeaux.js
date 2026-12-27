@@ -5,7 +5,7 @@ import { sculpt, sweep, V as F } from '../core/sculpt.js';
 import { Foliage } from '../core/foliage.js';
 import { current } from '../core/quality.js';
 import { rng, clamp, noise3 } from '../core/noise.js';
-import { Soup, soups, hue, mix, shade, aged, lime, courses, shaft, ringTop, arcade, band, frame, face, light, leaded } from './masonry.js';
+import { Soup, soups, hue, mix, shade, aged, lime, courses, shaft, ringTop, arcade, band, frame, face, light, leaded, oldTree } from './masonry.js';
 
 export const TWINS = { x: -8.4, z: -8.4, ry: 0.62, gap: 3.5, h: 11.2 }, CORE = '#2f7dff', NEVM = '#8a5cf0';
 const { PI, sin, cos, min, max, floor, hypot, pow } = Math, TAU = PI * 2, BASE = 0.44, FLOORS = 7, TIP = 14.5, LAMP = 12.1, M4 = () => new THREE.Matrix4();
@@ -99,11 +99,11 @@ export function landmark() {
   arch.plaza(b, 16.4, 0.02); arch.stairs(b, 0, 0, 16, 0, 7, 4.6); g.add(b.build());
   const kc = new Builder(), kn = new Builder(), kb = new Builder(), A = core(kc, q), Z = nevm(kn, q), glass = [[A, '#4f8dff', '#1f55d8', '#a9cbff'], [Z, '#8a5cf0', '#5a2fc4', '#d9b8ff']].map(([t, ...c], i) => { const m = leaded(t.glass, c); m.position.x = (i ? 1 : -1) * gap; T.add(m); return m; });
   bridge(kb, -gap + A.rad(6.9) - 0.12, gap - Z.rad(6.9) + 0.10, 6.84, q); const bird = dove(); for (const [x, y, z, a, c] of [[-gap + 1.3, h + 0.68, 1.12, 0.9, '#d9d6cf'], [-gap + 1.02, h + 0.68, 1.32, 0.2, '#a9adb3'], [-gap - 1.62, h + 0.68, 0.45, -1.4, '#bfc1c2'], [-0.5, 7.36, 0.45, 0.2, '#d6d2c8']]) kb.add(bird, c, xf(x, y, z, 0, a, 0, 1.15), 'plain');
-  for (const [m, s] of [[kc, -1], [kn, 1], [kb, 0]]) { const o = m.build(); o.position.x = s * gap; T.add(o); }
   // what grows on old stone: ivy on the side of the buttress, ferns and grass at the foot
   { const L = new Foliage(9), R = L.R, N = new THREE.Vector3(), U = new THREE.Vector3(), E = new THREE.Vector3(), O = new THREE.Vector3(), n = Math.round(330 * v); for (let i = 0; i < n; i++) { const t = R(), y = BASE + pow(R(), 1.25) * (1.0 + 3.9 * sin(PI * clamp(t * 0.9 + 0.05))) * (0.75 + 0.25 * sin(t * 23)), a = -2.35 + t * 1.75 + 0.16 * sin(y * 1.7), r = A.rad(y) + 0.03, s = 0.34 + R() * 0.30; N.set(sin(a), 0.32, cos(a)).normalize(); U.set((R() - 0.5) * 0.9, 1, (R() - 0.5) * 0.9).addScaledVector(N, 0.25 + R() * 0.35).normalize(); E.crossVectors(U, N).normalize(); O.set(-gap + sin(a) * r, y - s * 0.4, cos(a) * r); L.card('ivy', O, U, E, s, { n: N.clone(), color: R() < 0.25 ? '#6d7f38' : '#4a642e', flex: s * 0.05, k: 0.8 + R() * 0.4 }); }
     for (let i = 0; i < 46 * v; i++) { const s = i % 2 ? 1 : -1, a = R() * TAU; if (Math.abs(((a + PI) % TAU) - PI) < 0.5) continue; const r = (s < 0 ? 2.46 : 2.32) + R() * 0.12; L.tuft(R() < 0.2 ? 'bloom' : 'grass', s * gap + sin(a) * r, 0, cos(a) * r, 0.20 + R() * 0.20, { cards: 2, color: R() < 0.4 ? '#98914c' : '#69803a', two: '#e9e4ea' }); }
-    for (let i = 0; i < 9; i++) { const s = i % 3 ? -1 : 1, a = [2.1, -2.7, 2.9, -0.55, 3.0, -2.2, 1.45, 0.62, 2.5][i], r = (s < 0 ? 2.2 : 2.05), c = [s * gap + sin(a) * r, i % 2 ? 0.02 : 0.24, cos(a) * r]; for (let j = 0; j < (v < 0.5 ? 4 : 6); j++) { const e = j / 6 * TAU + i, d = N.set(cos(e), 0.9, sin(e)).normalize().clone(); L.card('fern', O.set(...c), d, E.set(-sin(e), 0, cos(e)), 0.42 + R() * 0.2, { n: U.set(cos(e) * 0.3, 1, sin(e) * 0.3).normalize().clone(), bend: -0.14, color: '#5f7f38' }); } } T.add(L.mesh()); }
+    for (let i = 0; i < 9; i++) { const s = i % 3 ? -1 : 1, a = [2.1, -2.7, 2.9, -0.55, 3.0, -2.2, 1.45, 0.62, 2.5][i], r = (s < 0 ? 2.2 : 2.05), c = [s * gap + sin(a) * r, i % 2 ? 0.02 : 0.24, cos(a) * r]; for (let j = 0; j < (v < 0.5 ? 4 : 6); j++) { const e = j / 6 * TAU + i, d = N.set(cos(e), 0.9, sin(e)).normalize().clone(); L.card('fern', O.set(...c), d, E.set(-sin(e), 0, cos(e)), 0.42 + R() * 0.2, { n: U.set(cos(e) * 0.3, 1, sin(e) * 0.3).normalize().clone(), bend: -0.14, color: '#5f7f38' }); } } oldTree(kb, L, [14.4, 8.8], TWINS, { h: 6.6, seed: 3 }); T.add(L.mesh()); }
+  for (const [m, s] of [[kc, -1], [kn, 1], [kb, 0]]) { const o = m.build(); o.position.x = s * gap; T.add(o); }
   for (const [s, c] of [[-1, CORE], [1, NEVM]]) { const L = new Lamp({ r: 0.36, color: c, halo: 9 }); L.position.set(s * gap, LAMP, 0); T.add(L); lamps.push(L.set(0.3)); }
   T.position.set(TWINS.x, 0, TWINS.z); T.rotation.y = TWINS.ry; g.add(T); let up = 0; const now = [0.3, 0.3], goal = [null, null];
   return { group: g, twins: T, lamps, setLit(v) { up = v; }, reset() { goal[0] = goal[1] = null; }, /** the light of one tower: 0 Core, 1 NEVM */ light(i, v) { goal[i] = v; },

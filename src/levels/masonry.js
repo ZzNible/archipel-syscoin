@@ -6,6 +6,7 @@ import { rng, clamp, noise3 } from '../core/noise.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patch } from '../core/env.js';
 import { current } from '../core/quality.js';
+import { grow } from '../core/foliage.js';
 
 const TAU = Math.PI * 2, FREE = 1000, { sin, cos, abs, max, min, round, floor, hypot, sqrt } = Math, _c = Object.assign(new THREE.Color(), { pure: true }), FRONT = [0, 1, 2, 0, 2, 3], BACK = [0, 2, 1, 0, 3, 2];
 /** colours in linear light, mixed without any class: [r, g, b] */
@@ -120,3 +121,10 @@ export function leaded(list, tones) {
   extraFrag: /* glsl */`{ vec3 r_ = reflect(sysV, sysN); float fz = 0.05 + 0.75*pow(1.0 - clamp(-dot(sysV, sysN), 0.0, 1.0), 4.0); outgoingLight += (skyBase(normalize(vec3(r_.x, abs(r_.y)*0.9 + 0.04, r_.z)))*fz*0.9 + uKeyCol*sysSh*pow(max(dot(r_, uKeyDir), 0.0), 180.0)*0.8)*gGl; outgoingLight += gCol*gGl*uIn*(1.15 + 0.35*uNight)*(0.75 + 0.5*smoothstep(1.2, 0.0, vColor.y)); }` });
   const o = new THREE.Mesh(mergeGeometries(list), m); o.name = 'glass'; o.receiveShadow = true; o.set = k => { uni.uIn.value = k; return o; }; return o;
 }
+/** an old tree at the edge of the square, on the side of the sun: its shadow falls over a corner of the paving. at: its foot on the stage ; home: { x, z, ry } of the group that holds the wood (b) and the leaves (F) */
+export function oldTree(b, F, at, home, { h = 6.4, r = 0.30, seed = 3, cut = 'broad', bark = '#7d6c59', tones = ['#4a642c', '#83994a'], leaf = 0.66, n = 24, puff = [0.95, 0.66, 0.95], first = 0.36, ry = 0 } = {}) {
+  const dx = at[0] - home.x, dz = at[1] - home.z, hc = cos(home.ry), hs = sin(home.ry), x = dx * hc - dz * hs, z = dx * hs + dz * hc;
+  const v = current().veg, q = v >= 1 ? 2 : v > 0.5 ? 1 : 0, G = grow({ h, r, seed, first, kids: [8, 4], reach: 0.42, rise: 0.42, fine: q }), M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, 0, z), p = new THREE.Vector3(), [c0, c1] = tones.map(t => new THREE.Color(t)), tips = G.tips.filter((t, i) => t[1] > h * 0.2 && (q || i % 3 === 0));
+  for (const w of G.wood) b.add(w, bark, M, 'bark'); for (const t of tips) { p.set(t[0], t[1], t[2]).applyMatrix4(M); F.cloud(cut, [p.x, p.y, p.z], puff.map(k => k * (q ? 1 : 1.4)), round(n * [0.35, 0.5, 1][q]), leaf * [1.9, 1.35, 1][q], { color: k => _t.copy(c0).lerp(c1, max(0, min(1, 0.2 + 0.45 * k + 0.4 * (t[1] - h * 0.62) / (h * 0.4)))), rise: 0.25, hollow: 0.5, about: [x, h * 0.66, z, h * 0.55], flex: 0.07 }); }
+}
+const _t = new THREE.Color();
