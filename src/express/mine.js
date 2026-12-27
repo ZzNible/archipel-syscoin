@@ -52,5 +52,5 @@ export async function mine(ctx, xp) {
   await ctx.wait(0.35); await Promise.all([send('sys', 0), q === 2 ? send('btc', 0.18) : ctx.wait(0.9).then(() => { told('btc', 'g_no', ''); })]); await ctx.wait(0.7);
   await ctx.say('f1', { who: 'ferro' });
   // the block leaves with the boat
-  H.on = null; ctx.sfx('whoosh', { d: 0.7 }); ctx.tween(0.7, k => { B.rotation.y = k * 3; }, 'in').catch(() => {}); await ctx.move(B, [port ? 2.6 : 7, port ? 9.6 : 8.6, 7.5], 0.62, { hop: 0.6, ease: 'in', scale: SIZE * 0.8 }); xp.blow = q;
+  H.on = null; ctx.sfx('whoosh', { d: 0.7 }); ctx.tween(0.7, k => { B.rotation.y = k * 3; }, 'in').catch(() => {}); await ctx.move(B, [port ? 2.6 : 7, port ? 9.6 : 8.6, 7.5], 0.62, { hop: 0.6, ease: 'in', scale: SIZE * 0.8 });
 }

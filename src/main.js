@@ -42,7 +42,7 @@ class App {
   }
   async init() {
     const boot = document.getElementById('boot'), bar = boot.querySelector('b'); if (location.hash !== '#express') document.getElementById('boot-t').textContent = UI[this.lang].loading; /* the short version has said its own words */ const step = async k => { bar.style.width = k + '%'; await new Promise(r => setTimeout(r, 16)); };
-    const q = Q[this.quality]; let r; try { r = new THREE.WebGLRenderer({ antialias: !q.post, powerPreference: 'high-performance' }); } catch { document.querySelector('.boot-in').innerHTML = `<p style="max-width:34ch">${UI[this.lang].nowebgl}</p>`; return; }
+    const q = Q[this.quality]; let r; try { r = new THREE.WebGLRenderer({ antialias: !q.post, powerPreference: 'high-performance' }); } catch { const at = location.href.split('?')[0].split('#')[0] + (location.hash || ''); document.querySelector('.boot-in').innerHTML = `<p style="max-width:34ch">${UI[this.lang].nowebgl}</p>${/^https?:/.test(at) ? '<a target="_blank" rel="noopener"></a>' : ''}`; const link = document.querySelector('.boot-in a'); if (link) { link.href = at; link.textContent = at.replace(/^https?:\/\//, ''); } return; } // the address, ready to be opened in another browser
     this.renderer = r; document.getElementById('view').append(r.domElement); r.shadowMap.enabled = true; /* the key light decides, so that a better quality chosen later brings the shadows back */ r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; await step(25);
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 2400); this.env = new Env(this.scene); this.env.key.shadow.mapSize.set(q.sh, q.sh); this.env.key.castShadow = q.shadow; this.sky = makeSky(); this.scene.add(this.sky); await step(40);
     this.world = buildWorld(this.scene, { veg: q.veg }); await step(62); this.sea = new Sea(r, this.env, this.world.depthTex, this.world.extent); this.sea.enabled = q.refl > 0; this.sea.scale = q.refl || 0.3; this.scene.add(this.sea.mesh);
@@ -138,7 +138,7 @@ class App {
   /** what a card has offered: 'go:isle:pali', 'go:defi:forge', 'go:race:tour' or 'go:daily' */
   follow(s) { const [, k, id] = s.split(':'); if (k === 'daily') this.startDaily(); else if (k === 'defi') this.startDefi(id); else if (k === 'race') this.startMode('regatta', { id }); else this.goTo(id); }
   /** the page that holds the game in a frame learns that something is finished, and nothing else */
-  tell(id, { stars = null, medal = null, points = null } = {}) { if (this.embed && window.parent !== window) try { window.parent.postMessage({ source: 'archipel-syscoin', type: 'done', id, stars, medal, points }, '*'); } catch { /* the page has gone */ } }
+  tell(id, { stars = null, medal = null, points = null, time = null } = {}) { if (this.embed && window.parent !== window) try { window.parent.postMessage({ source: 'archipel-syscoin', type: 'done', id, stars, medal, points, time }, '*'); } catch { /* the page has gone */ } }
   /** in a frame there is no sea to go back to: the boat sails behind a small card */
   harbor(id) { this.moor(); if (id === 'express') this.ui.xpHarbor(); else this.ui.harbor(id); }
   /** somebody who came for one challenge has not met the archipelago yet: here is its front door */

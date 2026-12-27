@@ -1,5 +1,5 @@
 // Third move, at the watch post: SLICE. Chains that have rewritten history leave the dark ship; blue blocks that keep ours go by. Then comes a heavier one, and the lock alone stops it.
-import { THREE, PAL, G, Builder, xf, matGlow, glow as halo } from '../core/kit.js';
+import { THREE, G, Builder, xf, matGlow, glow as halo } from '../core/kit.js';
 import { clamp, damp, lerp } from '../core/noise.js';
 import { cubes, waterAt, GOLD } from '../levels/phares_lens.js';
 import { V3, BLUE, rings } from './post.js';
@@ -113,11 +113,11 @@ export async function defend(ctx, xp, W) {
         const p = i && f.at[i - 1]; if (p) for (let k = 1; k < 3; k++) { const z = k / 3, d = Math.max(o[2], p[2]); put(ties, l++, lerp(o[0], p[0], z), lerp(o[1], p[1], z), d, Math.min(o[3], p[3]) * 0.95, o[4] + (k % 2 ? 0 : 1.2), RED, 1, 0.5); }
         if (dt && !calm && app.quality !== 'low' && i === f.n - 1 && Math.random() < 0.5) ctx.fx.emit(ctx.world(W.eye.at(o[0] / w, o[1] / h, o[2], C).clone()), RED, { v: [0, 0.5, 0], life: 0.5, size: o[3] * 0.3 * W.eye.px(o[2]), k: 1.2 });
       }
-      if (f.tag) { const o = f.at[f.red ? HOLE : 0]; f.tag.show(!!o && o[3] > cube() * 0.6); if (o) f.tag.pos.fromArray(W.under(o[0] + ox, o[1] + oy - o[3] * (f.red ? 1.15 : 1.05))); } if (!f.over && f.s - (f.n - 1) * gap >= L) { f.over = true; things.splice(things.indexOf(f), 1); f.tag?.remove(); }
+      if (f.tag) { const o = f.at[f.red ? HOLE : 0]; f.tag.show(!!o && o[3] > cube() * 0.6 && (f.red || f.s < L * 0.6)); /* gone before it covers our block */ if (o) f.tag.pos.fromArray(W.under(o[0] + ox, o[1] + oy - o[3] * (f.red ? 1.15 : 1.05))); } if (!f.over && f.s - (f.n - 1) * gap >= L) { f.over = true; things.splice(things.indexOf(f), 1); f.tag?.remove(); }
     }
     for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t += q; if (!calm) { b.vy += 1400 * q * 0.62; b.x += b.vx * q; b.y += b.vy * q; b.rz += b.vr * q; b.ry += b.vy2 * q; } const gone = calm ? b.t > 0.5 : b.y > b.end; if (gone) { bits.splice(i, 1); if (!calm) splash(b.x, Math.min(b.y, h * 0.97)); continue; } const k = clamp(b.t / 0.5), px = b.px * (calm ? 1 - k : 1), c = K0.set(RED).lerp(K1.set(ASH), k); put(b.hole ? empty : red, b.hole ? m++ : n++, b.x, b.y, Math.min(b.d, depth(b.y / h)), px, b.rz, c, lerp(1.1, 0.8, k), b.ry); }
     for (const [mesh, c] of [[red, n], [empty, m], [ties, l]]) { mesh.count = c; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
-    for (const [L, mesh, life, half, k] of [[trail, sword, 0.14, app.touch ? 11 : 9, 1], [echo, ghost, 0.2, 10, 0.75]]) { while (L.length && ctx.time - L[0][2] > life) L.shift(); mesh.draw(L.map(p => [p[0], p[1], clamp(1 - (ctx.time - p[2]) / life)]), half, w, h, k); }
+    for (const [L, mesh, life, half, k] of [[trail, sword, 0.14, app.touch ? 11 : 9, 1], [echo, ghost, 0.32, 15, 0.9]]) { while (L.length && ctx.time - L[0][2] > life) L.shift(); mesh.draw(L.map(p => [p[0], p[1], clamp(1 - (ctx.time - p[2]) / life)]), half, w, h, k); }
     knock = damp(knock, 0, 7, dt); W.arcs.scale.setScalar(W.arcs.scale.x * (1 + knock * 0.05)); { const H = W.arcs.halo.material; H.opacity = Math.max(0.08 + knock * 0.35, glow); } ui.xpAim(xp.keys && ready() ? target() : null, ox, oy);
   });
   const K0 = new THREE.Color(), K1 = new THREE.Color();
@@ -128,7 +128,7 @@ export async function defend(ctx, xp, W) {
   }
 
   // ---------- the lesson, then four waves ----------
-  xp.goal(ctx, 'o3', 3, 'drag'); ctx.status('mainnet'); open = true; const over = f => ctx.until(() => f.over), pace = k => k * soft * (calm ? 1.4 : 1), after = async f => { await over(f); soft = f.cut ? Math.max(1, soft * 0.88) : 1.28; };
+  xp.goal(ctx, 'o3', 3, 'swipe'); ctx.status('mainnet'); open = true; const over = f => ctx.until(() => f.over), pace = k => k * soft * (calm ? 1.4 : 1), after = async f => { await over(f); soft = f.cut ? Math.max(1, soft * 0.88) : 1.28; };
   const first = launch({ road: 'over', time: 2.3 }); first.rest = R => { let b = 0, d = 1e9; for (let i = 15; i < 80; i++) { const p = R.c.getPointAt(i / 100, B), e = Math.abs(p.x - W.w * 0.5); if (e < d) { d = e; b = i / 100; } } return b * R.L + HOLE * step(); }; first.stop = first.rest(first.R); first.tag = ctx.tag(new V3(), ctx.t('without'), { cls: 'bad' }); first.tag.show(false);
   const hand = ui.ghost(); ctx.offs.push(() => hand.remove()); let tt = 0.9; const show = ctx.on(dt => {
     if (first.over) { hand.remove(); show(); return; } if (!first.stay || !ready()) return hand.hide(); tt += dt; const q = first.at[HOLE]; if (!q) return; if (first.t > 15) { first.stop = 0; first.stay = false; return hand.hide(); } if (P.size && first.t > 7) return slice(first, HOLE); const k = (tt % 1.9) / 1.9, e = ease(clamp((k - 0.18) / 0.3)), r = q[3] * 2.1, x = q[0] + ox + r * 0.32 * (1 - 2 * e), y = q[1] + oy + r * (2 * e - 1); if (P.size) return hand.hide(); hand.at(x, y, k > 0.12 && k < 0.56 ? 1 : 0, k > 0.72 ? clamp((0.86 - k) / 0.14) : 1); if (k > 0.18 && k < 0.5) echo.push([x, y, ctx.time]);
@@ -144,4 +144,3 @@ export async function defend(ctx, xp, W) {
   ctx.hush(); ui.unsay(); flee = 0.01; Object.assign(W.wave, { r: 1, k: 1.6 }); app.post?.pulse?.(calm ? 0.2 : 0.5, ctx.world(W.sky.position)); ctx.sfx('lock'); ctx.sfx('star'); xp.buzz([24, 50, 40]); xp.pop(ctx, 'refused', 'perfect'); W.vega.emote('joy'); ctx.act(null, 'joy'); app.post?.look?.('phares'); env.stormTarget = 0; env.target = 0.92; ctx.audio.setMood(0); W.beam.u.uP.value.x = 0.12; W.rays.forEach(r => { r.u.uP.value.x = 0; }); W.rest = 0.55; for (const c of W.chain) c.fresh = 1;
   ctx.tween(2.2, k => { W.veil = 1 - k; glow = 0.72 * (1 - k) + 0.1 * k; }).catch(() => {}); await ctx.wait(1.9); await ctx.say('n3');
 }
-export { PAL };

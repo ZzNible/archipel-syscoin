@@ -2,7 +2,7 @@
 
 [![Archipel Syscoin](assets/card.jpg)](https://zznible.github.io/archipel-syscoin/)
 
-**[Jouer / Play](https://zznible.github.io/archipel-syscoin/)** · [English below](#english)
+**[Jouer / Play](https://zznible.github.io/archipel-syscoin/)** · **[Deux minutes / Two minutes](https://zznible.github.io/archipel-syscoin/express/)** · [English below](#english)
 
 Un jeu 3D d'exploration, dans le navigateur, pour comprendre comment fonctionne la blockchain Syscoin sans rien en savoir au départ.
 
@@ -23,6 +23,7 @@ La chaîne de l'archipel s'est éteinte. À la barre de la Luciole, une petite b
 | Le Jardin de Pali | signatures, plafonds, clés post-quantiques, deux clés |
 | L'Observatoire | le voyage complet d'un paiement |
 
+- **La version express** : un seul paiement, trois gestes, deux minutes environ. C'est le [lien à partager](https://zznible.github.io/archipel-syscoin/express/) avec quelqu'un qui découvre Syscoin.
 - **L'histoire** : huit étapes de cinq minutes environ, à ton rythme. Ta progression est gardée dans ton navigateur.
 - **Les défis** : un jeu d'adresse d'une minute environ par île, avec trois médailles, et un défi du jour au même tirage pour tout le monde. Un code ou un lien permet de lancer une partie à quelqu'un.
 - **Le vol** : neuf régates, des éclats de savoir à cueillir, un chantier naval pour la barque.
@@ -44,7 +45,7 @@ Français et anglais, ordinateur et téléphone, debout ou couché. Les réglage
 
 ## L'intégrer dans une page
 
-Une île ou un défi peut s'ouvrir seul dans une autre page, sans écran titre ni introduction :
+Une île, un défi ou la version express peut s'ouvrir seul dans une autre page, sans écran titre ni introduction :
 
 ```html
 <iframe
@@ -56,19 +57,21 @@ Une île ou un défi peut s'ouvrir seul dans une autre page, sans écran titre n
 
 | Adresse | Ce qui s'ouvre |
 | --- | --- |
+| `?embed=1#express` | la version express |
 | `?embed=1#forge` | le chapitre d'une île |
 | `?embed=1#defi=forge` | le défi d'une île |
 | `?embed=1#defi=forge.123.4500` | le même défi, avec le tirage 123 et 4500 points à battre |
 
 Îles : `forge`, `phares`, `ancre`, `fourches`, `jumeaux`, `genesis`, `pali`, `observatoire`. Langue : `lang=fr` ou `lang=en`.
 
-À la fin d'un chapitre ou d'un défi, le jeu envoie un message à la page qui le contient, et rien d'autre :
+À la fin d'un chapitre, d'un défi ou de la version express, le jeu envoie un message à la page qui le contient, et rien d'autre :
 
 ```js
 addEventListener('message', e => {
   if (e.data?.source !== 'archipel-syscoin' || e.data.type !== 'done') return;
-  // id : l'île. Chapitre : stars (1 à 3). Défi : medal (0 à 3) et points. Ce qui ne s'applique pas vaut null.
-  const { id, stars, medal, points } = e.data;
+  // id : l'île, ou express. Chapitre : stars (1 à 3). Défi : medal (0 à 3) et points. Version express : time, en secondes.
+  // Ce qui ne s'applique pas vaut null.
+  const { id, stars, medal, points, time } = e.data;
 });
 ```
 
@@ -86,7 +89,7 @@ npm run pages    # construit le site dans site/, à publier tel quel
 Tout tient dans un seul fichier : code, polices, sons (synthétisés) et images (dessinées par le code). Le jeu n'appelle aucun serveur.
 
 - `src/world.js` : l'archipel. `src/core/` : ciel, mer, barque, caméra, sons, interface.
-- `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. Les textes sont à l'intérieur, en français et en anglais.
+- `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. `src/express/` : la version de deux minutes. Les textes sont à l'intérieur, en français et en anglais.
 - `src/content/codex.js` : le glossaire. `src/content/field.js` : les vérifications à faire soi-même.
 
 ## Vérifier le jeu
@@ -95,7 +98,7 @@ Ces commandes jouent toutes seules et signalent la moindre erreur. Elles demande
 
 ```bash
 npm run pages && npm run check    # chaque écran, île et défi démarre et s'affiche
-npm test                          # les huit chapitres, du début à la fin
+npm test                          # la version express et les huit chapitres, du début à la fin
 node tools/defi.mjs forge         # le défi d'une île, avec trois niveaux d'adresse
 node tools/voyage.mjs             # du titre à la deuxième île rallumée, avec de vrais clics
 ```
@@ -104,7 +107,7 @@ Les médailles des défis sont réglées avec des joueurs modélisés (`tools/pl
 
 ## Publier
 
-Chaque changement sur `main` met le jeu en ligne tout seul (`.github/workflows/site.yml`) : construction, vérification de chaque écran, puis un robot joue les huit chapitres. Si une seule vérification échoue, le jeu en ligne ne change pas. Le résultat s'affiche dans l'onglet [Actions](https://github.com/ZzNible/archipel-syscoin/actions).
+Chaque changement sur `main` met le jeu en ligne tout seul (`.github/workflows/site.yml`) : construction, vérification de chaque écran, puis un robot joue la version express et les huit chapitres. Si une seule vérification échoue, le jeu en ligne ne change pas. Le résultat s'affiche dans l'onglet [Actions](https://github.com/ZzNible/archipel-syscoin/actions).
 
 La branche `gh-pages` contient le site servi : elle est écrite par le robot, ne la modifie pas à la main. Une pull request est vérifiée de la même façon, sans être mise en ligne.
 
@@ -135,6 +138,7 @@ The chain of the archipelago has gone dark. At the helm of the Firefly, a small 
 | Pali Garden | signatures, caps, post-quantum keys, two keys |
 | Observatory | the whole journey of a payment |
 
+- **The two-minute version**: one payment, three moves. This is the [link to share](https://zznible.github.io/archipel-syscoin/express/) with somebody who is new to Syscoin.
 - **The story**: eight stops of about five minutes each, at your own pace. Your progress is saved in your browser.
 - **The challenges**: a game of skill of about a minute on each island, with three medals, and a daily challenge with the same draw for everyone. A code or a link lets you dare somebody.
 - **The flight**: nine regattas, shards of knowledge to pick up, a shipyard for the skiff.
@@ -156,7 +160,7 @@ French and English, computer and phone, upright or sideways. The settings offer 
 
 ### Embed it in a page
 
-One island or one challenge can open alone inside another page, with no title screen and no introduction:
+One island, one challenge or the two-minute version can open alone inside another page, with no title screen and no introduction:
 
 ```html
 <iframe
@@ -168,19 +172,21 @@ One island or one challenge can open alone inside another page, with no title sc
 
 | Address | What opens |
 | --- | --- |
+| `?embed=1#express` | the two-minute version |
 | `?embed=1#forge` | the chapter of an island |
 | `?embed=1#defi=forge` | the challenge of an island |
 | `?embed=1#defi=forge.123.4500` | the same challenge, with draw 123 and 4500 points to beat |
 
 Islands: `forge`, `phares`, `ancre`, `fourches`, `jumeaux`, `genesis`, `pali`, `observatoire`. Language: `lang=fr` or `lang=en`.
 
-At the end of a chapter or a challenge, the game sends one message to the page that holds it, and nothing else:
+At the end of a chapter, of a challenge or of the two-minute version, the game sends one message to the page that holds it, and nothing else:
 
 ```js
 addEventListener('message', e => {
   if (e.data?.source !== 'archipel-syscoin' || e.data.type !== 'done') return;
-  // id: the island. Chapter: stars (1 to 3). Challenge: medal (0 to 3) and points. Whatever does not apply is null.
-  const { id, stars, medal, points } = e.data;
+  // id: the island, or express. Chapter: stars (1 to 3). Challenge: medal (0 to 3) and points. Two-minute version: time, in seconds.
+  // Whatever does not apply is null.
+  const { id, stars, medal, points, time } = e.data;
 });
 ```
 
@@ -198,7 +204,7 @@ npm run pages    # builds the site into site/, ready to publish as it is
 Everything fits in one file: code, fonts, sounds (synthesized) and pictures (drawn by the code). The game calls no server.
 
 - `src/world.js`: the archipelago. `src/core/`: sky, sea, skiff, camera, sounds, interface.
-- `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. The texts are inside, in French and in English.
+- `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. `src/express/`: the two-minute version. The texts are inside, in French and in English.
 - `src/content/codex.js`: the glossary. `src/content/field.js`: the checks to do yourself.
 
 ### Checking the game
@@ -207,7 +213,7 @@ These commands play on their own and report any error. They need Playwright's br
 
 ```bash
 npm run pages && npm run check    # every screen, island and challenge starts and is drawn
-npm test                          # the eight chapters, from start to finish
+npm test                          # the two-minute version and the eight chapters, from start to finish
 node tools/defi.mjs forge         # the challenge of an island, with three levels of skill
 node tools/voyage.mjs             # from the title to the second island relit, with real clicks
 ```
@@ -216,7 +222,7 @@ The medals of the challenges are set with modelled players (`tools/players/sim.m
 
 ### Publishing
 
-Every change on `main` puts the game online by itself (`.github/workflows/site.yml`): it is built, every screen is checked, then a robot plays the eight chapters. If a single check fails, the game online does not change. The result shows in the [Actions](https://github.com/ZzNible/archipel-syscoin/actions) tab.
+Every change on `main` puts the game online by itself (`.github/workflows/site.yml`): it is built, every screen is checked, then a robot plays the two-minute version and the eight chapters. If a single check fails, the game online does not change. The result shows in the [Actions](https://github.com/ZzNible/archipel-syscoin/actions) tab.
 
 The `gh-pages` branch holds the site being served: a robot writes it, so do not edit it by hand. A pull request is checked in the same way, without being put online.
 

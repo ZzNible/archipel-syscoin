@@ -20,6 +20,7 @@ export class Express {
   /** from the title, from a link, or from the last card. act: 1 mine, 2 lock, 3 defend; without it, the move where the tab was left */
   start(act = 0) {
     const a = this.app, K = act ? null : kept.get(); a.audio.start(); a.ui.hideTitle(); a.ui.closeCard(true); a.ui.hush(); a.stopMode(true); a.flight.panel.closeYard(); a.flight.cine.end(); if (a.mode === 'level') a.endLevel(false);
+    if (!a.embed && location.hash !== '#express') try { history.replaceState(history.state, '', '#express'); } catch { /* sandbox */ } // a page that is reloaded comes back here
     Object.assign(this, { on: true, act: act || K?.act || 1, time: K?.time || 0, seen: (K?.act || act || 1) > 1, touched: 0, keys: false }); this.enter();
   }
   enter() { this.app.startLevel(PLACE[this.act], { xp: this }); }
@@ -41,7 +42,7 @@ export class Express {
   /** the block, hung under the boat by two ropes */
   load() { const g = new THREE.Group(), B = parcel(1.15), b = new Builder(); B.sign.visible = true; B.setGlow(0.9); B.position.y = -2.1; g.add(B); for (const s of [-1, 1]) rope(b, [0, -0.2, s * 1.1], [0, -1.5, s * 0.4], 0.02, 0.035); g.add(b.build({ receive: false })); this.app.player.g.add(g); return g; }
   finish() {
-    const a = this.app, P = a.progress.v2 ||= {}, X = P.express || {}, t = Math.max(1, Math.round(this.time)), first = !X.n; P.express = { n: (X.n || 0) + 1, best: Math.min(t, X.best || t) }; a.save(); a.tell('express', { points: t });
+    const a = this.app, P = a.progress.v2 ||= {}, X = P.express || {}, t = Math.max(1, Math.round(this.time)), first = !X.n; P.express = { n: (X.n || 0) + 1, best: Math.min(t, X.best || t) }; a.save(); a.tell('express', { time: t });
     const still = !this.touched; a.endLevel(false); this.off(); a.ui.blink(); a.moor(); a.ui.show('top', false); a.ui.xpEnd({ time: t, best: P.express.best, first, still });
   }
 

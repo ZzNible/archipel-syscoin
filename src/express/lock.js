@@ -1,6 +1,4 @@
 // Second move, at the watch post: HOLD. The light of the lamp passes over the lanterns; three groups that sign, and the block is locked.
-import { V3 } from './post.js';
-
 export async function lock(ctx, xp, W) {
   const { app, ui, env } = ctx; env.target = 0.86; ctx.status('mainnet'); await W.open();
   // the chain has moved on in the meantime: the lock comes five blocks later
@@ -29,4 +27,3 @@ export async function lock(ctx, xp, W) {
   await ctx.until(() => sealed); W.live = false; ctx.hint = null; hand.remove(); W.tell(null); xp.goal(ctx, null); ui.unsay(); ctx.status(null); xp.buzz([20, 40, 30]);
   W.close3(all); xp.pop(ctx, 'locked', 'perfect'); ctx.sfx('star'); await ctx.wait(1.5); await ctx.say('v2', { who: 'vega' });
 }
-export { V3 };

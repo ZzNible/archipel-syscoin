@@ -5,7 +5,7 @@ import { build } from './build.mjs'; import { slot } from './slot.mjs'; await sl
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, has = n => A.includes('--' + n);
 const mobile = has('mobile'), [W, H] = (opt('size') || (mobile ? '390x844' : '1280x720')).split('x').map(Number), lang = opt('lang', 'fr'), shots = has('shots'), max = +opt('max', 420), tag = opt('tag', process.pid);
-const only = A[0] && !A[0].startsWith('--') ? A[0].split(',') : ['all']; const list = only[0] === 'all' ? ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'] : only;
+const only = A[0] && !A[0].startsWith('--') ? A[0].split(',') : ['all']; const list = only[0] === 'all' ? ['express', 'forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'] : only;
 const from = +opt('from', 0), to = +opt('to', 999); let k = 0; const outName = `test-${tag}.html`; await build(outName); let fail = 0;
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const id of list) {
