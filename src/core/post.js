@@ -74,6 +74,9 @@ const FXAA = `varying vec2 vUv; uniform sampler2D tC; uniform vec2 uPx; float L(
   float nw = L(vec2(-1.0,1.0)), ne = L(vec2(1.0,1.0)), sw = L(vec2(-1.0,-1.0)), se = L(vec2(1.0,-1.0)); vec2 d = vec2(-((nw+ne)-(sw+se)), (nw+sw)-(ne+se)); d = vec2(d.x, d.y); float k = 1.0/(min(abs(d.x),abs(d.y))+max((nw+ne+sw+se)*0.03125,0.0078)); d = clamp(d*k,-8.0,8.0)*uPx;
   vec3 a = 0.5*(texture2D(tC,vUv+d*(1.0/3.0-0.5)).rgb+texture2D(tC,vUv+d*(2.0/3.0-0.5)).rgb); vec4 b1 = texture2D(tC,vUv-d*0.5), b2 = texture2D(tC,vUv+d*0.5); vec3 b = a*0.5+0.25*(b1.rgb+b2.rgb); float lb = dot(b,vec3(0.299,0.587,0.114)); gl_FragColor = vec4(lb<lo||lb>hi ? a : b, 1.0); }`;
 
+/** leaves keep no alpha of their own: drawn straight on the page they would let its colour through, so the picture is closed at the end */
+const solid = r => { const g = r.getContext(), c = g.getParameter(g.COLOR_CLEAR_VALUE); g.disable(g.SCISSOR_TEST); g.colorMask(false, false, false, true); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); g.colorMask(true, true, true, true); g.clearColor(c[0], c[1], c[2], c[3]); r.state.reset(); };
+
 export class Post {
   constructor(renderer, scene, camera) {
     this.r = renderer; this.scene = scene; this.camera = camera; this.on = true; this.time = 0; bake(renderer); bakeMatter(renderer); renderer.toneMapping = THREE.CustomToneMapping; this.exposure = renderer.toneMappingExposure;
@@ -127,7 +130,7 @@ export class Post {
   }
   render(dt) {
     const r = this.r, q = current(), old = r.shadowMap.autoUpdate; this.animate(dt); this.passes = 0;
-    if (!this.on || !q.post) { if (this.all) this.free(); this.sweep(); const p = this.fu; r.toneMappingExposure = this.fu.uExp.value * (1 + p.uPulse.value.y * 0.35 + p.uFlash.value * 2); r.setRenderTarget(null); r.render(this.scene, this.camera); return; }
+    if (!this.on || !q.post) { if (this.all) this.free(); this.sweep(); const p = this.fu; r.toneMappingExposure = this.fu.uExp.value * (1 + p.uPulse.value.y * 0.35 + p.uFlash.value * 2); r.setRenderTarget(null); r.render(this.scene, this.camera); solid(r); return; }
     r.toneMappingExposure = this.exposure; if (!this.all || this.q !== q) this.build(q); const { s, fu, camera: c } = this; this.scenePass(); r.shadowMap.autoUpdate = false; const e = c.projectionMatrix.elements; s.uPr.value.set(1 / e[0], 1 / e[5], e[8], e[9]); s.uNF.value.set(c.near, c.far);
     this.draw(this.mHalf, this.half);
     if (q.ao) { const lvl = globalThis.__game?.mode === 'level'; this.mAO.uniforms.uR.value.set(lvl ? 1.25 : 2.4, lvl ? 95 : 190); this.draw(this.mAO, this.ao); const d = this.mAB.uniforms, w = this.ao.width, h = this.ao.height; d.tC.value = this.ao.texture; d.uD.value.set(1 / w, 0); this.draw(this.mAB, this.ao2); d.tC.value = this.ao2.texture; d.uD.value.set(0, 1 / h); this.draw(this.mAB, this.ao); }
