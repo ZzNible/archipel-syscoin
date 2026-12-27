@@ -98,7 +98,7 @@ export async function defend(ctx, xp, W) {
   ctx.hint = () => { const T = ready() && target(); if (!T) return { wait: true }; const [f, j] = T, q = f.at[j], x = q[0] + ox, y = q[1] + oy, r = q[3] * 1.5; return { slice: true, point: W.under(x + r * 0.3, y - r), to: W.under(x - r * 0.3, y + r), do: strike }; };
 
   // ---------- every frame ----------
-  const T = new V3(), spot = (f, s, i, o) => {
+  const ring = W.arcs.scale.x, T = new V3(), spot = (f, s, i, o) => {
     const { c, L } = f.R, u = clamp(s / L), k = f.red ? u < 0.2 ? lerp(0.34, 1, ease(u / 0.2)) : u > 0.76 ? lerp(1, 0.62, ease((u - 0.76) / 0.24)) : 1 : lerp(1, W.small() / W.eye.px(97) / cube(), ease(clamp((u - 0.45) / 0.55))); c.getPointAt(u, B); c.getTangentAt(u, T); const e = Math.sin(Math.PI * clamp(u * 1.08)), wob = calm ? 0 : Math.sin(f.t * 5.4 - i * 0.85) * cube() * 0.26 * e * (f.stay ? 0.5 : 1), v = B.y / W.h;
     o[0] = B.x - T.y * wob + (f.jolt ? Math.sin(f.t * 60) * f.jolt * 7 : 0); o[1] = B.y + T.x * wob; o[2] = lerp(lerp(u < 0.2 ? lerp(112, 66, ease(u / 0.2)) : 66, 92, ease(clamp((u - 0.7) / 0.3))), depth(v), v > W.P.hz + 0.02 ? 1 : 0); o[2] = Math.min(o[2], v > W.P.hz + 0.02 ? depth(v) : 112); o[3] = cube() * k * f.k; const sl = Math.atan(T.y / (Math.abs(T.x) < 0.02 ? 0.02 : T.x)); o[4] = -clamp(sl, -0.42, 0.42) + (f.stay ? Math.sin(f.t * 3) * 0.14 : 0); return o;
   };
@@ -111,14 +111,14 @@ export async function defend(ctx, xp, W) {
         const at = f.s - i * gap; if (at <= 0) { f.at[i] = null; continue; } if (at >= L) { if (i >= f.broken) { f.broken = i + 1; land(f, i); } f.at[i] = null; continue; } const o = spot(f, at, i, f.at[i] || []); if (at < gap) o[3] *= ease(at / gap); f.at[i] = o; const hot = 1 + 0.12 * Math.sin(f.t * 7 - i * 0.8) + (f.jolt || 0) * 0.8;
         if (!f.red) { put(red, n++, o[0], o[1], o[2], o[3], o[4] * 0.6, BLUE, 1.15 * hot); continue; } if (i % 9 === HOLE) put(empty, m++, o[0], o[1], o[2], o[3], o[4], '#ff8a78', 1.25 * hot); else put(red, n++, o[0], o[1], o[2], o[3], o[4], RED, 1.12 * hot);
         const p = i && f.at[i - 1]; if (p) for (let k = 1; k < 3; k++) { const z = k / 3, d = Math.max(o[2], p[2]); put(ties, l++, lerp(o[0], p[0], z), lerp(o[1], p[1], z), d, Math.min(o[3], p[3]) * 0.95, o[4] + (k % 2 ? 0 : 1.2), RED, 1, 0.5); }
-        if (dt && !calm && app.quality !== 'low' && i === f.n - 1 && Math.random() < 0.5) ctx.fx.emit(ctx.world(W.eye.at(o[0] / w, o[1] / h, o[2], C).clone()), RED, { v: [0, 0.5, 0], life: 0.5, size: o[3] * 0.3 * W.eye.px(o[2]), k: 1.2 });
+        if (dt && !calm && app.quality !== 'low' && i === f.n - 1 && Math.random() < dt * 30) ctx.fx.emit(ctx.world(W.eye.at(o[0] / w, o[1] / h, o[2], C).clone()), RED, { v: [0, 0.5, 0], life: 0.5, size: o[3] * 0.3 * W.eye.px(o[2]), k: 1.2 });
       }
       if (f.tag) { const o = f.at[f.red ? HOLE : 0]; f.tag.show(!!o && o[3] > cube() * 0.6 && (f.red || f.s < L * 0.6)); /* gone before it covers our block */ if (o) f.tag.pos.fromArray(W.under(o[0] + ox, o[1] + oy - o[3] * (f.red ? 1.15 : 1.05))); } if (!f.over && f.s - (f.n - 1) * gap >= L) { f.over = true; things.splice(things.indexOf(f), 1); f.tag?.remove(); }
     }
     for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t += q; if (!calm) { b.vy += 1400 * q * 0.62; b.x += b.vx * q; b.y += b.vy * q; b.rz += b.vr * q; b.ry += b.vy2 * q; } const gone = calm ? b.t > 0.5 : b.y > b.end; if (gone) { bits.splice(i, 1); if (!calm) splash(b.x, Math.min(b.y, h * 0.97)); continue; } const k = clamp(b.t / 0.5), px = b.px * (calm ? 1 - k : 1), c = K0.set(RED).lerp(K1.set(ASH), k); put(b.hole ? empty : red, b.hole ? m++ : n++, b.x, b.y, Math.min(b.d, depth(b.y / h)), px, b.rz, c, lerp(1.1, 0.8, k), b.ry); }
     for (const [mesh, c] of [[red, n], [empty, m], [ties, l]]) { mesh.count = c; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
     for (const [L, mesh, life, half, k] of [[trail, sword, 0.14, app.touch ? 11 : 9, 1], [echo, ghost, 0.32, 15, 0.9]]) { while (L.length && ctx.time - L[0][2] > life) L.shift(); mesh.draw(L.map(p => [p[0], p[1], clamp(1 - (ctx.time - p[2]) / life)]), half, w, h, k); }
-    knock = damp(knock, 0, 7, dt); W.arcs.scale.setScalar(W.arcs.scale.x * (1 + knock * 0.05)); { const H = W.arcs.halo.material; H.opacity = Math.max(0.08 + knock * 0.35, glow); } ui.xpAim(xp.keys && ready() ? target() : null, ox, oy);
+    knock = damp(knock, 0, 7, dt); W.arcs.scale.setScalar(ring * (1 + knock * 0.1)); { const H = W.arcs.halo.material; H.opacity = Math.max(0.08 + knock * 0.35, glow); } ui.xpAim(xp.keys && ready() ? target() : null, ox, oy);
   });
   const K0 = new THREE.Color(), K1 = new THREE.Color();
   /** a cube reaches our block: a honest one joins the chain, a red one breaks on the seal */
