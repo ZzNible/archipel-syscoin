@@ -1,56 +1,45 @@
-// First move, at the forge: TAP. The needle swings over the dial of the steam hammer, and one good blow mines the block that carries the payment.
-import { PAL, block } from '../core/kit.js';
-import { damp } from '../core/noise.js';
-import { crew } from '../levels/forge_set.js';
-import { emitter } from '../levels/_props.js';
-import { AN, V3, Hammer, hiss } from '../levels/forge_strike.js';
-import { coin } from '../levels/phares.js';
-import { parcel } from './parcel.js';
+// First move, at the forge: TAP. The golden pearl goes into a block, and one strike, helped by Bitcoin, hooks two blocks to two chains at once.
+import { stage } from '../core/stage.js';
+import { once } from '../core/stage_base.js';
+import { THREE, glow } from '../core/kit.js';
 
-const PI = Math.PI, SWING = 1.2, D2R = PI / 180, SIZE = 1.36, HEART = 0.3, DIM = '#7f8cd2';
-/** seconds for one swing and half width of the blue, after each miss. From the third one on, the needle waits under the hammer */
-const EASIER = [[2, 26], [2.6, 32], [3.2, 38], [3.2, 40]];
+const V = (x, y, z) => new THREE.Vector3(x, y, z), go = p => { p.catch(() => {}); };
 
 export async function mine(ctx, xp) {
-  const { app, cam, ui } = ctx, lm = ctx.isle.landmark, D = lm.dial, port = ctx.portrait; lm.reset(); ctx.offs.push(() => lm.reset()); ctx.messages('low');
-  if (port) { lm.gates([-3.5, 0, -3.4, 0.35], [3.5, 0, -3.4, -0.35], 0.72); lm.route([[-3.35, 8.3, 0.6], [-3.5, 9.9, -0.6], [-3.3, 12.5, -3], [-3.6, 17, -7], [-5, 22, -12]], [[3.35, 8.3, 0.6], [3.5, 9.9, -0.6], [3.3, 12.5, -3], [3.6, 17, -7], [5, 22, -12]]); } else lm.route([[-7.1, 6.9, 1.2], [-8.6, 7.7, 0.6], [-11.4, 10, -2], [-14.4, 15, -7], [-13, 21, -13]], [[7.1, 6.9, 1.2], [8.6, 7.7, 0.6], [11.4, 10, -2], [14.4, 15, -7], [13, 21, -13]]);
-  lm.cS.fill(5, 0.5); lm.cB.fill(5, 0.5); lm.gS.setOpen(0.3); lm.gB.setOpen(0.3); const H = new Hammer(ctx, lm), C = crew(ctx, { ferro: port ? [-3.05, 0, 3.3, 0.6] : [-5, 0, 3.4, 0.7], mate: null }); H.smith(C.ferro, true); H.heat = 0.2;
-  if (app.quality !== 'low') { emitter(ctx, V3(0, 1.6, -8.6), '#ffb14a', { rate: 9, spread: 3.2, v: [0, 2, 0.8], life: 2.2, size: 0.15 }); for (const s of [-1, 1]) emitter(ctx, V3(s * 9.1, 20.4, -11.2), '#ff9a4a', { rate: 5, spread: 0.6, v: [0.5, 2.6, 0], life: 2.4, size: 0.26 }); }
-  const B = parcel(SIZE), on = V3(AN.x, AN.top + SIZE / 2, AN.z); B.position.copy(on); B.setColor(DIM); B.setGlow(0.15); ctx.add(B); H.lay(B, SIZE);
+  const S = stage(ctx), kiln = ctx.isle.landmark, calm = ctx.app.reduced, flat = !ctx.portrait && innerHeight < 480; S.calm();
 
-  // the needle swings from the first image on, so that everybody understands what it is waiting for
-  let ph = -PI / 2, P = EASIER[0][0], misses = 0, busy = true, side = -1, idle = 0, over = false; D.c = D.e = D.help = 0; D.s = EASIER[0][1] * D2R; D.b = D.s * HEART; D.n = -SWING; D.light(1);
-  const ang = p => Math.sin(p) * SWING, rest = () => misses > 2 && Math.abs(D.n) < D.b * 0.7;
-  ctx.on(dt => { const [p, w] = EASIER[Math.min(3, misses)]; P = damp(P, p, 4, dt); D.s = damp(D.s, w * D2R, 5, dt); D.b = D.s * HEART; if (H.st === 'fall' || H.st === 'hold' || over || (rest() && !busy)) { D.v = 0; return; } ph += PI / P * dt; if (ph > PI * 4) ph -= PI * 2; const o = D.n; D.n = ang(ph); D.v = (D.n - o) / Math.max(dt, 1e-3); if (Math.sign(D.v) !== side) { side = Math.sign(D.v); if (!busy) ctx.sfx('tick', { pitch: side > 0 ? 0 : 2 }); } });
-  /** what was under the needle when the finger came down: 2 the heart, 1 the blue, 0 nothing. Screens and fingers are late by a few hundredths of a second */
-  const read = () => { let q = 0, a = D.n, best = 9; for (let i = 0; i <= 11; i++) { const x = D.v ? ang(ph - PI / P * 0.005 * i) : D.n, h = Math.abs(x), z = h <= D.b ? 2 : h <= D.s ? 1 : 0; if (z > q || z === q && h < best) { q = z; best = h; a = x; } } return [q, a]; };
+  // the first second: our payment alone in the light. Then the view opens on the block that waits for it
+  let P = S.board({ at: [0, 2.7, 1.2], tall: 112, wide: 112 }); const pearl = S.pearl({ r: 0.31 }).sign(1), high = P([50, 15], [50, 15]), b = S.block({ kind: 'clear', n: S.num(3001), pays: 0 }); pearl.position.copy(high); b.position.copy(P([50, 65], [50, 67])); b.open(1); b.visible = false;
+  { const near = S.board({ at: [0, 0, 0], tall: 270, wide: 250 }), o = near([50, 34], [68, 44]); S.board({ at: high.clone().sub(o).toArray(), tall: 270, wide: 250 }).look({ dur: 0, pitch: 0.06 }); }
+  if (!xp.seen) ctx.ui.xpTitle(); xp.seen = true; ctx.sfx('open'); await ctx.wait(calm ? 1.2 : 1.5); P.look({ dur: 1.7, pitch: 0.10 }); await ctx.wait(0.55); go(S.enter(b, { dur: 0.7 })); await ctx.wait(0.75); await ctx.say('a1');
+  const lid = k => { b.lid.position.x += 0.92 * k; b.lid.rotation.z -= 0.28 * k; }; go(ctx.tween(0.4, k => { b.open(1); lid(k); }, 'io')); await pearl.into(b, { dur: 0.75 }); go(ctx.tween(0.45, k => { b.open(1 - k); lid(1 - k); }, 'io').then(() => { ctx.sfx('tick', { pitch: 5 }); return ctx.tween(0.7, k => { b.tint('sys', k); b.clear(1 - k); b.lit(0.35 * Math.sin(k * Math.PI)); }, 'io'); })); await ctx.wait(0.75);
 
-  // the dive to the anvil, then the coin falls into the block
-  const shot = port ? { at: [0, 5.15, 0], w: 8.5, h: 13.4, yaw: 0, pitch: 0.05 } : { at: [0, 4.75, 0], w: 16, h: 8.6, yaw: 0, pitch: 0.05, fov: 42 }; cam.frame(shot, app.reduced ? 0.8 : 2.6).catch(() => {}); if (!xp.seen) ui.xpTitle(); xp.seen = true; await ctx.wait(app.reduced ? 0.6 : 1.5);
-  const c = coin(); c.position.set(port ? 1.5 : 3, 7.2, 4.4); c.scale.setScalar(0.01); ctx.add(c); ctx.sfx('open'); ctx.on(dt => { c.rotation.y += dt * 5; }); await ctx.pop(c, 0.9, 0.35); await ctx.move(c, [AN.x, on.y + 0.1, AN.z + 0.5], 0.62, { hop: 1.3, scale: 0.55 }); c.visible = false; B.sign.visible = true; B.setGlow(0.42); H.qv = -5; ctx.sfx('drop'); ctx.burst(B, PAL.sysLight, 30, { speed: 3.4 }); ctx.pop(B.sign, 1, 0.4).catch(() => {});
-  await ctx.wait(0.25); await ctx.say('n1'); xp.goal(ctx, app.touch ? 'o1_touch' : 'o1', 1, 'tap'); ctx.status('mainnet'); D.help = 1; await ctx.wait(0.4); busy = false;
+  // two chains side by side. The fingerprint of our block goes into the orange one by itself
+  const view = up => S.board({ at: [0, (flat ? 3.0 : 3.35) + up, 0.6], tall: 61, wide: flat ? 60 : 66 }); P = view(0); P.look({ dur: 1.5, pitch: 0.10 });
+  const chain = (kind, first, x, o) => { const c = S.chain({ kind, axis: 'y', first, count: 1, max: 2, at: P([x[0], 77], [x[1], 83]), ...o }); c.blocks.forEach(q => { q.gone = 1; }); c.line.k(0); c.settle(); return c; }, A = chain('sys', 3000, [24.5, 43.5], {}), B = chain('btc', 1, [72.5, 64], { size: 1.86, gap: 0.4, numbers: false }), lift = V(0, 0.44, 0);
+  const theirs = S.block({ kind: 'btc', size: 1.86, pays: 5, seed: 3 }); theirs.visible = false; theirs.position.copy(B.place(B.next)).add(lift);
+  go(ctx.move(b, A.place(A.next).add(lift), 1.3)); await ctx.wait(0.35); go(A.show(0.7)); A.wait(1); await ctx.wait(0.35); go(B.show(0.7)); await ctx.wait(0.2); go(S.enter(theirs)); B.wait(1); S.label(A.blocks[0], '', { side: flat ? 'l' : 'b', text: 'Syscoin' }); S.label(B.blocks[0], '', { side: flat ? 'r' : 'b', text: 'Bitcoin' }); ctx.sfx('open');
+  const sent = (async () => { await ctx.wait(1.5); const t = await S.peel(b, { seed: 7, size: 0.95, z: 0.7, dur: 0.6 }), p0 = t.position.clone(), p1 = theirs.slot(), m = p0.clone().lerp(p1, 0.5).add(V(0, 0.7, 0.9)), q = new THREE.QuadraticBezierCurve3(p0, m, p1); ctx.sfx('whoosh', { d: 0.5 }); await ctx.tween(1.0, k => { q.getPoint(k, t.position); t.scale.setScalar(1 - 0.5 * k * k); theirs.card('sys', 7, Math.max(0, k * 6 - 5)); }, 'io'); t.visible = false; ctx.sfx('good'); await ctx.tween(0.4, k => theirs.lit(0.4 * Math.sin(k * Math.PI))); })();
+  await ctx.say('a2'); await sent;
 
-  const hand = ui.ghost('tap'); ctx.offs.push(() => hand.remove()); const spot = () => [innerWidth * (port ? 0.72 : 0.6), innerHeight * (port ? 0.72 : 0.76)];
-  ctx.on(dt => { idle += dt; const wait = misses ? 5 : 2.6; if (busy || over || idle < wait) return hand.hide(); const [x, y] = spot(); hand.at(x, y, Math.abs(D.n) < D.s * 0.62 ? 1 : 0); }); // the hand presses at the right moment, again and again
-  const q = await ctx._p(done => {
-    const strike = () => {
-      if (busy || over || ui.dlg || ui.$('#card')) return false; busy = true; idle = 0; D.help = 0; hand.hide(); const [k, a] = read(); D.n = a; D.v = 0; D.mark(a, k); over = k > 0; if (over) xp.goal(ctx, null);
-      H.strike({ power: k ? 1.2 + k * 0.7 : 0.6, wind: k ? 0.1 : 0.05, fall: 0.07, hold: 0.07, rise: k ? 0.7 : 0.32, color: k === 2 ? '#ffe9b8' : k ? '#a9c4ff' : '#b8b0c8' }).then(async () => {
-        if (k) return done(k); misses++; hiss(ctx, 0.45, 0.06); D.wave('#ff5a4a', 0.25); xp.buzz(8); ctx.act('ferro', 'nod'); ui.unsay(); ctx.toast(misses === 1 ? 'miss' : 'soon'); await ctx.wait(0.3); busy = false;
-      }).catch(() => {}); return true;
-    };
-    app.onEmptyDown = strike; ctx.onKey = key => (key === ' ' || key === 'Enter' || key === 'ArrowDown') && strike();
-    ctx.hint = () => busy || over ? { wait: true, then: 'tap' } : Math.abs(D.n) < D.s * 0.8 ? { point: [AN.x, AN.top + 1, AN.z + 1], do: strike, id: 'strike' } : { wait: true, then: 'tap' };
-  });
-  // mined: the block lights up, and its light runs to one chain, or to both
-  ctx.hint = null; app.onEmptyDown = null; ctx.onKey = null; ctx.status(null); ui.unsay(); xp.buzz(q === 2 ? [18, 40, 26] : 18); H.lay(B, SIZE); B.setColor(PAL.sys); B.setGlow(1.25); D.wave(q === 2 ? PAL.btcLight : PAL.sys, 1.3); xp.pop(ctx, q === 2 ? 'twice' : 'mined', 'perfect'); ctx.burst(B, [PAL.sysLight, '#ffffff'], 60, { speed: 6 }); ctx.sfx('star'); ctx.act('ferro', 'joy'); D.light(0.4);
-  const at = net => { const s = net === 'sys' ? -1 : 1, p = (net === 'sys' ? lm.cS : lm.cB).dock(); return V3(port ? s * 2.55 : s * 7, port ? 7.05 : p.y - 0.95, p.z + 0.4); }, told = (net, key, cls) => ctx.tag(at(net), ctx.t(key), { cls });
-  const send = (net, wait) => ctx.wait(wait).then(() => {
-    const s = net === 'sys' ? -1 : 1, ch = net === 'sys' ? lm.cS : lm.cB, col = net === 'sys' ? PAL.sysLight : PAL.btcLight, T = block(net, 1, { logo: false }), a = on.clone(), z = ch.dock(), m = V3((a.x + z.x) / 2 + s * 0.8, Math.max(a.y, z.y) + (port ? 0.6 : 1.4), 2.2), v = V3(0, 0, 0); T.setGlow(1.25); ctx.add(T); ctx.sfx('whoosh', { d: 0.5 }); (net === 'sys' ? lm.gS : lm.gB).setOpen(1.3);
-    return ctx.tween(0.62, k => { const u = 1 - k; v.set(u * u * a.x + 2 * u * k * m.x + k * k * z.x, u * u * a.y + 2 * u * k * m.y + k * k * z.y, u * u * a.z + 2 * u * k * m.z + k * k * z.z); T.position.copy(v); T.rotation.z = -s * k * 4; T.scale.setScalar(0.9 - 0.1 * k); ctx.fx.emit(ctx.world(v), col, { v: [0, 0.4, 0], life: 0.5, size: 0.32, k: 1.6 }); }, 'io').then(() => { T.visible = false; ch.push(1); ctx.burst(z, col, 34, { speed: 4 }); ctx.sfx('ring', { pitch: net === 'sys' ? 4 : 7 }); told(net, net === 'sys' ? 'g_sys' : 'g_btc', net); });
-  });
-  await ctx.wait(0.35); await Promise.all([send('sys', 0), q === 2 ? send('btc', 0.18) : ctx.wait(0.9).then(() => { told('btc', 'g_no', ''); })]); await ctx.wait(0.7);
-  await ctx.say('f1', { who: 'ferro' });
-  // the block leaves with the boat
-  H.on = null; ctx.sfx('whoosh', { d: 0.7 }); ctx.tween(0.7, k => { B.rotation.y = k * 3; }, 'in').catch(() => {}); await ctx.move(B, [port ? 2.6 : 7, port ? 9.6 : 8.6, 7.5], 0.62, { hop: 0.6, ease: 'in', scale: SIZE * 0.8 });
+  // the strike. On a wide screen the picture comes down a little: the hammer hangs below the words, never behind them
+  if (!ctx.portrait) view(flat ? 1.15 : 0.75).look({ dur: 0.9, pitch: 0.10 });
+  const ham = S.hammer({ size: 0.95 }), top = theirs.position.clone().add(V(0, 0.83, 0)); ham.rotation.y = Math.PI; const at = top.clone().add(V(0.05, 0.94, 0)); ham.position.copy(at).y += 2.4; ctx.sfx('whoosh', { d: 0.4 }); go(ctx.tween(0.55, k => { ham.position.copy(at).y += 2.4 * (1 - k); }, 'out')); await ctx.wait(0.35);
+  const off = xp.helped(ctx); await S.strike(theirs, { key: 'o1', miss: 'miss', r: 1.42, delay: 3.4, onMiss: () => go(ham.strike(top, null, { soft: true })) }); off(); ctx.ui.unsay?.(); xp.buzz(18);
+  let done; ham.rest = null; await ham.strike(top, () => {
+    ctx.sfx('hammer'); if (!calm) ctx.cam.shake(0.32); kiln.blow?.(1); go(ctx.tween(0.9, k => theirs.lit(0.75 * (1 - k)), 'out')); go(S.undial(0.5)); go(ring(ctx, S.g, top, 0.3, 2.6)); go(ring(ctx, S.g, b.position.clone().setZ(1.5), 0.8, 1.9, 0.24)); done = both();
+  }, { back: false });
+  /** one light, from the fingerprint to our block: the same computation is worth two */
+  async function both() {
+    const a = theirs.slot().setZ(theirs.position.z + 0.98), z = b.position.clone().add(V(0.5, 0.3, 0.72)), at = [a, a.clone().lerp(z, 0.5).add(V(0, 0.95, 0.5)), z], way = S.thread(at, { color: '#2f7dff', width: 0.085, seg: 48, tail: 0.5 }), core = S.thread(at, { color: '#ffffff', core: '#ffffff', width: 0.03, seg: 48, tail: 0.4 }), bead = glow('#a9d0ff', 1.5, 0); S.add(bead); for (const [l, o] of [[way, 6], [core, 7]]) { l.material.depthTest = false; l.renderOrder = o; l.go(0); } bead.renderOrder = 8;
+    const c = new THREE.CatmullRomCurve3(at, false, 'centripetal'); await ctx.tween(calm ? 0.34 : 0.26, k => { way.go(k); core.go(k); c.getPointAt(k, bead.position); bead.material.opacity = 0.9 * Math.min(1, k * 5); }, 'io'); go(ctx.tween(0.5, k => { bead.material.opacity = 0.9 * (1 - k); }, 'out').then(() => bead.removeFromParent())); go(ctx.tween(0.9, k => { way.k(1 - k); core.k(1 - k); }, 'io'));
+    // both hooks close in the same instant, and the same light runs down the two chains
+    ctx.sfx('ring', { pitch: 5 }); go(ctx.tween(1, k => b.lit(0.7 * (1 - k)), 'out')); go(ctx.wait(0.3).then(() => { ctx.sfx('lock'); return ctx.tween(1, k => { for (const q of [A.blocks[0], B.blocks[0]]) q.lit(0.6 * (1 - k)); }, 'out'); })); await Promise.all([A.hook(b, { slide: false, dur: 0.42 }), B.hook(theirs, { slide: false, dur: 0.42, sound: 'ring' })]);
+  }
+  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 94], [54, 100])); ctx.glee(0.5); await done; go(S.leave(ham)); if (!ctx.portrait) P.look({ dur: 1.0, pitch: 0.10 }); await ctx.wait(0.7); await ctx.say('a3'); S.unlabel();
+}
+/** one fine ring that opens from a point and is gone, always as thin on the screen, with a breath of light in its middle */
+export function ring(c, parent, at, r0, r1, wait = 0, { color = '#ffffff', core = 0.7, dur = 0.7, px = 1.6 } = {}) {
+  const m = new THREE.Mesh(once('xp-ring', () => new THREE.PlaneGeometry(2.2, 2.2)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false, uniforms: { uC: { value: new THREE.Color(color) }, uA: { value: 0 }, uP: { value: px } }, vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; uniform float uA, uP; varying vec2 vP; void main(){ float r = length(vP), w = fwidth(r), d = (r - 1.0)/w, a = smoothstep(uP + 0.7, uP - 0.7, abs(d)) + (d < 0.0 ? exp(d/42.0)*0.22 : 0.0); if (a*uA < 0.004) discard; gl_FragColor = vec4(uC, min(1.0, a)*uA); }' })), f = glow(color, r1 * 1.7, 0); m.position.copy(at); f.position.copy(at); m.renderOrder = 7; f.renderOrder = 6; m.raycast = f.raycast = () => {}; m.visible = false; const end = () => { m.removeFromParent(); f.removeFromParent(); m.material.dispose(); f.material.dispose(); }; parent.add(m, f);
+  return c.wait(wait).then(() => { m.visible = true; return c.tween(dur, (k, t) => { m.quaternion.copy(parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(c.app.camera.quaternion)); m.scale.setScalar(r0 + (r1 - r0) * k); m.material.uniforms.uA.value = 0.95 * (1 - t) ** 1.2; f.material.opacity = core * Math.max(0, 1 - t * 1.8); }, 'out'); }).then(end, end);
 }
