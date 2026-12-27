@@ -154,7 +154,7 @@ const MAIN = /* glsl */`
     // which painted matter, and at which scale it lies on the piece
     float L = M_plaster, amount = 1.0, bump = 1.0; vec2 sc = vec2(1.0 / TILE_plaster), of = vec2(h1 * 7.0, h2 * 5.0); sWrap = 0.0;
     if (ashlar) { L = M_ashlar; sc = vec2(1.0 / TILE_ashlar); } else if (stone || flag) { L = M_slab; sc = vec2(1.0 / TILE_slab); } else if (brick) { L = M_brick; sc = vec2(1.0 / TILE_brick); } else if (slate) { L = M_shingle; sc = vec2(1.0 / TILE_shingle); }
-    else if (wood) { L = M_oak; sc = vec2(0.55, 1.0) / TILE_oak; } else if (metals) { L = M_metal; sc = vec2(1.0 / TILE_metal); } else if (cloth) { L = M_weave; sc = vec2(1.0 / TILE_weave); amount = 0.8; } else if (leather) { L = M_slab; sc = vec2(2.2 / TILE_slab); amount = 0.6; bump = 0.5; }
+    else if (wood) { L = M_oak; sc = vec2(0.55, 1.0) / TILE_oak; } else if (metals) { L = M_metal; sc = vec2(1.0 / TILE_metal); amount = 0.65; } else if (cloth) { L = M_weave; sc = vec2(1.0 / TILE_weave); amount = 0.8; } else if (leather) { L = M_slab; sc = vec2(2.2 / TILE_slab); amount = 0.6; bump = 0.5; }
     else if (bark) { L = M_bark; sc = vec2(1.0 / TILE_bark); } else if (moss || leaf) { L = M_moss; sc = vec2(1.0 / TILE_moss); amount = leaf ? 0.7 : 1.0; } else if (straw || hair) { L = M_oak; sc = vec2(0.8, 4.0) / TILE_oak; amount = 0.8; bump = 0.6; } else if (!plaster) { amount = 0.4; bump = 0.4; }
     if (skin || rope || plaza || (kind > 9.5 && kind < 10.5)) amount = 0.0;
     Mat m = Mat(vec3(1.0), vec2(0.0), 0.9, 1.0, 0.5);
@@ -174,15 +174,15 @@ const MAIN = /* glsl */`
       col *= m.c / matFar(M_slab) * mix(0.84, 1.10, q.y); col = mix(col, col * vec3(1.08, 0.95, 0.80), step(0.78, q.z) * 0.6); col = mix(col, col * vec3(0.86, 0.90, 0.95), step(q.z, 0.16) * 0.6);
       float ln = sLine(d - R * 0.36, 0.055, pr); // one ring of bronze goes round the lesson
       #if SQ > 0
-      { vec2 mu = U / TILE_moss; Mat z = matG(M_moss, mu, dx / TILE_moss, dy / TILE_moss); float wild = d - (R - 1.3) + (A.r - 0.5) * 3.2 + (A.g - 0.5) * 1.0, gro = clamp(smoothstep(0.0, 1.5, wild) * 1.3 - (m.h - 0.5) * 0.5 + (1.0 - on) * step(-1.2, wild) * 0.5, 0.0, 1.0); vec3 soil = mix(vec3(0.115, 0.090, 0.062), z.c * 0.85, smoothstep(0.38, 0.62, A.r + (z.h - 0.5) * 0.2)); col = mix(soil, col, on); push = mix(z.n * 0.7, push, on); gro = smoothstep(0.45, 0.62, gro); col = mix(col, z.c * vec3(0.92, 0.88, 0.80), gro); push = mix(push, z.n, gro); m.o = mix(z.o, m.o, on); ln *= 1.0 - gro; on *= 1.0 - gro; }
+      { float wild = d - (R - 1.3) + (A.r - 0.5) * 3.2 + (A.g - 0.5) * 1.0; if (on < 0.995 || wild > -1.2) { vec2 mu = U / TILE_moss; Mat z = matG(M_moss, mu, dx / TILE_moss, dy / TILE_moss); float gro = clamp(smoothstep(0.0, 1.5, wild) * 1.3 - (m.h - 0.5) * 0.5 + (1.0 - on) * step(-1.2, wild) * 0.5, 0.0, 1.0); vec3 soil = mix(vec3(0.115, 0.090, 0.062), z.c * 0.85, smoothstep(0.38, 0.62, A.r + (z.h - 0.5) * 0.2)); col = mix(soil, col, on); push = mix(z.n * 0.7, push, on); gro = smoothstep(0.45, 0.62, gro); col = mix(col, z.c * vec3(0.92, 0.88, 0.80), gro); push = mix(push, z.n, gro); m.o = mix(z.o, m.o, on); ln *= 1.0 - gro; on *= 1.0 - gro; } }
       #else
         col *= mix(0.55, 1.0, on);
       #endif
       col = mix(col, vec3(0.36, 0.25, 0.115) * (0.8 + 0.4 * m.h), ln); sMetal = ln * 0.9; gl = (1.0 - m.r) * on; sSpec = 0.13 * on + ln * 1.6; sPow = exp2(2.0 + 7.0 * gl); sSky = 0.10 * gl + 0.4 * ln; bw = 0.0; e = 1.0;
     } else if (metals) { // iron rusts, bronze turns green, hands polish what stands out
-      float low = smoothstep(0.62, 0.30, m.h + (A.r - 0.5) * 0.7); sMetal = 0.92; bw = clamp(small * 0.45, 0.004, 0.05);
-      if (iron) { col = mix(col, vec3(0.19, 0.082, 0.036) * (0.7 + 0.6 * A.g), low * 0.75); sMetal *= 1.0 - low; } else if (brass) { col = mix(col, vec3(0.130, 0.255, 0.205) * (0.8 + 0.4 * A.g), low * 0.55); sMetal *= 1.0 - low * 0.8; }
-      gl *= 1.0 - low * 0.6; sSpec = mix(0.13, 2.2, sMetal); sPow = exp2(2.0 + 6.5 * gl); sSky = mix(0.08, 0.95, sMetal) * (0.35 + gl);
+      float low = smoothstep(0.50, 0.22, m.h + (A.r - 0.5) * 0.55); sMetal = 0.92; bw = clamp(small * 0.45, 0.004, 0.05);
+      if (iron) { col = mix(col, vec3(0.125, 0.062, 0.034) * (0.7 + 0.6 * A.g), low * 0.70); sMetal = 0.70 * (1.0 - low); } else if (brass) { col = mix(col, vec3(0.135, 0.185, 0.130) * (0.8 + 0.4 * A.g), low * 0.45); sMetal *= 1.0 - low * 0.6; }
+      gl *= 1.0 - low * 0.6; sSpec = mix(0.13, 1.7, sMetal); sPow = exp2(2.0 + 6.0 * gl); sSky = mix(0.08, 0.80, sMetal) * (0.30 + 0.8 * gl);
     } else if (cloth) { vec3 b0 = col; col *= 0.94 + 0.12 * A.r; sWrap = 0.24; sSss = b0 * 0.10; sSpec = 0.03; }
     else if (leaf) { sWrap = 0.30; sSss = col * vec3(0.26, 0.30, 0.12); sSpec = 0.05; }
     else if (skin) { col *= 1.02 + 0.04 * A.r; col += (vec3(0.30, 0.17, 0.12) - col) * 0.35 * smoothstep(0.30, 0.0, col.g); sWrap = 0.42; sSss = col * vec3(0.40, 0.21, 0.16); sSpec = 0.10; sPow = 14.0; sCalm = 0.6; } // an orange sun on a warm skin gives a brick: faces take the light of the evening, not all its colour

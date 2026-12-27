@@ -11,8 +11,8 @@ import { LAND } from './matter_land.js';
 import { BUILT } from './matter_built.js';
 
 export const LAYERS = { ...LAND, ...BUILT }, KEYS = Object.keys(LAYERS), LAYER = Object.fromEntries(KEYS.map((k, i) => [k, i]));
-/** the two stacks of pictures: A = colour (square root) and height, B = slope, roughness and shade of the hollows */
-export const matter = { uMA: { value: null }, uMB: { value: null } };
+/** the two stacks of pictures: A = colour (square root) and height, B = slope, roughness and shade of the hollows. F = the colour of each matter seen from very far */
+export const matter = { uMA: { value: null }, uMB: { value: null }, uMF: { value: KEYS.map(() => new THREE.Vector3(0.25, 0.25, 0.25)) } };
 
 /** what every layer may use, on top of the noises of render_bake.js */
 const HELP = `
@@ -48,16 +48,17 @@ export async function prepareMatter(renderer) {
 /** paints everything for the quality in use; does nothing when it is already there. again: the graphics card has lost it */
 export function bakeMatter(renderer, again = false) {
   const n = current().matter || 512; if (size === n && !again) return; size = n; const K = ready || kit(); ready = null;
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear, sh = renderer.shadowMap.autoUpdate, make = () => { const t = new THREE.WebGLArrayRenderTarget(n, n, KEYS.length, { depthBuffer: false }); Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8, generateMipmaps: false }); return t; }, A = make(), B = make();
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear, sh = renderer.shadowMap.autoUpdate, make = () => { const t = new THREE.WebGLArrayRenderTarget(n, n, KEYS.length, { depthBuffer: false }); Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: n >= 512 ? 6 : n >= 384 ? 3 : 1, generateMipmaps: false }); return t; }, A = make(), B = make();
   renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; const o = new THREE.Mesh(geo), stroke = (rt, i) => { rt.texture.generateMipmaps = i === KEYS.length - 1; renderer.setRenderTarget(rt, i); renderer.render(o, cam); }, u = K.u; o.frustumCulled = false;
   K.paint.forEach((m, i) => { o.material = m; stroke(A, i); m.dispose(); });
   u.tA.value = A.texture; u.uPx.value = 1 / n; o.material = K.slope; KEYS.forEach((k, i) => { const l = LAYERS[k]; u.uL.value = i; u.uK.value = l.relief / l.tile * n; u.uR.value.set(...l.rough); stroke(B, i); }); K.slope.dispose();
+  { const t = new THREE.WebGLRenderTarget(KEYS.length, 1, { depthBuffer: false }), m = brush(`varying vec2 vUv; uniform highp sampler2DArray tA; void main(){ gl_FragColor = textureLod(tA, vec3(0.5, 0.5, floor(vUv.x*${KEYS.length}.0)), 12.0); }`, { tA: { value: A.texture } }), px = new Uint8Array(KEYS.length * 4); o.material = m; renderer.setRenderTarget(t); renderer.render(o, cam); renderer.readRenderTargetPixels(t, 0, 0, KEYS.length, 1, px); KEYS.forEach((k, i) => matter.uMF.value[i].set(...[0, 1, 2].map(c => Math.max(0.01, (px[i * 4 + c] / 255) ** 2)))); m.dispose(); t.dispose(); }
   renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = auto; geo.dispose(); for (const [u, t] of [[matter.uMA, A], [matter.uMB, B]]) { u.rt?.dispose(); u.rt = t; u.value = t.texture; }
 }
 
 /** names of the layers, and how to read them */
 export const MATTER_GLSL = `
-uniform highp sampler2DArray uMA, uMB;
+uniform highp sampler2DArray uMA, uMB; uniform vec3 uMF[${KEYS.length}];
 ${KEYS.map((k, i) => `const float M_${k} = ${i}.0, TILE_${k} = ${LAYERS[k].tile.toFixed(3)}, RELIEF_${k} = ${LAYERS[k].relief.toFixed(4)};`).join('\n')}
 // c colour of the light ; n slope along the two axes of the square ; r roughness ; o shade of the hollows ; h height
 struct Mat { vec3 c; vec2 n; float r, o, h; };
@@ -65,7 +66,7 @@ Mat mat(float L, vec2 uv){ vec4 a = texture(uMA, vec3(uv, L)), b = texture(uMB, 
 /** the same with the size of a pixel on the square given: may be called inside a branch */
 Mat matG(float L, vec2 uv, vec2 dx, vec2 dy){ vec4 a = textureGrad(uMA, vec3(uv, L), dx, dy), b = textureGrad(uMB, vec3(uv, L), dx, dy); return Mat(a.rgb*a.rgb, b.xy*2.0 - 1.0, b.z, b.w, a.a); }
 /** the colour a matter takes when it is seen from very far: divide by it to keep only the detail */
-vec3 matFar(float L){ vec3 c = textureLod(uMA, vec3(0.5, 0.5, L), 12.0).rgb; return c*c; }
+vec3 matFar(float L){ return uMF[int(L + 0.5)]; }
 Mat matMix(Mat a, Mat b, float k){ return Mat(mix(a.c, b.c, k), mix(a.n, b.n, k), mix(a.r, b.r, k), mix(a.o, b.o, k), mix(a.h, b.h, k)); }
 /** two matters meet like in nature: the higher one shows first (k 0..1, soft: width of the passage) */
 float matEdge(float ha, float hb, float k, float soft){ float a = ha + (1.0 - k)*1.6, b = hb + k*1.6; return smoothstep(-soft, soft, b - a); }

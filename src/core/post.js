@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { uniforms as U } from './env.js';
 import { current } from './quality.js';
 import { bake } from './render_bake.js';
+import { bakeMatter } from './matter.js';
 import { TONE_GLSL, GRADE } from './render_tone.js';
 import { clamp, damp } from './noise.js';
 
@@ -75,7 +76,7 @@ const FXAA = `varying vec2 vUv; uniform sampler2D tC; uniform vec2 uPx; float L(
 
 export class Post {
   constructor(renderer, scene, camera) {
-    this.r = renderer; this.scene = scene; this.camera = camera; this.on = true; this.time = 0; bake(renderer); renderer.toneMapping = THREE.CustomToneMapping; this.exposure = renderer.toneMappingExposure;
+    this.r = renderer; this.scene = scene; this.camera = camera; this.on = true; this.time = 0; bake(renderer); bakeMatter(renderer); renderer.toneMapping = THREE.CustomToneMapping; this.exposure = renderer.toneMappingExposure;
     this.reduced = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; this.tri = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)).setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2))); this.tri.frustumCulled = false; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.passes = 0;
     const V = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);
     this.s = { tDepth: { value: null }, uPr: { value: V() }, uNF: { value: new THREE.Vector2(0.3, 2400) }, uFocus: { value: V(10, 10, 10, 0) }, uAsp: { value: 1 }, uTime: { value: 0 } }; // shared by several passes
