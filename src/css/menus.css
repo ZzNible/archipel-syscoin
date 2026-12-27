@@ -6,7 +6,6 @@
 .hero,.mn{--sc:248 250 253}html.night .hero,html.night .mn{--sc:9 20 48}
 
 /* seen from further away, everything is a little larger */
-@media (min-width:1700px) and (min-height:900px){:root{--big:1.24}}
 @media (min-width:2300px) and (min-height:1200px){:root{--big:1.5}}
 
 /* ---------- loading, then title: the same words at the same place, so that nothing jumps when the world appears ---------- */

@@ -55,7 +55,9 @@
 .nohud #ui>:not(.card):not(#veil),.nohud #marks,.nohud #tags,.nohud #fl>:not(.fl-view):not(.fl-note):not(.fl-flash){opacity:0!important;pointer-events:none!important}
 
 /* ---------- flight: a menu button, one line that says where to go, the map. Nothing else belongs to the sky ---------- */
-#fl{position:fixed;inset:0;overflow:hidden;color:var(--ink);pointer-events:none}body[data-mode=fly] :is(#top,#side,#stat,#marks){display:none}
+#fl{position:fixed;inset:0;overflow:hidden;color:var(--ink);pointer-events:none}body[data-mode=fly] :is(#top,#side,#stat){display:none}
+/* the line says where to go: over the world, only an island that passes by says its name */
+body[data-mode=fly] .mark.next{display:none!important}body[data-mode=fly] .mark{padding:5px 16px 5px 5px;box-shadow:inset 0 0 0 1px var(--hi),0 14px 30px -18px #0f1c3373;animation:fade .4s}body[data-mode=fly] .mark em{display:none}
 .fl-top{position:absolute;left:calc(14px + var(--sl));right:calc(14px + var(--sr));top:calc(14px + var(--st));display:flex;justify-content:space-between;gap:9px}.fl-top .ic{flex:none}.fl-top [data-f=menu]:after{left:0;right:auto}
 .fl-way,.fl-note,#flyhelp{background:var(--paper);box-shadow:inset 0 0 0 1px var(--hi),var(--shadow);animation:in .36s var(--out)}
 .fl-way{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 5px 5px 16px;border-radius:99px;pointer-events:auto}.fl-way i{display:grid;flex:none;color:#1f6bff}html.night .fl-way i{color:#7fb0ff}.fl-way i .i{width:20px;height:20px;stroke-width:2.5}
