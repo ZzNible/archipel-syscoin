@@ -34,16 +34,16 @@ class Forge {
     const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: flat ? 0.34 : 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
     this.sys = row('sys', a, 17, 20, port ? 205 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 205 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
     this.wing = ['#4c97ff', '#ff9a3c'].map(color => { const l = S.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color, width: 0.05, tail: 0.5 })); l.k(0); return l; });
-    this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.12 : 0.5; this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt));
+    this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.12 : 0.5; this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
   }
   get look() { return this.port ? { y0: 0.125, y1: 0.80 } : this.flat ? { y0: 0.14, y1: 0.97 } : { y0: 0.125, y1: 0.86 }; }
   /** a block of clear glass, new or used before */
   block() { const b = this.spare.pop() || this.S.block({ kind: 'clear', size: SIDE, pays: 0 }), i = this.n++; b.eyes?.removeFromParent(); b.eyes = null; b.u.uAxis.value.set(0, 0, 0); b.tint('clear', 1); b.clear(1).lit(0).heavy(0); b.gone = 0; b.free = false; b.fade(0); b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.show(3 + i % 3, false); this.S.g.add(b); return b; }
-  drop(b) { b.fade(1); b.removeFromParent(); this.spare.push(b); }
+  drop(b) { b.fade(1); this.S.g.add(b); this.spare.push(b); }
   /** takes its number, its colour and its place at the end of a chain */
   seat(b, c, fly) { c._make(b); b.free = !!fly; if (!fly) { b.tint(c.kind, 1); b.clear(0); b.scale.setScalar(c.size / SIDE); } b.number(c === this.sys ? this.S.num(b.i) : ''); return b; }
   /** the next block comes forward from the light */
-  async next(wait = 0) { if (wait) await this.g.wait(wait); const b = this.cur = this.block(), a = V(0, 0.25, -4.2); b.number(this.S.num(this.tall)); b.live = false; b.fade(0.99); await this.g.tween(0.2, k => { b.position.copy(this.home).addScaledVector(a, 1 - k); b.scale.setScalar(0.72 + 0.28 * k); b.fade(0.99 * (1 - k)); if (k > 0.8) b.live = true; }, 'out'); }
+  async next(wait = 0) { if (wait) await this.g.wait(wait); if (this.over) return; const b = this.cur = this.block(), a = V(0, 0.25, -4.2); b.number(this.S.num(this.tall)); b.live = false; b.fade(0.99); await this.g.tween(0.2, k => { b.position.copy(this.home).addScaledVector(a, 1 - k); b.scale.setScalar(0.72 + 0.28 * k); b.fade(0.99 * (1 - k)); if (k > 0.8) b.live = true; }, 'out'); }
   /** the hammer falls. q: 2 both chains, 1 the blue one, 0 none */
   strike(q, a) { const b = this.cur, g = this.g; this.cur = null; if (q) this.tall++; this.from = this.height; this.hit = 0; this.dial.mark(a, q); return quiet(g.wait(0.05).then(() => { b.lit(0.9); if (!q) return this.lose(b); this.kiln.blow?.(q * 0.45); const twin = q > 1 ? this.block() : null; if (twin) { twin.position.copy(this.home).z -= 0.4; twin.tint('btc', 1); twin.clear(0); } this.fly(b, this.sys, -1, twin ? 0.9 : 0.5); if (twin) this.fly(twin, this.btc, 1, 0.9); })); }
   /** leaves the middle, follows one wide curve, and hooks to the end of its chain while the chain goes down by one */
@@ -86,7 +86,7 @@ export const defi = {
       g.hit(q > 1 ? 'perfect' : 'good', { at, base: q > 1 ? WORTH : 100, word, quiet: true }); const i = Math.min(9, g.combo); quiet(g.wait(0.04).then(() => { g.sfx('ring', { pitch: i }); if (q > 1) return g.wait(0.1).then(() => g.sfx('great', { pitch: i + 2 })); }));
     };
     g.gesture(d => { if (d === 'tap') strike(); });
-    const hand = F.S.add(new Finger(0.3)); hand.position.copy(F.under).y -= 0.1; hand.material.uniforms.uR.value = F.P.m(56); let shown = 0;
+    const hand = F.S.add(new Finger(0.3)); hand.position.copy(F.under).y -= 0.1; hand.material.uniforms.uR.value = F.P.m(56); g.offs.push(() => hand.dispose()); let shown = 0;
     g.on((dt, t) => {
       if (!g.live || g.paused) return; cool -= dt; since += dt / P; idle += dt; const want = at(PACE, g.k) / (g.helping ? 0.6 : 1); /* three misses in a row: a slower needle, the blue lights up */ P = damp(P, want, g.helping ? 6 : 1.5, dt); ph += PI / P * dt; if (ph > PI * 4) ph -= PI * 2; const o = T.n; T.n = ang(ph); T.v = (T.n - o) / Math.max(dt, 1e-3);
       turn = Math.min(1, turn + dt / 0.6); const ez = turn * turn * (3 - 2 * turn); for (const k of ['c', 's', 'e', 'b']) T[k] = A[k] + (B[k] - A[k]) * ez; const s = Math.sign(T.v); if (s !== side) { side = s; g.sfx('tick', { pitch: s > 0 ? 0 : 2 }); }
@@ -101,5 +101,5 @@ export const defi = {
     await g.until(() => !g.live); hand.show(0); F.dial.set(T.n, 0, T, 0, 0, 0);
   },
   /** the hammer rests, the dial closes: only the two chains stay, and light runs through them */
-  async end(g) { const { F } = g; quiet(g.tween(0.45, k => F.dial.show(1 - k), 'out')); if (F.cur) { const b = F.cur; F.cur = null; quiet(g.tween(0.45, k => { b.position.copy(F.home).z -= 4 * k; b.fade(k * 0.99); }, 'in')); } F.S.leave(F.ham); for (const c of [F.sys, F.btc]) quiet(g.tween(0.9, (k, t) => { c.line.pulse(k); c.blocks.forEach((b, i) => b.lit(0.7 * Math.sin(PI * clamp(t * 1.6 - i * 0.35)))); }, 'lin')); g.sfx('good'); await g.wait(1.1); },
+  async end(g) { const { F } = g; F.over = true; quiet(g.tween(0.45, k => F.dial.show(1 - k), 'out')); if (F.cur) { const b = F.cur; F.cur = null; quiet(g.tween(0.45, k => { b.position.copy(F.home).z -= 4 * k; b.fade(k * 0.99); }, 'in')); } F.S.leave(F.ham); for (const c of [F.sys, F.btc]) quiet(g.tween(0.9, (k, t) => { c.line.pulse(k); c.blocks.forEach((b, i) => b.lit(0.7 * Math.sin(PI * clamp(t * 1.6 - i * 0.35)))); }, 'lin')); g.sfx('good'); await g.wait(1.1); },
 };
