@@ -22,7 +22,7 @@ const B = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
 
 /** collects coloured parts and the bone (or the blend of two bones) that carries each of them */
 class Body {
-  constructor(lite) { D = lite ? 0.55 : 0.8; if (!surfaceLevel()) D *= 0.75; this.b = new Builder(3); this.lite = lite; this.bones = []; }
+  constructor(lite) { D = lite ? 0.8 : 1.3; if (!surfaceLevel()) D *= 0.62; this.b = new Builder(3); this.lite = lite; this.bones = []; }
   add(bone, geo, color, m, kind = 'cloth', blend = null) { this.b.add(geo, color, m, kind); this.bones.push([B[bone], blend && B[blend[0]], blend?.[1]]); return this; }
   geometry() {
     const L = this.b.g; L.forEach((g, i) => {
@@ -35,7 +35,9 @@ class Body {
 let D = 1; const sg = (n, min) => Math.max(min, Math.round(n * D));
 const tor = (r, t, a = 5, b = 12, arc = TAU) => new THREE.TorusGeometry(r, t, Math.max(t < 0.02 ? 3 : 4, Math.round(a * D)), Math.max(5, Math.round(b * D)), arc), cyl = (a, b, h, s = 8, v = 1, ...R) => new THREE.CylinderGeometry(a, b, h, sg(s, 4), v, ...R), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 1, 5), sph = (r, s, t, ...R) => new THREE.SphereGeometry(r, sg(s, 5), sg(t, 3), ...R), lat = (p, n) => new THREE.LatheGeometry(p, sg(n, 7));
 const ell = (rx, ry, rz, s = 10, t = 7) => sph(1, s, t).rotateY(-Math.PI / 2).scale(rx, ry, rz);
-const lathe = (pts, n = 14, sz = 1, fold = 0, nf = 7) => { const g = lat(pts.map(([r, y]) => new THREE.Vector2(r, y)), n), p = g.attributes.position; if (fold) { const y0 = pts[0][1], y1 = pts.at(-1)[1]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 + fold * Math.cos(a * nf) * clamp((y1 - p.getY(i)) / (y1 - y0)); p.setX(i, x * k); p.setZ(i, z * k); } } if (sz !== 1) g.scale(1, 1, sz); if (fold) g.computeVertexNormals(); return g; };
+/** a turned shape is open along one line: the normals of its two edges are made equal, so that no crease shows */
+const weld = (g, m) => { const N = g.attributes.normal, e = N.count - m, a = V3(0, 0, 0), b = V3(0, 0, 0); for (let i = 0; i < m; i++) { a.fromBufferAttribute(N, i).add(b.fromBufferAttribute(N, e + i)).normalize(); N.setXYZ(i, a.x, a.y, a.z); N.setXYZ(e + i, a.x, a.y, a.z); } };
+const lathe = (pts, n = 14, sz = 1, fold = 0, nf = 7) => { const g = lat(pts.map(([r, y]) => new THREE.Vector2(r, y)), n), p = g.attributes.position; if (fold) { const y0 = pts[0][1], y1 = pts.at(-1)[1]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 + fold * Math.cos(a * nf) * clamp((y1 - p.getY(i)) / (y1 - y0)); p.setX(i, x * k); p.setZ(i, z * k); } } if (sz !== 1) g.scale(1, 1, sz); if (fold) { g.computeVertexNormals(); weld(g, pts.length); } return g; };
 /** tapered limb from a to b */
 const limb = (a, b, r0, r1, s = 8) => { const d = b.clone().sub(a), l = d.length(); return cyl(r1, r0, l, s, 1).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z); };
 const dark = (c, k = 0.7) => C(c).multiplyScalar(k), mixc = (a, b, k) => C(a).lerp(C(b), k);
@@ -163,7 +165,7 @@ function stranger(o, cloak, hat, seed) {
 const geos = new Map(); let mats = null;
 /** the lantern they carry really lights them: a warm pool computed from the rest pose, no extra light in the scene */
 function materials() {
-  if (mats) return mats; const mk = lamp => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { rim: 0.16, key: 'people' + lamp, extraVert: '', extraFrag: lamp ? /* glsl */`{ vec3 lp = vec3(0.36, 0.42, 0.42) - vRest; float ld = dot(lp, lp); float lf = 0.055 / (0.05 + ld) * (0.45 + 0.55 * clamp(dot(normalize(lp + 1e-5), vRestN), -0.4, 1.0)); outgoingLight += diffuseColor.rgb * vec3(1.0, 0.62, 0.30) * clamp(lf, 0.0, 0.8) * (0.55 + 0.65 * uNight); }` : '' }), {});
+  if (mats) return mats; const mk = lamp => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { rim: 0.16, key: 'people' + lamp, extraVert: '', extraFrag: lamp ? /* glsl */`{ vec3 lp = vec3(0.36, 0.42, 0.42) - vRest; float ld = dot(lp, lp); float lf = 0.055 / (0.05 + ld) * (0.45 + 0.55 * clamp(dot(normalize(lp + 1e-5), vRestN), -0.4, 1.0)); outgoingLight += diffuseColor.rgb * vec3(1.0, 0.62, 0.30) * clamp(lf, 0.0, 0.8) * (0.55 + 0.65 * uNight); }` : '' }), {});
   mats = [0, 1].map(l => { const m = mk(l), f = m.onBeforeCompile, k = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f(sh, r); if (!l) return; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec3 vRestN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position; vRestN = normal;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec3 vRestN;'); }; m.customProgramCacheKey = () => k() + '|ppl' + l; return m; }); return mats;
 }
 const flameGeo = () => { let g = geos.get('flame'); if (!g) { const b = new Builder(); b.glow(cyl(0.058, 0.066, 0.13, 6), PAL.lamp, xf(0, -0.215, 0), 2.3); g = b.build().userData.glow.geometry; geos.set('flame', g); } return g; };

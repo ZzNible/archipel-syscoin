@@ -1,4 +1,5 @@
-// The sea: a real swell, reflections, a visible sea bed under turquoise shallows, foam that comes and goes, a wake, rain and phosphorescence.
+// The sea: calm and silky. A slow swell, long soft ripples, clear reflections, pale sand under turquoise shallows, one thin line of foam that breathes along
+// the shore, a gentle road of light under the sun and the moon, a wake behind the hulls, rain in a storm.
 import * as THREE from 'three';
 import { uniforms, SKY_GLSL, HAZE_GLSL, GUST_GLSL } from './env.js';
 import { clamp, smooth } from './noise.js';
@@ -7,7 +8,7 @@ import { current } from './quality.js';
 import { Ripples } from './render_ripples.js';
 
 // the same swell in the shader and in heightAt(): [direction in radians, wave length in metres, height in metres, speed in radians per second]
-const WAVES = [[0.55, 47, 0.250, 0.78], [1.15, 29, 0.175, 1.02], [0.05, 19, 0.115, 1.27], [1.85, 12.5, 0.070, 1.58], [-0.55, 8.2, 0.040, 1.96]].map(([a, l, h, w]) => { const k = 2 * Math.PI / l; return [Math.cos(a) * k, Math.sin(a) * k, h * 2.2, w]; });
+const WAVES = [[0.55, 52, 0.150, 0.66], [1.15, 33, 0.095, 0.86], [0.05, 21, 0.055, 1.08], [1.85, 13.5, 0.028, 1.34], [-0.55, 8.6, 0.013, 1.66]].map(([a, l, h, w]) => { const k = 2 * Math.PI / l; return [Math.cos(a) * k, Math.sin(a) * k, h * 2.2, w]; });
 const N3 = a => a.map(v => v.toFixed(5)).join(',');
 const SWELL_GLSL = /* glsl */`
   // y = height, xz = slope. Pointed crests, wide troughs.
@@ -59,8 +60,8 @@ export class Sea {
         vec3 V = cameraPosition - vWP; float dist = length(V); V /= dist; vec2 p = vWP.xz; float t = uTime;
         float ht = deep(p), depth = max(-ht, 0.0), gust = gustAt(p), near = exp(-dist*0.010);
         // ---- surface: swell + three layers of ripples, stronger under the gusts
-        vec2 r1 = rip(p*0.021 + vec2(t*0.0065,t*0.0042)), r2 = rip(p*0.063 - vec2(t*0.0130,-t*0.0088)), r3 = rip(rot(p)*0.171 + vec2(t*0.021,t*0.016));
-        float lane = smoothstep(0.34,0.66,texture2D(tNoise, p*0.0052+vec2(t*0.0006,0.0)).r), amp = (0.20 + 0.42*lane + 0.70*gust + 0.9*uStorm) * (0.28+0.72*smoothstep(0.0,3.0,depth)); vec2 sl = vSw.xz + (r1*0.62*exp(-dist*0.0022) + r2*0.50*exp(-dist*0.0085) + r3*0.42*near) * amp;
+        vec2 r1 = rip(p*0.013 + vec2(t*0.0044,t*0.0028)), r2 = rip(p*0.037 - vec2(t*0.0080,-t*0.0054)), r3 = rip(rot(p)*0.104 + vec2(t*0.0125,t*0.0096));
+        float lane = smoothstep(0.34,0.66,texture2D(tNoise, p*0.0052+vec2(t*0.0006,0.0)).r), amp = (0.15 + 0.20*lane + 0.26*gust + 0.9*uStorm) * (0.30+0.70*smoothstep(0.0,3.0,depth)); vec2 sl = vSw.xz + (r1*0.62*exp(-dist*0.0030) + r2*0.48*exp(-dist*0.0110) + r3*0.30*near) * amp;
         float wakeF = 0.0, wakeH = 0.0;
         if (uWake.w > 0.0) { vec2 wu = (p-uWake.xy)*uWake.z + 0.5; vec2 e2 = abs(wu-0.5)*2.0; float in1 = 1.0-smoothstep(0.80,0.98,max(e2.x,e2.y)); if (in1 > 0.0) { float e = 1.0/uWake.w; vec4 w0 = texture2D(tWake, wu); float wx = texture2D(tWake, wu+vec2(e,0.0)).r, wz = texture2D(tWake, wu+vec2(0.0,e)).r; sl += vec2(wx-w0.r, wz-w0.r)*uWake.z*uWake.w*1.15*in1; wakeF = w0.b*in1; wakeH = w0.r*in1; } }
         if (uStorm > 0.02 && dist < 90.0) sl += (rain(p*0.9, t) + rain(p*1.7+5.3, t*1.13)*0.8)*0.55*uStorm*(1.0-dist/90.0);
@@ -78,32 +79,29 @@ export class Sea {
         vec3 body = veil*(0.86+0.55*clamp(vSw.y+0.15,0.0,1.0));
         if (uBed > 0.5 && depth < 9.0 && dist < 420.0) {
           vec2 b = p - V.xz/max(V.y+0.25,0.35)*depth*0.62 + N.xz*depth*0.9; float bh = deep(b), bd = clamp(-bh, 0.0, 10.0); vec4 n0 = texture2D(tNoise, b*0.019), n1 = texture2D(tNoise, b*0.11);
-          vec3 sand = mix(vec3(0.80,0.66,0.47), vec3(0.93,0.82,0.60), n1.r) * (0.86+0.14*sin(dot(b,vec2(1.9,1.1))*1.7+n1.g*7.0)); float weed = smoothstep(0.50,0.62,n0.g*0.7+n1.g*0.35)*smoothstep(0.9,2.6,bd); sand = mix(sand, vec3(0.10,0.24,0.20)*(0.7+0.9*n1.g), weed*0.82);
-          float c1 = texture2D(tNoise, b*0.075+vec2(t*0.010,t*0.006)+N.xz*0.05).a, c2 = texture2D(tNoise, b*0.092-vec2(t*0.008,-t*0.011)).a; float ca = min(c1,c2)*2.6 + c1*c2*1.1; ca *= smoothstep(0.05,1.1,bd)*exp(-bd*0.24)*shade;
+          vec3 sand = mix(vec3(0.84,0.75,0.58), vec3(0.93,0.86,0.70), n1.r); sand *= mix(vec3(1.0), vec3(0.72,0.86,0.80), smoothstep(0.42,0.70,n0.g)*smoothstep(0.9,3.0,bd)*0.7);
+          float c1 = texture2D(tNoise, b*0.075+vec2(t*0.010,t*0.006)+N.xz*0.05).a, c2 = texture2D(tNoise, b*0.092-vec2(t*0.008,-t*0.011)).a; float ca = min(c1,c2)*1.7 + c1*c2*0.7; ca *= smoothstep(0.05,1.1,bd)*exp(-bd*0.30)*shade*exp(-dist*0.012);
           vec3 floorC = sand*(li + key*ca*2.1*(1.0+uNight*0.6)); body = mix(veil, floorC, T*exp(-path*0.045)*(1.0-smoothstep(4.5,8.8,depth))); // the bed is lost in the blue before it ends
         }
         // light going through the crests, towards the sun
         float into = max(dot(-V, normalize(uKeyDir*vec3(1.0,0.35,1.0))), 0.0); body += uShal*uKeyCol*0.10*shade*clamp(vSw.y*1.5+0.12+(r1.x+r2.y)*0.3,0.0,1.0)*into*into*(1.0-0.5*uNight);
         vec3 c = mix(body, refl, clamp(fres, 0.0, 0.96));
-        // ---- sun and moon on the water: a wide road and sharp sparks
+        // ---- sun and moon on the water: a wide, gentle road
         vec2 g3 = rip(rot(p)*0.127 + vec2(t*0.017,-t*0.012)) + rip(rot(rot(p))*0.223 - vec2(t*0.021,t*0.016)); vec3 Ns = normalize(vec3(-sl.x*0.72-g3.x*0.52*near, 1.0, -sl.y*0.72-g3.y*0.52*near));
         vec3 S1 = normalize(uSunDir+vec3(0.0,0.02,0.0)), H1 = normalize(V+S1), H2 = normalize(V+uMoonDir); float h1 = max(dot(Ns,H1),0.0), h2 = max(dot(Ns,H2),0.0), day = 1.0-uNight, sun = smoothstep(-0.04,0.05,uSunDir.y)*day*(1.0-uStorm);
-        c += uSunCol*(pow(h1,90.0)*0.42 + pow(h1,700.0)*7.0)*sun*(0.35+0.65*cl); c += vec3(0.62,0.76,1.0)*(pow(h2,110.0)*0.17 + pow(h2,900.0)*2.3)*uNight*uNight*(1.0-uStorm);
-        // tiny stars of light that open and close far away
-        float spk = texture2D(tRip, rot(p)*0.113+vec2(t*0.021,0.0)).b*texture2D(tRip, p*0.079-vec2(0.0,t*0.016)).b; spk = smoothstep(0.40,0.52,spk); c += mix(uSunCol*1.6*sun, vec3(0.7,0.82,1.0)*0.9, uNight)*spk*(pow(h1,26.0)*sun+pow(h2,30.0)*uNight)*exp(-dist*0.0045);
-        // ---- foam: crests under the gusts, sheets that climb the beach and draw back, the wake
-        float lace = texture2D(tRip, p*0.105 + N.xz*0.05 + vec2(t*0.004,-t*0.003)).a, fine = texture2D(tRip, p*0.31 - vec2(t*0.006,t*0.004)).a, broad = texture2D(tNoise, p*0.021).r; float net = lace*0.62+fine*0.45;
-        float cov = smoothstep(0.34-0.16*uStorm, 0.98, vSw.y*0.95 + gust*0.36 + (broad-0.5)*0.9 + uStorm*0.2), crest = smoothstep(1.0-0.72*cov, 1.22-0.55*cov, net)*smoothstep(0.10,0.45,cov);
-        float foam = crest*0.72*(1.0-smoothstep(140.0,300.0,dist));
-        if (depth < 7.5) { float sh = 0.0, n = (broad-0.5)*2.4; for (int i=0;i<3;i++){ float ph = fract(t*0.075 + float(i)/3.0 + broad*0.9), at = mix(6.4, -0.12, 1.0-(1.0-ph)*(1.0-ph)) + n*0.28*ph, w = mix(0.75,0.34,ph), x = depth-at; float line = smoothstep(-0.10,0.05,x)*smoothstep(w*2.6,0.0,x), life = smoothstep(0.0,0.30,ph)*(1.0-smoothstep(0.86,1.0,ph)); sh = max(sh, line*life*(0.16+0.84*smoothstep(4.6,0.9,at))*smoothstep(0.62-0.55*ph,0.92-0.45*ph,net+0.22*smoothstep(w*0.6,0.0,x))); }
-          float swash = 0.34+0.30*sin(t*0.47+broad*9.0), edge = smoothstep(swash, 0.0, depth); sh = max(sh, edge*smoothstep(0.30,0.62,net+edge*0.55)); foam = max(foam, sh*step(ht,0.6)); }
+        c += uSunCol*(pow(h1,64.0)*0.30 + pow(h1,420.0)*1.7)*sun*(0.45+0.55*cl); c += vec3(0.74,0.84,1.0)*(pow(h2,70.0)*0.15 + pow(h2,460.0)*0.85)*uNight*uNight*(1.0-uStorm);
+        // a few soft sparks that open and close on it
+        float spk = texture2D(tRip, rot(p)*0.113+vec2(t*0.021,0.0)).b*texture2D(tRip, p*0.079-vec2(0.0,t*0.016)).b; spk = smoothstep(0.42,0.56,spk); c += mix(uSunCol*0.7*sun, vec3(0.7,0.82,1.0)*0.35, uNight)*spk*(pow(h1,26.0)*sun+pow(h2,30.0)*uNight)*exp(-dist*0.0045);
+        // ---- foam: one thin line along the shore, a fainter one that comes in behind it, the wake; crests only in a storm
+        float lace = texture2D(tRip, p*0.105 + N.xz*0.05 + vec2(t*0.004,-t*0.003)).a, fine = texture2D(tRip, p*0.31 - vec2(t*0.006,t*0.004)).a, broad = texture2D(tNoise, p*0.021).r; float net = lace*0.62+fine*0.45, foam = 0.0;
+        if (uStorm > 0.02) { float cov = smoothstep(0.34-0.16*uStorm, 0.98, vSw.y*0.95 + gust*0.36 + (broad-0.5)*0.9 + uStorm*0.2); foam = uStorm*smoothstep(1.0-0.72*cov, 1.22-0.55*cov, net)*smoothstep(0.10,0.45,cov)*0.72*(1.0-smoothstep(140.0,300.0,dist)); }
+        if (depth < 5.0) { float aa = 0.02 + dist*0.0012, swash = 0.26+0.12*sin(t*0.42+broad*8.0), edge = smoothstep(swash+aa, swash-0.10-aa, depth), ph = fract(t*0.055+broad*0.7), a2 = mix(3.2, swash, 1.0-(1.0-ph)*(1.0-ph)), l2 = smoothstep(0.16+aa, 0.0, abs(depth-a2))*smoothstep(0.0,0.35,ph)*(1.0-smoothstep(0.78,1.0,ph))*smoothstep(0.30,0.62,net+0.18); foam = max(foam, max(edge*0.95, l2*0.42)*step(ht,0.6)); }
         foam = max(foam, clamp(wakeF*1.25,0.0,1.0)*smoothstep(0.62-0.55*clamp(wakeF,0.0,1.0),1.0-0.45*clamp(wakeF,0.0,1.0),net+0.12));
         // the light version draws its wake without simulation
         if (uBoat.w > 0.01 && uWake.w == 0.0) { vec2 q = p-uBoat.xy; float cs = cos(uBoat.z), sn = sin(uBoat.z), bx = -(q.x*sn+q.y*cs), by = abs(q.x*cs-q.y*sn); float arm = smoothstep(0.9,0.0,abs(by-bx*0.30))*smoothstep(26.0,1.0,bx)*step(0.0,bx) + smoothstep(1.3,0.2,by)*smoothstep(16.0,0.0,bx)*step(0.0,bx)*0.8; foam = max(foam, arm*uBoat.w*smoothstep(0.25,0.7,net)); }
-        vec3 fc = (li*1.05 + key*0.55*shade)*vec3(0.93,0.97,1.0); c = mix(c, fc, clamp(foam,0.0,1.0)*0.90);
-        // phosphorescence wakes up at night where the water is stirred
-        float ph = uNight*uNight*(1.0-uStorm*0.7); if (ph > 0.05) { float sp2 = smoothstep(0.60,0.74,texture2D(tNoise,p*0.21+vec2(t*0.004,0.0)).b)*smoothstep(0.52,0.66,texture2D(tNoise,p*0.034-vec2(t*0.003,t*0.002)).r); c += vec3(0.03,0.52,0.74)*ph*(foam*0.36 + wakeF*0.85 + abs(wakeH)*0.5 + sp2*0.34*near*(0.6+0.4*sin(t*1.7+p.x))); }
-        vec4 hz = sysHaze(-V, dist, cameraPosition.y); hz.w = max(hz.w, smoothstep(700.0, 1500.0, dist)); c = mix(c, hz.rgb, hz.w);
+        vec3 fc = (li*1.05 + key*0.55*shade)*vec3(0.95,0.98,1.0); c = mix(c, fc, clamp(foam,0.0,1.0)*0.82);
+        c += vec3(0.16,0.42,0.56)*uNight*uNight*(1.0-uStorm*0.7)*(foam*0.10 + wakeF*0.5 + abs(wakeH)*0.25); // a little light wakes up at night where the water is stirred
+        vec4 hz = sysAir(-V, dist, cameraPosition.y); hz.w = max(hz.w, smoothstep(700.0, 1500.0, dist)); c = mix(sysMelt(c, hz.rgb, sysCalm(vWP)), hz.rgb, hz.w);
         if (any(isnan(c)) || any(isinf(c))) c = uDeep;
         gl_FragColor = vec4(c,0.0); // see the note about alpha in env.js
         #include <tonemapping_fragment>

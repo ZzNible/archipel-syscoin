@@ -7,7 +7,8 @@ export const PLAZA_Y = 4.6;
 const hyp = Math.hypot;
 const hill = (x, z, cx, cz, r, h, p = 1.5) => { const d = hyp(x - cx, z - cz); return d < r ? Math.pow(1 - d / r, p) * h : 0; };
 const mesa = (x, z, cx, cz, r, edge, h) => h * smooth(r + edge, r, hyp(x - cx, z - cz));
-const ridge = (x, z, f, s) => 1 - Math.abs(fbm(x * f - s, z * f + s, 3)) * 2.2;
+/** crests, but round ones: the root keeps the fold from being a blade */
+const ridge = (x, z, f, s) => { const v = fbm(x * f - s, z * f + s, 2); return 1.16 - Math.sqrt(v * v + 0.008) * 2.1; };
 /** flat steps with worn edges */
 export const terrace = (h, step, sharp = 0.72) => { const q = h / step, i = Math.floor(q); return (i + smooth(sharp, 1, q - i)) * step; };
 const poly = (x, z, P) => { let b = 1e9, bi = 0, bk = 0; for (let i = 0; i < P.length - 1; i++) { const [d, k] = segDist(x, z, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1]); if (d < b) { b = d; bi = i; bk = k; } } return [b, bi + bk]; };
@@ -22,7 +23,7 @@ const poly = (x, z, P) => { let b = 1e9, bi = 0, bk = 0; for (let i = 0; i < P.l
 export const SHAPES = {
   forge: { R: 44, seed: 3, plaza: 15, coast: 0.86, rough: 0.1, lobes: [[180, 46, 9], [60, 22, 5], [-50, 22, 2], [0, 14, 4]], coves: [[-24, 40, 13], [22, 44, 11], [44, -26, 9]], spits: [[32, -8, 53, -13, 5, 2.2], [-32, 18, -41, 33, 3.4, 1.1], [2, 36, 4, 50, 3.4, 1]], beach: 11, shelf: 9,
     cliff: (x, z) => smooth(-14, -32, z), relief: (x, z, n) => {
-      const d = hyp(x, z + 33), a = Math.atan2(z + 33, x), c = clamp(1 - d / 31), ribs = noise2(a * 3.2 + 5, d * 0.06) * 3.4 + noise2(a * 7.5, 3) * 1.5; let v = Math.pow(c, 1.32) * 53 + ribs * Math.sin(Math.PI * clamp(c * 1.25)) ;
+      const d = hyp(x, z + 33), a = Math.atan2(z + 33, x), c = clamp(1 - d / 31), ribs = noise2(a * 3.2 + 5, d * 0.05) * 2.6; let v = Math.pow(c, 1.32) * 53 + ribs * Math.sin(Math.PI * clamp(c * 1.25)) ;
       const lip = 7.4 + noise2(a * 1.4, 9) * 1.3; v = d < lip + 2 ? lerp(v, 20.5, smooth(lip + 0.4, lip - 3.2, d)) : v; return v + hill(x, z, -31, -1, 14, 4.5, 1) + n * 2; },
     streams: [[2.1, 2.2, [-6, -38], [-12, -43], [-19, -46], [-27, -50], [-36, -58]]], ponds: [[-26, -6, 3.6, 8.4], [-31.5, -1.2, 3.8, 6.3], [-36, 5.4, 3.6, 3.7]], terr: [2.2, (x, z) => smooth(12, 3, hyp(x + 31, z + 1)) * 0.8],
     paths: [[1.2, [13, 6], [20, 8], [27, 9], [34, 14], [38, 21]], [0.9, [-13, 5], [-20, 7], [-27, 5]], [1.1, [0, 15], [2, 24], [-2, 33]]], pads: [[25, 4, 3], [31, 5.5, 3], [27, 15, 3.2], [35, 9, 2.6]] },
@@ -98,12 +99,12 @@ function stats(S) { // positions along a path, with a smoothed height for each
 export function rawHeight(S, x, z, o) {
   const r = hyp(x, z), py = S.py || PLAZA_Y; if (!S.wild && r < S.plaza - 0.5) { if (o) o.d = S.R; return py - 0.05; }
   const a = Math.atan2(x, z), ca = Math.cos(a), sa = Math.sin(a), s = S.seed;
-  let Rc = S.R * (S.coast + S.rough * fbm(ca * 1.4 + s, sa * 1.4 + s * 2, 3) + 0.035 * noise2(ca * 5 + s, sa * 5)); for (const [g, w, m] of S.lobes) { const e = Math.abs(Math.atan2(Math.sin(a - g * Math.PI / 180), Math.cos(a - g * Math.PI / 180))) * 180 / Math.PI; Rc += m * Math.exp(-e * e / (w * w)); }
-  let D = Rc - r + noise2(x * 0.35 + s, z * 0.35) * 0.5; for (const [cx, cz, cr] of S.coves) D = smin(D, hyp(x - cx, z - cz) - cr, 5);
+  let Rc = S.R * (S.coast + S.rough * fbm(ca * 1.4 + s, sa * 1.4 + s * 2, 2) + 0.02 * noise2(ca * 4 + s, sa * 4)); for (const [g, w, m] of S.lobes) { const e = Math.abs(Math.atan2(Math.sin(a - g * Math.PI / 180), Math.cos(a - g * Math.PI / 180))) * 180 / Math.PI; Rc += m * Math.exp(-e * e / (w * w)); }
+  let D = Rc - r + noise2(x * 0.15 + s, z * 0.15) * 0.5; for (const [cx, cz, cr] of S.coves) D = smin(D, hyp(x - cx, z - cz) - cr, 5);
   let main = D, sh = 0.9; for (const [ax, az, bx, bz, w, h] of S.spits) { const [d] = segDist(x, z, ax, az, bx, bz), e = w * (0.8 + 0.5 * noise2(x * 0.12 + s, z * 0.12)) - d; if (e > D - 3) sh = Math.max(sh, h); D = smax(D, e, 3.5); }
-  const cl = S.cliff(x, z), out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.052 + s, z * 0.052 - s, 4);
+  const cl = S.cliff(x, z), out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.045 + s, z * 0.045 - s, 2);
   let h = (S.base ?? (S.py ? 5 : PLAZA_Y * 0.84)) + S.relief(x, z, n, out) * out;
-  if (S.terr) { const k = S.terr[1](x, z); if (k > 0.01) h = lerp(h, terrace(h + noise2(x * 0.09 + 3, z * 0.09) * 1.3, S.terr[0]), k * (S.wild ? 1 : smooth(S.plaza + 2, S.plaza + 9, r))); }
+  if (S.terr) { const k = S.terr[1](x, z); if (k > 0.01) h = lerp(h, terrace(h + noise2(x * 0.06 + 3, z * 0.06) * 1.2, S.terr[0]), k * (S.wild ? 1 : smooth(S.plaza + 2, S.plaza + 9, r))); }
   if (D > 0) { const low = Math.min(0.22 + D * 0.1, sh) + noise2(x * 0.2, z * 0.2) * 0.12 * clamp(D), w = lerp(S.beach, 2.6, cl); h = lerp(low, h, smooth(lerp(1.6, 0.1, cl), w + 1.5, main)); h = Math.min(h, D * lerp(0.9, 9, cl) + 0.05); }
   else { const q = -D, L = lerp(S.shelf, 4, cl); h = S.lagoon ? -lerp(Math.min(q * 0.85, S.lagoon + noise2(x * 0.1, z * 0.1) * 0.5), 9.5, smooth(S.shelf * 0.62, S.shelf * 1.25, q)) : -9.5 * (1 - Math.exp(-q / L)) * lerp(1, 1.05, cl); }
   if (S.pass && z > 0) h = Math.min(h, lerp(-2.2, Math.max(h, -2.2), smooth(S.pass * 0.7, S.pass * 1.4, Math.abs(x + noise2(z * 0.3, s) * 0.8)))); // a way in for the sea
@@ -113,7 +114,7 @@ export function rawHeight(S, x, z, o) {
 
 /** samples the island once. Cells are `cell` metres wide, the grid is centred on the plaza. */
 export function sampleIsland(k, cell = 0.75) {
-  const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), top = S.roof ? new Float32Array(N * N).fill(-99) : null, raw = S.roof ? new Float32Array(N * N).fill(-10) : null, at = i => -ext + i * cell;
+  const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), soft = new Uint8Array(N * N).fill(1), top = S.roof ? new Float32Array(N * N).fill(-99) : null, raw = S.roof ? new Float32Array(N * N).fill(-10) : null, at = i => -ext + i * cell;
   const base = (x, z) => rawHeight(S, x, z); const dens = stats(S);
   const paths = (S.paths || []).map(p => { const q = dens(p.slice(1)), y = q.map(([x, z]) => Math.max(base(x, z), 0.5)), ys = y.map((_, i) => { let s = 0, c = 0; for (let j = -3; j <= 3; j++) if (y[i + j] != null) { s += y[i + j]; c++; } return s / c; }); return { w: p[0], q, y: ys }; });
   const streams = (S.streams || []).map(p => { const q = dens(p.slice(2)); let y = 99; const y0 = q.map(([x, z]) => y = Math.min(y, base(x, z))), ys = y0.map((_, i) => { let a = 0, c = 0; for (let j = -3; j <= 3; j++) { const u = y0[clamp(i + j, 0, y0.length - 1)]; a += u; c++; } return a / c; });
@@ -126,20 +127,22 @@ export function sampleIsland(k, cell = 0.75) {
     const x = at(i), z = at(j), r = hyp(x, z), id = j * N + i; if (r > ext) continue; let h = rawHeight(S, x, z);
     if ((S.wild || r > S.plaza - 1) && h > -3) {
       for (const p of pads) { const d = hyp(x - p.x, z - p.z); if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
-      for (const p of paths) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const dx = p.q[q][0] - x, dz = p.q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], [d1, k1] = segDist(x, z, A[0], A[1], M[0], M[1]), [d2, k2] = segDist(x, z, M[0], M[1], B[0], B[1]), f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], smooth(w + 0.5, w - 0.35, d)); } }
+      for (const p of paths) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const dx = p.q[q][0] - x, dz = p.q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], [d1, k1] = segDist(x, z, A[0], A[1], M[0], M[1]), [d2, k2] = segDist(x, z, M[0], M[1], B[0], B[1]), f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], clamp(0.5 + (w - d) * 0.3)); /* a distance, not a mask: its edge stays clean between two samples */ } }
       let wet = false;
-      for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
+      for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 1.6) soft[id] = 0; if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
       for (const p of streams) {
-        let b = 1e9, bi = 0; const Q = p.q; for (let q = 0; q < Q.length; q++) { const d = hyp(Q[q][0] - x, Q[q][1] - z); if (d < b) { b = d; bi = q; } } if (b >= p.w + 3) continue;
+        let b = 1e9, bi = 0; const Q = p.q; for (let q = 0; q < Q.length; q++) { const d = hyp(Q[q][0] - x, Q[q][1] - z); if (d < b) { b = d; bi = q; } } if (b >= p.w + 3) continue; if (b < p.w + 1.4) soft[id] = 0;
         const a = Math.max(0, bi - 1), c = Math.min(Q.length - 1, bi + 1), [d1, k1] = segDist(x, z, Q[a][0], Q[a][1], Q[bi][0], Q[bi][1]), [d2, k2] = segDist(x, z, Q[bi][0], Q[bi][1], Q[c][0], Q[c][1]), first = d1 < d2, d = Math.min(d1, d2, b), y0 = p.y[first ? a : bi], y1 = p.y[first ? bi : c], drop = (p.y[a] - p.y[c]) / (hyp(Q[a][0] - Q[c][0], Q[a][1] - Q[c][1]) || 1);
         const yb = lerp(y0, y1, first ? k1 : k2) - p.dig - clamp((drop - 0.4) * 1.1, 0, 2.2); // steep water hangs in front of the rock
         h = lerp(wet ? Math.min(h, yb) : Math.min(yb, Math.max(h, yb - 0.6)), h, smooth(p.w * 1.1, p.w + 2, d)); if (d < p.w + 0.5 && !wet) h = Math.max(h, yb - 0.05);
       }
     }
-    if (raw) raw[id] = h; if (S.canyon) { const [d, u] = poly(x, z, S.canyon), w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } }
+    if (raw) raw[id] = h; if (S.canyon) { const [d, u] = poly(x, z, S.canyon), w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (S.roof && d < w + 2.4) soft[id] = 0; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } }
     if (r > S.R * 1.13 && h > -3) h = lerp(h, -3.2, smooth(S.R * 1.13, S.R * 1.3, r + noise2(x * 0.12, z * 0.12) * 1.5)); // sand banks sink before the end of the mesh
     H[id] = h;
   }
+  // the sea has polished everything: two passes of a small blur round every edge, except at the lip of the water and of the caves
+  const T = new Float32Array(H.length); for (let q = 0; q < 2; q++) for (const [A, B, d] of [[H, T, 1], [T, H, N]]) for (let i = 0; i < A.length; i++) { const x = i % N, z = i / N | 0; B[i] = soft[i] && x && z && x < N - 1 && z < N - 1 && hyp(at(x), at(z)) > (S.plaza || -1) ? (A[i - d] + 2 * A[i] + A[i + d]) / 4 : A[i]; }
   return { S, k, ext, N, cell, H, way, top, raw, paths, streams, pads };
 }
 const bil = (A, G, x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= G.N - 1 || j >= G.N - 1) return -10; const a = u - i, b = v - j, k = j * G.N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.N] * (1 - a) + A[k + G.N + 1] * a) * b; };
