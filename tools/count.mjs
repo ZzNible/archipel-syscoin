@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { build } from './build.mjs'; import { slot } from './slot.mjs'; await slot();
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, nm = `count-${process.pid}.html`; await build(nm); const ids = (A[0] && !A[0].startsWith('--') ? A[0] : 'title,sea,forge,phares,ancre,fourches,jumeaux,genesis,pali,observatoire').split(',');
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] });
 for (const q of opt('q', 'high').split(',')) {
   const p = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto('file://' + path.resolve('dist/' + nm) + `?test=1&nr=1&q=${q}&lang=fr`); await p.waitForFunction('window.__game?.clock', null, { timeout: 60000 });
   for (const id of ids) {

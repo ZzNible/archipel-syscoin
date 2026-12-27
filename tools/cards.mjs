@@ -5,7 +5,7 @@ let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/op
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, which = ['card', 'express'].filter(k => A[0] === k || !['card', 'express'].includes(A[0])), nm = `cards-${process.pid}.html`; await build(nm);
 const small = 'Projet communautaire, non officiel · Unofficial community project · FR / EN';
 const say = { card: ['Archipel Syscoin', 'Un jeu pour comprendre Syscoin', 'A game to understand Syscoin'], express: ['Un paiement, trois gestes', 'Comprendre Syscoin en deux minutes', 'One payment, three moves: Syscoin in two minutes'] };
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] });
 for (const k of which) {
   const p = await (await b.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 })).newPage(); p.on('pageerror', e => console.log('ERR', e.stack));
   await p.goto('file://' + path.resolve('dist/' + nm) + `?test=1&q=high&lang=fr${k === 'express' ? '#express' : ''}`); await p.waitForFunction('window.__game?.clock||window.__lastError', null, { timeout: 90000 });
