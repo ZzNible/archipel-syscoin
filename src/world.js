@@ -47,7 +47,8 @@ function seaRocks(W, detail) {
 }
 
 export function buildWorld(scene, quality) {
-  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level, W = { isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [], hard: [] }; FINE.level = level; scene.add(W.group); W.forest = new Forest(level); W.group.add(W.forest.group); W.far = new Far();
+  const steps = [], mark = k => steps.push([k, Math.round(performance.now())]); mark('start');
+  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level, W = { steps, isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [], hard: [] }; FINE.level = level; scene.add(W.group); W.forest = new Forest(level); W.group.add(W.forest.group); W.far = new Far();
   for (const k of ORDER) {
     const I = ISLES[k], g = new THREE.Group(); g.position.set(I.p[0], 0, I.p[1]); g.name = k; const land = new THREE.Group(); land.rotation.y = I.ry; g.add(land);
     const ground = groundMesh(k, { step: [1.7, 1.3, 1][level], detail }); land.add(ground); const vg = vaultGeo(k); if (vg) { const m = new THREE.Mesh(vg, paintOf(k, detail)); m.castShadow = m.receiveShadow = true; m.name = 'vault'; land.add(m); W.hard.push(m); }
@@ -57,20 +58,21 @@ export function buildWorld(scene, quality) {
     W.group.add(g); W.isles[k] = { key: k, spec: I, group: g, land, stage, terrain: ground, pos: new THREE.Vector3(I.p[0], plazaY(k), I.p[1]), localHeight: local };
     /** height of the terrain in stage coordinates (0 = plaza) */
     W.isles[k].ground = (x, z) => gridAt(gridOf(k), x, z) - plazaY(k);
-    furnish(k, W.isles[k], W, level); { const I = W.isles[k]; for (const o of I.land.children) if (o.name === 'arch' || o.children.some(c => c.name === 'site')) W.far.watch(o, { x: I.pos.x, z: I.pos.z, r: I.spec.r * 0.8 }); }
+    mark(k + ' ground'); furnish(k, W.isles[k], W, level); mark(k + ' places'); { const I = W.isles[k]; for (const o of I.land.children) if (o.name === 'arch' || o.children.some(c => c.name === 'site')) W.far.watch(o, { x: I.pos.x, z: I.pos.z, r: I.spec.r * 0.8 }); }
   }
-  seaRocks(W, detail); { const before = new Set(W.group.children); buildWonders(W, level); for (const o of W.group.children) if (!before.has(o) && o !== W.forest.group) W.far.watch(o, Object.defineProperties({ r: 18 }, { x: { get: () => o.position.x }, z: { get: () => o.position.z } })); }
-  W.forest.build(); W.group.updateMatrixWorld(true); W.group.traverse(o => { if (o.isMesh && ['arch', 'vault', 'rocks'].includes(o.name)) W.solids.push(o); });
+  mark('isles'); seaRocks(W, detail); mark('sea rocks'); { const before = new Set(W.group.children); buildWonders(W, level); for (const o of W.group.children) if (!before.has(o) && o !== W.forest.group) W.far.watch(o, Object.defineProperties({ r: 18 }, { x: { get: () => o.position.x }, z: { get: () => o.position.z } })); }
+  mark('wonders'); W.forest.build(); mark('forest'); W.group.updateMatrixWorld(true); W.group.traverse(o => { if (o.isMesh && ['arch', 'vault', 'rocks'].includes(o.name)) W.solids.push(o); });
   // where the feet of the arches stand in the water, the sea draws its foam and the boat finds a floor
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(); for (const m of W.solids) if (m.name === 'arch') {
     const p = m.geometry.attributes.position, L = []; for (let i = 0; i < p.count; i += 3) for (let e = 0; e < 3; e++) { v1.fromBufferAttribute(p, i + e).applyMatrix4(m.matrixWorld); v2.fromBufferAttribute(p, i + (e + 1) % 3).applyMatrix4(m.matrixWorld); if (v1.y > 0 === v2.y > 0) continue; v1.lerp(v2, v1.y / (v1.y - v2.y)); L.push([v1.x, v1.z]); }
     while (L.length) { const g = [L.pop()]; for (let i = 0; i < g.length; i++) for (let k = L.length - 1; k >= 0; k--) if (Math.hypot(L[k][0] - g[i][0], L[k][1] - g[i][1]) < 2.4) g.push(...L.splice(k, 1)); if (g.length < 8) continue; const x = g.reduce((a, q) => a + q[0], 0) / g.length, z = g.reduce((a, q) => a + q[1], 0) / g.length, out = new Array(16).fill(0); if (heightAt(x, z) > 0) continue; for (const q of g) { const a = ((Math.atan2(q[1] - z, q[0] - x) / 6.2832) + 1) % 1 * 16, d = Math.hypot(q[0] - x, q[1] - z); for (const k of [Math.floor(a), Math.ceil(a) % 16]) out[k] = Math.max(out[k], d); } const r = out.reduce((a, d) => a + d, 0) / 16; for (let k = 0; k < 16; k++) if (!out[k]) out[k] = r; STACKS.push({ x, z, r: Math.max(...out), h: 2.5, out }); }
   }
   // who lives in the water and on the beaches
+  mark('feet of arches');
   const fish = [], crabs = [], RR = rng(7); for (const k of ORDER) { const I = ISLES[k]; let n = 0; for (let i = 0; i < 90 && n < (I.r > 60 ? 5 : 3); i++) { const a = RR() * 6.28, r = I.r * (0.95 + RR() * 0.4), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r; if (heightAt(x, z) > -2.2 || heightAt(x, z) < -8 || [0, 1, 2, 3].some(q => heightAt(x + Math.cos(q * 1.57) * 5, z + Math.sin(q * 1.57) * 5) > -0.7)) continue; fish.push([x, z, 5, [4, 6, 9][level], 0.16, 0.75 + RR() * 0.5, '#2b6076']); n++; } n = 0; for (let i = 0; i < 160 && n < 4; i++) { const a = RR() * 6.28, r = I.r * (0.8 + RR() * 0.35), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r, h = heightAt(x, z); if (h < 0.35 || h > 1.1) continue; const g = Math.atan2(heightAt(x, z + 1) - heightAt(x, z - 1), heightAt(x + 1, z) - heightAt(x - 1, z)); crabs.push({ x, z, a: g + 1.57, h: heightAt }); n++; } }
   for (const k in ISLET_POS) fish.push([ISLET_POS[k][0], ISLET_POS[k][1], 21, 10, 0.16, 0.8, '#2b6076']); awaken(W, level, { fish: fish.concat(W.fish), crabs, deep: (x, z) => heightAt(x, z) < -6 });
   W.group.add(farRing(760, 62, 3.1, '#8fa6bb', 1.15), farRing(980, 118, 8.4, '#9fb3c6', 1.2));
-  // height map for the sea shader: depth of the water, height of the shore
+  mark('life'); // height map for the sea shader: depth of the water, height of the shore
   const N = 832, ext = 282, data = new Uint16Array(N * N), F = THREE.DataUtils.toHalfFloat, D = new Float32Array(N * N).fill(-10), px = v => clamp(Math.round((v / (2 * ext) + 0.5) * N), 0, N), at = i => (i / N - 0.5) * 2 * ext;
   // round each land the bed goes on beyond its grid and sinks slowly, at a pace that changes along the coast: the shallows end like water, not like a plate
   const shelf = (cx, cz, r, soft) => { const R = r + soft, A = 512, rim = Float32Array.from({ length: A }, (_, k) => { const a = k / A * Math.PI * 2; return Math.min(-0.9, heightAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)); });
@@ -78,7 +80,7 @@ export function buildWorld(scene, quality) {
       const h = d < r ? Math.min(6, heightAt(x, z)) : rim[Math.round((Math.atan2(z - cz, x - cx) / Math.PI / 2 + 1) * A) % A]; if (h > -0.6 || d < r - soft * 0.85) { D[o] = Math.max(D[o], h); continue; }
       const m = clamp(0.5 + 0.9 * fbm(x * 0.021 + 7, z * 0.021 - 3, 3)), from = r - soft * 0.85 * (1 - m), to = r + soft * (0.25 + 0.75 * m); D[o] = Math.max(D[o], lerp(h, -10, smooth(from, to, d) * Math.max(smooth(-0.6, -2.2, h), smooth(r - 3, r, d)))); } };
   for (const k in ISLES) shelf(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.4, 34); for (const k in ISLET_POS) shelf(ISLET_POS[k][0], ISLET_POS[k][1], gridOf(k).ext * 0.985, 20); for (const s of STACKS) shelf(s.x, s.z, s.r * 1.55, 5); D.forEach((h, i) => { const u = i % N, v = i / N | 0; data[i] = F(lerp(-10, h, smooth(0, 16, Math.min(u, v, N - 1 - u, N - 1 - v)))); }); // open sea all around: the last row goes on for ever
-  const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; W.depthTex = tex; W.extent = ext;
+  const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; mark('depth map'); W.depthTex = tex; W.extent = ext;
   /** every frame: wind, level of detail, everything that moves on land */
   // houses and small trees too far away to be told apart in the waves are left out of the reflection
   const far = []; let out = []; const v0 = new THREE.Vector3(), faint = (app, cam) => {
