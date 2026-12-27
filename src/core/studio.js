@@ -90,7 +90,7 @@ function studio() {
 }
 
 // ---------- the pose ----------
-const TURN = -0.50, HEADS = 0.36, MOOD = { calm: { smile: 0.62, glad: 0.26, shut: 0.15 }, talk: { shut: 0.08, smile: 0.35, open: 0.62, up: 0.2 }, blink: { smile: 0.62, glad: 0.22, shut: 1 }, joy: { smile: 1.15, glad: 0.85, open: 0.46, up: 0.55 }, ask: { smile: 0.05, open: 0.16, up: 0.45, one: 1, wide: 0.35 } }; // the shoulders turn away, the face comes back to the reader
+const TURN = -0.50, HEADS = 0.36, MOOD = { calm: { smile: 0.62, glad: 0.24, shut: 0.06 }, talk: { shut: 0.04, smile: 0.35, open: 0.62, up: 0.2 }, blink: { smile: 0.62, glad: 0.22, shut: 1 }, joy: { smile: 1.15, glad: 0.85, open: 0.46, up: 0.55 }, ask: { smile: 0.05, open: 0.16, up: 0.45, one: 1, wide: 0.35 } }; // the shoulders turn away, the face comes back to the reader
 function pose(p, mood) {
   const J = p.joints; for (const n in J) { J[n].rotation.set(0, 0, 0); J[n].scale.setScalar(1); if (J[n].userData.r) J[n].position.copy(J[n].userData.r); } p.position.set(0, 0, 0); p.rotation.set(0, TURN, 0); J.root.parent.scale.setScalar(1); p.userData.skin.onBeforeRender = () => {}; p.userData.skin.frustumCulled = false;
   for (const n of ['L', 'R']) { const k = n === 'L' ? 1 : -1; J['arm' + n].rotation.set(-0.06, 0, 0.05 * k); J['tool' + n].scale.setScalar(1e-4); }
@@ -117,7 +117,7 @@ export function* photograph(role, r) {
   draw(() => { r.setRenderTarget(K.out); r.clear(); quad(K.dev, K.out); }); const px = new Uint8Array(W * H * 4); let ready = false, bad = false; r.readRenderTargetPixelsAsync(K.out, 0, 0, W, H, px).then(() => { ready = true; }, () => { bad = true; });
   while (!ready && !bad) yield 'wait'; for (const p of P) p.userData.skin.skeleton.dispose(); if (bad) return null;
   { const o = ((H - 1 - (S >> 1)) * W + S + (S >> 1)) * 4; if (px[o + 3] < 200) return null; } // the middle of a face is never empty
-  const c = document.createElement('canvas'), x = c.getContext('2d'), L = []; c.width = c.height = S; for (let n = 0; n < FRAMES.length; n++) { const im = x.createImageData(S, S), ox = n % COLS * S, oy = H - 1 - (n / COLS | 0) * S; for (let j = 0; j < S; j++) { const o = ((oy - j) * W + ox) * 4; im.data.set(px.subarray(o, o + S * 4), j * S * 4); } x.putImageData(im, 0, 0); L.push(c.toDataURL('image/webp', 0.88)); yield; } return L;
+  const c = document.createElement('canvas'), x = c.getContext('2d'), L = []; c.width = c.height = S; for (let n = 0; n < FRAMES.length; n++) { const im = x.createImageData(S, S), ox = n % COLS * S, oy = H - 1 - (n / COLS | 0) * S; for (let j = 0; j < S; j++) { const o = ((oy - j) * W + ox) * 4; im.data.set(px.subarray(o, o + S * 4), j * S * 4); } x.putImageData(im, 0, 0); L.push(c.toDataURL('image/webp', 0.9)); yield; } return L;
 }
 
 // ---------- the queue: who is photographed, and when ----------
