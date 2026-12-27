@@ -5,11 +5,12 @@ import { noise3 } from '../core/noise.js';
 import { sweep } from '../core/sculpt.js';
 import { Foliage } from '../core/foliage.js';
 import { turned, Lamp } from '../core/stage_set.js';
+import { memo } from './set_ancre.js';
 
 export const GATE = { x: -8.0, z: -8.2, ry: 0.72, r: 2.95, y: 3.36, s: 0.86 };
 const fine = () => current().veg >= 1 ? 2 : current().veg >= 0.5 ? 1 : 0, rr = (i, s = 1) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); }, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), C = h => new THREE.Color(h), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 /** a colour that changes from place to place: from a to b, then moss or dirt */
-const mix = (a, b, f = 1.4, amp = 1, more = null) => { const t = Object.assign(new THREE.Color(), { pure: true }), A = C(a), B = C(b); return (x, y, z) => { t.copy(A).lerp(B, clamp(0.4 + noise3(x * f, y * f, z * f) * amp + noise3(x * f * 4.3, y * f * 4.3, z * f * 4.3) * amp * 0.4)); more?.(t, x, y, z); return t; }; };
+const mix = (a, b, f = 1.4, amp = 1, more = null) => { const t = Object.assign(new THREE.Color(), { pure: true }), A = C(a), B = C(b); return memo((x, y, z) => { t.copy(A).lerp(B, clamp(0.4 + noise3(x * f, y * f, z * f) * amp + noise3(x * f * 4.3, y * f * 4.3, z * f * 4.3) * amp * 0.4)); more?.(t, x, y, z); return t; }); };
 const MOSS = C('#5a6630'), granite = (top = 9) => mix('#8d8a82', '#6f6d67', 2.2, 0.9, (t, x, y, z) => t.lerp(MOSS, clamp((noise3(x * 1.3 + 4, y * 1.3, z * 1.3) + 0.30 - y * 3.8 / top) * 1.8) * 0.6)), dark = (a = '#4a3426', b = '#2f231c') => mix(a, b, 1.6, 1.1), tile = () => mix('#6a6e72', '#4d5054', 3.0, 1.2, (t, x, y, z) => t.lerp(MOSS, clamp(noise3(x * 0.9 + 9, y * 0.9, z * 1.4) * 2.2 - 0.75) * 0.6));
 /** stone that a chisel cut a very long time ago: facets, and nothing quite straight */
 const rough = (g, k = 0.012, f = 5) => { const q = g.index ? g.toNonIndexed() : g, p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x + noise3(x * f, y * f, z * f) * k, y + noise3(x * f + 9, y * f, z * f) * k, z + noise3(x * f, y * f + 9, z * f) * k); } q.computeVertexNormals(); return q; };
