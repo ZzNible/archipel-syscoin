@@ -76,7 +76,7 @@ async function pull(ctx, S, web, code) {
     const fin = n => { live = false; h.off(); G.off(); off(); ctx.onKey = was; ctx.hint = null; done(n); };
     const h = S._wide({ at: rowAt(0), onDown: e => { if (!e) return; on = true; keyed = false; ring = null; k0 = web.k; y0 = ctx.pointer.y; G.rest(true); ctx.sfx('pick'); }, onMove: () => { if (on) want = clamp(k0 + (ctx.pointer.y - y0) / step(), 0, 15); }, onUp: (e, cancel) => { if (!on) return; on = false; if (cancel || want < 4) { want = 0; G.rest(false); if (!cancel) ctx.toast('e3'); return; } fin(under()); } });
     h.obj = hold; ctx.onKey = k => { if (ctx.ui.dlg || document.querySelector('#card')) return false; const arrows = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[k], go = k === ' ' || k === 'Enter'; if (!arrows && !go) return false; keyed = true; G.rest(true); if (ring == null) { want = go ? 15 : k === 'ArrowDown' ? Math.min(15, want + 1) : want; return true; } if (go) { fin(ring); return true; } const q = ring + arrows; if (q >= 16 && q < 256 && (Math.abs(arrows) > 1 || q >> 4 === ring >> 4)) { ring = q; ctx.sfx('tick'); } return true; };
-    ctx.hint = { drag: h, to: { obj: end }, do: () => { keyed = true; want = 15; quiet(ctx.wait(1).then(() => { if (live) fin(9 * 16 + 9); })); } };
+    ctx.hint = { drag: h, to: { obj: end }, do: () => { keyed = true; G.rest(true); want = 15; quiet(ctx.wait(1).then(() => { if (live) fin(9 * 16 + 9); })); } };
   });
   S.g.remove(hold, end); ctx.objective(null); web.size.fill(1); const row = n >> 4, col = n & 15, d = m => Math.hypot((m >> 4) - row, (m & 15) - col), near = [...Array(256).keys()].filter(m => m !== n && d(m) < 1.2);
   // the dot opens: red, with a cross. Then the red runs from it through everything that is false

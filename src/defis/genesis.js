@@ -7,12 +7,12 @@ import { Lot, Slot, Lily } from '../levels/genesis_parts.js';
 
 const text = {
   fr: {
-    _title: 'Le ballet des preuves', _rule: 'Règle le plus de lots possible, **dans l’ordre**, chacun avec sa propre preuve.', _how: 'Touche un [[batch|lot]] pour le confier à une [[prover|fleur]], puis touche la fleur dès que sa [[proof|preuve]] brille.', _learn: 'Plus de machines, c’est plus rapide. Mais chaque preuve est vérifiée, et chaque lot se règle à son tour.',
+    _title: 'Le ballet des preuves', _rule: 'Règle le plus de lots possible, **dans l’ordre**, chacun avec sa propre preuve.', _how: 'Touche un [[batch|lot]] pour le confier à une [[prover|fleur]], puis touche la fleur dès que sa [[proof|preuve]] brille.', _learn: 'Plus de machines, c’est plus rapide. Le but : chaque preuve vérifiée, et chaque lot réglé à son tour.',
     raw: 'Pas encore prête : Core refuse une preuve inachevée.', far: 'Trop en avance : le lot {n} doit passer d’abord.', fake: 'Une croix : cette preuve est fausse, Core la refuse.', full: 'File pleine : confie un lot, les suivants attendent.', busy: 'Chaque fleur s’occupe d’un seul lot à la fois.',
     more: '+1 fleur', seen: 'Bien vu !', run: 'Cascade ×{n}', heavy: 'Lot long : sa preuve prend deux fois plus de temps.', forger: 'Une **croix** ? N’y touche pas : la preuve est fausse.',
   },
   en: {
-    _title: 'Ballet of proofs', _rule: 'Settle as many batches as you can, **in order**, each with its own proof.', _how: 'Tap a [[batch|batch]] to hand it to a [[prover|flower]], then tap the flower as soon as its [[proof|proof]] shines.', _learn: 'More machines means more speed. Yet every proof is checked, and every batch waits its turn to settle.',
+    _title: 'Ballet of proofs', _rule: 'Settle as many batches as you can, **in order**, each with its own proof.', _how: 'Tap a [[batch|batch]] to hand it to a [[prover|flower]], then tap the flower as soon as its [[proof|proof]] shines.', _learn: 'More machines means more speed. The goal: every proof checked, and every batch settled in turn.',
     raw: 'Not ready yet: Core refuses an unfinished proof.', far: 'Too far ahead: batch {n} has to go first.', fake: 'A cross: this proof is false, Core refuses it.', full: 'Line full: hand one over, the next ones are waiting.', busy: 'Each flower works on one batch at a time.',
     more: '+1 flower', seen: 'Spotted!', run: 'Cascade ×{n}', heavy: 'Long batch: its proof takes twice as long.', forger: 'A **cross**? Leave it alone: the proof is false.',
   },
