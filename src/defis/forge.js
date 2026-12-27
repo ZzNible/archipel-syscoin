@@ -38,7 +38,7 @@ class Forge {
   }
   /** a phone turned in the middle of a game keeps the upright picture, smaller: it stays under the clock, and the names give way to their colour */
   get turned() { return this.port && !this.g.portrait; }
-  get look() { return this.turned ? { y0: 0.2, y1: 0.97 } : this.port ? { y0: 0.125, y1: 0.80 } : this.flat ? { y0: 0.14, y1: 0.97 } : { y0: 0.125, y1: 0.86 }; }
+  get look() { return this.turned ? { y0: 0.2, y1: 0.9 } : this.port ? { y0: 0.125, y1: 0.80 } : this.flat ? { y0: 0.14, y1: 0.97 } : { y0: 0.125, y1: 0.86 }; }
   /** a block of clear glass, new or used before */
   block() { const b = this.spare.pop() || this.S.block({ kind: 'clear', size: SIDE, pays: 0 }), i = this.n++; b.eyes?.removeFromParent(); b.eyes = null; b.u.uAxis.value.set(0, 0, 0); b.tint('clear', 1); b.clear(1).lit(0).heavy(0); b.gone = 0; b.free = false; b.fade(0); b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.show(3 + i % 3, false); this.S.g.add(b); return b; }
   drop(b) { b.fade(1); this.S.g.add(b); this.spare.push(b); }
