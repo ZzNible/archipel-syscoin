@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { patch, uniforms } from './env.js';
 import { current } from './quality.js';
 import { rng, noise3 } from './noise.js';
-import { surface, annotate, writeSurface, dress, kindOf, KIND, noiseTile } from './surface.js';
+import { surface, annotate, writeSurface, dress, kindOf, KIND, PAVING, noiseTile } from './surface.js';
 import { person } from './people.js';
 
 export { THREE, rng, surface, KIND };
@@ -115,7 +115,7 @@ export class Builder {
     const lit = list === this.g; let kd = 0, g = geo.index ? geo.toNonIndexed() : geo.clone(), s = null; const fn = typeof color === 'function', n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position;
     if (lit) { // which matter, and where each point lies on its piece
       let id = kind == null ? 0 : typeof kind === 'number' ? kind : KIND[kind] ?? 0; if (kind == null) { if (fn) { const o = Math.floor(n / 2); id = kindOf(color(p.getX(o), p.getY(o), p.getZ(o), o), geo); if ((id === KIND.brass && !/^(Box|Cylinder|Torus|Tube|Extrude|RoundedBox|Lathe|Shape)/.test(geo.type)) || id === KIND.tile) id = KIND.stone; } else id = kindOf(color, geo); }
-      kd = id; const seed = (this.n++ * 37 + 11) % 256; if (geo.userData.aU) { const S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { S[i * 4] = id; S[i * 4 + 1] = seed; S[i * 4 + 3] = 2; } s = { S, U: geo.userData.aU }; } else s = annotate(geo, g, m, id, seed);
+      kd = id; const seed = (this.n++ * 37 + 11) % 256; if (geo.userData.aU) { const S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { S[i * 4] = id; S[i * 4 + 1] = seed; S[i * 4 + 2] = geo.userData.style || 0; S[i * 4 + 3] = 2; } s = { S, U: geo.userData.aU }; } else s = annotate(geo, g, m, id, seed);
     }
     if (m) g.applyMatrix4(m);
     for (const q of Object.keys(g.attributes)) if (q !== 'position' && q !== 'normal') g.deleteAttribute(q);
@@ -289,8 +289,8 @@ export const arch = {
   lamp(b, x, y, z, h = 2.2, col = PAL.lamp) {
     const H = 0.26 + h * 0.16; b.add(G.cyl(0.045, 0.075, H, 10), PAL.stoneL, xf(x, y, z), 'plaster'); b.add(G.cyl(0.075, 0.05, 0.035, 10), PAL.brass, xf(x, y + H - 0.01, z), 'brass'); b.glow(G.sph(0.105, 14, 10), new THREE.Color(col).lerp(_c.set(PAL.lamp), 0.7), xf(x, y + H + 0.11, z), 1.25);
   },
-  /** the plaza of an island: one calm disc of pale stone, its top at y. Thin rings, fine marks near the rim and a trace of brass are drawn by its matter (see surface.js). c1 only tints it a little; c2 and rings belong to the old paving */
-  plaza(b, r, y = 0, c1 = PAL.stoneL) { const g = disc(r), c = new THREE.Color(PAL.stoneL).lerp(tone(_c.set(c1)), 0.12); c.pure = true; b.add(g, c, xf(0, y, 0), 'plaza'); },
+  /** the plaza of an island, its top at y: worn paving that the meadow invades from the rim. style: 'rings', 'slabs', 'herringbone' (bricks), 'deck' (boards), 'gravel' (raked), drawn by surface.js. c1 leans its tone a little */
+  plaza(b, r, y = 0, c1 = PAL.stoneL, style = 'rings') { const g = disc(r), c = new THREE.Color({ herringbone: '#94644d', deck: PAL.wood, gravel: '#c4bdae' }[style] || PAL.stoneL).lerp(tone(_c.set(c1)), 0.12); g.userData.style = PAVING[style] || 0; c.pure = true; b.add(g, c, xf(0, y, 0), 'plaza'); },
   /** a flight of thin pale steps going down */
   stairs(b, x, y, z, ry, n, w = 3, c = PAL.stoneL) { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), k = new THREE.Color(c).lerp(_c.set(PAL.stoneL), 0.7); for (let i = 0; i < n; i++) b.add(G.rbox(w, 0.36, 0.72, 0.045), k, M.clone().multiply(xf(0, -(i + 1) * 0.3 + 0.12, i * 0.55 + 0.03)), 'floor'); },
   /** a landing stage of light oak on slim posts */

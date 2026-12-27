@@ -9,6 +9,8 @@ import { rng } from './noise.js';
 import { matter, MATTER_GLSL } from './matter.js';
 
 export const KIND = { none: 0, stone: 1, wood: 2, plaster: 3, tile: 4, brass: 5, iron: 6, cloth: 7, paper: 8, leaf: 9, crystal: 10, skin: 11, hair: 12, leather: 13, straw: 14, rope: 15, floor: 16, plain: 17, metal: 18, plaza: 19, brick: 20, ashlar: 21, bark: 22, moss: 23, slate: 4 };
+/** patterns of the ground of a plaza, see arch.plaza() in kit.js */
+export const PAVING = { rings: 0, slabs: 1, herringbone: 2, deck: 3, gravel: 4 };
 const GRAIN = new Set([KIND.wood, KIND.brass, KIND.iron, KIND.metal, KIND.leather, KIND.rope, KIND.straw, KIND.hair]); // their grain runs along the piece
 const _c = new THREE.Color(), _h = { h: 0, s: 0, l: 0 };
 
@@ -161,18 +163,28 @@ const MAIN = /* glsl */`
     if (amount > 0.0) { m = sMat(L, U * sc + of, dx * sc, dy * sc); col *= mix(vec3(1.0), m.c / matFar(L), amount); push += m.n * bump; }
     col *= 0.94 + 0.12 * h1; col *= 1.0 + (texture2D(tNoise, vWP.xz * 0.043 + vWP.y * vec2(0.061, 0.037)).r - 0.5) * (skin || cloth || hair ? 0.0 : 0.34); // the same stone is never twice the same grey
     float gl = 1.0 - m.r; sSpec = 0.13; sPow = exp2(2.0 + 7.0 * gl);
-    if (plaza) { // rings of worn slabs round one great stone, moss in the joints, the meadow that comes back over the rim
-      float d = max(length(U), 1e-3), R = H.x; vec2 rq = U / d, tq = vec2(-rq.y, rq.x); float pr = length(vec2(dot(dx, rq), dot(dy, rq))) + 1e-4, pt = length(vec2(dot(dx, tq), dot(dy, tq))) + 1e-4; // metres per pixel along the radius and along the ring: seen at a low angle the two are very different
+    if (plaza) { // worn paving, moss in the joints, the meadow that comes back over the rim. Its pattern is told by the piece (see PAVING)
+      float style = vSid.z, d = max(length(U), 1e-3), R = H.x, n = 1.0, ring = 0.0, er, et, joint = 1.0, grain = M_slab, gs = 1.0 / TILE_slab; vec2 rq = U / d, tq = vec2(-rq.y, rq.x), ax = rq, ay = tq, turn = vec2(1.0, 0.0); vec3 q, q2; float pr = length(vec2(dot(dx, rq), dot(dy, rq))) + 1e-4, pt = length(vec2(dot(dx, tq), dot(dy, tq))) + 1e-4; // metres per pixel along the radius and along the ring: seen at a low angle the two are very different
       #define RB(i) ((i) + 0.16 * sin((i) * 2.7))
       #define JB(q) ((q) + 0.5 * (sH(vec2(mod(q, n), ring)).x - 0.5))
-      float kk = (d - 1.25) / 0.94, ring = floor(kk); if (kk < RB(ring)) ring -= 1.0; else if (kk >= RB(ring + 1.0)) ring += 1.0; ring = max(ring, -1.0); float r0 = ring < 0.0 ? -9.0 : 1.25 + 0.94 * RB(ring), r1 = 1.25 + 0.94 * RB(ring + 1.0);
-      float n = floor(6.2831853 * max(r0, 0.0) / 1.42 + 1.5), x = (atan(U.y, U.x) / 6.2831853 + 0.5 + sH(vec2(ring, 3.0)).x) * n, j = floor(x); if (x < JB(j)) j -= 1.0; else if (x >= JB(j + 1.0)) j += 1.0; float a0 = JB(j), a1 = JB(j + 1.0); j = mod(j, n);
-      vec3 q = sH(vec2(j + 31.0, ring + 9.0)), q2 = sH(vec2(j + 7.0, ring + 50.0)); float g = q.x * 6.2831853; mat2 rot = mat2(cos(g), sin(g), -sin(g), cos(g)); m = sMat(M_slab, rot * U / TILE_slab + q2.xy, rot * dx / TILE_slab, rot * dy / TILE_slab); push = m.n * rot + (q2.yz - 0.5) * 0.075;
-      float ir = (A.g - 0.5) * 0.035 + (m.h - 0.5) * 0.03, er = min(d - r0, r1 - d) + ir, et = (ring < 0.0 ? 9.0 : min(x - a0, a1 - x) / n * 6.2831853 * d) + ir;
-      float jr = 1.0 - (1.0 - smoothstep(0.010 - pr * 0.5, 0.030 + pr * 0.6, er)) * min(1.0, 0.045 / pr), jt = 1.0 - (1.0 - smoothstep(0.010 - pt * 0.5, 0.030 + pt * 0.6, et)) * min(1.0, 0.045 / pt), on = jr * jt;
-      push += (d - r0 < r1 - d ? -rq : rq) * smoothstep(0.10, 0.0, er) * 0.5 * mid + (x - a0 < a1 - x ? -tq : tq) * smoothstep(0.10, 0.0, et) * 0.5 * mid;
-      col *= m.c / matFar(M_slab) * mix(0.84, 1.10, q.y); col = mix(col, col * vec3(1.08, 0.95, 0.80), step(0.78, q.z) * 0.6); col = mix(col, col * vec3(0.86, 0.90, 0.95), step(q.z, 0.16) * 0.6);
-      float ln = sLine(d - R * 0.36, 0.055, pr); // one ring of bronze goes round the lesson
+      if (style < 0.5) { // rings round one great stone
+        float kk = (d - 1.25) / 0.94; ring = floor(kk); if (kk < RB(ring)) ring -= 1.0; else if (kk >= RB(ring + 1.0)) ring += 1.0; ring = max(ring, -1.0); float r0 = ring < 0.0 ? -9.0 : 1.25 + 0.94 * RB(ring), r1 = 1.25 + 0.94 * RB(ring + 1.0);
+        n = floor(6.2831853 * max(r0, 0.0) / 1.42 + 1.5); float x = (atan(U.y, U.x) / 6.2831853 + 0.5 + sH(vec2(ring, 3.0)).x) * n, j = floor(x); if (x < JB(j)) j -= 1.0; else if (x >= JB(j + 1.0)) j += 1.0; float a0 = JB(j), a1 = JB(j + 1.0); j = mod(j, n);
+        q = sH(vec2(j + 31.0, ring + 9.0)); q2 = sH(vec2(j + 7.0, ring + 50.0)); er = min(d - r0, r1 - d); et = ring < 0.0 ? 9.0 : min(x - a0, a1 - x) / n * 6.2831853 * d; ax *= d - r0 < r1 - d ? -1.0 : 1.0; ay *= x - a0 < a1 - x ? -1.0 : 1.0; turn = vec2(cos(q.x * 6.2831853), sin(q.x * 6.2831853));
+      } else if (style < 1.5 || (style > 2.5 && style < 3.5)) { // rows: great slabs, or the boards of a deck
+        bool deck = style > 1.5; float w = deck ? 0.27 : 1.12, l = deck ? 3.4 : 1.75; ring = floor(U.y / w); n = 97.0; float x = U.x / l + sH(vec2(ring, 3.0)).x * 7.0 + 40.0, j = floor(x); if (x < JB(j)) j -= 1.0; else if (x >= JB(j + 1.0)) j += 1.0; float a0 = JB(j), a1 = JB(j + 1.0), y = U.y / w - ring;
+        q = sH(vec2(j + 31.0, ring + 9.0)); q2 = sH(vec2(j + 7.0, ring + 50.0)); er = min(y, 1.0 - y) * w; et = min(x - a0, a1 - x) * l; ax = vec2(0.0, y < 0.5 ? -1.0 : 1.0); ay = vec2(x - a0 < a1 - x ? -1.0 : 1.0, 0.0); pr = length(vec2(dx.y, dy.y)) + 1e-4; pt = length(vec2(dx.x, dy.x)) + 1e-4; if (deck) { grain = M_oak; gs = 1.0 / TILE_oak; joint = 0.25; } else if (q.x > 0.5) turn = vec2(-1.0, 0.0);
+      } else if (style < 2.5) { // bricks laid in herringbone
+        const float w = 0.24; vec2 p = U / w, i = floor(p), f = p - i, z = vec2(2.0, 1.0); float k = mod(i.x - i.y, 4.0); if (k > 0.5 && k < 1.5) { i.x -= 1.0; f.x += 1.0; } else if (k > 1.5) { z = vec2(1.0, 2.0); if (k < 2.5) { i.y -= 1.0; f.y += 1.0; } }
+        q = sH(i + 57.0); q2 = sH(i + 150.0); er = min(f.y, z.y - f.y) * w; et = min(f.x, z.x - f.x) * w; ax = vec2(0.0, f.y < z.y * 0.5 ? -1.0 : 1.0); ay = vec2(f.x < z.x * 0.5 ? -1.0 : 1.0, 0.0); pr = length(vec2(dx.y, dy.y)) + 1e-4; pt = length(vec2(dx.x, dy.x)) + 1e-4; joint = 0.4;
+      } else { q = vec3(0.5); q2 = vec3(0.5); er = et = 9.0; grain = M_sand; gs = 1.0 / TILE_sand; } // gravel, raked in rings
+      mat2 rot = mat2(turn.x, turn.y, -turn.y, turn.x); m = sMat(grain, rot * U * gs + q2.xy, rot * dx * gs, rot * dy * gs); push = m.n * rot + (q2.yz - 0.5) * 0.075 * joint;
+      if (style > 3.5) { float k = 1.0 - smoothstep(0.02, 0.09, pr), a = d / 0.17 + (A.r - 0.5) * 0.5, s0 = sin(a * 6.2831853); push = m.n * 0.6 + rq * s0 * 0.42 * k; col *= 1.0 - 0.16 * k * smoothstep(0.2, 1.0, cos(a * 6.2831853)); m.n = vec2(0.0); }
+      float ir = ((A.g - 0.5) * 0.035 + (m.h - 0.5) * 0.03) * joint, jw = 0.030 * mix(0.45, 1.0, joint); er += ir; et += ir;
+      float jr = 1.0 - (1.0 - smoothstep(jw * 0.33 - pr * 0.5, jw + pr * 0.6, er)) * min(1.0, jw * 1.5 / pr), jt = 1.0 - (1.0 - smoothstep(jw * 0.33 - pt * 0.5, jw + pt * 0.6, et)) * min(1.0, jw * 1.5 / pt), on = jr * jt;
+      push += (ax * smoothstep(0.10 * joint, 0.0, er) + ay * smoothstep(0.10 * joint, 0.0, et)) * 0.5 * mid;
+      col *= m.c / matFar(grain) * mix(style > 1.5 && style < 2.5 ? 0.70 : 0.84, style > 1.5 && style < 2.5 ? 1.25 : 1.10, q.y); col = mix(col, col * vec3(1.08, 0.95, 0.80), step(0.78, q.z) * 0.6); col = mix(col, col * vec3(0.86, 0.90, 0.95), step(q.z, 0.16) * 0.6);
+      float ln = style > 2.5 ? 0.0 : sLine(d - R * 0.36, 0.055, length(vec2(dot(dx, rq), dot(dy, rq))) + 1e-4); // one ring of bronze goes round the lesson
       #if SQ > 0
       { float wild = d - (R - 1.3) + (A.r - 0.5) * 3.2 + (A.g - 0.5) * 1.0; if (on < 0.995 || wild > -1.2) { vec2 mu = U / TILE_moss; Mat z = matG(M_moss, mu, dx / TILE_moss, dy / TILE_moss); float gro = clamp(smoothstep(0.0, 1.5, wild) * 1.3 - (m.h - 0.5) * 0.5 + (1.0 - on) * step(-1.2, wild) * 0.5, 0.0, 1.0); vec3 soil = mix(vec3(0.115, 0.090, 0.062), z.c * 0.85, smoothstep(0.38, 0.62, A.r + (z.h - 0.5) * 0.2)); col = mix(soil, col, on); push = mix(z.n * 0.7, push, on); gro = smoothstep(0.45, 0.62, gro); col = mix(col, z.c * vec3(0.92, 0.88, 0.80), gro); push = mix(push, z.n, gro); m.o = mix(z.o, m.o, on); ln *= 1.0 - gro; on *= 1.0 - gro; } }
       #else
