@@ -1,5 +1,5 @@
 // Pictures of the interface alone, over a still picture of a scene: a second each, instead of a minute for the whole game.
-// node tools/lab.mjs '[["name","js that uses ui and app",seconds]]' [--size WxH] [--mobile] [--night] [--lang en] [--bg picture] [--us 0..2] [--left] [--live (movements on)] [--dpr 2] [--no old] [--faces]
+// node tools/lab.mjs '[["name","js that uses ui and app",seconds]]' [--size WxH] [--mobile] [--night] [--lang en] [--bg picture] [--us 0..2] [--left] [--live (movements on)] [--dpr 2] [--no old] [--keys (focus visible)] [--faces]
 // --no old leaves the old style sheet out; --faces photographs the ten portraits once, for the next pictures. List may also be the path of a .json or .mjs file.
 import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import * as esbuild from 'esbuild'; import { slot } from './slot.mjs';
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
@@ -28,10 +28,10 @@ const write = n => fs.writeFileSync(page, `<!DOCTYPE html><html><head><meta char
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const n of nights) { write(n); for (const [W, H] of sizes) for (const lang of langs) {
   const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: +opt('dpr', 1) }), p = await cx.newPage(); p.on('console', m => { const t = m.text(); if (m.type() !== 'log' && !/GPU stall|GroupMarker|Failed to load resource/i.test(t)) console.log('>', t.slice(0, 700)); }); p.on('pageerror', e => console.log('ERR', e.stack.slice(0, 900)));
-  await p.goto('file://' + page + `?lang=${lang}&night=${n}&isle=${opt('isle', 'phares')}${opt('us') ? '&us=' + opt('us') : ''}${has('left') ? '&left' : ''}${has('live') ? '&live' : ''}`); await p.evaluate('window.ready');
+  await p.goto('file://' + page + `?lang=${lang}&night=${n}&isle=${opt('isle', 'phares')}${opt('us') ? '&us=' + opt('us') : ''}${has('left') ? '&left' : ''}${has('live') ? '&live' : ''}`); await p.evaluate('window.ready'); if (!has('keys')) await p.mouse.click(W / 2, H / 3); /* a hand is on the mouse: no focus ring, unless --keys asks for it */
   if (has('faces')) { fs.writeFileSync(FACES, JSON.stringify(await p.evaluate('window.shoot()'))); console.log('faces written'); await cx.close(); break; }
   const end = `${nights.length > 1 || n ? (n ? '-n' : '-d') : ''}${sizes.length > 1 ? `-${W}x${H}` : ''}${langs.length > 1 ? '-' + lang : ''}`;
-  for (const [name, code, w = 0.35] of list) { try { const r = await p.evaluate(code || '0'); if (typeof r === 'string' || typeof r === 'number') console.log(name + end, r); } catch (e) { console.log('EVAL', name, e.message.slice(0, 500)); } await p.waitForTimeout(w * 1000); if (name) await p.screenshot({ path: `${root}shots/${name}${end}.png` }); }
+  for (const [name, code, w = 0.35] of list) { try { const r = await p.evaluate(c => { const r = (0, eval)(c || '0'); return typeof r === 'string' || typeof r === 'number' ? r : 0; /* never waits for a promise: an arrival waits for its button */ }, code); if (typeof r === 'string' || typeof r === 'number') console.log(name + end, r); } catch (e) { console.log('EVAL', name, e.message.slice(0, 500)); } await p.waitForTimeout(w * 1000); if (name) await p.screenshot({ path: `${root}shots/${name}${end}.png` }); }
   await cx.close();
 } }
 await b.close(); fs.rmSync(page, { force: true });

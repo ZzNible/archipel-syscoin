@@ -50,9 +50,9 @@ h1,h2,h3{font-weight:640;letter-spacing:-.022em;line-height:1.12;text-wrap:balan
 .sheet h2{font-size:var(--h2)}.sheet h3{font-size:var(--t3)}.sheet p{text-wrap:pretty}
 .x{position:absolute;z-index:3;top:14px;right:14px;width:44px;height:44px;background:var(--soft);box-shadow:none}.x:hover{background:var(--bluebg)}.x.bk{right:auto;left:14px}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
-/* where a mechanism stands today: a word and a dot, never the colour alone */
-.st{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 9px;border-radius:999px;color:var(--mint);background:var(--mintbg);font:620 var(--t0)/1.3 var(--font);letter-spacing:0;white-space:nowrap}.st:before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
-.st.testnet{color:var(--violet);background:var(--violetbg)}.st.integration{color:var(--orange);background:var(--orangebg)}.st.research,.st.timeless{color:var(--ink2);background:var(--soft)}.st:is(.testnet,.integration,.research):before{background:none;box-shadow:inset 0 0 0 2px currentColor}
+/* where a mechanism stands today: a word and a dot, never the colour alone. --sc and --sg are the two tones of a state, for any other piece */
+.st-mainnet{--sc:var(--mint);--sg:var(--mintbg)}.st-testnet,.st.testnet{--sc:var(--violet);--sg:var(--violetbg)}.st-integration,.st.integration{--sc:var(--orange);--sg:var(--orangebg)}.st-research,.st-timeless,.st.research,.st.timeless{--sc:var(--ink2);--sg:var(--soft)}
+.st{position:relative;display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 9px;border-radius:999px;color:var(--sc,var(--mint));background:var(--sg,var(--mintbg));font:620 var(--t0)/1.3 var(--font);letter-spacing:0;white-space:nowrap}.st:before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}.st:is(.st-testnet,.st-integration,.st-research,.testnet,.integration,.research):before{background:none;box-shadow:inset 0 0 0 2px currentColor}
 
 /* ---------- signs: emblems, faces, lights, medals ---------- */
 /* the emblem of an island on its soft tile */

@@ -24,12 +24,12 @@ const I = {
   core: '<rect x="4" y="4.5" width="6.5" height="15" rx="2"/><rect x="13.5" y="8.5" width="6.5" height="11" rx="2"/><path d="M4 9.5h6.5M13.5 13.5H20M10.5 15h3"/>', zksys: '<path d="M12 20.3v-9M12 13.8c0-4-2.5-6.3-7.5-6.3 0 4.3 2.7 6.3 7.5 6.3zM12 11.3c0-3.8 2.5-6.1 7.5-6.6 0 4.5-2.7 6.6-7.5 6.6z"/>', pali: '<circle cx="8.3" cy="15.7" r="4"/><path d="M11.2 12.8 19.7 4.3M16 8l2.8 2.8M13.5 10.5l1.7 1.7"/>',
   all: '<rect x="4.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="4.5" width="6" height="6" rx="1.8"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.8"/><rect x="13.5" y="13.5" width="6" height="6" rx="1.8"/>',
 };
-const HAND = 'M9 11V5.5a1.7 1.7 0 0 1 3.4 0V11m0-1.5a1.7 1.7 0 0 1 3.3 0V12a1.6 1.6 0 0 1 3.3.4v2.8c0 3.3-2.3 5.8-5.7 5.8-2.6 0-4-1.1-5.2-3l-2.6-4.2c-.9-1.6 1-2.9 2.2-1.6L9 13.8', hand = `<g class="gh"><path d="${HAND}" transform="translate(2.4 4.4) scale(.82)" stroke-width="2.3"/></g>`;
-/** the gestures: the same hand, and what it does. The parts that move (.gh, .gr, .ga, .gd) are animated by lesson.css, and each picture is understood without movement */
+const HAND = 'M9 11V5.5a1.7 1.7 0 0 1 3.4 0V11m0-1.5a1.7 1.7 0 0 1 3.3 0V12a1.6 1.6 0 0 1 3.3.4v2.8c0 3.3-2.3 5.8-5.7 5.8-2.6 0-4-1.1-5.2-3l-2.6-4.2c-.9-1.6 1-2.9 2.2-1.6L9 13.8', hand = `<g class="gsh"><path d="${HAND}" transform="translate(2.4 4.4) scale(.82)" stroke-width="2.3"/></g>`;
+/** the gestures: the same hand, and what it does. The parts that move (.gsh, .gsr, .gsa, .gsd) are animated by lesson.css, and each picture is understood without movement */
 Object.assign(I, {
-  tap: `${hand}<path class="gr" d="M6.9 9.3a4.7 4.7 0 1 1 8.6 0"/>`, hold: `${hand}<circle class="gr" cx="11.2" cy="7.4" r="4.8" pathLength="1"/>`,
-  drag: `${hand}<path class="ga" d="M4.5 3.6h12M14.2 1.5l2.4 2.1-2.4 2.1"/>`, swipe: `${hand}<path class="ga" d="M3.8 7.2C6 3 12.3 1.6 17.3 4.7M17.7 1.5v3.4h-3.4"/>`,
-  pick: '<circle cx="6.3" cy="7.5" r="2.6"/><circle cx="6.3" cy="16.5" r="2.6"/><path d="M12.2 7.5h7.8M12.2 16.5h7.8"/><circle class="gd" cx="6.3" cy="7.5" r=".6"/>',
+  tap: `${hand}<path class="gsr" d="M6.9 9.3a4.7 4.7 0 1 1 8.6 0"/>`, hold: `${hand}<circle class="gsr" cx="11.2" cy="7.4" r="4.8" pathLength="1"/>`,
+  drag: `${hand}<path class="gsa" d="M4.5 3.6h12M14.2 1.5l2.4 2.1-2.4 2.1"/>`, swipe: `${hand}<path class="gsa" d="M3.8 7.2C6 3 12.3 1.6 17.3 4.7M17.7 1.5v3.4h-3.4"/>`,
+  pick: '<circle cx="6.3" cy="7.5" r="2.6"/><circle cx="6.3" cy="16.5" r="2.6"/><path d="M12.2 7.5h7.8M12.2 16.5h7.8"/><circle class="gsd" cx="6.3" cy="7.5" r=".6"/>',
 });
 export const icon = (k, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${I[k] || I.shard}</svg>`;
 
