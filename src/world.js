@@ -10,6 +10,7 @@ import { furnish } from './world_places.js';
 import { Forest } from './world_flora.js';
 import { buildWonders, SPOTS, COURSE_GATES, PLACES } from './world_wonders.js';
 import { awaken } from './world_life.js';
+import { farRanges } from './world_far.js';
 
 export { PLAZA_Y, ISLES, toWorld, toStage, SPOTS };
 /** the story, island after island: how a block is made, why everybody agrees, what is built on top, and the finale */
@@ -30,13 +31,7 @@ export function heightAt(x, z, y) {
   return h;
 }
 
-// ---------- far scenery ----------
-/** a range of round hills on the horizon, one pale tone: the haze does the rest */
-function farRing(radius, h, seed, tone, soft) {
-  const N = 360, pos = [], idx = [], a0 = new THREE.Color(tone); for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), m = Math.max(0, fbm(c * 2.1 + seed, s * 2.1 - seed, 3) + 0.14), y = Math.pow(m, soft) * h * smooth(0, 0.12, m); pos.push(c * radius, -4, s * radius, c * (radius + 20), y - 3, s * (radius + 20)); if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, mat(tone, { unlit: true, side: THREE.DoubleSide })); m.frustumCulled = false; return m;
-}
-
+// ---------- lone rocks ----------
 /** a few lone rocks and sea stacks out at sea, one mesh per sector. The bay stays free: it belongs to the boat and to the thread of light */
 function seaRocks(W, detail) {
   const R = rng(99), sect = [[], [], [], [], [], []], put = (x, z, r, h, stack) => { const a = Math.floor(((Math.atan2(z, x) / 6.2832) + 1) % 1 * 6), s = Math.floor(R() * 900) + 1; if (Math.hypot(x - 108, z - 176) < 56) return; /* the water where the voyage starts */ const q = toStage('pali', x, z); if (q[1] < -40 && Math.abs(q[0] - 8) < 26) [x, z] = toWorld('pali', q[0] + 55, q[1]); /* behind the lesson of the garden, only the sea */ if (stack) { const g = stackGeo(r, h, s, { seg: 20, rows: 14, waist: 0.3 }); g.translate(x, 0, z); sect[a].push(g); STACKS.push({ x, z, r: r * 0.95, h }); } else { sect[a].push(boulders([[x, h * 0.2 - 0.3, z, r, s, h / r]])); if (r > 1.2) STACKS.push({ x, z, r: r * 0.8, h: h * 0.6 }); } };
@@ -68,7 +63,7 @@ export function buildWorld(scene, quality) {
   // who lives in the water and on the beaches
   const fish = [], crabs = [], RR = rng(7); for (const k of ORDER) { const I = ISLES[k]; let n = 0; for (let i = 0; i < 90 && n < (I.r > 60 ? 5 : 3); i++) { const a = RR() * 6.28, r = I.r * (0.95 + RR() * 0.4), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r; if (heightAt(x, z) > -2.2 || heightAt(x, z) < -8 || [0, 1, 2, 3].some(q => heightAt(x + Math.cos(q * 1.57) * 5, z + Math.sin(q * 1.57) * 5) > -0.7)) continue; fish.push([x, z, 5, [4, 6, 9][level], 0.16, 0.75 + RR() * 0.5, '#2b6076']); n++; } n = 0; for (let i = 0; i < 160 && n < 4; i++) { const a = RR() * 6.28, r = I.r * (0.8 + RR() * 0.35), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r, h = heightAt(x, z); if (h < 0.35 || h > 1.1) continue; const g = Math.atan2(heightAt(x, z + 1) - heightAt(x, z - 1), heightAt(x + 1, z) - heightAt(x - 1, z)); crabs.push({ x, z, a: g + 1.57, h: heightAt }); n++; } }
   for (const k in ISLET_POS) fish.push([ISLET_POS[k][0], ISLET_POS[k][1], 21, 10, 0.16, 0.8, '#2b6076']); awaken(W, level, { fish: fish.concat(W.fish), crabs, deep: (x, z) => heightAt(x, z) < -6 });
-  W.group.add(farRing(760, 62, 3.1, '#8fa6bb', 1.15), farRing(980, 118, 8.4, '#9fb3c6', 1.2));
+  W.group.add(farRanges(level));
   // height map for the sea shader: depth of the water, height of the shore
   const N = 832, ext = 282, data = new Uint16Array(N * N), F = THREE.DataUtils.toHalfFloat, D = new Float32Array(N * N).fill(-10), px = v => clamp(Math.round((v / (2 * ext) + 0.5) * N), 0, N), at = i => (i / N - 0.5) * 2 * ext;
   // round each land the bed goes on beyond its grid and sinks slowly, at a pace that changes along the coast: the shallows end like water, not like a plate
