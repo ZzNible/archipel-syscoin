@@ -6,7 +6,7 @@ let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/op
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, has = n => A.includes('--' + n);
 const id = A[0], mobile = has('mobile'), [W, H] = (opt('size') || (mobile ? '390x844' : '1280x720')).split('x').map(Number), lang = opt('lang', 'fr'), tag = opt('tag', process.pid), skills = opt('skill', '0.35,0.65,0.9').split(',').map(Number), seeds = opt('seeds', '1').split(',').map(Number), shots = +opt('shots', 0), dir = opt('out', `shots/defi-${id}${mobile ? '-m' : ''}`);
 const out = `defi-${tag}.html`; await build(out); let fail = 0, n = 0; if (shots) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); }
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] });
 const BOT = (skill, seed) => { // runs inside the page
   const A = window.__game, g = A.ctx, inp = A.input, dom = inp.dom; let a = seed * 7919 + 13; const R = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, N = () => (R() + R() + R() + R() - 2) * 0.9;
   let cur = null, due = 0, noise = 0, bad = false, lost = 0, seen = 0, cool = 0, aim = null; const ev = (type, x, y) => dom.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 7, isPrimary: true, pointerType: 'mouse', bubbles: true, button: 0 }));
