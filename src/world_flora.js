@@ -110,5 +110,5 @@ export function plant(k, isle, W, level, { occ = [], extra = [] } = {}) {
   const thin = [0.4, 0.66, 1]; for (const [im, far] of near) { const p = w(im), full = im.count; W.lods.push({ x: p.x, z: p.z, r: im.boundingSphere.radius, set: d => { im.visible = d < far * [0.5, 0.75, 1][W.now] && (W.now > 0 || im.name !== 'tuft'); if (!im.visible) return; const n = Math.round(full * thin[W.now] / thin[level]); if (im.count !== n) im.count = n; } }); }
   return list;
 }
-const grassG = {}; const grassGeo = l => grassG[l] ||= tuftGeo(l === 2 ? 11 : 6);
+const grassG = {}; const grassGeo = l => grassG[l] ||= tuftGeo(l === 2 ? 9 : 6);
 export { mergeGeometries, noise2, smooth };

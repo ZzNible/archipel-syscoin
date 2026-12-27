@@ -88,10 +88,10 @@ export const G = {
   slab: (w = 1, h = 1, d = 1) => new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0),
   cyl: (rt = 1, rb = 1, h = 1, s = 10) => new THREE.CylinderGeometry(rt, rb, h, sides(s, Math.max(rt, rb))).translate(0, h / 2, 0),
   cone: (r = 1, h = 1, s = 8) => new THREE.ConeGeometry(r, h, sides(s, r)).translate(0, h / 2, 0),
-  sph: (r = 1, s = 10, t = 8) => fine() ? new THREE.SphereGeometry(r, Math.max(s, r > 1 ? 26 : r > 0.3 ? 20 : r > 0.08 ? 12 : s), Math.max(t, r > 1 ? 16 : r > 0.3 ? 12 : r > 0.08 ? 8 : t)) : new THREE.SphereGeometry(r, s, t),
+  sph: (r = 1, s = 10, t = 8) => fine() ? new THREE.SphereGeometry(r, Math.max(s, r > 1 ? 26 : r > 0.4 ? 18 : r > 0.08 ? 12 : s), Math.max(t, r > 1 ? 16 : r > 0.4 ? 11 : r > 0.08 ? 8 : t)) : new THREE.SphereGeometry(r, s, t),
   dome: (r = 1, s = 20, t = 8) => new THREE.SphereGeometry(r, sides(s, r), fine() ? Math.max(t, 12) : t, 0, Math.PI * 2, 0, Math.PI / 2),
   /** a smooth ball. d: how fine */
-  ico: (r = 1, d = 0) => new THREE.IcosahedronGeometry(r, Math.max(d, fine() ? (r > 1 ? 4 : r > 0.35 ? 3 : r > 0.12 ? 2 : 1) : r > 0.35 ? 2 : 1)),
+  ico: (r = 1, d = 0) => new THREE.IcosahedronGeometry(r, Math.max(Math.min(d, 2), fine() ? (r > 2 ? 4 : r > 0.7 ? 3 : r > 0.2 ? 2 : 1) : r > 0.6 ? 2 : 1)),
   oct: (r = 1) => new THREE.OctahedronGeometry(r, 0),
   tor: (r = 1, t = 0.1, s = 6, n = 32) => new THREE.TorusGeometry(r, t, fine() && t > 0.03 && s > 4 ? Math.max(s, 8) : s, fine() && r > 0.8 && n > 12 ? Math.max(n, 48) : n),
   ring: (a, b, n = 48) => new THREE.RingGeometry(a, b, n).rotateX(-Math.PI / 2),
@@ -101,7 +101,7 @@ export const G = {
     return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -d / 2);
   },
   /** a pebble: round, polished, never twice the same. How fine it is follows its size */
-  rock: (r = 1, seed = 1) => { const g = new THREE.IcosahedronGeometry(1, fine() ? (r > 1 ? 4 : r > 0.4 ? 3 : 2) : r > 0.5 ? 2 : 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-3), p = q.attributes.position, k = seed * 3.7;
+  rock: (r = 1, seed = 1) => { const g = new THREE.IcosahedronGeometry(1, fine() ? (r > 2 ? 4 : r > 0.9 ? 3 : r > 0.3 ? 2 : 1) : r > 0.6 ? 2 : 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-3), p = q.attributes.position, k = seed * 3.7;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = r * (0.92 + 0.24 * noise3(x * 0.8 + k, y * 0.8, z * 0.8 - k)); p.setXYZ(i, x * s * 1.05, y * s * 0.8, z * s * 0.95); } q.computeVertexNormals(); return q; },
   /** rounded box with soft normals, centred */
   rbox: (w, h, d, r = 0.12, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, r),
