@@ -32,11 +32,13 @@ class Forge {
     const P = this.P = S.board({ at: port ? [0, 3.7, 0.8] : [5.4, 3.05, 0.8], tall: 76, wide: 92 }), a = port ? 0.86 : flat ? 1.05 : 1.15, b = port ? 1.0 : flat ? 1.2 : 1.34;
     this.home = P([50, 65], [50, 53]); this.R = 1.88; this.dial = S.add(new Swing(this.R, SWING + 0.09, flat ? 1.35 : 1)); this.dial.position.copy(this.home); this.dial.draw(0); this.top = this.home.clone().add(V(0, SIDE / 2, 0)); this.lift = port ? 0.46 : 0.5; this.under = this.home.clone().add(V(0, -this.R - P.m(port ? 50 : 48), 0)); this.word = flat ? this.home.clone().add(V(-1.95, 2.18, 0)) : this.under; // a phone held sideways has no room for a word under the dial
     const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: flat ? 0.34 : 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
-    this.sys = row('sys', a, 17, 20, port ? 200 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 200 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
+    this.sys = row('sys', a, 17, 20, port ? 184 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 184 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
     this.wing = ['#4c97ff', '#ff9a3c'].map(color => { const l = S.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color, width: 0.05, tail: 0.5 })); l.k(0); return l; });
     this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.2 : 0.85; this.ham.traverse(o => { o.castShadow = false; }); /* its shadow would fall far aside, a stain without a cause */ this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
   }
-  get look() { return this.port ? { y0: 0.125, y1: 0.80 } : this.flat ? { y0: 0.14, y1: 0.97 } : { y0: 0.125, y1: 0.86 }; }
+  /** a phone turned in the middle of a game keeps the upright picture, smaller: it stays under the clock, and the names give way to their colour */
+  get turned() { return this.port && !this.g.portrait; }
+  get look() { return this.turned ? { y0: 0.2, y1: 0.97 } : this.port ? { y0: 0.125, y1: 0.80 } : this.flat ? { y0: 0.14, y1: 0.97 } : { y0: 0.125, y1: 0.86 }; }
   /** a block of clear glass, new or used before */
   block() { const b = this.spare.pop() || this.S.block({ kind: 'clear', size: SIDE, pays: 0 }), i = this.n++; b.eyes?.removeFromParent(); b.eyes = null; b.u.uAxis.value.set(0, 0, 0); b.tint('clear', 1); b.clear(1).lit(0).heavy(0); b.gone = 0; b.free = false; b.fade(0); b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.show(3 + i % 3, false); this.S.g.add(b); return b; }
   drop(b) { b.fade(1); this.S.g.add(b); this.spare.push(b); }
@@ -66,8 +68,8 @@ export const defi = {
   async setup(g) {
     const F = g.F = new Forge(g), S = F.S; S.calm(); S.steps = 0; g.burst = g.ring = () => {}; g.messages({ port: 78, wide: 'low', flat: 'side' });
     const T = g.dial = { c: 0, s: START, e: 0, b: START * HEART[0], n: -SWING, v: 0 }; F.dial.set(T.n, 0, T, 0, 0, 0); g.count = { sys: 0, btc: 0 }; g.signs = [F.sys, F.btc].map(c => g.tag(V(c.at.x, c.floor, c.at.z), `${g.t(c.kind)} 0`, { cls: `num ${c.kind}`, side: 'down', line: false }));
-    F.on = k => { g.count[k]++; g.signs[k === 'sys' ? 0 : 1].set(`${g.t(k)} ${g.count[k]}`); };
-    quiet(F.sys.show(0.7)); quiet(F.btc.show(0.7)); F.P.look({ dur: 1.5, pitch: 0.1, fov: 22, area: F.look }); quiet(F.next()); quiet(g.wait(0.5).then(() => g.tween(0.7, k => F.dial.draw(k), 'io')));
+    const write = k => g.signs[k === 'sys' ? 0 : 1].set(`${F.turned ? '' : g.t(k) + ' '}${g.count[k]}`); F.on = k => { g.count[k]++; write(k); }; let turned = F.turned; g.on(() => { if (turned !== F.turned) { turned = F.turned; write('sys'); write('btc'); } });
+    quiet(F.sys.show(0.7)); quiet(F.btc.show(0.7)); F.P.look({ dur: 1.5, pitch: 0.1, fov: 22, area: { get y0() { return F.look.y0; }, get y1() { return F.look.y1; } } }); quiet(F.next()); quiet(g.wait(0.5).then(() => g.tween(0.7, k => F.dial.draw(k), 'io')));
   },
   async run(g) {
     const { F, dial: T } = g, still = g.app.reduced;
