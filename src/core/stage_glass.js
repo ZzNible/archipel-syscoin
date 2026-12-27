@@ -97,6 +97,7 @@ void main(){
     #if TIER > 0
     vec2 px = max(vec2(0.007, 0.021)*uNumS, fwidth(uv)*0.7); float k1 = texture2D(uNum, uv + vec2(-px.x, px.y), -0.6).a, k2 = texture2D(uNum, uv - vec2(-px.x, px.y), -0.6).a; c *= 1.0 - 0.42*k1*(1.0 - k)*uNumK*(1.0 - 0.5*uClear); c += (uC*0.5 + 0.2)*k2*(1.0 - k)*0.22*uNumK; ink *= 1.0 - 0.26*(1.0 - k1)*k; // cut into the glass: the upper edge is in the shade, the lower one catches the light
     #endif
+    float well = smoothstep(0.02, 0.50, texture2D(uNum, uv, 1.7).a)*smoothstep(0.0, 0.20, uv.y)*smoothstep(1.0, 0.82, uv.y)*smoothstep(0.0, 0.03, uv.x)*(1.0 - uClear)*(1.0 - uDust)*mix(0.24, 0.74, smoothstep(1.3, 0.6, uDense)); c = mix(c, uB*0.55 + uA*0.35, well*(1.0 - k)*uNumK); // pale glass is a little deeper around the figures, so that white enamel stays readable
     c = mix(c, ink*mix(0.90, 1.0, day), k*0.96*uNumK); } }
   // abandoned: dust lies on it, thicker on top and along the foot; it no longer mirrors anything
   if (uDust > 0.003) { vec2 q = an.y > 0.7 ? vO.xz : an.x > 0.7 ? vO.zy : vO.xy; float g = texture2D(tNoise, q*0.33 + 0.2).r, h = texture2D(tNoise, q*1.7 + 0.6).b, k = smoothstep(0.30, 0.85, g*0.75 + h*0.35 + 0.42*max(wn.y, 0.0) + 0.24*smoothstep(-0.15, -0.5, vO.y) + 0.10*band); vec3 du = vec3(0.50, 0.475, 0.44)*(0.36 + 0.60*dl*day + 0.30*up)*(0.88 + 0.24*h); c = mix(mix(c, vec3(dot(c, vec3(0.3, 0.55, 0.15))), 0.55*uDust), du, uDust*(0.20 + 0.62*k)); }
