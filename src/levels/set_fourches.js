@@ -1,22 +1,84 @@
-// The forks: one white trunk that parts in two. The arm on the left is longer, the arm on the right is heavier: the question of the island in one shape.
-import { THREE, PAL, Builder, arch, villager } from '../core/kit.js';
-import { turned, melt, inlay, Lamp } from '../core/stage_set.js';
+// The forks: one very old tree whose trunk parts in two. The arm on the left is longer, the arm on the right is heavier: the question of the island in one shape.
+// Living bark next to dead silver wood, a hollow, roots that hold the rock. Two lanterns hang in it, one at the end of each arm.
+import { THREE, PAL, Builder, xf, pure, arch, villager } from '../core/kit.js';
+import { V, sculpt, sweep } from '../core/sculpt.js';
+import { Foliage } from '../core/foliage.js';
+import { current } from '../core/quality.js';
+import { noise3, rng, clamp } from '../core/noise.js';
+import { Lamp } from '../core/stage_set.js';
 
 export const FORK = { x: -8.6, z: -7.8, ry: 0.7 };
-const LEFT = [[0, -0.6, 0], [0, 2.4, 0], [-0.22, 4.3, 0], [-1.5, 6.6, 0], [-2.75, 8.9, 0], [-3.05, 11.6, 0], [-3.05, 15.4, 0]], RIGHT = [[0, -0.6, 0], [0, 2.4, 0], [0.24, 4.1, 0], [1.5, 5.9, 0], [2.6, 7.8, 0], [2.8, 9.9, 0], [2.8, 12.0, 0]];
-const flare = k => 0.62 * Math.exp(-(((k - 0.03) / 0.045) ** 2)) * (k > 0.03 ? 1 : 0) + (k <= 0.03 ? 0.62 : 0), thin = k => 0.86 - 0.64 * Math.min(1, k * 1.15) ** 0.8 + flare(k), thick = k => 0.86 - 0.17 * k + flare(k), FLAT = 0.82;
-
+const TAU = Math.PI * 2, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+// [x, y, z, radius] along the living heart of the tree
+const TRUNK = [[0.10, -0.7, 0, 1.42], [0.06, 0.9, 0, 1.20], [-0.06, 2.3, 0.04, 1.10], [0.02, 3.5, 0, 1.04]], LEFT = [[-0.10, 3.2, 0, 0.78], [-0.82, 4.8, 0.16, 0.74], [-1.75, 6.5, 0.22, 0.61], [-2.45, 8.5, -0.10, 0.49], [-2.72, 10.6, -0.34, 0.38], [-3.25, 12.6, -0.16, 0.27], [-3.55, 14.6, -0.10, 0.17], [-3.50, 16.2, -0.08, 0.10], [-3.24, 17.0, 0, 0.055], [-3.05, 16.98, 0, 0.04]], RIGHT = [[0.24, 3.1, 0, 0.90], [1.05, 4.5, -0.20, 0.92], [1.95, 6.0, -0.30, 0.84], [2.50, 7.7, 0.02, 0.74], [3.05, 9.3, 0.20, 0.61], [2.95, 10.9, -0.04, 0.46], [3.42, 12.5, -0.20, 0.32], [3.62, 14.0, -0.16, 0.19], [3.24, 14.92, -0.02, 0.10], [2.80, 14.86, 0, 0.06]];
+const ROOTS = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU + 0.25 + 0.3 * Math.sin(i * 2.3), l = 2.35 + 0.75 * ((i * 5) % 9) / 9, w = 0.30 + 0.10 * ((i * 4) % 7) / 7, b = a + 0.45 * Math.sin(i * 1.7 + 1), p = (q, r, y, s) => [Math.cos(q) * r + 0.06, y, Math.sin(q) * r, s]; return [p(a, 0.72, 1.35, w), p(a + 0.05, 1.32, 0.62, w * 0.88), p((a + b) / 2, l * 0.72, 0.36, w * 0.62), p(b, l, 0.05, w * 0.40), p(b + 0.1, l + 0.4, -0.35, w * 0.22)]; });
+const { sqrt, abs, min, max, sin } = Math, noseg = 0.95;
+/** what `wood` found last: the limb nearest to the point, how far along it and round it the point lies, its radius there */
+const at = { s: 0, a: 0, r: 1, i: 0 };
+const spine = P => { const S = []; let L = 0; for (let j = 0; j < P.length - 1; j++) { const [x, y, z, r] = P[j], q = P[j + 1], u = [q[0] - x, q[1] - y, q[2] - z], l = Math.hypot(...u), e = abs(u[1]) > l * 0.55 ? [1, 0, 0] : [0, 1, 0], k = (e[0] * u[0] + e[1] * u[1]) / (l * l), A = [e[0] - u[0] * k, e[1] - u[1] * k, -u[2] * k], m = Math.hypot(...A).valueOf(), [ax, ay, az] = A.map(v => v / m), R = max(r, q[3]) + noseg;
+  S.push({ x, y, z, ux: u[0], uy: u[1], uz: u[2], il: 1 / (l * l), r, dr: q[3] - r, L, l, y0: min(y, q[1]) - R, y1: max(y, q[1]) + R, e0: j === 0, e1: j === P.length - 2, ax, ay, az, bx: (u[1] * az - u[2] * ay) / l, by: (u[2] * ax - u[0] * az) / l, bz: (u[0] * ay - u[1] * ax) / l }); L += l; } return S; };
+let _w = null, _t = 0;
+/** metres to the skin of a limb; the piece of it that is nearest stays in _w, _t */
+const near = (S, x, y, z) => { let d = 9; for (let i = 0; i < S.length; i++) { const s = S[i]; if (y < s.y0 || y > s.y1) continue; const a = x - s.x, b = y - s.y, c = z - s.z, t = (a * s.ux + b * s.uy + c * s.uz) * s.il, k = t < 0 ? 0 : t > 1 ? 1 : t, p = a - s.ux * k, q = b - s.uy * k, r = c - s.uz * k, e = sqrt(p * p + q * q + r * r) - s.r - s.dr * k; if (e < d) { d = e; _w = s; _t = t; } } return d; };
+const place = (o, i, w, t, x, y, z) => { const k = t < 0 ? 0 : t > 1 ? 1 : t, u = (t < 0 && w.e0) || (t > 1 && w.e1) ? t : k, a = x - w.x - w.ux * u, b = y - w.y - w.uy * u, c = z - w.z - w.uz * u; o.i = i; o.s = w.L + w.l * u; o.r = w.r + w.dr * k; o.a = Math.atan2(a * w.bx + b * w.by + c * w.bz, a * w.ax + b * w.ay + c * w.az); };
+const BODY = [TRUNK, LEFT, RIGHT, ...ROOTS].map(spine), TURN = [-0.34, 0.42, -0.36], PHASE = [0, 1.2, 0.4], blend = (a, b, k) => { const e = k - abs(a - b); return e > 0 ? min(a, b) - e * e / k * 0.25 : min(a, b); };
+/** 0 living bark, 1 dead wood: a strip that climbs round the trunk from the roots, goes up the inside of the left arm and dies in a bare snag */
+const rim = o => { if (o.i > 2) return o.i === 9 || o.i === 5 ? -9 : 9; const q = o.a + o.s * TURN[o.i], c = [-1.85, 0.35, 2.9][o.i], w = [0.66 - 0.02 * o.s, 1.0 - 0.045 * o.s, 0.55 - 0.05 * o.s][o.i], e = abs(((q - c) % TAU + TAU * 1.5) % TAU - Math.PI); return (e - w - 0.13 * sin(o.s * 2.3) - 0.07 * sin(o.s * 6.1)) * o.r; }, dead = o => step(0.06, -0.06, rim(o));
+const egg = (cx, cy, cz, rx, ry, rz) => (x, y, z) => (sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + ((z - cz) / rz) ** 2) - 1) * min(rx, rz), H1 = egg(0.30, 1.95, 1.12, 0.30, 0.78, 0.62), H2 = egg(-1.52, 6.3, 0.86, 0.16, 0.34, 0.40), HOLLOW = (x, y, z) => y < 4 ? H1(x, y, z) : H2(x, y, z);
+const KNOTS = [[-0.95, 2.5, 0.75, 0.42], [1.02, 1.3, 0.55, 0.36], [0.85, 3.7, 0.72, 0.40], [-1.05, 3.6, 0.35, 0.34], [2.45, 6.2, 0.35, 0.42], [1.5, 6.9, 0.3, 0.30], [-2.35, 7.6, 0.25, 0.28], [2.2, 9.0, 0.5, 0.30], [-0.4, 0.9, 1.15, 0.36]];
+function wood(x, y, z) {
+  let d = 9, m = 9, i = 0, w = null, t = 0; if (y < 5.4) { m = d = near(BODY[0], x, y, z); w = _w; t = _t; }
+  if (y > 1.4) for (let j = 1; j < 3; j++) { const e = near(BODY[j], x, y, z); if (e < m) { m = e; i = j; w = _w; t = _t; } d = blend(d, e, 0.42); }
+  if (y < 2.7) for (let j = 3; j < BODY.length; j++) { const e = near(BODY[j], x, y, z); if (e < m) { m = e; i = j; w = _w; t = _t; } d = blend(d, e, 0.34); }
+  if (d > 0.6 || d < -0.6 || !w) return d; const o = at; place(o, i, w, t, x, y, z); const big = min(1, o.r / 0.9);
+  if (i < 3) { for (const [a, b, c, r] of KNOTS) if (abs(y - b) < 0.9) { const p = x - a, q = y - b, v = z - c; d = blend(d, sqrt(p * p + q * q + v * v) - r, 0.30); } // burrs
+    const q = o.a + o.s * TURN[i] + PHASE[i], u = sin(q * 2.5 + 0.7 * sin(o.s * 0.8 + PHASE[i])), n = sin(q * 6 + 1.7 * sin(o.s * 0.7 + q)); d -= big * (0.24 * (1 - (1 - abs(u)) ** 1.7) - 0.16 + 0.07 * n * abs(n)); d += dead(o) * 0.10 * big; }
+  if (d < 0.35 && d > -0.35) { d -= (i > 2 ? 0.4 : 1) * 0.07 * big * noise3(x * 2.4, y * 0.8, z * 2.4); const h = -HOLLOW(x, y, z), k = max(0.16 - abs(d - h), 0) / 0.16; d = max(d, h) + k * k * 0.04; } return d;
+}
+const bark = new THREE.Color('#7f7466'), grey = new THREE.Color('#958d80'), silver = new THREE.Color('#aea597'), old = new THREE.Color('#8d8272'), mossy = new THREE.Color('#5d6b36'), soot = new THREE.Color('#231d18'), _c = new THREE.Color();
+/** the sculpted mesh cut into living bark and dead wood, the grain of each running along its limb. Gives [geometry, colour] for both */
+function skins(g, cell) {
+  const P = g.attributes.position, N = g.attributes.normal, I = g.index.array, n = P.count, S = new Float32Array(n), A = new Float32Array(n), R = new Float32Array(n), J = new Uint8Array(n), D = new Uint8Array(n), C = [new Float32Array(n * 3), new Float32Array(n * 3)], out = [[], []];
+  for (let v = 0; v < n; v++) { const x = P.getX(v), y = P.getY(v), z = P.getZ(v); wood(x, y, z); S[v] = at.s; A[v] = at.a; R[v] = at.r; J[v] = at.i; const e = rim(at); D[v] = e < 0 ? 1 : 0; if (abs(e) < cell * 0.62) { const h = 0.02, f = (a, b, c) => { wood(a, b, c); return (rim(at) - e) / h; }, a = f(x + h, y, z), b = f(x, y + h, z), c = f(x, y, z + h), l = a * a + b * b + c * c; if (l > 0.2 && l < 9) { P.setXYZ(v, x - a * e / l, y - b * e / l, z - c * e / l); D[v] = 2; } } // the border between the two is a clean line
+    const q = noise3(x * 1.3, y * 0.7, z * 1.3), low = y < 2.8 ? clamp((1.8 - y) * 0.5 + q * 0.7 - 0.2) * 0.8 : 0, s = step(0.16, -0.16, HOLLOW(x, y, z)) * 0.92; for (let k = 0; k < 2; k++) _c.copy(k ? silver : bark).lerp(k ? old : grey, clamp(0.35 + q * 0.9)).lerp(mossy, low * (k ? 0.25 : 1)).lerp(soot, s).toArray(C[k], v * 3); }
+  for (let i = 0; i < I.length; i += 3) { let a = 0, b = 0; for (let j = 0; j < 3; j++) { const t = D[I[i + j]]; if (t === 1) a++; else if (t === 0) b++; } out[a > b ? 1 : 0].push(i); };
+  return out.map((T, k) => { const m = T.length * 3, p = new Float32Array(m * 3), q = new Float32Array(m * 3), U = new Float32Array(m * 4), c = new Float32Array(m * 3); let o = 0; for (const i of T) { const f = I[i], me = J[f], a0 = A[f]; for (let j = 0; j < 3; j++, o++) { const v = I[i + j]; let s = S[v], a = A[v], r = R[v]; if (J[v] !== me) { near(BODY[me], P.getX(v), P.getY(v), P.getZ(v)); place(at, me, _w, _t, P.getX(v), P.getY(v), P.getZ(v)); s = at.s; a = at.a; r = at.r; } if (a - a0 > Math.PI) a -= TAU; else if (a0 - a > Math.PI) a += TAU;
+      p[o * 3] = P.getX(v); p[o * 3 + 1] = P.getY(v); p[o * 3 + 2] = P.getZ(v); q[o * 3] = N.getX(v); q[o * 3 + 1] = N.getY(v); q[o * 3 + 2] = N.getZ(v); c[o * 3] = C[k][v * 3]; c[o * 3 + 1] = C[k][v * 3 + 1]; c[o * 3 + 2] = C[k][v * 3 + 2]; U[o * 4] = s * (k ? 0.7 : 0.72); U[o * 4 + 1] = (a + s * (TURN[me] ?? 0)) * max(r, 0.16) * 0.9 + me * 0.7; U[o * 4 + 2] = U[o * 4 + 3] = 1000; } }
+    const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(p, 3)); h.setAttribute('normal', new THREE.BufferAttribute(q, 3)); h.userData = { aU: U, along: true }; return [h, (x, y, z, i) => Object.assign(_c.fromArray(c, i * 3), { pure: true })]; });
+}
+/** a branch that forks again and again; its ends are kept in tips */
+function branch(R, out, tips, p, v, len, w, depth, { up = 0.25, wild = 0.42 } = {}) {
+  const P = [p.clone()], q = p.clone(), d = v.clone().normalize(), n = 4; for (let i = 0; i < n; i++) { d.x += (R() - 0.5) * wild; d.z += (R() - 0.5) * wild; d.y += (R() - 0.5) * wild * 0.7 + up / n; d.normalize(); q.addScaledVector(d, len / n); P.push(q.clone()); }
+  out.push(sweep(P, t => w * (1 - 0.68 * t) * (1 + 0.45 * Math.exp(-t * 9)), { sides: w > 0.11 ? 8 : w > 0.045 ? 5 : 3, steps: w > 0.045 ? 7 : 4, caps: w > 0.1 })); if (!depth) { tips.push([q.x, q.y, q.z, len]); return; }
+  const c = new THREE.CatmullRomCurve3(P), k = depth > 1 ? 4 : 3; for (let i = 0; i < k; i++) { const t = 0.42 + 0.58 * (i + 0.6 * R()) / k, a = (i % 2 ? 1 : -1) * (0.5 + R() * 0.7), e = c.getTangentAt(Math.min(1, t)), g = new THREE.Vector3(e.x * Math.cos(a) - e.z * Math.sin(a), e.y * 0.7 + (R() - 0.25) * 0.5, e.x * Math.sin(a) + e.z * Math.cos(a)); branch(R, out, tips, c.getPointAt(Math.min(1, t)), g, len * (0.66 - 0.16 * t) * (0.8 + R() * 0.4), w * (1 - 0.68 * t) * 0.68, depth - 1, { up, wild }); }
+  tips.push([q.x, q.y, q.z, len * 0.6]);
+}
+/** a ship's lantern of black iron around a lamp of radius r, whose heart is the origin; it hangs from a hook at the height top */
+function cage(b, r, m, top) {
+  const at = q => m.clone().multiply(q), lathe = p => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x * r, y * r)), 20); b.add(lathe([[0, -1.42], [0.55, -1.42], [0.98, -1.34], [1.10, -1.20], [1.08, -1.02], [0.7, -0.98]]), PAL.iron, m, 'iron').add(lathe([[0.7, 1.0], [1.26, 0.96], [1.30, 1.06], [0.98, 1.32], [0.46, 1.60], [0.40, 1.84], [0.52, 1.90], [0.30, 2.06], [0, 2.10]]), PAL.iron, m, 'iron');
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.add(new THREE.CylinderGeometry(0.045 * r, 0.045 * r, 2.1 * r, 6), PAL.iron, at(xf(Math.cos(a) * 1.08 * r, 0, Math.sin(a) * 1.08 * r)), 'iron'); } b.add(new THREE.TorusGeometry(1.09 * r, 0.04 * r, 6, 28).rotateX(Math.PI / 2), PAL.iron, m, 'iron');
+  const h = top - 2.1 * r, n = Math.max(1, Math.round(h / 0.16)); for (let i = 0; i < n; i++) b.add(new THREE.TorusGeometry(h / n * 0.44, 0.022, 6, 12).scale(0.7, 1.3, 1), PAL.iron, at(xf(0, 2.1 * r + (i + 0.5) * h / n, 0, 0, i % 2 ? Math.PI / 2 : 0)), 'iron');
+}
 export function landmark() {
-  const g = new THREE.Group(), b = new Builder(), k = new Builder(), fork = new THREE.Group(), lamps = []; arch.plaza(b, 14.6, 0.02); arch.stairs(b, 0, 0, 14.2, 0, 7, 4.6); g.add(b.build());
-  k.add(turned([[2.5, 0], [2.5, 0.3], [2.4, 0.4], [2.1, 0.42]], 64, 24), PAL.stone, null, 'stone');
-  const body = melt([{ p: LEFT, r: thin }, { p: RIGHT, r: thick }], { k: 0.8, cell: 0.15, flat: FLAT }); k.add(body, PAL.stoneL, null, 'plaster');
-  // the thread of the chain, in brass: one line on the trunk, two after the fork
-  k.add(inlay(body, [[0, 1.2], [0, 2.6], [-0.22, 4.3], [-1.5, 6.6], [-2.75, 8.9], [-3.05, 11.6], [-3.05, 15.1]]), PAL.brass, null, 'brass'); k.add(inlay(body, [[0, 2.9], [0.24, 4.1], [1.5, 5.9], [2.6, 7.8], [2.8, 9.9], [2.8, 11.9]]), PAL.brass, null, 'brass'); fork.add(k.build());
-  // a light at each end
-  for (const [p, r] of [[[-3.05, 16.16, 0], 0.3], [[2.8, 13.46, 0], 0.6]]) { const L = new Lamp({ r, halo: 10 }); L.position.set(...p); fork.add(L); lamps.push(L.set(0.2)); }
-  fork.position.set(FORK.x, 0, FORK.z); fork.rotation.y = FORK.ry; g.add(fork); let lit = 0; const on = [0.2, 0.2], goal = [null, null];
+  const q = current(), rich = q.veg >= 1 ? 2 : q.veg >= 0.5 ? 1 : 0, g = new THREE.Group(), b = new Builder(), k = new Builder(3), fork = new THREE.Group(), lamps = [], R = rng(41), v3 = (...p) => new THREE.Vector3(...p); arch.plaza(b, 14.6, 0.02, PAL.stoneL, 'slabs'); arch.stairs(b, 0, 0, 14.2, 0, 7, 4.6); g.add(b.build());
+  const cell = [0.24, 0.165, 0.118][rich]; { const [[live, c0], [gone, c1]] = skins(sculpt(wood, { min: [-4.2, -0.2, -3.4], max: [4.3, 16, 3.4], cell, loose: 1.5 }), cell); k.add(live, c0, null, 'bark').add(gone, c1, null, 'wood'); }
+  // the rock it was born on, split by its roots
+  { const E = [[0.9, -0.1, 1.2, 1.6, 0.50, 1.1], [-1.2, -0.1, 0.9, 1.5, 0.42, 1.3], [-0.6, -0.1, -1.3, 1.9, 0.62, 1.2], [1.5, -0.12, -0.6, 1.3, 0.55, 1.4], [0.1, -0.15, 2.0, 1.2, 0.34, 0.9], [2.3, -0.15, 0.8, 0.8, 0.36, 0.7], [-2.3, -0.15, -0.3, 0.8, 0.34, 1.0]].map(e => V.egg(...e)), rock = V.skin(V.both(0.06, V.melt(0.10, ...E), V.half(0.10, 0.99, 0.06, 0.44)), (x, y, z) => 0.10 * noise3(x * 1.5, y * 3.2, z * 1.5) + 0.05 * noise3(x * 4, y * 6, z * 4)); k.add(sculpt(rock, { min: [-3.4, -0.08, -2.9], max: [3.4, 0.9, 3.2], cell: cell * 1.05, loose: 1.9 }), (x, y, z) => { const n = noise3(x * 1.1, 3, z * 1.1); return pure(_c.set('#a0988a').lerp(mossy, clamp(n * 1.6 + 0.15) * 0.75)); }, null, 'stone'); }
+  // branches: airy and high on the left, broad and full on the right; bare ones where the wood is dead
+  const twigs = [], bare = [], tl = [], tr = [], none = [], on = (P, i, t) => v3(...P[i]).lerp(v3(...P[i + 1]), t);
+  for (const [i, t, x, y, z, l, w] of [[3, 0.4, -1, 0.30, 0.35, 3.0, 0.21], [4, 0.1, 0.55, 0.45, -0.8, 2.5, 0.17], [4, 0.7, -0.8, 0.40, -0.7, 2.7, 0.16], [5, 0.0, 0.9, 0.45, 0.35, 2.5, 0.15], [5, 0.6, -0.9, 0.45, 0.4, 2.3, 0.12], [6, 0.1, 0.6, 0.5, -0.8, 1.9, 0.10], [6, 0.7, -0.7, 0.7, -0.2, 1.7, 0.08]]) branch(R, twigs, tl, on(LEFT, i, t), v3(x, y, z), l, w, rich ? 2 : 1);
+  for (const [i, t, x, y, z, l, w] of [[2, 0.9, 1, 0.30, 0.45, 3.5, 0.30], [3, 0.5, 0.35, 0.40, -1, 3.2, 0.28], [4, 0.0, -0.55, 0.45, 0.75, 2.6, 0.21], [4, 0.4, 1, 0.35, -0.35, 3.8, 0.27], [4, 0.9, 0.6, 0.45, 1, 3.0, 0.22], [5, 0.3, -0.8, 0.5, -0.6, 2.7, 0.19], [5, 0.9, 1, 0.5, 0.35, 2.9, 0.18], [6, 0.5, 0.2, 0.7, -0.9, 2.4, 0.14], [7, 0.2, 0.9, 0.6, 0.0, 2.1, 0.11]]) branch(R, twigs, tr, on(RIGHT, i, t), v3(x, y, z), l, w, rich ? 2 : 1);
+  for (const [P, i, t, x, y, z, l, w] of [[LEFT, 1, 0.7, 0.75, 1.1, 0.3, 2.3, 0.21], [LEFT, 2, 0.5, -1, 0.35, 0.5, 1.7, 0.15], [RIGHT, 1, 0.8, 0.9, -0.05, 0.9, 1.3, 0.16]]) branch(R, bare, none, on(P, i, t), v3(x, y, z), l, w, 1, { up: 0.1, wild: 0.75 });
+  for (const t of twigs) k.add(t, pure('#7a6c5b'), null, 'bark'); for (const t of bare) k.add(t, pure('#aaa192'), null, 'wood');
+  // the light of each end, in a lantern
+  for (const [p, r, top] of [[[-3.05, 16.16, 0], 0.3, 0.80], [[2.8, 13.46, 0], 0.6, 1.40]]) { const L = new Lamp({ r: r * 0.55, halo: 18 }); L.position.set(...p); fork.add(L); lamps.push(L.set(0.2)); cage(k, r, xf(...p), top); }
+  // the leaves: small, narrow, silver underneath
+  const F = new Foliage(9), much = [0.42, 0.62, 1][rich], wide = [1.5, 1.22, 1][rich], leaf = t => t > 0.62 ? '#87936c' : t > 0.3 ? '#6b7a52' : '#535f42', free = (p, l, r) => Math.hypot(p[0] - l[0], p[1] - l[1]) < r && p[2] > -0.6;
+  for (const [T, C, n, s] of [[tl, [-3.2, 13, 0, 3.9], 13, 0.92], [tr, [3.3, 11.6, 0, 4.6], 17, 1.12]]) for (const p of T) { if (free(p, [-3.05, 16.1], 1.0) || free(p, [2.8, 13.4], 1.5)) continue; F.cloud('olive', [p[0], p[1] + 0.12, p[2]], [s, s * 0.60, s], Math.round(n * much), 0.66 * wide, { color: leaf, hollow: 0.35, rise: 0.3, about: C }); }
+  if (rich) for (let i = 0; i < (rich > 1 ? 46 : 24); i++) { const a = R() * TAU, d = 1.7 + R() * 1.9, x = Math.cos(a) * d, z = Math.sin(a) * d; F.tuft(i % 9 === 4 ? 'bloom' : i % 5 === 2 ? 'fern' : 'grass', x, 0.02 + Math.max(0, 0.36 - (d - 1.5) * 0.28), z, 0.24 + R() * 0.24, { color: R() < 0.3 ? '#9a9450' : '#667a38', two: '#e6e0d0', cards: 2 }); }
+  fork.add(k.build(), F.mesh()); fork.position.set(FORK.x, 0, FORK.z); fork.rotation.y = FORK.ry; g.add(fork); let lit = 0; const now = [0.2, 0.2], goal = [null, null];
   return { group: g, fork, lamps, setLit(v) { lit = v; }, reset() { goal[0] = goal[1] = null; },
     /** the light of one arm: 0 left, 1 right */
-    light(i, v) { goal[i] = v; }, update(dt) { for (let i = 0; i < 2; i++) { const w = goal[i] ?? (i ? 0.25 + lit * 0.75 : 0.25); on[i] += (w - on[i]) * Math.min(1, dt * 3); lamps[i].set(on[i]); } } };
+    light(i, v) { goal[i] = v; }, update(dt) { for (let i = 0; i < 2; i++) { const w = goal[i] ?? (i ? 0.25 + lit * 0.75 : 0.25); now[i] += (w - now[i]) * Math.min(1, dt * 3); lamps[i].set(now[i]); } } };
 }
 export function crew(ctx, { bear = [-6.2, 0, -1.4, 0.75] } = {}) { const B = villager('#3f7a5c', { hat: 'hood', scale: 1.4 }); B.position.set(bear[0], bear[1], bear[2]); B.rotation.y = bear[3]; ctx.add(B); return { bear: B, all: [B] }; }
