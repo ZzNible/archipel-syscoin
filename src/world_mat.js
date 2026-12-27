@@ -64,7 +64,7 @@ export function groundMat(p, detail = 1) {
         float band = texture2D(uNz, vec2(0.31, y*uFx.y*0.085)).r; vec3 t = mix(uRb, uRa, 0.12 + 0.88*smoothstep(0.34, 0.60, band*0.62 + n1.g*0.38)); R.c = R.c/matFar(M_rock)*t*(0.84 + 0.32*n2.g);
         // rain leaves grey tears below the ledges, algae darken the foot, moss and grass hold where water stays
         float tear = texture2D(uNz, vec2((P.x + P.z)*0.21, P.y*0.018)).g; R.c *= 1.0 - 0.34*smoothstep(0.52, 0.76, tear)*(1.0 - smoothstep(0.35, 0.8, abs(rn.y))); float tide = smoothstep(1.7, 0.5, P.y + soft*1.3 + mid*0.6); R.c *= mix(vec3(1.0), vec3(0.36, 0.38, 0.31), tide); R.r = mix(R.r, 0.42, tide);
-        float grow = smoothstep(0.58, 0.80, rn.y + mid*0.35 + soft*0.2)*uFx.w*2.2*smoothstep(1.4, 2.6, P.y)*smoothstep(0.38, 0.62, N0.y); if (grow > 0.01) { Mat a = matG(M_moss, g/TILE_moss, Px.xz/TILE_moss, Py.xz/TILE_moss); a.c = a.c/matFar(M_moss)*mix(uGb, uGa, n3.g)*0.85; float e = clamp(grow, 0.0, 1.0); R = matMix(R, a, e); }
+        float grow = smoothstep(0.58, 0.80, rn.y + mid*0.35 + soft*0.2)*uFx.w*1.7*smoothstep(1.4, 2.6, P.y)*smoothstep(0.38, 0.62, N0.y); if (grow > 0.01) { Mat a = matG(M_moss, g/TILE_moss, Px.xz/TILE_moss, Py.xz/TILE_moss); a.c = a.c/matFar(M_moss)*mix(uGb, uGa, n3.g)*0.62; float e = matEdge(R.h, a.h*0.6, clamp(grow, 0.0, 1.0)*0.75, 0.25); R = matMix(R, a, e); }
         float e = kR > 0.999 ? 1.0 : matEdge(M.h*0.55, R.h, kR, 0.10); if (kR < 0.999) R.c *= 1.0 - 0.45*(1.0 - smoothstep(0.55, 1.0, e))*step(0.01, e); /* the foot of a stone sits in its own shade */ M = matMix(M, R, e); nn = normalize(mix(nn, rn, e)); turf *= 1.0 - e;
       }
       M.c = mix(M.c, vec3(0.80, 0.84, 0.90), smoothstep(uFx.x, uFx.x + 6.0, P.y + soft*5.0)*smoothstep(0.30, 0.62, nn.y + mid*0.2));
