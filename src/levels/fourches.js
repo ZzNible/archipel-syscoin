@@ -9,11 +9,11 @@ import { text, where } from './fourches_text.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), LIGHT = { size: 0.86, gap: 0.27, heavy: -0.32 }, HEAVY = { size: 0.95, gap: 0.47, heavy: 1 }, BIG = 1.1; // a light block, a heavy one, and the side of a heavy one
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, say = (k, who = 'orso') => ctx.say(k, { who }); S.steps = 4; S.calm(); crew(ctx);
+  const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, say = (k, who = 'orso') => ctx.say(k, { who }); S.steps = 4; S.calm(); crew(ctx);
 
   // 1. two branches on a balance: four light blocks, three heavy ones
-  let P = S.board({ at: [0, port ? 4.1 : 3.7, 1.2], tall: 70, wide: 66 }); P.look({ dur: 1.9, pitch: 0.08 });
-  const root = P([50, 92], [64, 90]), T = S.chain({ at: root.toArray(), axis: 'y', first: 2997, count: 1, size: 0.9, max: 4 }), W = new Balance(ctx, { arm: port ? 1.6 : 2.3 }); W.position.copy(root).y += 0.45; S.add(W); T.settle(); T.show(0.7).catch(() => {});
+  let P = S.board({ at: [0, port ? 4.1 : 3.7, 1.2], tall: 70, wide: flat ? 60 : 66 }); P.look({ dur: 1.9, pitch: 0.08 });
+  const root = P([50, 92], [64, flat ? 83 : 90]), T = S.chain({ at: root.toArray(), axis: 'y', first: 2997, count: 1, size: 0.9, max: 4 }), W = new Balance(ctx, { arm: port ? 1.6 : 2.3 }); W.position.copy(root).y += 0.45; S.add(W); T.settle(); T.show(0.7).catch(() => {});
   const low = W.position.y; W.visible = false; ctx.wait(0.45).then(() => { W.visible = true; return ctx.tween(0.55, (k, t) => { W.position.y = low + 1.3 * (1 - k); W.scale.setScalar(Math.max(0.01, Math.min(1, t * 1.6))); }, 'out'); }).then(() => ctx.sfx('drop')).catch(() => {});
   const side = (o, s) => { const c = T.branch(2997, { lane: [s * W.arm, 0, 0], ...o }); c.line.from(9); return c; }, L = side({ size: LIGHT.size, gap: LIGHT.gap }, -1), R = side({ size: HEAVY.size, gap: HEAVY.gap }, 1), arms = [L, R], half = [LIGHT.size * (1 + LIGHT.heavy * 0.16) / 2, BIG / 2], tmp = V(0, 0, 0); let glued = true;
   const stand = (c, p) => c.lane.copy(p).sub(T.at).addScaledVector(c.dir, -c.step); // the first block of a branch comes to a point
@@ -28,7 +28,7 @@ async function play(ctx) {
   // both threads leave block 2997 by its eyelet, part, and enter each branch from below
   ctx.on(() => arms.forEach(c => { const f = c.blocks[0]?.position; if (glued || !f || !c.visible) return; const a = T.blocks[0].position, u = V(0, 0.45, 0), m = f.y - half[arms.indexOf(c)] - a.y - 0.45, q = (x, y) => V(a.x + (f.x - a.x) * x, a.y + 0.45 + m * y, a.z); c.line.set([a.clone().add(u), q(0.03, 0.14), q(0.24, 0.36), q(0.76, 0.64), q(0.97, 0.86), q(1, 1), c.blocks.at(-1).position]); }));
   ctx.tween(1.1, (k, t) => arms.forEach((c, i) => { c.lane.lerpVectors(from[i], upto[i], k); const u = c.line.u, own = (c.blocks.at(-1).position.y - c.blocks[0].position.y) / Math.max(u.uLen.value, 1e-3); c.line.from((1 - own) * (1 - clamp(t * 1.6 - 0.6)) - (t >= 1 ? 1 : 0)); }), 'io').catch(() => {});
-  const tall = port ? 0.98 : 1.05, node = S.lanterns([[0, -0.42 * tall, 0]], { size: tall }), mid = P([50, 60], [64, 58]), light = { k: 0, bad: 0 }; ctx.on((dt, t) => { light.bad = Math.max(0, light.bad - dt); node.set(0, 'blue', light.k * (light.bad > 0 ? 0.35 + 0.35 * Math.sin(t * 38) * Math.sin(t * 13) : 1)); });
+  const tall = port ? 0.98 : 1.05, node = S.lanterns([[0, -0.42 * tall, 0]], { size: tall }), mid = P([50, 60], [64, flat ? 54 : 58]), light = { k: 0, bad: 0 }; ctx.on((dt, t) => { light.bad = Math.max(0, light.bad - dt); node.set(0, 'blue', light.k * (light.bad > 0 ? 0.35 + 0.35 * Math.sin(t * 38) * Math.sin(t * 13) : 1)); });
   node.visible = false; await ctx.wait(0.5); node.visible = true; await ctx.tween(0.9, k => { node.position.copy(mid).y += 2.6 * (1 - k); node.scale.setScalar(Math.min(1, 0.3 + k)); }, 'out'); ctx.sfx('lamp'); ctx.tween(0.5, k => { light.k = k; }, 'out').catch(() => {}); S.label(node, 'l3', { side: 't' }); await say(['r4', 'r5']);
   const rail = c => { const o = S.add(new THREE.Object3D()), f = () => { const y = c.blocks.map(b => b.position.y); o.position.set(c.blocks[0].position.x, clamp(node.position.y, y[0], y.at(-1)), 0).setZ(T.at.z); }; f(); o.off = ctx.on(f); return o; }, rails = arms.map(rail); let slips = ctx.mistakes; ctx.on(() => { if (ctx.mistakes !== slips) { slips = ctx.mistakes; light.bad = 0.9; } });
   await S.slide(node, { obj: rails[1], radius: port ? 92 : 110 }, { key: 'o2', no: [[rails[0], 'e1']], land: false, onOver: t => arms.forEach((c, i) => c.blocks.forEach(b => b.lit(t && t.obj === rails[i] ? 0.22 : 0))) }); rails.forEach(o => { o.off(); o.removeFromParent(); }); S.unlabel();
