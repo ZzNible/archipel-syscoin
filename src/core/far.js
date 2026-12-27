@@ -26,8 +26,9 @@ export class Far {
     root.traverse(m => { if (!still(m)) return; const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; g.boundingSphere || g.computeBoundingSphere(); const s = m.getWorldScale(size).x || 1; if (m.isInstancedMesh) { if (g.boundingSphere.radius * s < 0.3) E.tiny.push(m); return; } if (n < 500) return; const e = { m, near: g, far: this.steps.map(() => undefined), s }; E.meshes.push(e); this.todo.push(e); });
     this.list.push(E); return this;
   }
-  update(cam) {
-    if (this.todo.length && ++this.beat % 5 === 0) { const e = this.todo.shift(), g = e.near; let q = this.made.get(g); if (!q) { q = this.steps.map(s => { try { return coarse(g, s[1] / e.s); } catch { return null; } }); this.made.set(g, q); } e.far = q.map((f, i) => f || (i ? q[i - 1] : null)); }
+  /** pace: one form is prepared every so many pictures */
+  update(cam, pace = 5) {
+    if (this.todo.length && ++this.beat % pace === 0) { const e = this.todo.shift(), g = e.near; let q = this.made.get(g); if (!q) { q = this.steps.map(s => { try { return coarse(g, s[1] / e.s); } catch { return null; } }); this.made.set(g, q); } e.far = q.map((f, i) => f || (i ? q[i - 1] : null)); }
     for (const E of this.list) { const d = Math.hypot(cam.x - E.spot.x, cam.z - E.spot.z) - E.spot.r; let k = 0; this.steps.forEach((s, i) => { if (d > s[0] * (E.now > i ? 0.92 : 1)) k = i + 1; }); E.now = k; for (const e of E.meshes) { const g = (k && e.far[k - 1]) || e.near; if (e.m.geometry !== g && (e.m.geometry === e.near || e.far.includes(e.m.geometry))) e.m.geometry = g; } for (const m of E.tiny) m.visible = k < 1; }
   }
 }
