@@ -72,7 +72,7 @@ export class Story {
   }
   /** 0: the dome far away, and the comet above it. 1: the book, and its copies as far as one can see. 2: our payment. -1: back behind the boat */
   scene(i, port) {
-    const A = this.app, P = A.player, F = A.flight, tall = innerHeight > innerWidth; if (i === this.shot) return; this.shot = i; this.t = 0; P.g.pay.state.rise = i === 2 ? 1 : 0; A.gaze = i ? A.nextKey() : 'observatoire'; if (i < 0) return F.cine.from(1.7);
+    const A = this.app, P = A.player, F = A.flight, tall = innerHeight > innerWidth; if (i === this.shot) return; this.shot = i; this.t = 0; P.g.pay.state.rise = i === 2 ? 1 : 0; P.g.visible = i !== 0 || !tall; /* on a phone held upright the boat would stand in front of the dome */ A.gaze = i ? A.nextKey() : 'observatoire'; if (i < 0) return F.cine.from(1.7);
     if (i === 0) { F.cine.end(); A.mode = 'cut'; document.body.dataset.mode = 'cut'; P.place(V3(FRONT[0], 12, FRONT[1]), Math.atan2(-FRONT[0], -FRONT[1])); }
     if (i === 1) { this.books?.free(); this.books = new Books(A, tall); this.look(1); this.books.stand(this.e, this.d, tall ? 39 : 44); A.scene.add(this.books); } else if (this.books) { this.books.free(); this.books = null; }
     if (i === 2 && port) P.place(port.p, port.yaw);
@@ -82,7 +82,7 @@ export class Story {
     const P = this.app.player, tall = innerHeight > innerWidth, h = P.home || P.pos, e = this.e, a = this.a, d = this.d, sway = this.app.reduced ? 0 : Math.sin(t * 0.21), slow = this.app.reduced ? 0 : 3 * (1 - Math.exp(-t * 0.12));
     if (i === 0) { d.set(-FRONT[0], 0, -FRONT[1]).normalize(); e.set(FRONT[0], h.y, FRONT[1]).addScaledVector(d, slow - (tall ? 22 : 20)); e.x += d.z * (tall ? 2.6 : 7.2); e.z -= d.x * (tall ? 2.6 : 7.2); e.y += 0.8 + sway * 0.3; a.copy(e).addScaledVector(d, 60); a.y += tall ? 13.4 : 10.4; return tall ? 54 : 40; }
     if (i === 1) { d.copy(OUT_TO_SEA); e.set(SEA[0], 12 + sway * 0.5, SEA[1]).addScaledVector(d, slow * 0.6); a.copy(e).addScaledVector(d, 40); a.y -= tall ? 5.1 : 4.3; return tall ? 52 : 40; }
-    const y = P.yaw + (tall ? 0.42 : 0.50) + sway * 0.05, D = tall ? 5.4 : 4.3; P.g.pay.getWorldPosition(a); a.y += 0.78; d.set(Math.sin(y), 0, Math.cos(y)); e.copy(a).addScaledVector(d, D); e.y += 0.55; return tall ? 36 : 32;
+    const y = P.yaw + (tall ? 0.72 : 0.62) + sway * 0.05, D = tall ? 5.4 : 4.3; P.g.pay.getWorldPosition(a); a.y += 0.78; d.set(Math.sin(y), 0, Math.cos(y)); e.copy(a).addScaledVector(d, D); e.y += 0.55; return tall ? 36 : 32;
   }
   /** one image of the opening: the camera of the picture on screen */
   view(cam, dt) { if (this.shot < 0) return; this.t += dt; const f = this.look(this.shot); cam.position.copy(this.e); cam.up.copy(UP); cam.lookAt(this.a); if (cam.fov !== f) { cam.fov = f; cam.updateProjectionMatrix(); } }
@@ -99,7 +99,7 @@ export class Story {
 
   update(dt) {
     const A = this.app, C = this.comet, on = A.mode !== 'level' && !A.progress.stars.observatoire ? 1 : 0, near = A.doneCount() / (ORDER.length - 1); C.k.value = damp(C.k.value, on * lerp(0.8, 1, near), on ? 0.9 : 6, dt); C.s.value = lerp(0.9, 1.25, near); C.m.visible = C.k.value > 0.004;
-    if (A.mode !== 'cut' && this.shot >= 0) { this.shot = -1; A.player.g.pay.state.rise = 0; if (this.books) this.books.gone = true; } if (this.books && !this.books.lay(Math.min(dt, 0.1))) { this.books.free(); this.books = null; }
+    if (A.mode !== 'cut' && this.shot >= 0) { this.shot = -1; A._line = null; A.player.g.pay.state.rise = 0; A.player.g.visible = true; if (this.books) this.books.gone = true; } if (this.books && !this.books.lay(Math.min(dt, 0.1))) { this.books.free(); this.books = null; }
     const J = this.jelly ??= A.world.group.getObjectByName('meduses') || null; if (J) J.material.visible = this.shot !== 2; // the jellyfish wait outside the portrait of the pearl
     if (!this.words) return; if (A.mode !== 'fly' || A.game) return this.hush(); if (A.ui.$('#card') || (this.left -= dt) > 0) return; const w = this.words.shift(); A.ui.sky(w || null); if (w) this.left = Story.time(w); else this.words = null;
   }
