@@ -1,14 +1,11 @@
-// Chapter 1. AuxPoW: seal the Bitcoin coinbase, then hammer real double SHA-256 hashes against two targets.
-import { THREE, PAL, G, Builder, xf, mesh, newMat, glowMat, lum, block } from '../core/kit.js';
-import { damp, clamp } from '../core/noise.js';
-import { sha256d, hashOf, crystal, emitter, num } from './_props.js';
-import { landmark, crew, LIFT } from './forge_set.js';
-import { AN, DIAL, V3, onDial, Hammer, boom, hiss, platePair } from './forge_strike.js';
-
-const T_SYS = 2600, T_BTC = 900, MAX = 10000, ANG = v => v / MAX * DIAL.A;
+// Chapter 1. How a payment enters the chain: signed, put in a block, mined; and Bitcoin's work serves Syscoin too.
+import { stage } from '../core/stage.js';
+import { THREE } from '../core/kit.js';
+import { landmark, crew } from './set_forge.js';
 
 const text = {
   fr: {
+    t1: 'Signe ton paiement.', o1: 'Trace la ligne', o2: 'Glisse le paiement dans le bloc', o3: 'Frappe au bon moment', o4: 'Maintiens', o5: 'Touche le nouveau bloc', e2: 'Ce bloc est déjà fermé.', e3: 'Trop tôt.', e4: 'Trop tard.', 
     _name: 'La Forge', _teach: 'Un seul travail pour Bitcoin et Syscoin', _done: 'La Forge travaille pour deux chaînes', _keep: 'Un seul coup, deux juges : chaque chaîne a **sa propre cible**.',
     _points: ['Le même calcul SHA-256 sert à Bitcoin **et** à Syscoin, sans hachage en plus.', 'On remplit la capsule **avant** de frapper : un octet changé, et tout est perdu.'],
     _next: 'Le bloc est né, mais les derniers peuvent encore changer. Qui peut les figer ?',
@@ -25,6 +22,7 @@ const text = {
     q: 'Demain, la cible de Bitcoin devient deux fois plus dure à atteindre. Qu’est-ce que ça change dans le contrôle d’un bloc Syscoin ?', q1: 'Sa cible devient deux fois plus dure, elle aussi', q2: 'Rien : Syscoin compare le hash à sa propre cible', q3: 'Il faut attendre qu’un bloc Bitcoin l’accepte', why: 'La cible de Syscoin est écrite dans le bloc Syscoin lui-même. La difficulté de Bitcoin n’intervient pas dans ce contrôle : un travail, deux juges.',
   },
   en: {
+    t1: 'Signe ton paiement.', o1: 'Trace la ligne', o2: 'Glisse le paiement dans le bloc', o3: 'Frappe au bon moment', o4: 'Maintiens', o5: 'Touche le nouveau bloc', e2: 'Ce bloc est déjà fermé.', e3: 'Trop tôt.', e4: 'Trop tard.', 
     _name: 'The Forge', _teach: 'One piece of work for Bitcoin and Syscoin', _done: 'The Forge now works for two chains', _keep: 'One blow, two judges: each chain has **its own target**.',
     _points: ['The same SHA-256 work serves Bitcoin **and** Syscoin, with no extra hashing.', 'Fill the capsule **before** you strike: change one byte, and all is lost.'],
     _next: 'The block is born, but the latest ones can still change. Who can freeze them?',
@@ -42,115 +40,17 @@ const text = {
   },
 };
 
-// ---------- real headers, real double SHA-256 ----------
-const enc = s => new TextEncoder().encode(s), header = tag => { const h = new Uint8Array(80); h.set(sha256d(enc(tag)), 36); return h; };
-/** the hash of a header, read as a number from 0 to 9 999 */
-const hashNo = (h, n) => { h[76] = n & 255; h[77] = n >> 8; const d = sha256d(h); return Math.floor(((d[0] << 24 | d[1] << 16 | d[2] << 8 | d[3]) >>> 0) / 4294967296 * MAX); };
-/** We only choose a header whose lucky nonce comes neither too early nor too late. */
-function findRun(tag, stop, ok) { for (let s = 0; s < 4000; s++) { const h = header(tag + s), seq = []; for (let n = 0; n < 16; n++) { const v = hashNo(h, n); seq.push(v); if (stop(v)) break; } if (ok(seq)) return seq; } return null; }
-/** every nonce of one header, sorted by the number it gives: the needle picks among them */
-function table(tag, n = 420) { const h = header(tag), L = []; for (let i = 0; i < n; i++) L.push({ n: i, v: hashNo(h, i) }); L.sort((a, b) => a.v - b.v); return { h, near(v) { let b = L[0]; for (const q of L) if (Math.abs(q.v - v) < Math.abs(b.v - v)) b = q; return b; } }; }
-
 async function play(ctx) {
-  const { cam } = ctx, lm = ctx.isle.landmark, D = lm.dial, port = ctx.portrait, low = !port && innerHeight < 480, nf = n => num(n, ctx.lang), quiet = () => ctx.ui.unsay(); lm.reset(); ctx.offs.push(() => lm.reset()); lm.cS.fill(7, 0); lm.cB.fill(11, 0.75);
-  // a message never lies on what it talks about: beside the scene on a wide screen, above it on a phone held upright
-  ctx.messages({ wide: 'side', flat: 'side', port: 24 });
-  // six steps, six beads. icon: the gesture that ends the step, shown from the start
-  const goal = (k, icon) => ctx.ui.objective(ctx.t(k), { of: level.steps, icon });
-  // ---------- the shots ----------
-  // held upright, the anvil sits in the lower half of the picture, near the thumb
-  const STRIKE = { at: [0, low ? 3.4 : 4.3, 0], w: 17.6, h: low ? 11.4 : 9.8, yaw: -0.1, pitch: 0.06, fov: 42, portrait: { at: [0, 5.0, 0], w: 8.8, h: 12, yaw: -0.1, pitch: 0.1 } }, BENCH = { at: [0, 2.55, LIFT.z], w: 10.8, h: 5.6, pitch: 0.3, portrait: { at: [0, 4.3, LIFT.z], w: 8.5, h: 7, pitch: 0.36 } }, DIALS = { at: [0, low ? 3.1 : 4.0, 0], w: 13.5, h: low ? 9.8 : 7.7, pitch: 0.05, portrait: { at: [0, 5.1, 0], w: 8.7, h: 11, pitch: 0.08 } }, DOORS = { at: [0, 3.7, 1.5], w: 20.6, h: 8.6, pitch: 0.12, portrait: { at: [0, 6.2, 1.5], w: 13.2, h: 12, pitch: 0.12 } };
-  if (port) { lm.gates([-5.0, 0, 2.4, 0.4], [5.0, 0, 2.4, -0.4], 0.74); lm.route([[-5.0, 5.4, 1.8], [-5.2, 7.4, 0.8], [-4.8, 10, -1.5], [-4.6, 14, -6], [-6, 20, -12]], [[5.0, 5.4, 1.8], [5.2, 7.4, 0.8], [4.8, 10, -1.5], [4.6, 14, -6], [6, 20, -12]]); }
-  const home = port ? [-3.0, 0, 3.9] : [-4.7, 0, 3.6], C = crew(ctx, { ferro: [...home, 0.62], mate: port ? [3.1, 0, 3.0, -0.7] : undefined }), ferro = C.ferro, H = new Hammer(ctx, lm), at = V3(AN.x, AN.top + 0.6, AN.z); H.smith(ferro);
-  for (const s of [-1, 1]) emitter(ctx, V3(s * 9.1, 20.4, -11.2), '#ff9a4a', { rate: 8, spread: 0.6, v: [0.5, 2.6, 0], life: 2.6, size: 0.26 }); emitter(ctx, V3(0, 2, -9), '#ffb14a', { rate: 7, spread: 3, v: [0, 1.6, 0.6], life: 2.4, size: 0.15 });
-  const lantern = (color = 'btc', size = 1.25) => { const B = block(color, size, { logo: false }); B.position.set(AN.x, AN.top + size / 2, AN.z); ctx.add(B); return B; };
-  /** the lantern leaves the anvil, crosses its gate and joins its chain */
-  const send = async (B, net, big) => { const g = net === 'sys' ? lm.gS : lm.gB, c = net === 'sys' ? lm.cS : lm.cB, col = net === 'sys' ? PAL.sysLight : PAL.btcLight, k = g.scale.x, p = V3(g.position.x, 2.3 * k, g.position.z + 0.2); if (H.on === B) H.on = null; ctx.sfx('whoosh', { d: 0.6 }); g.setOpen(1.4); await ctx.move(B, p, big ? 0.85 : 0.65, { hop: port ? 1.2 : 2.2, scale: 0.75 * k }); ctx.burst(B, col, 40, { speed: 5 }); ctx.ring(p, col, { size: 4, normal: [Math.sin(g.rotation.y), 0, Math.cos(g.rotation.y)] }); B.removeFromParent(); await ctx.wait(0.16); c.push(1); ctx.sfx(net === 'sys' ? 'star' : 'good'); const q = ctx.stage ? c.dock() : p; ctx.burst(q, col, 36, { speed: 4 }); ctx.wait(0.8).then(() => g.setOpen(0.6)).catch(() => {}); };
-
-  // ---------- opening: three blows ----------
-  let first = lantern('btc'), beat = 1.2; first.setGlow(0.35); H.lay(first, 1.25); const idle = ctx.on(dt => { beat += dt; if (beat > 2.6) { beat = 0; H.strike({ power: 0.35, wind: 0.2, fall: 0.14 }).catch(() => {}); } });
-  cam.chain(cam.to(port ? [-5.2, 3.4, 13.2] : [-10.5, 2.0, 15.5], [0.4, port ? 5.6 : 6.4, -3], 3.0, { fov: port ? 56 : 47 }), () => cam.to(port ? [-1.6, 4.2, 14] : [-5.5, 3.4, 17.5], [0, port ? 4.6 : 5.6, -3], 11, { ease: 'sine' })); await ctx.say('n1'); idle(); cam.frame(STRIKE, 1.5); await ctx.wait(0.8); goal('o0', 'tap');
-  const pad = mesh(G.slab(3.4, 3.2, 2.6), newMat('#fff', { opacity: 0 }), { cast: false, receive: false, pos: [AN.x, 0, AN.z + 0.4] }); pad.material.visible = false; ctx.add(pad);
-  /** the whole screen strikes; the space bar too */
-  const button = (down, up) => { const h = ctx.item(pad, { tol: 5000, cursor: 'pointer', center: V3(0, 2.4, 0), onDown: down, onUp: up }); ctx.onKey = k => { if (k !== ' ' && k !== 'Enter' || ctx.ui.$('#card') || ctx.ui.dlg) return false; down(); if (up) ctx.wait(1.2).then(up, () => {}); return true; }; const o = h.off; h.off = () => { o(); ctx.onKey = null; }; return h; };
-  const beckon = () => { let t = 0.9; return ctx.on(dt => { t += dt; if (t > 1.3) { t = 0; ctx.ring(at, '#ffd08a', { size: 2.9, dur: 1.1 }); } }); };
-  await ctx._p(done => { let n = 0, busy = false, call = beckon(); const h = button(() => { if (busy) return; busy = true; n++; call?.(); call = null; ctx.hint = null; H.strike({ power: [0.9, 1.4, 2.7][n - 1], wind: [0.12, 0.15, 0.3][n - 1], rise: n === 3 ? 0.9 : 0.42 }).then(() => { first.setGlow(0.35 + n * 0.3); H.heat = n * 0.25; if (n === 3) { h.off(); ctx.objective(null); done(); } else ctx.wait(0.24).then(() => { busy = false; ctx.hint = { hold: h, ms: 60 }; }).catch(() => {}); }, () => {}); }); ctx.hint = { hold: h, ms: 60 }; });
-  ctx.glee(0.8); ctx.act(null, 'joy'); H.heat = 0; await ctx.wait(0.45); await send(first, 'btc', true); await ctx.wait(0.35); await ctx.say('f1', { who: 'ferro' });
-
-  // ---------- act 1: the capsule ----------
-  const bench = lm.table, side = port ? [-4.25, 0, 2.4, 0.6] : [-5.5, 0, 4.9, 0.72], stand = (v, p, d = 1) => ctx.move(v, p, d, { ease: 'sine' }).then(() => { v.rotation.y = p[3]; }, () => {}); bench.visible = true; cam.frame(BENCH, 1.9); ferro.look(null); stand(ferro, side); stand(C.mate, port ? [4.3, 0, 2.2, -0.6] : [6.0, 0, 4.4, -0.8]); // the smith works beside the bench, nobody stands behind it
-  ctx.sfx('lock'); hiss(ctx, 1.1, 0.1); for (let i = 0; i < 16; i++) ctx.fx.emit(ctx.world([(i % 2 ? 1 : -1) * (1 + Math.random() * 3.4), 0.3, LIFT.z + (Math.random() - 0.5) * 3.6]), '#efe4ee', { v: [(Math.random() - 0.5) * 2, 1.6 + Math.random(), 0.8], life: 1.2, size: 1.1, k: 0.7, kind: 4, add: 0, grow: 1.6, drag: 1.4 });
-  const cap = capsule(ctx, bench), { slots, X } = cap; ctx.tween(1.15, k => { bench.position.y = LIFT.down * (1 - k); }, 'back').then(() => { ctx.sfx('drop'); cam.shake(0.16); }, () => {}); await ctx.wait(1.0);
-  // act 1a: your Syscoin block turns into its fingerprint. Same data, same drawing
-  const HASH = hashOf('syscoin candidate 12347'), HAND = port ? [0, 2.4, 2.5] : [0, 2.2, 1.5], own = block('sys', 1, { hash: HASH }), print = crystal(PAL.sys, { size: 0.68, shape: 'box', hash: HASH }), PS = 0.68 * (port ? 1.7 : 1.25); own.setGlow(1); own.position.set(HAND[0], HAND[1] + 0.35, HAND[2]); bench.add(own); ctx.made.add(own); ctx.narrate('f2', { who: 'ferro' }); ctx.status('mainnet'); ctx.sfx('lamp'); await ctx.pop(own, port ? 1.75 : 1.4, 0.5); await ctx.wait(0.75); ctx.sfx('whoosh', { d: 0.4 }); await ctx.tween(0.22, k => { own.rotation.y = k * 1.6; own.scale.setScalar((port ? 1.75 : 1.4) * (1 - 0.6 * k)); }, 'in'); own.removeFromParent(); print.position.set(...HAND); bench.add(print); ctx.burst(print, PAL.sysLight, 34, { speed: 3.6 }); ctx.sfx('good'); await ctx.pop(print, PS, 0.35);
-  let floating = print; const bob = ctx.on((dt, t) => { const h = floating?.userData.held; if (h && h.enabled && !h.dragging) floating.position.y = HAND[1] + Math.sin(t * 2.2) * 0.07; });
-  /** one thing, one place. The other slot says no and explains why */
-  const place = (o, key, i, no, done) => ctx._p(res => { const label = ctx.tag(o, ctx.t(key), { cls: 'sys', dy: port ? -1.2 : -0.82 }), T = [{ obj: slots[i], radius: 150 }, ...(no ? [{ obj: slots[no[0]], radius: 60, no: no[1] }] : [])], h = o.userData.held = ctx.drag(o, { targets: T, tol: 46, onDrop: t => { if (!t) return false; if (t.no) { cap.refuse(no[0]); ctx.mistake(t.no); return false; } h.off(); quiet(); floating = null; ctx.hint = null; ctx.objective(null); label.remove(); cap.g.attach(o); cap.accept(i); done(); ctx.burst(slots[i], PAL.sysLight, 34, { speed: 3.8 }); ctx.sfx('good'); cam.shake(0.08); res(); return true; } }); ctx.hint = { drag: h, to: T[0] }; });
-  goal('o1'); await place(print, 'c_print', 1, [3, 'w_out'], () => { ctx.move(print, [X[1], 0.98, 0], 0.3, { ease: 'out', scale: 0.72 }); });
-  // the marker and the size of the message fall in by themselves on both sides of it
-  for (const [i, c, sh] of [[0, '#ef6c08', 'hex'], [2, '#e9a413', 'ico']]) { const q = crystal(c, { size: 0.6, shape: sh, k: 0.4 }); q.position.set(X[i], 3.6, 0); cap.g.add(q); ctx.sfx('tick', { pitch: i * 3 }); ctx.tween(0.34, k => { q.position.y = 3.6 - 2.62 * k; q.rotation.y = k * 3; }, 'in').then(() => { cap.accept(i); ctx.sfx('drop'); ctx.burst(slots[i], PAL.btcLight, 20, { speed: 3 }); }, () => {}); await ctx.wait(0.2); } await ctx.wait(0.45);
-  // act 1b: the sys tag comes down from the Syscoin chain
-  const seal = platePair()[0]; seal.position.copy(bench.worldToLocal(ctx.world(lm.cS.dock()))); bench.add(seal); seal.scale.setScalar(1.2); ctx.narrate('f3', { who: 'ferro' }); ctx.burst(lm.cS.dock(), PAL.sysLight, 30, { speed: 4 }); ctx.sfx('whoosh', { d: 0.7 }); await ctx.move(seal, HAND, 0.85, { hop: 0.9, scale: port ? 2.1 : 1.7 }); ctx.sfx('tick'); floating = seal;
-  goal('o2'); await place(seal, 'c_seal', 3, null, () => { ctx.move(seal, [X[3], 1.0, 0], 0.3, { ease: 'out', scale: port ? 1.5 : 1.35 }); }); bob();
-  ctx.hush(); await ctx.wait(0.4); await ctx.tween(0.5, k => { cap.lid.rotation.x = cap.open * (1 - k); }, 'in'); ctx.sfx('lock'); cam.shake(0.3); hiss(ctx, 0.5, 0.08); ctx.ring(cap.g, PAL.btcLight, { size: 5 }); ctx.act('ferro', 'proud'); await ctx.say('f6', { who: 'ferro' });
-  // the capsule shrinks into the header, a lantern on the anvil
-  ctx.root.attach(cap.g); cam.frame(DIALS, 2.1); ctx.sfx('whoosh'); ctx.move(cap.g, [AN.x, 5.0, AN.z + 1.6], 1.0, { hop: 1.4, scale: 0.36 }).then(() => ctx.move(cap.g, [AN.x, AN.top + 0.3, AN.z], 0.42, { ease: 'in', scale: 0.1 }), () => {}); await ctx.wait(0.5); await ctx.tween(0.8, k => { bench.position.y = LIFT.down * k; }, 'in'); bench.visible = false; stand(ferro, [...home, 0.62], 0.8); stand(C.mate, port ? [3.1, 0, 3.0, -0.7] : [4.7, 0, 3.0, -0.75], 0.8); await ctx.wait(0.3); cap.g.visible = false;
-  let work0 = lantern('#ffcf8a'); work0.setGlow(0.5); H.lay(work0, 1.25); ctx.pop(work0, 1.25, 0.4); ctx.burst(work0, PAL.btcLight, 40, { speed: 5 }); ctx.sfx('lamp'); boom(ctx, 0.6);
-
-  // ---------- act 2: the machine tries its luck ----------
-  D.c = 0; D.s = ANG(T_SYS); D.b = ANG(T_BTC); D.n = -DIAL.A; D.light(1); ctx.sfx('charge', { d: 0.8 }); let aimN = -DIAL.A, free = false; ctx.on(dt => { if (!free) { const o = D.n; D.n = damp(D.n, aimN, 24, dt); D.v = (D.n - o) / Math.max(dt, 1e-3); } });
-  // each target has its name in its own colour, at the end of a line that starts from its zone
-  const name = (k, cls, col, ink, a0, a1, r1, o) => { const p = onDial(a0, DIAL.r1 + 0.02, 0.16), q = onDial(a1, r1, 0.16), l = mesh(G.box(0.05, p.distanceTo(q), 0.03), glowMat(col, 1.5), { cast: false, receive: false }), T = ctx.tag(q, ctx.t(k), { cls, ...o }); l.position.copy(p).lerp(q, 0.5); l.rotation.z = -Math.atan2(q.x - p.x, q.y - p.y); ctx.add(l); Object.assign(T.e.style, { background: col, color: ink, borderColor: '#fff8' }); return { show(v) { T.show(v); l.visible = v; }, remove() { T.remove(); l.removeFromParent(); } }; };
-  const tgs = [name('t_btc', 'btc', '#ff9a34', '#2b1200', 0, 0, DIAL.r1 + 0.62, { dy: 0.1 }), name('t_sys', 'sys', '#2456f0', '#ffffff', 0.235, 0.36, DIAL.r1 + 0.3, { dx: port ? 40 : low ? 78 : 62, dy: 0.02 })], showT = v => tgs.forEach(t => t.show(v)); await ctx.say('f7', { who: 'ferro' }); if (low) showT(false); /* the counter of nonces takes their place */
-  const runA = findRun('archipel A', v => v < T_SYS, s => { const v = s.at(-1); return s.length >= 7 && s.length <= 9 && v > 1250 && v < 2200; }), m = ctx.meter({ label: 'strikes', bar: false, max: 26, value: 0, color: PAL.btc, fmt: v => String(v) }), val = ctx.tag(onDial(0, DIAL.r1 + 1), '', { cls: 'num big' }); val.show(false); let total = 0;
-  const reads = (v, side) => { aimN = side * Math.max(0.012, ANG(v)); const k = v < T_BTC ? 2 : v < T_SYS ? 1 : 0; D.mark(aimN, k); val.pos.copy(onDial(aimN, k ? DIAL.r0 - 0.75 : DIAL.r0 - 0.7)); val.set(nf(v)); val.cls('num ' + (k === 2 ? 'btc big' : k ? 'sys big' : '')); val.show(true); return k; };
-  const v1 = await ctx._p(done => { let i = 0, cd = 0, held = false, over = false, call = beckon(); goal(ctx.app.touch ? 'o4' : 'o4k', 'hold'); const h = button(() => { held = true; call?.(); call = null; }, () => { held = false; }); ctx.on(dt => { cd -= dt; if (!held || over || cd > 0) return; cd = 0.36; const v = runA[i++], last = i === runA.length; over = last; m.set(++total);
-    H.strike({ power: last ? 2.4 : 0.75, wind: last ? 0.22 : 0.04, fall: 0.085, hold: 0.04, rise: last ? 0.7 : 0.2 }).then(async () => { const k = reads(v, i % 2 ? 1 : -1); lm.pump(0.36); if (!k) { work0.setGlow(0.25); D.wave('#ff5a4a', 0.12); return; } work0.setColor(PAL.sys); work0.setGlow(1.2); D.wave(PAL.sys, 1); ctx.burst(at, PAL.sysLight, 46, { speed: 4.5 }); ctx.sfx('good'); ctx.act(null, 'joy'); h.off(); ctx.hint = null; ctx.objective(null); await ctx.wait(0.6); done(v); }).catch(() => {}); }); ctx.hint = () => over ? { wait: true } : { hold: h, ms: 1500 }; });
-  ctx.narrate('f8', { who: 'ferro', vars: { v: nf(v1) } }); await ctx.wait(1.6);
-  // to whom? the wrong gate says no. On a phone held sideways the names hang inside the arches, under the buttons
-  const sign = (g, k, cls) => ctx.tag(V3(g.position.x, (low ? 3.75 : 5.9) * g.scale.x, g.position.z + (low ? 0.6 : 0)), ctx.t(k), { cls }), doors = [sign(lm.gS, 'g_sys', 'sys big'), sign(lm.gB, 'g_btc', 'btc big')], aim = g => { const o = new THREE.Object3D(); o.position.set(0, 2.1, 0.5); g.add(o); ctx.offs.push(() => o.removeFromParent()); return o; };
-  showT(false); val.show(false); m.remove(); cam.frame(DOORS, 1.4); H.on = null; lm.gS.setOpen(0.8); lm.gB.setOpen(0.8); const LIN = port ? [0, 1.3, 6.4] : [0, low ? 2.2 : 1.55, 5.6]; await ctx.move(work0, LIN, 0.9, { hop: 1.2 }); ctx.sfx('drop'); const vt = ctx.tag(work0, nf(v1), { cls: 'num big sys', dy: 1.05 }); goal('o5');
-  await ctx._p(done => { const T = [{ obj: aim(lm.gS), net: 'sys', radius: port ? 90 : 130 }, { obj: aim(lm.gB), net: 'btc', radius: port ? 90 : 130 }], h = ctx.drag(work0, { targets: T, tol: 56, lift: 0.2, onOver: o => { lm.gS.setOpen(o === T[0] ? 1.5 : 0.8); lm.gB.setOpen(o === T[1] ? 1.5 : 0.8); }, onDrop: t => { if (!t) return false; if (t.net === 'btc') { ctx.mistake('e_btc', { v: nf(v1) }); slamGate(ctx, lm.gB); return false; } h.off(); vt.remove(); quiet(); ctx.hush(); ctx.hint = null; ctx.objective(null); done(); return true; } }); ctx.hint = { drag: h, to: T[0] }; });
-  await send(work0, 'sys', true); ctx.glee(0.8); ctx.act(null, 'joy'); await ctx.wait(0.7);
-
-  // ---------- act 3: the player holds the hammer. The gesture of the challenge, slow and without a clock ----------
-  doors.forEach(t => t.remove()); D.clear(); aimN = -DIAL.A * 0.9; cam.frame(DIALS, 1.5); work0 = lantern('#ffcf8a'); work0.setGlow(0.5); H.lay(work0, 1.25); ctx.pop(work0, 1.25, 0.45); ctx.sfx('lamp'); await ctx.wait(0.5); await ctx.say('f9', { who: 'ferro' }); showT(!low); goal('o6', 'tap');
-  const tb = table('archipel B'), win = await ctx._p(done => { let ph = -Math.PI / 2, tries = 0, passes = 0, busy = false, side = -1; free = true; const calm = () => Math.min(4, tries + Math.max(0, passes - 2) * 0.3) /* the needle slows down for whoever misses, and for whoever does not dare */, speed = () => 1.15 * Math.pow(0.8, calm()), slow = () => { const x = Math.abs(D.n), k = clamp((x - 0.1) / 0.45); return (0.36 - 0.05 * calm()) + (0.64 + 0.05 * calm()) * k * k * (3 - 2 * k); };
-    ctx.on(dt => { if (busy || !free) return; const o = D.n; ph += speed() * slow() * dt; D.n = Math.sin(ph) * DIAL.A * 0.9; D.v = (D.n - o) / Math.max(dt, 1e-3); if (Math.sign(D.n) !== side) { side = Math.sign(D.n); passes++; ctx.sfx('tick', { pitch: 2 }); lm.pump(1.6); } });
-    const h = button(() => { if (busy || !H.ready) return; busy = true; const hit = tb.near(Math.abs(D.n) / DIAL.A * MAX), v = hit.v, k = v < T_BTC ? 2 : v < T_SYS ? 1 : 0, s = Math.sign(D.n) || 1; free = false; reads(v, s); quiet(); if (k === 2) { h.off(); ctx.hint = null; ctx.objective(null); showT(false); }
-      H.strike(k === 2 ? { power: 3, wind: ctx.app.reduced ? 0.2 : 0.42, fall: 0.11, hold: 0.16, rise: 1.2, color: '#fff0c4' } : { power: k ? 1.3 : 0.7, wind: 0.06, color: k ? PAL.sysLight : '#b8b0c8' }).then(async () => {
-        if (k === 2) return done(hit); tries++; D.wave(k ? PAL.sys : PAL.bad, k ? 0.9 : 0.5); if (k) { ctx.toast('m_sys', { kind: 'good', vars: { v: nf(v) } }); work0.setColor(PAL.sys); work0.setGlow(1.1); const B = work0; await ctx.wait(0.25); await send(B, 'sys'); } else { ctx.toast('m_high', { kind: 'bad', vars: { v: nf(v) } }); work0.setColor('#6a6480'); work0.setGlow(0.05); ctx.sfx('bad'); hiss(ctx, 0.7, 0.1); ctx.act('ferro', 'nod'); await ctx.wait(0.7); await ctx.vanish(work0, 0.25); work0.removeFromParent(); }
-        val.show(false); work0 = lantern('#ffcf8a'); work0.setGlow(0.5); H.lay(work0, 1.25); await ctx.pop(work0, 1.25, 0.3); ph = Math.asin(clamp(D.n / (DIAL.A * 0.9), -1, 1)); free = true; busy = false; }).catch(() => {}); });
-    ctx.hint = () => busy ? { wait: true } : ANG(T_BTC) * 0.95 > Math.abs(D.n) && Math.sign(D.v) !== Math.sign(D.n) ? { hold: h, ms: 60 } : { wait: true }; });
-  // one blow, two worlds
-  const v2 = win.v; ctx.sfx('burst'); ctx.sfx('perfect', { pitch: 6 }); D.wave('#ffe0a0', 1.6); H.heat = 1; ctx.app.post?.pulse?.(ctx.app.reduced ? 0.3 : 1, ctx.world(at)); ctx.ui.pop(ctx.t('both'), { kind: 'perfect', x: innerWidth / 2, y: innerHeight * (port ? 0.3 : 0.26) }); ctx.burst(at, [PAL.sysLight, PAL.btcLight, '#ffffff'], 120, { speed: 9, life: 1.5 }); ctx.act(null, 'joy'); H.on = null; work0.visible = false; const twin = [['sys', -1], ['btc', 1]].map(([k, s]) => { const B = lantern(k, 0.4); B.setGlow(1.2); ctx.move(B, [s * 1.7, 3.6, 1.6], 0.5, { ease: 'back', scale: 1.15 }); return [B, k]; }); await ctx.wait(1.0); cam.frame(port ? { at: [0, 6.2, 0], w: 12.6, h: 17, yaw: -0.12, pitch: 0.05 } : { at: [0, low ? 5.2 : 6.2, -1], w: 26, h: 14, yaw: -0.14, pitch: 0.05 }, 1.7); val.show(false); await Promise.all(twin.map(([B, k]) => send(B, k, true))); for (let i = 0; i < 3; i++) { lm.cS.push(1); lm.cB.push(1); ctx.sfx('tick', { pitch: 4 + i * 2 }); await ctx.wait(0.16); } H.heat = 0.5; await ctx.wait(0.5); await ctx.say('f11', { who: 'ferro', vars: { v: nf(v2) } });
-
-  // ---------- "what if we fixed it now?" ----------
-  aimN = Math.sign(D.n || 1) * ANG(v2); cam.frame(DIALS, 1.5); D.clear(); const mini = capsule(ctx, ctx.root, true); mini.g.position.set(0, port ? 1.5 : low ? 2.85 : 2.35, 3.4); mini.g.scale.setScalar(0.01); ctx.pop(mini.g, port ? 0.62 : 0.56, 0.5); mini.g.rotation.x = 0.35; ctx.sfx('lamp'); reads(v2, Math.sign(aimN)); ctx.act('ferro', 'worry'); ctx.narrate('f12', { who: 'ferro' }); await ctx.wait(0.9); ctx.hint = { dom: '[data-act="1"]' }; const right = await ctx.choose(['a_fix', { key: 'a_no', kind: '' }]) === 1; ctx.hint = { wait: true };
-  // one byte changes: the needle leaps and both chains go dark. Whoever answered well sees it too, as a warning
-  let bad = 0; for (let i = 36; i < 68 && bad < 6200; i++) { const h2 = tb.h.slice(); h2[i] ^= 1; bad = hashNo(h2, win.n); } const sgn = Math.sign(aimN) || 1, both = f => { for (const c of [lm.cS, lm.cB]) f(c, c === lm.cS ? PAL.sysLight : PAL.btcLight); };
-  if (right) { ctx.sfx('good'); ctx.narrate('ok_no', { who: 'ferro' }); ctx.act('ferro', 'nod'); await ctx.wait(1.7); }
-  mini.flip(true); ctx.sfx('tap'); await ctx.wait(0.45); aimN = sgn * ANG(bad); D.v = 9; ctx.sfx('alarm'); await ctx.wait(0.16); reads(bad, sgn); val.cls('num big bad'); D.wave(PAL.bad, 1.4); H.heat = 0; both(c => { c.dim(0); ctx.burst(c.dock(), PAL.bad, 26, { speed: 3 }); }); lm.gS.setOpen(0); lm.gB.setOpen(0); ctx.act(null, 'surprise'); cam.shake(0.4); if (!right) ctx.narrate('f13', { who: 'ferro' }); await ctx.wait(2.6);
-  mini.flip(false); ctx.sfx('lock'); reads(v2, sgn); D.wave('#ffe0a0', 1.2); both((c, k) => { c.dim(1); ctx.burst(c.dock(), k, 30, { speed: 4 }); }); lm.gS.setOpen(0.8); lm.gB.setOpen(0.8); ctx.sfx('star'); ctx.act('ferro', 'proud'); await ctx.wait(0.5); ctx.hint = null; await ctx.say('f14', { who: 'ferro', vars: { a: nf(v2), b: nf(bad) } });
-  ctx.vanish(mini.g, 0.3).catch(() => {}); val.show(false); await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 1, why: 'why' });
-  // the postcard
-  quiet(); tgs.forEach(t => t.remove()); val.remove(); D.light(0.6); H.heat = 0.7; for (let i = 0; i < 4; i++) { lm.cS.push(1); lm.cB.push(1); } if (port) cam.frame({ at: [0, 7.6, 0], w: 15, h: 20, yaw: -0.2, pitch: 0.05 }, 2.4); else cam.to([-12.5, 3.0, 20.5], [0.8, 8.2, -3], 2.4, { fov: 50 }); ctx.sfx('star'); await ctx.wait(1.9);
+  const S = stage(ctx), port = ctx.portrait, V = (x, y, z) => new THREE.Vector3(x, y, z); S.steps = 5; const { ferro } = crew(ctx); void ferro; S.calm(0.75, { r0: 9 });
+  // 1. sign: a line drawn from the key to the payment
+  const p = S.pearl({ ours: false, r: 0.24 }), C = port ? V(0, 1.7, 3) : V(1.4, 1.6, 3); p.position.copy(C).add(V(1.55, 0.2, 0)); const way = [[-1.6, -0.35], [-1.1, 0.35], [-0.75, -0.3], [-0.35, 0.3], [0, -0.2], [0.35, 0.2], [0.8, 0], [1.3, 0.16]].map(([x, y]) => C.clone().add(V(x, y, 0)));
+  S.frame([{ at: C.toArray(), w: 3.8, h: 1.4, d: 0.4 }], { dur: 1.6 }); await S.enter(p); await ctx.say('t1', { who: 'ferro' }); const ink = await S.trace(way, { key: 'o1' }); void ink; await ctx.wait(0.6);
+  // 2. into the open block
+  const A = S.chain({ at: port ? [0, 0.95, 0] : [1.4, 1.1, 0], first: 2997, count: 2 }); const b = S.block({ kind: 'clear', n: S.num(2999), pays: 4 }); b.position.set(port ? 0 : 4.6, port ? 5.4 : 1.1, 0.4); S.frame([A, b], { dur: 1.4 }); await S.slide(p, b, { key: 'o2', no: [[A.blocks[1], 'e2']] });
+  // 3. strike
+  const q = await S.beat(b, { key: 'o3', miss: ['e3', 'e4'], reps: 2 }); void q;
+  // 4. hold, 5. choose
+  await S.press(b, { key: 'o4', time: 1.4, onTick: k => b.lit(k) }); await S.pick([A.blocks[0], b], { key: 'o5', ok: 1, no: 'e2' }); return { noRecap: false };
 }
 
-/** the gate that does not agree: it closes with a bang and shakes */
-function slamGate(ctx, g) { const y = g.rotation.y; g.setOpen(0); boom(ctx, 0.9); ctx.burst(V3(g.position.x, 2.2 * g.scale.x, g.position.z + 0.5), PAL.bad, 40, { speed: 5 }); ctx.tween(0.5, (k, r) => { g.rotation.y = y + Math.sin(r * 34) * (1 - r) * 0.05; }).then(() => { g.rotation.y = y; g.setOpen(0.8); }, () => {}); }
-
-/** The coinbase: a brass tray with three slots on the input side, one on the output side, and a lid of glass. mini: already filled and closed */
-function capsule(ctx, parent, mini = false) {
-  const g = new THREE.Group(), X = [-2.45, -1.2, 0.05, 2.5]; if (!mini) g.position.set(0, 1.56, -0.45); parent.add(g); const b = new Builder(); b.add(G.rbox(7.3, 0.34, 2.0, 0.08, 1), '#54476a', xf(0, 0.16, 0), 'iron'); b.add(G.rbox(6.9, 0.24, 1.66, 0.05, 1), '#c98b4a', xf(0, 0.4, 0), 'brass'); b.add(G.rbox(0.24, 0.8, 1.8, 0.05, 1), '#a86f3a', xf(1.3, 0.75, 0), 'brass');
-  for (const s of [-1, 1]) { b.add(new THREE.CylinderGeometry(1.0, 1.0, 0.3, 24).rotateZ(Math.PI / 2), '#c98b4a', xf(s * 3.55, 0.62, 0), 'brass'); b.add(new THREE.CylinderGeometry(0.62, 0.62, 0.4, 18).rotateZ(Math.PI / 2), '#e0a85a', xf(s * 3.58, 0.62, 0), 'brass'); b.add(new THREE.CylinderGeometry(0.16, 0.16, 0.62, 8).rotateZ(Math.PI / 2), '#54476a', xf(s * 3.62, 0.62, 0), 'iron'); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; b.add(new THREE.CylinderGeometry(0.07, 0.07, 0.36, 6).rotateZ(Math.PI / 2), '#54476a', xf(s * 3.58, 0.62 + Math.sin(a) * 0.8, Math.cos(a) * 0.8), 'iron'); } b.add(G.slab(0.5, 0.2, 2.2), '#54476a', xf(s * 2.9, 0, 0), 'iron'); }
-  g.add(b.build()); const slots = X.map((x, i) => { const s = new THREE.Group(), c = i % 2 ? PAL.sysLight : PAL.btcLight; s.position.set(x, 0.56, 0); const r = mesh(G.ring(0.42, 0.55, i < 3 ? 6 : 4), glowMat(c, 1.2), { cast: false, receive: false }); s.add(r); const d = mesh(new THREE.CircleGeometry(0.42, i < 3 ? 6 : 4).rotateX(-Math.PI / 2), newMat('#2a1d30'), { cast: false }); d.position.y = -0.01; s.add(d); g.add(s); s.userData = { ring: r, c }; return s; });
-  const lid = new THREE.Group(); lid.position.set(0, 0.6, -0.95); g.add(lid); const glass = mesh(new THREE.CylinderGeometry(0.93, 0.93, 6.8, 20, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), newMat('#ffd9a0', { opacity: 0.26, rough: 0.1, flat: false, side: THREE.DoubleSide, emissive: '#ff9a2e', ei: 0.16 }), { cast: false, receive: false }); glass.position.z = 0.95; lid.add(glass); const rb = new Builder(); for (const a of [0.02, 0.5, 0.98]) rb.add(G.box(6.9, 0.07, 0.07), '#e0a85a', xf(0, Math.sin(a * Math.PI) * 0.94, 0.95 - Math.cos(a * Math.PI) * 0.94), 'brass'); for (const x of [-3.4, -1.15, 1.15, 3.4]) rb.add(new THREE.TorusGeometry(0.94, 0.05, 5, 18, Math.PI).rotateY(Math.PI / 2), '#e0a85a', xf(x, 0, 0.95), 'brass'); lid.add(rb.build()); const open = -1.75; lid.rotation.x = mini ? 0 : open;
-  let bad = null; const O = { g, slots, lid, open, X, accept(i) { slots[i].userData.full = true; slots[i].userData.ring.material.color.copy(lum(PAL.ok, 1.6)); }, refuse(i) { slots[i].userData.no = 1; ctx.burst(slots[i], PAL.bad, 16, { speed: 2.6 }); hiss(ctx, 0.35, 0.08); },
-    /** changes the drawing of the message by one square, or puts it back */
-    flip(on) { if (!bad) return; bad[0].visible = !on; bad[1].visible = on; ctx.burst(bad[0].parent, on ? PAL.bad : PAL.ok, 26, { speed: 3 }); } };
-  if (mini) { for (const [i, c, sh, h] of [[0, PAL.btc, 'hex'], [1, PAL.sys, 'box', 1], [2, '#e9a413', 'ico'], [3]]) { const q = i === 3 ? platePair()[0] : crystal(c, { size: 0.58, shape: sh, k: 0.4, hash: h && hashOf('syscoin candidate 12348') }); if (i === 3) q.scale.setScalar(1.35); q.position.set(X[i], 1.0, 0); g.add(q); O.accept(i); if (i === 2) { const a = q, z = crystal(PAL.bad, { size: 0.58, shape: 'oct' }); z.position.copy(q.position); z.visible = false; g.add(z); bad = [a, z]; a.parent ||= g; } } }
-  ctx.on((dt, t) => slots.forEach((s, i) => { const u = s.userData; if (u.no > 0) { u.no -= dt * 1.6; u.ring.material.color.copy(lum(PAL.bad, 1 + 2 * Math.max(0, u.no))); } else if (!u.full) u.ring.material.color.copy(lum(u.c, i === 1 || i === 3 ? 1.2 + 0.6 * Math.sin(t * 3 - i) : 0.35)); })); return O;
-}
-
-export const level = { id: 'forge', steps: 6, cast: { ferro: { fr: 'Ferro, maître de forge', en: 'Ferro, forge master', color: '#b4552d' } }, where: [['mainnet', '_w1'], ['timeless', '_w2']], text, landmark, play };
+export const level = { id: 'forge', steps: 5, cast: { ferro: { fr: 'Ferro, maître de forge', en: 'Ferro, forge master', color: '#b4552d' } }, where: [['mainnet', '_w1']], text, landmark, play };
