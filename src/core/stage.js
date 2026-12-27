@@ -16,8 +16,9 @@ import { uniforms, patch, SKY_GLSL, HAZE_GLSL } from './env.js';
 import { clamp, damp } from './noise.js';
 import { GLASS, MINT, GOLD, once, lit, C, V, rnd, Thread, PRINT_GLSL } from './stage_base.js';
 import { Print, Lanterns, Key, Hammer } from './stage_pieces.js';
+import { Basin } from './stage_basin.js';
 import { PLAY } from './stage_play.js';
-export { GLASS, MINT, GOLD, Thread, Print, Lanterns, Key, Hammer };
+export { GLASS, MINT, GOLD, Thread, Print, Lanterns, Key, Hammer, Basin };
 const N = 10, Y = new THREE.Vector3(0, 1, 0);
 const FLOOR = '-0.365'; // height of the inner floor of a block: under it, a thick base of clear glass
 const TIERS = [[-0.25, 0.21], [0.03, 0.24], [0.28, 0.17], [-0.2, -0.07], [0.09, -0.05], [0.3, -0.13], [-0.27, -0.29], [0.02, -0.29], [0.22, -0.31], [-0.08, 0.07]]; // where payments rest on the floor of a block; the second place is ours
@@ -223,6 +224,8 @@ export class Stage {
   print(o) { return this.add(new Print(o)); }
   lanterns(places, o) { return this.add(new Lanterns(places, o)); }
   key(o) { return this.add(new Key(o)); }
+  /** the wide blue bowl of Core: see stage_basin.js */
+  basin(o) { const b = this.add(new Basin(o)); this.ctx.on(dt => b.update(dt)); return b; }
   hammer(o) { return this.add(new Hammer(this, o)); }
   /** the fingerprint of a block comes off its front, ready to be carried. z = how far in front it stops */
   async peel(b, { seed = 1, size = 0.62, z = 0.5, to, dur = 0.7 } = {}) { const c = this.ctx, k = b.kind === 'clear' ? 'sys' : b.kind, p = this.print({ kind: k, seed, size: size * b.size / 1.5 }), a = b.position.clone().add(new THREE.Vector3(0, 0, b.size * 0.42)), e = to ? V(to) : a.clone().add(new THREE.Vector3(0, 0, z)); p.r = size * 0.5; p.position.copy(a); p.ink(0).glow(1); c.sfx('pick'); await c.tween(dur, (q, t) => { p.position.lerpVectors(a, e, q); p.scale.setScalar(0.35 + 0.65 * Math.min(1, t * 2)); p.ink(clamp(t * 2 - 0.4)); p.glow(1 - 0.8 * t); }, 'out'); return p; }
