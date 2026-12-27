@@ -80,7 +80,7 @@ async function vote(ctx, S, { key, items, ok, no }) {
     S._redo = again; S.goal(key, 'pick'); const was = ctx.onKey, btn = i => document.querySelector(`#acts [data-act="${i}"]`), H = ctx.hint = { dom: `[data-act="${ok}"]`, do: () => btn(ok)?.click() }, to = i => { btn(i)?.focus(); ctx.sfx('tick', { pitch: i }); }, turn = { ArrowLeft: 0, ArrowUp: 0, ArrowRight: 1, ArrowDown: 1 }, p = ctx.choose(items.map(k => ({ key: k, kind: 'ghost' })));
     items.forEach((_, i) => { const e = btn(i); if (!e) return; Object.assign(e.style, { minWidth: 'min(170px, 43vw)', minHeight: '56px', background: 'var(--paper)', boxShadow: 'var(--shadow)' }); e.addEventListener('keydown', q => { if (q.key in turn) { q.preventDefault(); to(turn[q.key]); } else if (q.key === '1' || q.key === '2') btn(+q.key - 1)?.click(); }); });
     ctx.onKey = k => { if (ctx.ui.dlg || document.querySelector('#card')) return false; if (k in turn) { to(turn[k]); return true; } if (k === '1' || k === '2') { btn(+k - 1)?.click(); return true; } if (k === ' ' || k === 'Enter') { to(0); return true; } return false; };
-    const i = await p; ctx.onKey = was; if (ctx.hint === H) ctx.hint = null; ctx.objective(null); if (i === ok) return; await no();
+    const i = await p; ctx.onKey = was; if (ctx.hint === H) ctx.hint = null; ctx.objective(null); if (i === ok) return; await no(); /* held sideways there is no room for a message above the answers: they come back when it has been read */ if (!ctx.portrait && innerHeight < 480) for (let t = 0; t < 3 && document.querySelector('#toast>div:not(.out)'); t += 0.2) await ctx.wait(0.2);
   }
 }
 
