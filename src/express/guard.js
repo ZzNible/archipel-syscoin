@@ -14,7 +14,7 @@ export function guard(ctx) {
   // the trees and the rock arch of the island stand right behind the lesson on a wide screen: they step out of the picture for as long as it lasts
   { const out = []; ctx.isle.group?.traverse(o => { if (o.isMesh && o.visible && /^(parasol|oak|arch)$/.test(o.name)) out.push(o); }); out.forEach(o => { o.visible = false; }); ctx.offs.push(() => out.forEach(o => { o.visible = true; })); }
   // five blocks. The first one never moves: one always knows where our payment is
-  const size = port ? 1.25 : 2.3, gap = 0.32, step = size * (1 + gap), A = S.chain({ at: port ? [0, 1.2, 0] : [2 * step, 8.2, 0], size, gap, first: FIRST, count: 0, max: 5 }); A.shift = A.want = port ? -FIRST : -FIRST - 4;
+  const size = port ? 1.25 : 2.3, gap = 0.32, step = size * (1 + gap), A = S.chain({ at: port ? [0, 1.2, 0] : [2 * step, flat ? 7.35 : 8.2, 0], size, gap, first: FIRST, count: 0, max: 5 }); A.shift = A.want = port ? -FIRST : -FIRST - 4;
   const ring = b => { const K = A.ring(b); K.position.y = size * 0.21; return K; }; // a little higher than in the lessons: the clasp leaves the number of the block in the clear
   const G = { vega, S, A, L, T, port, flat, size, step, eye: i => T[i].eye.clone().multiplyScalar(SIZE).add(V(SPOT[i][0], 0, SPOT[i][1])),
     /** the camera of the second move: the chain hangs below the words. tale: on a phone held sideways, the view goes down to the feet of the lighthouses, above the caption */
