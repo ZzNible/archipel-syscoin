@@ -22,7 +22,7 @@ const text = {
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, RAD = PI / 180, quiet = p => p.catch(() => {});
 /** how the game grows. SWING: how far the needle goes on each side ; PACE: seconds from one side to the other along the game ; the half width of the blue starts at START and stays between two limits ;
     HEART: share of the blue that the orange heart takes, at first and later ; ASIDE: from this second it leaves the middle ; WORTH: points of a double strike before its factor of 2.5 */
-const SWING = 1.2, PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 1.0], [1, 0.8]], START = 25 * RAD, LEAST = 12 * RAD, MOST = 29 * RAD, HEART = [0.32, 0.22], THIN = 3.2 * RAD, ASIDE = 15, EVERY = 8, WORTH = 140, SIDE = 1.5;
+const SWING = 1.2, PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 0.98], [1, 0.77]], START = 25 * RAD, LEAST = 10.5 * RAD, MOST = 29 * RAD, HEART = [0.32, 0.22], THIN = 3.2 * RAD, ASIDE = 15, EVERY = 8, WORTH = 140, SIDE = 1.5;
 const at = (T, k) => { let i = 1; while (i < T.length - 1 && k > T[i][0]) i++; const [a, b] = [T[i - 1], T[i]], u = clamp((k - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; };
 
 /** the picture: the block and its dial in the middle, the blue chain on the left, the orange one on the right, the hammer above. Nothing else, and one camera */
@@ -50,7 +50,7 @@ class Forge {
   fly(b, c, s, light) {
     const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 0.95, end.y + 0.35, a.z + 0.7) : V(a.x + s * 1.9, end.y + 1.0, a.z + 0.5), curve = new THREE.QuadraticBezierCurve3(a.add(V(light > 0.6 ? s * 0.3 : 0, 0, blue ? 0 : -0.4)), m, end), l = this.wing[blue ? 0 : 1], still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i); l.set(curve.getSpacedPoints(8));
     quiet(g.tween(0.14, k => { old.gone = k; }, 'lin').then(() => { c.blocks.splice(c.blocks.indexOf(old), 1); this.drop(old); }));
-    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * Math.sqrt(k)); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 10); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - 0.6); l.k(light * (1 - t * t)); }, t => 1 - (1 - t) ** 2.2).then(() => {
+    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * Math.sqrt(k)); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 10); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - (this.port ? 0.35 : 0.55)); l.k(light * (1 - t * t)); }, t => 1 - (1 - t) ** 2.2).then(() => {
       b.free = false; b.rotation.z = 0; g.sfx('drop'); this.on?.(blue ? 'sys' : 'btc'); return g.tween(0.34, k => { b.lit(0.5 * (1 - k)); c.line.pulse(1 - k); }, 'out'); }).then(() => c.line.pulse(-1)));
   }
   /** a computation that does not count: grey glass, it tilts and sinks out of sight */
@@ -61,7 +61,7 @@ class Forge {
 }
 
 export const defi = {
-  id: 'forge', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [7000, 17500, 32000], text,
+  id: 'forge', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [11000, 27000, 35000], text,
   async setup(g) {
     const F = g.F = new Forge(g), S = F.S; S.calm(); S.steps = 0; g.burst = g.ring = () => {}; g.messages({ port: 78, wide: 'low', flat: 'side' });
     const T = g.dial = { c: 0, s: START, e: 0, b: START * HEART[0], n: -SWING, v: 0 }; F.dial.set(T.n, 0, T, 0, 0, 0); g.count = { sys: 0, btc: 0 }; g.signs = [F.sys, F.btc].map(c => g.tag(V(c.at.x, c.floor, c.at.z), `${g.t(c.kind)} 0`, { cls: `num ${c.kind}`, side: 'down', line: false }));
