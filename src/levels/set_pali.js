@@ -4,7 +4,7 @@ import { turned, melt, Lamp } from '../core/stage_set.js';
 import { Sprig } from '../world_flora.js';
 import { leafMat } from '../world_mat.js';
 
-export const GATE = { x: -7.8, z: -8.0, ry: 0.72, r: 3.5, y: 3.95 };
+export const GATE = { x: -8.0, z: -8.2, ry: 0.72, r: 3.5, y: 3.95, s: 0.86 };
 export function landmark(I, app) {
   const g = new THREE.Group(), b = new Builder(), k = new Builder(), A = new THREE.Group(), { r, y } = GATE; arch.plaza(b, 14.6, 0.02); arch.stairs(b, 0, 0, 14.2, 0, 7, 4.6); g.add(b.build());
   // the ring: a soft section, one line of brass on its inner edge
@@ -16,7 +16,7 @@ export function landmark(I, app) {
   // the tree: one leaning trunk, three limbs, blossom in soft clouds
   k.add(melt([{ p: [[4.9, -0.5, -1.7], [4.75, 1.6, -1.65], [3.9, 3.8, -1.5], [3.5, 5.8, -1.3], [2.5, 7.6, -1.1]], r: u => 0.46 - 0.28 * u }, { p: [[3.95, 3.7, -1.5], [5.1, 5.2, -1.6], [5.9, 6.6, -1.5]], r: u => 0.24 - 0.11 * u }, { p: [[3.6, 5.4, -1.35], [2.3, 6.5, -0.7], [0.7, 7.7, -0.5]], r: u => 0.2 - 0.1 * u }], { k: 0.5, cell: 0.12 }), '#a98a78', null, 'wood');
   const bloom = new Sprig(9); bloom.crown([[2.9, 8.7, -1.1, 1.7], [1.2, 8.5, -0.6, 1.25], [4.6, 8.35, -1.5, 1.5], [3.4, 8.0, 0.2, 1.15], [3.6, 9.5, -1.6, 1.15]], 1, '#dfa3b4', '#fdeaee', { flat: 0.72 }); bloom.crown([[6.0, 7.1, -1.5, 1.2], [5.3, 7.0, -0.7, 0.9], [6.7, 6.8, -1.9, 0.7]], 1, '#dfa3b4', '#fdeaee', { flat: 0.7 }); bloom.crown([[0.1, 7.75, -0.4, 0.85], [-0.7, 7.6, -0.3, 0.6]], 1, '#dfa3b4', '#fdeaee', { flat: 0.66 }); const crown = new THREE.Mesh(bloom.build(), leafMat()); crown.castShadow = crown.receiveShadow = true; A.add(crown);
-  k.add(turned([[1.35, 0], [1.35, 0.2], [1.2, 0.3], [0.2, 0.32]], 48, 16), '#a9c487', xf(4.9, 0, -1.7), 'leaf'); A.add(k.build()); const L = new Lamp({ r: 0.26, halo: 10 }), wire = new Builder(); wire.add(G.cyl(0.012, 0.012, 1.1, 6), PAL.brass, xf(0, y + r - 1.55, 0), 'brass'); A.add(wire.build()); L.position.set(0, y + r - 1.75, 0); A.add(L); A.position.set(GATE.x, 0, GATE.z); A.rotation.y = GATE.ry; g.add(A);
+  k.add(turned([[1.35, 0], [1.35, 0.2], [1.2, 0.3], [0.2, 0.32]], 48, 16), '#a9c487', xf(4.9, 0, -1.7), 'leaf'); A.add(k.build()); const L = new Lamp({ r: 0.26, halo: 10 }), wire = new Builder(); wire.add(G.cyl(0.012, 0.012, 1.1, 6), PAL.brass, xf(0, y + r - 1.55, 0), 'brass'); A.add(wire.build()); L.position.set(0, y + r - 1.75, 0); A.add(L); A.position.set(GATE.x, 0, GATE.z); A.rotation.y = GATE.ry; A.scale.setScalar(GATE.s); g.add(A);
   let lit = 0, on = 0.2, next = 1; const p = new THREE.Vector3(); return { group: g, gate: A, lamp: L, setLit(v) { lit = v; }, reset() {}, update(dt, t, here) { on += (0.3 + lit * 0.7 - on) * Math.min(1, dt * 3); L.set(on);
     next -= dt; if (next < 0 && app?.fx?.emit && here) { next = 0.7; A.localToWorld(p.set(1 + Math.random() * 5, 7, -1.2 + Math.random() * 1.6)); app.fx.emit(p, '#f7c6d2', { v: [0.4, -0.55, 0.25], life: 6, size: 0.12, k: 0.9, kind: 3, add: 0, grow: 1, drag: 0.1 }); } } };
 }
