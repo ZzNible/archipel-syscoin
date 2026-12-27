@@ -56,7 +56,7 @@ export class Work {
   /**
    * g: a sheet, a sculpted form or any geometry of three ; color: a colour or (x, y, z, nx, ny, nz) => colour ; bone: name or (x, y, z) => [name, weight, ...] ; m: matrix ; size: how fine its matter is laid ; both: also its mirror image on the other side (names of bones ending with L become R) ; 'R': only that image
    */
-  add(g, color, bone = 'chest', kind = 'cloth', { m = null, size = { cloth: 3.3, brass: 5, metal: 5, iron: 5 }[kind] || 2, both = false, shade = 1, hide = null } = {}) {
+  add(g, color, bone = 'chest', kind = 'cloth', { m = null, size = { cloth: 4.2, brass: 5, metal: 5, iron: 5 }[kind] || 2, both = false, shade = 1, hide = null } = {}) {
     let P, N, U, K = null, idx, S = null; const id = KIND[kind] ?? 0;
     if (g.P) { ({ P, N, U, K, idx } = g); if (m || both) { P = P.slice(); N = N.slice(); } } else if (g.userData?.free) { P = g.attributes.position.array.slice(); N = g.attributes.normal.array.slice(); idx = g.index.array; U = null; }
     else { const e = g.index ? g.toNonIndexed() : g.clone(); if (!e.attributes.normal) e.computeVertexNormals(); S = annotate(g, e, m, id, 1); P = e.attributes.position.array; N = e.attributes.normal.array; }
@@ -97,8 +97,8 @@ export function garment({ hem = 0.5, flare = 0.24, deep = 0.84, fold = 0.07, nf 
     if (cinch) { const e = 1 - cinch * bell(y, waist, 0.028) + 0.045 * (bell(y, waist + 0.05, 0.03) + bell(y, waist - 0.045, 0.03)); rx *= e; rf *= e; rb *= e; }
     if (k > 0) { const e = k ** 0.9; rx = lerp(rx, flare, e); rf = lerp(rf, flare * deep, e); rb = lerp(rb, flare * deep * 1.06, e); }
     let h = 0, sh = 1; // the folds: born at the waist, deep at the hem, never evenly spaced
-    if (k > 0) { const q = a + 0.24 * sin(a * 2 + s1) + 0.13 * sin(a * 3 + s2) + 0.16 * sin(y * 7 + s3) * k; h = 0.62 * cos(nf * q + s3) + 0.38 * cos((nf * 2 - 1) * q + s1); const g = k ** 1.1 * fold; const m = 1 + g * (h > 0 ? h * 0.8 : h); rx *= m; rf *= m; rb *= m; sh -= 0.5 * sat(-h) * sat(k * 2.2) * min(1, fold * 14); }
-    { const wr = noise3(a * 2.2 + s1, y * 11 + abs(a - PI * sign(a)) * 2.4, s2) * bell(y, 1.0, 0.22), z = noise3(a * 4.5 + s2, y * 26 - abs(a) * 3, s3) * bell(y, waist + 0.07, 0.10); const e = (wr * 0.011 + z * 0.007) * slack; rx += e; rf += e; rb += e; sh += min(0, e * 26); }
+    if (k > 0) { const q = a + 0.24 * sin(a * 2 + s1) + 0.13 * sin(a * 3 + s2) + 0.16 * sin(y * 7 + s3) * k; h = 0.62 * cos(nf * q + s3) + 0.38 * cos((nf * 2 - 1) * q + s1); const g = k ** 1.1 * fold; const m = 1 + g * (h > 0 ? h * 0.8 : h); rx *= m; rf *= m; rb *= m; sh -= 0.66 * sat(-h) * sat(k * 2.2) * min(1, fold * 14); }
+    { const wr = noise3(a * 2.2 + s1, y * 11 + abs(a - PI * sign(a)) * 2.4, s2) * bell(y, 1.0, 0.22), z = noise3(a * 4.5 + s2, y * 26 - abs(a) * 3, s3) * bell(y, waist + 0.07, 0.10); const e = (wr * 0.015 + z * 0.009) * slack; rx += e; rf += e; rb += e; sh += min(0, e * 30); }
     rx += off; rf += off; rb += off; o[0] = rx * sign(s) * abs(s) ** 0.84; o[1] = y - 0.016 * k * k * h * min(1, fold * 12); o[2] = (c > 0 ? rf : rb) * sign(c) * abs(c) ** 0.88 - 0.010; return sh;
   };
   const P = (a, y, off = 0) => { const o = [0, 0, 0]; at(a, y, off, o); return o; };
@@ -126,7 +126,7 @@ export const armAt = (y, q) => ARM(y, q), bend = (x, y) => { const k = step(0.92
 /** a sleeve from the shoulder to `end`, creased at the elbow and above the cuff */
 export function sleeve(o, { end = 0.745, r = 1, bell: b = 0, ease = 0.004, seed = 1, slack = 1, dx = 0 } = {}) {
   const nu = o.k(24, 16, 10), nv = o.k(26, 18, 10); return shell(nu, nv + 2, (u, v, out) => { const j = round(v * (nv + 2)), t = sat(j / nv), y = j > nv ? end + (j === nv + 1 ? 0 : 0.03) : lerp(1.250, end, t), a = u * TAU, s = sin(a), c = cos(a), fr = sat(0.5 + 0.5 * cos(a - 0.4)); let R = ARM(y, 2) * r + ease * step(1.252, 1.21, y) + b * step(1.0, end, y) ** 1.6;
-    const el = bell(y, 0.965, 0.055), cu = bell(y, end + 0.05, 0.05), z = sin((y - 0.965) * 175 + 1.8 * sin(a + seed) + seed) * el * (0.35 + 0.65 * fr) + sin((y - end) * 190 + 2.2 * sin(a * 2 + seed)) * cu * 0.75, w = noise3(s * 1.6 + seed, y * 13, c * 1.6) * 0.7; const e = (z * 0.0052 + w * 0.0062) * slack; R += e; if (j > nv) R -= 0.007;
+    const el = bell(y, 0.965, 0.055), cu = bell(y, end + 0.05, 0.05), z = sin((y - 0.965) * 175 + 1.8 * sin(a + seed) + seed) * el * (0.35 + 0.65 * fr) + sin((y - end) * 190 + 2.2 * sin(a * 2 + seed)) * cu * 0.75, w = noise3(s * 1.6 + seed, y * 13, c * 1.6) * 0.7; const e = (z * 0.0060 + w * 0.0078) * slack; R += e; if (j > nv) R -= 0.007;
     out[0] = ARM(y, 0) + dx + s * R; out[1] = y + 0.003 * sin(a * 3 + seed) * step(0.9, 1, t) * slack; out[2] = ARM(y, 1) + c * R * 0.96; return (j > nv ? 0.3 : 1) * (1 + min(0, e * 45)); }, { wide: 0.34 });
 }
 /** a bare arm */
