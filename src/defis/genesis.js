@@ -69,6 +69,7 @@ class Garden {
       const nx = this.slots.get(this.next); if (nx?.state === 'wait') quiet(this.g.wait(0.09).then(() => { if (nx.n === this.next) this.settle(nx); })); else this.chain = 0; }));
   }
   tick(dt, t) {
+    if (this.over) return;
     let edge = -1e9; this.still = Math.max(0, (this.still || 0) - dt); this.queue.forEach((q, i) => { const o = q.lot, x = this.end(i) + o.len * this.c / 2; q.no = Math.max(0, q.no - dt * 3.4); if (!this.still || o.position.x - x > 2) o.position.x = damp(o.position.x, x, o.position.x - x > 2 ? 3.4 : 8, dt); const w = o.len * this.c / 2; o.position.x = Math.max(o.position.x, edge + this.gap * 0.7 + w); edge = o.position.x + w; /* never through its neighbour */ o.rotation.z = Math.sin(q.no * 16) * 0.10 * q.no; o.scale.setScalar(damp(o.scale.x, q.h.hovered ? 1.06 : 1, 10, dt)); });
     for (const s of this.st) {
       s.shake = Math.max(0, s.shake - dt * 3); s.l.position.x = s.at.x + Math.sin(s.shake * 22) * 0.05 * s.shake;
@@ -118,7 +119,7 @@ export const defi = {
     await g.until(() => !g.live);
   },
   async end(g) { // every flower opens, and the greenhouse shines as much as it has worked
-    const { B } = g, k = clamp(g.done / 45); for (const s of B.st) { if (s.state === 'false') s.l.proof.bad(false); s.l.held = false; s.l.open(1); } g.act('zelie', 'joy', 'camera'); g.sfx('star'); g.isle.landmark.setLit?.(0.3 + 0.7 * k); await g.wait(1.3);
+    const { B } = g, k = clamp(g.done / 45); for (const s of B.st) { if (s.state === 'false') s.l.proof.bad(false); s.l.held = false; s.l.open(1); } g.act('zelie', 'joy', 'camera'); g.sfx('star'); g.isle.landmark.setLit?.(0.3 + 0.7 * k); await g.wait(1.3); const all = [...B.queue.map(q => q.lot), ...B.st.flatMap(s => [s.l, s.l.proof, s.lot]), ...[...B.slots.values()].flatMap(s => [s.m, s.lot]), B.tail, B.line].filter(Boolean); B.over = true; g.tween(0.4, k => { for (const o of all) { o.position.y -= 0.05 * k; o.scale.multiplyScalar(1 - 0.25 * k); if (k >= 1) o.visible = false; } }, 'in').catch(() => {});
     g.cam.frame(g.portrait ? { at: [DOME.x, 4.2, DOME.z], w: 11, h: 15, pitch: 0.12, fov: 36 } : { at: [DOME.x + 3, 3.6, DOME.z], w: 20, h: 11, pitch: 0.12, fov: 36 }, 1.8).catch(() => {}); await g.wait(1.2);
   },
 };
