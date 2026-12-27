@@ -7,7 +7,7 @@ import { makeComet } from './observatoire_comet.js';
 
 export const DOME = { x: 0, z: -19.5, y: 13.6, r: 8.8 };
 export const LAMP_COL = { forge: PAL.btc, phares: PAL.lock, ancre: '#ffbf70', fourches: '#7fb0ff', jumeaux: PAL.nevm, genesis: PAL.zk, pali: PAL.pali, observatoire: '#dfe9ff' };
-export const LAMP_ORDER = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'];
+export const LAMP_ORDER = ['forge', 'fourches', 'phares', 'jumeaux', 'genesis', 'ancre', 'pali', 'observatoire'];
 const rad = THREE.MathUtils.degToRad;
 /** eight lanterns, four on each side of the plaza, from the stairs to the podium */
 export const lampPos = i => { const a = rad([-32, -58, -84, -110, 110, 84, 58, 32][i]); return new THREE.Vector3(Math.sin(a) * 13.1, 3.05, Math.cos(a) * 13.1); };

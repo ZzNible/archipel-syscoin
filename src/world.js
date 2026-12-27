@@ -11,7 +11,8 @@ import { buildWonders, SPOTS, COURSE_GATES, PLACES } from './world_wonders.js';
 import { awaken } from './world_life.js';
 
 export { PLAZA_Y, ISLES, toWorld, toStage, SPOTS };
-export const ORDER = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'];
+/** the story, island after island: how a block is made, why everybody agrees, what is built on top, and the finale */
+export const ORDER = ['forge', 'fourches', 'phares', 'jumeaux', 'genesis', 'ancre', 'pali', 'observatoire'];
 const plazaY = k => SHAPES[k].py || PLAZA_Y;
 /** where every mesh, boat and test reads the ground. With y, a point above the roof of a cave stands on the roof; without it, on the floor of the cave. */
 const inGrid = (g, x, z, y) => { const h = gridAt(g, x, z); if (y !== undefined && g.S.roof && h < 0 && y > g.S.roof[2] * 0.86) { const i = Math.round((x + g.ext) / g.cell), j = Math.round((z + g.ext) / g.cell), q = g.top[j * g.N + i]; if (q > -50) return q; } return h; };
@@ -83,7 +84,7 @@ export function buildWorld(scene, quality) {
     const L = app.noMirror; for (const o of out) { const i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } out = far.filter(f => Math.hypot(cam.x - f[1], cam.z - f[2]) - f[3] > f[4][W.now]).map(f => f[0]); L.push(...out);
   };
   /** the arches and cave roofs of the islands, for whoever tests collisions: anything with traverse() */
-  W.wondersGroup = { isObject3D: true, traverse: f => W.hard.forEach(f) };
+  W.wondersGroup = { isObject3D: true, traverse: f => W.hard.forEach(f) }; W.heightAt = heightAt; W.stacks = STACKS; W.chart = { islets: ISLET_POS, places: PLACES }; // for tools/gates.mjs
   W.update = (dt, t, app) => {
     const cam = app.camera.position, P = app.player?.pos; blow(dt, t, app.mode === 'fly' ? P : null, app.player?.speed || 0);
     boat.on = app.mode === 'fly' && !!P; if (boat.on) { boat.x = P.x; boat.y = P.y; boat.z = P.z; } W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);

@@ -64,24 +64,29 @@ export const SHAPES = {
 };
 
 export const pol = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
-/** Every island has a flat plaza (radius `plaza`) whose centre is the origin of the level stage. */
+/**
+ * Every island has a flat plaza (radius `plaza`) whose centre is the origin of the level stage.
+ * They follow the story, one walk around the bay without a crossing, the observatory last, in the middle.
+ * face: where the front looks, in degrees on the chart. The sun sets at 216, the moon rises at 240, and the camera of a lesson stands in front of the stage:
+ * with these angles the light always comes over its shoulder, 45 to 75 degrees aside, and what lies behind the stage is the open sea.
+ */
 export const ISLES = {
-  forge: { p: pol(18, 172), r: 44, seed: 3, plaza: 15, face: 60, style: 'volcano' },
-  phares: { p: pol(-32, 172), r: 42, seed: 11, plaza: 17, face: 120, style: 'reef' },
-  ancre: { p: pol(-82, 170), r: 38, seed: 23, plaza: 15, face: 85, style: 'cliff' },
-  fourches: { p: pol(-131, 172), r: 44, seed: 31, plaza: 15, face: 40, style: 'gorge' },
-  jumeaux: { p: pol(178, 172), r: 44, seed: 47, plaza: 17, face: 0, style: 'meadow' },
-  genesis: { p: pol(129, 172), r: 44, seed: 53, plaza: 17, face: -45, style: 'terrace' },
-  pali: { p: pol(82, 172), r: 40, seed: 67, plaza: 15, face: -90, style: 'garden' },
-  observatoire: { p: [0, 0], r: 78, seed: 5, plaza: 14, face: 50, style: 'peak' },
+  forge: { p: pol(18, 172), r: 44, seed: 3, plaza: 15, face: 170, style: 'volcano' },
+  fourches: { p: pol(-32, 172), r: 44, seed: 31, plaza: 15, face: 148, style: 'gorge' },
+  phares: { p: pol(-82, 172), r: 42, seed: 11, plaza: 17, face: 170, style: 'reef' },
+  jumeaux: { p: pol(-131, 172), r: 44, seed: 47, plaza: 17, face: 140, style: 'meadow' },
+  genesis: { p: pol(178, 172), r: 44, seed: 53, plaza: 17, face: -80, style: 'terrace' },
+  ancre: { p: pol(129, 172), r: 38, seed: 23, plaza: 15, face: -80, style: 'cliff' },
+  pali: { p: pol(82, 172), r: 40, seed: 67, plaza: 15, face: -70, style: 'garden' },
+  observatoire: { p: [0, 0], r: 78, seed: 5, plaza: 14, face: -57, style: 'peak' },
 };
 for (const k in ISLES) { const I = ISLES[k], a = Math.PI / 2 - I.face * Math.PI / 180; I.ry = a; I.cs = Math.cos(a); I.sn = Math.sin(a); }
 /** stage coordinates of an island -> the sea chart, and back */
 export const toWorld = (k, x, z) => { const I = ISLES[k]; return [I.p[0] + x * I.cs + z * I.sn, I.p[1] - x * I.sn + z * I.cs]; };
 export const toStage = (k, X, Z) => { const I = ISLES[k], x = X - I.p[0], z = Z - I.p[1]; return [x * I.cs - z * I.sn, x * I.sn + z * I.cs]; };
 
-/** centres of the small lands */
-export const ISLET_POS = { winter: pol(-7, 232), tiny: pol(41, 176), needle: pol(-67, 238), temple: pol(106, 112), cairn: pol(-157, 118) };
+/** centres of the small lands: outside the ring of the islands, or well inside it, never on the way from one lesson to the next */
+export const ISLET_POS = { winter: pol(-7, 232), tiny: pol(41, 176), needle: pol(-122, 262), temple: pol(52, 240), cairn: pol(-157, 118) };
 
 /** small lands between the big ones: no plaza, no chapter, only a surprise */
 export const ISLETS = {

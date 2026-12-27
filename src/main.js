@@ -31,6 +31,8 @@ const extra = globalThis.__wonders || 'wonders', WONDERS = (async () => { try { 
 
 /** after so many failed images in a row, an island gives the helm back */
 const PATIENCE = 30;
+/** the light tells the three acts: a first day that sinks as far as the lighthouses, a new morning after them, and for the observatory the night of the comet */
+const HOUR = { forge: 0, fourches: 0.2, phares: 0.55, jumeaux: 0.05, genesis: 0.22, ancre: 0.44, pali: 0.72, observatoire: 1 };
 const store = new Store({ isles: ORDER, langs: Object.keys(UI), levels: Object.keys(Q), looks: Object.fromEntries(Object.entries(YARD).map(([k, l]) => [k, l.map(i => i[0])])) });
 
 class App {
@@ -96,7 +98,8 @@ class App {
   doneCount() { return ORDER.filter(k => this.progress.stars[k]).length; }
   /** the title shows the best light of the voyage: a deep sunset, then the night that was earned */
   titleLight() { return Math.max(0.26, this.nightFor()); }
-  nightFor(k) { const i = k ? ORDER.indexOf(k) : Math.min(this.doneCount(), 7); return clamp(i / 7); }
+  /** the light of a chapter, or the one of the next island when none is named; when everything is lit, the night of the comet stays */
+  nightFor(k) { return HOUR[k || this.nextKey()]; }
   relink(instant) { for (let i = 0; i < ORDER.length - 1; i++) { const a = ORDER[i], b = ORDER[i + 1]; if (this.progress.stars[a] && !this.chain.links.some(l => l.a === a)) { const L = this.chain.link(this.world.isles[a].pos, this.world.isles[b].pos, instant); L.a = a; } } }
   /** before the very first landing, only the next island is named */
   refreshMarks() { const all = this.allDone(), nx = this.nextKey(); this.ui.setMarks(ORDER.filter(k => k === nx || !this.flight?.green).map(k => ({ key: k, pos: this.world.isles[k].pos.clone().add(new THREE.Vector3(0, k === 'observatoire' ? 26 : 17, 0)), name: LEVELS[k].text[this.lang]._name, cls: k === nx && !all ? 'next' : this.progress.stars[k] ? 'ok' : '', on: () => this.goTo(k) }))); this.beacon.position.copy(this.world.isles[nx].pos); }
