@@ -7,7 +7,7 @@ const isles = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pa
 const type = { html: 'text/html; charset=utf-8', jpg: 'image/jpeg', md: 'text/markdown; charset=utf-8' };
 const server = http.createServer((q, r) => { const f = q.url.split('?')[0].replace(base, '').replace(/^$|(?<=\/)$/, 'index.html'); if (!q.url.startsWith(base) || !/^(express\/)?[\w.-]+$/.test(f) || !fs.existsSync(site + f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', type[f.split('.').pop()] || 'text/plain'); r.end(fs.readFileSync(site + f)); });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const home = `http://127.0.0.1:${server.address().port}`;
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] });
 /** How much the picture varies: near 0 when the screen is one flat color. */
 const spread = async (p, png) => p.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas'); c.width = 48; c.height = 27; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 48, 27); const d = x.getImageData(0, 0, 48, 27).data, L = []; for (let k = 0; k < d.length; k += 4) L.push(d[k] * 0.3 + d[k + 1] * 0.6 + d[k + 2] * 0.1); const m = L.reduce((a, v) => a + v, 0) / L.length; return Math.sqrt(L.reduce((a, v) => a + (v - m) ** 2, 0) / L.length); }, 'data:image/png;base64,' + png.toString('base64'));
 async function open(id, n) {

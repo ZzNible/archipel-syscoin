@@ -7,7 +7,7 @@ let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/op
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, has = n => A.includes('--' + n);
 const mobile = has('mobile'), [W, H] = (opt('size') || (mobile ? '390x844' : '1280x720')).split('x').map(Number), lang = opt('lang', 'fr'), isles = +opt('isles', 2), max = +opt('max', 240), fast = +opt('fast', 4);
 const out = `voyage-${process.pid}.html`, dir = `shots/voyage-${W}x${H}`; await build(out); if (has('shots')) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); }
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1 }), p = await cx.newPage(), errs = [], log = [];
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] }), cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1 }), p = await cx.newPage(), errs = [], log = [];
 p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GPU stall|swiftshader|GroupMarker/i.test(t)) errs.push(t); }); p.on('pageerror', e => errs.push(String(e.stack || e)));
 const t0 = Date.now(), M = p.mouse, js = f => p.evaluate(f), wait = ms => p.waitForTimeout(ms), clock = () => js('window.__game?.time||0'); let mark = 0, n = 0;
 class Halt extends Error {}
