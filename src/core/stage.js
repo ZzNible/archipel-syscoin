@@ -14,24 +14,20 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { THREE, glow } from './kit.js';
 import { uniforms, patch, SKY_GLSL, HAZE_GLSL } from './env.js';
 import { clamp, damp } from './noise.js';
-
-// a = the light that comes out of the glass, b = its deep tone, c = the light on its edges
-export const GLASS = {
-  sys: ['#1f78ff', '#0628cc', '#a9d6ff'], nevm: ['#8f72ff', '#4a22cf', '#ddd0ff'], zk: ['#8f72ff', '#4a22cf', '#ddd0ff'], btc: ['#ff9130', '#cc4e02', '#ffdcab'],
-  bad: ['#e0283f', '#5c0618', '#ff9d97'], old: ['#aeb9c8', '#6f7c91', '#eef2f8'], clear: ['#e6f1ff', '#9fc0ea', '#ffffff'],
-};
-export const MINT = '#2fd9a8', GOLD = '#ffb72e';
-const kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); }; // shapes and matters shared by every lesson
-const C = h => new THREE.Color(h), V = p => p?.isVector3 ? p.clone() : p?.isObject3D ? p.position.clone() : new THREE.Vector3(...p), N = 10, Y = new THREE.Vector3(0, 1, 0);
+import { GLASS, MINT, GOLD, once, lit, C, V, rnd, Thread, PRINT_GLSL } from './stage_base.js';
+import { Print, Lanterns, Key } from './stage_pieces.js';
+import { PLAY } from './stage_play.js';
+export { GLASS, MINT, GOLD, Thread, Print, Lanterns, Key };
+const N = 10, Y = new THREE.Vector3(0, 1, 0);
 const FLOOR = '-0.365'; // height of the inner floor of a block: under it, a thick base of clear glass
 const TIERS = [[-0.25, 0.21], [0.03, 0.24], [0.28, 0.17], [-0.2, -0.07], [0.09, -0.05], [0.3, -0.13], [-0.27, -0.29], [0.02, -0.29], [0.22, -0.31], [-0.08, 0.07]]; // where payments rest on the floor of a block; the second place is ours
-const rnd = s => { const v = Math.sin(s * 91.7 + 12.3) * 43758.5453; return v - Math.floor(v); };
 
 // ---------- glass ----------
 const VERT = /* glsl */`varying vec3 vO, vN, vWP, vC, vWN; void main(){ vO = position; vN = normal; vec4 w = modelMatrix*vec4(position, 1.0); vWP = w.xyz; vWN = normalize(mat3(modelMatrix)*normal); vC = (inverse(modelMatrix)*vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
 /** One ray goes through the glass, bounces once on the inner faces, and meets the payments on its way. No extra pass, no texture but the number. */
 const FRAG = /* glsl */`${SKY_GLSL}\n${HAZE_GLSL}
-varying vec3 vO, vN, vWP, vC, vWN; uniform vec3 uA, uB, uC, uKeyDir, uKeyCol, uBounce, uAxis; uniform vec4 uP[${N}]; uniform float uGold, uMint, uClear, uFade, uLit, uDense, uNumK; uniform sampler2D uNum;
+varying vec3 vO, vN, vWP, vC, vWN; uniform vec3 uA, uB, uC, uKeyDir, uKeyCol, uBounce, uAxis; uniform vec4 uP[${N}]; uniform float uGold, uMint, uClear, uFade, uLit, uDense, uNumK, uCardS; uniform vec4 uCard; uniform vec3 uCardC; uniform sampler2D uNum;
+${PRINT_GLSL}
 const float S = 0.485, F = ${FLOOR};
 vec3 look(vec3 d){ vec3 g = uBounce*1.5 + uLow*0.22; return d.y > 0.0 ? skyBase(d) : mix(skyBase(vec3(d.x, 0.02, d.z))*0.9, g, smoothstep(0.0, -0.45, d.y)); }
 float out3(vec3 o, vec3 r, out vec3 n){ vec3 q = (vec3(S) - o*sign(r))/(abs(r) + 1e-4); float t = max(min(q.x, min(q.y, q.z)), 0.0); n = normalize(vec3(q.x <= t + 1e-5 ? 1.0 : 0.0, q.y <= t + 1e-5 ? 1.0 : 0.0, q.z <= t + 1e-5 ? 1.0 : 0.0)*sign(r)); return t; }
@@ -55,11 +51,13 @@ void main(){
   float gi = 0.0; if (uGold > 0.0 && uP[1].w > 0.001) { vec3 oc = o - uP[1].xyz; vec3 cp = oc - r*min(dot(oc, r), 0.0); gi = exp(-max(length(cp) - uP[1].w, 0.0)*8.0)*uGold; }
   if (hit >= 0) { float g = hit == 1 ? uGold : 0.0, l = clamp(dot(hn, uKeyDir)*0.5 + 0.5, 0.0, 1.0), rm = pow(1.0 - max(-dot(r, hn), 0.0), 3.0), sp = pow(max(dot(reflect(r, hn), uKeyDir), 0.0), 60.0), up = hn.y*0.5 + 0.5; vec3 li = mix(vec3(1.0), sc, 0.35)*mix(0.62, 1.0, day), hi = mix(vec3(0.95, 0.965, 1.0), vec3(1.0, 0.60, 0.10), g), lo = mix(mix(uB, uA, 0.6)*0.75 + 0.10, vec3(0.80, 0.26, 0.015), g);
     vec3 p = mix(lo, hi, smoothstep(0.08, 0.80, l*0.7 + up*0.3))*li + rm*mix(uC, vec3(1.0, 0.82, 0.42), g)*0.22 + sp*0.6 + g*vec3(0.30, 0.14, 0.01)*(0.7 + 0.8*uNight); float hide = (1.0 - exp(-best*mix(0.70, 0.10, g)))*0.58*(1.0 - uClear*0.6); hide = max(hide, 1.0 - smoothstep(0.90, 0.985, mx)); hide = max(hide, (1.0 - smoothstep(0.22, 0.60, nv))*0.92); body = mix(p, body, hide); }
+  // a tile with a fingerprint stands in the glass
+  if (uCard.w > 0.001) { float s = (uCard.z - o.z)/r.z; vec2 q = (o.xy + r.xy*s - uCard.xy)/uCard.w, aq = abs(q); vec2 dq = max(aq - 0.74, 0.0); float d = length(dq) - 0.24, fw = fwidth(q.x) + 1e-4; if (s > 0.0 && s < t && s < best) { float in_ = smoothstep(fw, -fw, d), k_ = inkOf(q/0.80, uCardS); vec3 p = mix(vec3(0.97, 0.98, 1.0)*mix(0.72, 1.0, day), uCardC, k_); p = mix(p, body, (1.0 - exp(-s*0.35))*0.35); body = mix(body, p, in_*0.96*(1.0 - smoothstep(0.90, 0.985, mx)*0.0)); } }
   body += vec3(1.0, 0.50, 0.08)*gi*(hit == 1 ? 0.05 : 0.26 + 0.25*uNight);
   // the surface: the sky, a tall window, the sun, one hairline of light in the middle of the bevel
   vec3 rf = reflect(wv, wn), c = mix(body, look(vec3(rf.x, abs(rf.y), rf.z)), fz); vec3 rs = normalize(cross(uKeyDir, vec3(0.0, 1.0, 0.0))); vec2 w = vec2(dot(rf, normalize(uKeyDir*vec3(1.0, 0.0, 1.0) + rs*0.55 + 1e-4)), rf.y); c += (0.25 + 0.75*sc)*smoothstep(0.90, 0.94, w.x)*smoothstep(0.05, 0.10, w.y)*smoothstep(0.62, 0.55, w.y)*0.16*mix(0.35, 1.0, day);
   c += sc*pow(max(dot(rf, uKeyDir), 0.0), 420.0)*1.6; float band = smoothstep(0.997, 0.90, mx), aa = fwidth(mx) + 0.004, line = smoothstep(0.775 + aa, 0.775 - aa, mx), up = smoothstep(-0.35, 0.8, wn.y); c = mix(c, c*1.10 + uC*0.10, band*(0.35 + 0.65*up)); c = mix(c, uC*mix(0.72, 1.0, day) + 0.14, line*(0.20 + 0.50*up)); c = mix(c, vec3(0.16, 0.95, 0.66)*1.12, uMint*max(line, band*0.22));
-  c += (uA*0.5 + 0.5)*uLit*(0.26 + 0.5*line); if (n.z > 0.9 && uNumK > 0.0) { vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185); if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) c = mix(c, mix(vec3(0.98), uB*0.7, uClear), texture2D(uNum, uv).a*0.92*uNumK); }
+  c += (uA*0.5 + 0.5)*uLit*(0.26 + 0.5*line); if (n.z > 0.9 && uNumK > 0.0) { vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185); if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) c = mix(c, mix(vec3(0.98), vec3(0.09, 0.20, 0.42), uClear), texture2D(uNum, uv).a*0.92*uNumK); }
   float dist = distance(cameraPosition, vWP); vec4 hz = sysHaze(wv, dist, cameraPosition.y); c = mix(c, hz.rgb, hz.w*(1.0 - uCalm.w*0.9)); if (any(isnan(c)) || any(isinf(c))) c = uB;
   gl_FragColor = vec4(min(c, vec3(8.0)), 1.0 - uFade);
   #include <tonemapping_fragment>
@@ -77,7 +75,6 @@ class Shade extends THREE.Mesh {
   tick(y) { const b = this.b, m = b.body, u = this.material.uniforms; let on = b.visible; for (let o = b.parent; on && o; o = o.parent) if (!o.visible) on = false; if (!on || !b.parent) { this.visible = false; return !!b.parent; } m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements, L = uniforms.uKeyDir.value, r = Math.hypot(e[0], e[1], e[2]) * 0.87, h = e[13] - y; this.visible = h > -0.2 && h < 14; if (!this.visible) return true; u.uInv.value.copy(m.matrixWorld).invert(); const k = 1 / Math.max(L.y, 0.2), x = -L.x * k, z = -L.z * k, a = Math.max(0, h - r), c = h + r; const x0 = Math.min(x * a, x * c) - r, x1 = Math.max(x * a, x * c) + r, z0 = Math.min(z * a, z * c) - r, z1 = Math.max(z * a, z * c) + r; this.position.set(e[12] + (x0 + x1) / 2, y + 0.015, e[14] + (z0 + z1) / 2); this.scale.set(x1 - x0, 1, z1 - z0); u.uK.value = (1 - b.u.uFade.value) * clamp(1.25 - h * 0.07); return true; }
 }
 const boxGeo = () => once('st-box', () => new RoundedBoxGeometry(1, 1, 1, 4, 0.115)), eyeGeo = () => once('st-eye', () => new THREE.TorusGeometry(0.052, 0.013, 10, 26).rotateY(Math.PI / 2)), noNum = () => once('st-nonum', () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; });
-const lit = (col, k = 0.3, o = {}) => patch(new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: k, roughness: 0.35, metalness: 0, ...o }), { rim: 0.1 });
 /** the number of a block, engraved small in a corner of its front */
 function engrave(s) { const c = document.createElement('canvas'); c.width = 240; c.height = 80; const x = c.getContext('2d'); x.font = '600 58px "Google Sans Flex Rounded", sans-serif'; x.fillStyle = '#fff'; x.textBaseline = 'middle'; const w = x.measureText(s).width; if (w > 232) x.font = `600 ${58 * 232 / w}px "Google Sans Flex Rounded", sans-serif`; x.fillText(s, 2, 43); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
 
@@ -85,7 +82,7 @@ function engrave(s) { const c = document.createElement('canvas'); c.width = 240;
 export class Block extends THREE.Group {
   constructor({ kind = 'sys', n = '', pays = 5, ours = false, size = 1.5, clear = kind === 'clear', heavy = 0, seed = Math.random() * 99 } = {}) {
     super(); this.size = size; this.seed = seed; this.kind = kind; this.pays = pays; this.isBlock = true; const T = GLASS[kind].map(C), P = this.P = Array.from({ length: N }, (_, i) => new THREE.Vector4(TIERS[i][0] + (rnd(seed + i) - 0.5) * 0.05, -0.25, TIERS[i][1] + (rnd(seed + i + 40) - 0.5) * 0.05, 0)); this.R = P.map((p, i) => 0.094 + rnd(seed + i + 70) * 0.022);
-    const u = this.u = { ...uniforms, uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uP: { value: P }, uGold: { value: 0 }, uMint: { value: 0 }, uClear: { value: 0 }, uFade: { value: 0 }, uLit: { value: 0 }, uDense: { value: 1 }, uNum: { value: noNum() }, uNumK: { value: 0 }, uAxis: { value: new THREE.Vector3() } };
+    const u = this.u = { ...uniforms, uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uP: { value: P }, uGold: { value: 0 }, uMint: { value: 0 }, uClear: { value: 0 }, uFade: { value: 0 }, uLit: { value: 0 }, uDense: { value: 1 }, uNum: { value: noNum() }, uNumK: { value: 0 }, uAxis: { value: new THREE.Vector3() }, uCard: { value: new THREE.Vector4(0, 0.06, -0.16, 0) }, uCardS: { value: 1 }, uCardC: { value: new THREE.Color() } };
     this.m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG }); this.m.userData.shared = false; this.body = new THREE.Mesh(boxGeo(), this.m);  this.body.scale.setScalar(size); this.add(this.body); this.glass = kind;
     this.heavy(heavy); this.clear(clear ? 1 : 0); this.number(n); this.show(pays, ours);
   }
@@ -95,6 +92,10 @@ export class Block extends THREE.Group {
   show(pays = this.pays, ours = this.ours) { this.pays = pays; this.ours = !!ours; this.u.uGold.value = ours ? 1 : 0; for (let i = 0; i < N; i++) this.put(i, i === 1 ? (ours ? 1 : pays > 1 ? 1 : 0) : i < pays ? 1 : 0); return this; }
   /** place i, 0 = not there, 1 = resting on the floor; in between it falls */
   put(i, k) { const p = this.P[i], r = i === 1 && this.ours ? 0.150 : this.R[i], y0 = +FLOOR + r; p.w = k <= 0 ? 0 : r * Math.min(1, k * 5); p.y = y0 + (k >= 1 || k <= 0 ? 0 : Math.abs(Math.cos(k * Math.PI * 1.5)) * (1 - k) * 0.66); }
+  /** a fingerprint stands inside: kind = whose block it is, seed = its drawing, k 0..1 = how much of it is there */
+  card(kind, seed, k = 1) { const u = this.u; if (kind) { u.uCardC.value.set(GLASS[kind][0]); u.uCardS.value = seed; } u.uCard.value.w = 0.215 * k; return this; }
+  /** where the tile stands, in the space of the parent of this block */
+  slot(out = new THREE.Vector3()) { const c = this.u.uCard.value; return out.set(c.x, c.y, c.z).multiplyScalar(this.size).applyQuaternion(this.quaternion).multiply(this.scale).add(this.position); }
   /** where our payment rests, in the space of the parent of this block */
   spot(out = new THREE.Vector3()) { return out.set(this.P[1].x, +FLOOR + 0.15, this.P[1].z).multiplyScalar(this.size).applyQuaternion(this.quaternion).multiply(this.scale).add(this.position); }
   clear(k) { this.u.uClear.value = k; return this; } heavy(k) { this.w = k; this.u.uDense.value = 1 + k * 1.1; this.body.scale.setScalar(this.size * (1 + k * 0.16)); return this; }
@@ -106,21 +107,6 @@ export class Block extends THREE.Group {
   /** the thread goes through: axis 'x' or 'y' */
   thread(axis) { this.u.uAxis.value.copy(axis === 'y' ? Y : new THREE.Vector3(1, 0, 0)); this.eyes?.removeFromParent(); const m = once('st-eyem', () => lit('#eaf4ff', 0.55)), g = this.eyes = new THREE.Group(), s = this.size, h = this.body.scale.x / 2; for (const k of [-1, 1]) { const e = new THREE.Mesh(eyeGeo(), m); e.scale.setScalar(s); if (axis === 'y') { e.rotation.z = Math.PI / 2; e.position.y = k * h; } else e.position.x = k * h; g.add(e); } this.add(g); return this; }
   dispose() { this.m.dispose(); if (this.u.uNum.value !== noNum()) this.u.uNum.value.dispose(); }
-}
-
-// ---------- a thread of light: a ribbon that always faces the eye and is never thinner than a pixel and a half ----------
-export class Thread extends THREE.Mesh {
-  constructor(pts, { color = '#5aa2ff', core = '#ffffff', width = 0.05, tail = 0, head = 0, seg = 48 } = {}) {
-    const g = new THREE.BufferGeometry(), n = seg + 1; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setAttribute('aD', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); const uv = new Float32Array(n * 4), I = []; for (let i = 0; i < n; i++) { uv.set([i / seg, -1, i / seg, 1], i * 4); if (i < seg) { const a = i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(I);
-    const u = { ...uniforms, uCol: { value: C(color) }, uCore: { value: C(core) }, uW: { value: width }, uTail: { value: tail }, uHead: { value: head }, uGo: { value: 1 }, uPulse: { value: -1 }, uK: { value: 1 }, uRes: { value: new THREE.Vector2(innerWidth, innerHeight) } };
-    super(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `attribute vec3 aD; varying vec2 vU; varying float vPx; uniform float uW; uniform vec2 uRes; void main(){ vU = uv; vec4 a = projectionMatrix*modelViewMatrix*vec4(position, 1.0), b = projectionMatrix*modelViewMatrix*vec4(position + aD*0.05, 1.0); vec2 d = (b.xy/b.w - a.xy/a.w)*uRes; d = length(d) > 1e-5 ? normalize(d) : vec2(1.0, 0.0); float px = uW*projectionMatrix[1][1]/a.w*uRes.y*0.5; vPx = max(px, 2.6); a.xy += vec2(-d.y, d.x)*uv.y*vPx/uRes*a.w; gl_Position = a; }`,
-      fragmentShader: `uniform vec3 uCol, uCore; uniform float uTail, uHead, uGo, uPulse, uK, uNight; varying vec2 vU; varying float vPx; void main(){ float x = abs(vU.y), w = smoothstep(1.0, max(1.0 - 1.6/vPx, 0.55), x), a = w*step(vU.x, uGo)*uK; if (uTail > 0.0) a *= smoothstep(0.0, uTail, vU.x); if (uHead > 0.0) a *= smoothstep(1.0, 1.0 - uHead, vU.x); float p = uPulse >= 0.0 ? exp(-pow((vU.x - uPulse)*9.0, 2.0)) : 0.0; vec3 c = mix(uCol, uCore, smoothstep(0.75, 0.15, x)*(0.45 + 0.35*uNight) + p*0.8)*(1.0 + p*1.2 + uNight*0.35); if (a < 0.01) discard; gl_FragColor = vec4(c, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
-    this.isThread = true; this.frustumCulled = false; this.renderOrder = 2; this.seg = seg; this.u = u; this.set(pts);
-  }
-  /** new way: a list of points; more than two make a soft curve */
-  set(pts) { const P = pts.map(V), c = P.length > 2 ? new THREE.CatmullRomCurve3(P, false, 'centripetal') : null, a = this.geometry.attributes.position, d = this.geometry.attributes.aD, q = new THREE.Vector3(), t = new THREE.Vector3(); this.pts = P; for (let i = 0; i <= this.seg; i++) { const k = i / this.seg; if (c) { c.getPointAt(k, q); c.getTangentAt(k, t); } else { q.lerpVectors(P[0], P[1], k); t.subVectors(P[1], P[0]).normalize(); } for (const j of [0, 1]) { a.setXYZ(i * 2 + j, q.x, q.y, q.z); d.setXYZ(i * 2 + j, t.x, t.y, t.z); } } a.needsUpdate = d.needsUpdate = true; this.u.uRes.value.set(innerWidth, innerHeight); return this; }
-  color(c) { this.u.uCol.value.set(c); return this; } go(k) { this.u.uGo.value = k; return this; } pulse(k) { this.u.uPulse.value = k; return this; } k(v) { this.u.uK.value = v; this.visible = v > 0.004; return this; }
-  dispose() { this.geometry.dispose(); this.material.dispose(); }
 }
 
 // ---------- the lock: a mint ring with a small clasp ----------
@@ -138,9 +124,12 @@ export class Lock extends THREE.Group {
 }
 
 // ---------- payments ----------
-const pearlMat = gold => once('st-pearl' + gold, () => patch(new THREE.MeshPhysicalMaterial(gold ? { color: '#ffb224', emissive: '#ff8a12', emissiveIntensity: 0.38, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.12 } : { color: '#f4f7ff', emissive: '#aebcdc', emissiveIntensity: 0.12, roughness: 0.3, clearcoat: 0.8 }), { rim: 0.2 }));
+/** the same light as inside the glass, so that a payment looks the same before and after it goes in */
+const pearlMat = gold => once('st-pearl' + gold, () => { const m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, uG: { value: gold ? 1 : 0 } }, vertexShader: 'varying vec3 vN, vW; void main(){ vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `${SKY_GLSL}\n${HAZE_GLSL}
+varying vec3 vN, vW; uniform vec3 uKeyDir, uKeyCol; uniform float uG; void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition), rf = reflect(v, n); float day = 1.0 - uNight, sun = max(uKeyCol.r, max(uKeyCol.g, uKeyCol.b)), l = dot(n, uKeyDir)*0.5 + 0.5, up = n.y*0.5 + 0.5, rm = pow(1.0 - max(-dot(v, n), 0.0), 3.0); vec3 sc = uKeyCol/max(sun, 1e-3), hi = mix(vec3(0.96, 0.97, 1.0), vec3(1.0, 0.64, 0.12), uG), lo = mix(vec3(0.52, 0.60, 0.78), vec3(0.88, 0.32, 0.02), uG);
+  vec3 c = mix(lo, hi, smoothstep(0.05, 0.85, l*0.7 + up*0.3))*mix(vec3(1.0), sc, 0.35)*mix(0.72, 1.0, day); c = mix(c, skyBase(vec3(rf.x, abs(rf.y), rf.z)), 0.04 + 0.30*rm); c += pow(max(dot(rf, uKeyDir), 0.0), 90.0)*0.75*mix(vec3(1.0), sc, 0.4) + uG*vec3(0.24, 0.10, 0.0)*(0.7 + 0.9*uNight); vec4 hz = sysHaze(v, distance(cameraPosition, vW), cameraPosition.y); gl_FragColor = vec4(mix(c, hz.rgb, hz.w*(1.0 - uCalm.w*0.9)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }); return m; });
 export class Pearl extends THREE.Group {
-  constructor(S, { ours = true, r = ours ? 0.24 : 0.15 } = {}) { super(); this.S = S; this.ours = ours; this.r = r; this.ball = new THREE.Mesh(once('st-ball', () => new THREE.SphereGeometry(1, 40, 28)), pearlMat(ours)); this.ball.scale.setScalar(r); this.ball.castShadow = true; this.add(this.ball); if (ours) { this.halo = glow('#ffc65a', r * 5.2, 0.28); this.add(this.halo); } }
+  constructor(S, { ours = true, r = ours ? 0.24 : 0.15 } = {}) { super(); this.S = S; this.ours = ours; this.r = r; this.ball = new THREE.Mesh(once('st-ball', () => new THREE.SphereGeometry(1, 40, 28)), pearlMat(ours)); this.ball.scale.setScalar(r); this.add(this.ball); if (ours) { this.halo = glow('#ffc65a', r * 5.2, 0.28); this.add(this.halo); } }
   /** flies along a soft arc */
   fly(to, { dur = 0.8, arc = 1.1, ease = 'io' } = {}) { const a = this.position.clone(), b = V(to), m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + arc; const q = new THREE.QuadraticBezierCurve3(a, m, b); return this.S.ctx.tween(dur, k => { q.getPoint(clamp(k), this.position); }, ease); }
   /** goes into a block through its top, then rests inside: from now on the block shows it */
@@ -193,7 +182,7 @@ export class Chain extends THREE.Group {
 
 // ---------- the stage of a chapter ----------
 export class Stage {
-  constructor(ctx) { this.ctx = ctx; this.g = new THREE.Group(); ctx.add(this.g); this.tags = []; this.safe = null; this.floor = 0; this.shades = new Set(); this.under = new THREE.Group(); ctx.app.scene.add(this.under); ctx.on(() => this._shade()); ctx.offs.push(() => { this.g.traverse(o => o.isBlock || o.isThread || o.isLock ? o.dispose() : 0); uniforms.uCalm.value.w = 0; for (const q of this.shades) q.material.dispose(); this.under.removeFromParent(); }); }
+  constructor(ctx) { this.ctx = ctx; this.g = new THREE.Group(); ctx.add(this.g); this.tags = []; this.safe = null; this.floor = 0; this.shades = new Set(); this.under = new THREE.Group(); ctx.app.scene.add(this.under); ctx.on(() => this._shade()); ctx.offs.push(() => { this.g.traverse(o => o.isBlock || o.isThread || o.isLock || o.isPrint || o.isLanterns || o.isKey ? o.dispose() : 0); for (const q of this.shades) q.material.dispose(); this.under.removeFromParent(); }); }
   /** the light that falls through a block on the ground (S.floor = its height on the stage, null = no ground) */
   cast(b) { const q = new Shade(b); this.shades.add(q); this.under.add(q); return b; }
   _shade() { if (this.floor == null) { this.under.visible = false; return; } this.under.visible = true; const y = this.ctx.stage.localToWorld(new THREE.Vector3(0, this.floor, 0)).y; for (const q of this.shades) if (!q.tick(y)) { q.removeFromParent(); q.material.dispose(); this.shades.delete(q); } }
@@ -204,6 +193,10 @@ export class Stage {
   block(o) { return this.cast(this.add(new Block(o))); }
   pearl(o) { return this.add(new Pearl(this, o)); }
   thread(p, o) { return this.add(new Thread(p, o)); }
+  /** the fingerprint of a block. Same seed, same drawing */
+  print(o) { return this.add(new Print(o)); }
+  lanterns(places, o) { return this.add(new Lanterns(places, o)); }
+  key(o) { return this.add(new Key(o)); }
   /** two labels at most: the oldest leaves. side: r, l, t, b */
   label(obj, key, { side = 'r', vars, cls = '', gap = 0.32, text } = {}) { const s = (obj.size || obj.r * 2 || 1) / 2 + gap, dx = side === 'r' ? s : side === 'l' ? -s : 0, dy = side === 't' ? s : side === 'b' ? -s : 0, T = this.ctx.tag(obj, text ?? this.ctx.t(key, vars), { cls: `sd-${side} ${cls}`, dx, dy }); this.tags.push(T); while (this.tags.length > 2) this.tags.shift().remove(); return T; }
   unlabel() { this.tags.splice(0).forEach(t => t.remove()); }
@@ -221,10 +214,11 @@ export class Stage {
       const room = (D, i, k, L) => { let lo = -1e9, hi = 1e9; for (const q of Q) { const d = D - q[2]; if (d < 0.5) return null; lo = Math.max(lo, q[i] - L[1] * k * d); hi = Math.min(hi, q[i] - L[0] * k * d); } return [lo, hi]; }; let lo = 0.5, hi = 400; for (let i = 0; i < 44; i++) { const D = (lo + hi) / 2, h = room(D, 0, tx, X), v = room(D, 1, ty, U); if (h && v && h[0] <= h[1] && v[0] <= v[1]) hi = D; else lo = D; } const D = Math.max(hi, min), h = room(D, 0, tx, X), v = room(D, 1, ty, U), cx = (h[0] + h[1]) / 2, cy = (v[0] + v[1]) / 2, zm = Q.reduce((s, q) => s + q[2], 0) / Q.length, eye = r.clone().multiplyScalar(cx).addScaledVector(u, cy).addScaledVector(b, D); return { pos: eye, look: eye.clone().addScaledVector(b, -(D - zm)), fov }; };
     const f = solve(), box = { solve, safe: true }; return this.ctx.cam._go(f.pos, f.look, f.fov, 0, dur, ease, box);
   }
-  /** the scenery melts into the light around the lesson. k 0..1 */
-  calm(k = 0.9, { r0 = 9, r1 = 34, dur = 1.2 } = {}) { const U = uniforms, p = this.ctx.isle.pos || this.ctx.stage.getWorldPosition(new THREE.Vector3()), a = U.uCalm.value, w0 = a.w, q0 = U.uCalmR.value.x, q1 = U.uCalmR.value.y; if (w0 < 0.01) { a.set(p.x, 0, p.z, 0); U.uCalmR.value.set(r0, r1); } return this.ctx.tween(dur, t => { a.set(p.x, 0, p.z, w0 + (k - w0) * t); if (w0 >= 0.01) U.uCalmR.value.set(q0 + (r0 - q0) * t, q1 + (r1 - q1) * t); }, 'io'); }
+  /** the scenery melts into the light around the lesson. k 0..1, r0 = metres that stay clear around the middle of the stage */
+  calm(k = 0.8, { r0, r1, dur = 1.2 } = {}) { const E = this.ctx.env; E.calm?.({ k, ...(r0 != null && { r0 }), ...(r1 != null && { r1 }) }, dur); return this; }
   /** several things arrive one after the other */
   async enter(list, { gap = 0.09, dur = 0.5 } = {}) { const c = this.ctx; await Promise.all([].concat(list).map(async (o, i) => { const s = o.scale.x || 1; o.visible = false; await c.wait(i * gap); o.visible = true; await c.tween(dur, k => o.scale.setScalar(Math.max(0.001, s * k)), 'back'); })); }
   async leave(list, { gap = 0.05, dur = 0.35 } = {}) { const c = this.ctx; await Promise.all([].concat(list).map(async (o, i) => { const s = o.scale.x || 1; await c.wait(i * gap); await c.tween(dur, k => o.scale.setScalar(Math.max(0.001, s * (1 - k))), 'in'); o.visible = false; o.scale.setScalar(s); })); }
 }
+Object.defineProperties(Stage.prototype, Object.getOwnPropertyDescriptors(PLAY));
 export const stage = ctx => ctx._stage ||= new Stage(ctx);
