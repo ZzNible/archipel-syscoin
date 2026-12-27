@@ -134,7 +134,7 @@ export function buildWonders(W, level) { grove = W.forest; all = W; W.wonders = 
   }
   // ----- the bottle -----
   {
-    const g = setIn(W, 'bouteille', P.bottle[0], 0, P.bottle[1]), t = bottle(thingMat()); t.scale.setScalar(1.15); g.add(t); W.ups.push((dt, T, app) => { const y = app.sea?.heightAt?.(g.position.x, g.position.z) ?? 0; g.position.set(P.bottle[0] + Math.sin(T * 0.05) * 9, y + 0.10 + Math.sin(T * 0.8) * 0.12, P.bottle[1] + Math.cos(T * 0.037) * 9); g.rotation.y = T * 0.06; t.rotation.set(1.30 + Math.sin(T * 0.9) * 0.07, 0, Math.sin(T * 0.7) * 0.16); here.bottle = g.position.clone().setY(1.6); }); W.halos = [[P.bottle, 1.5]]; cull(W, g, 12, 170);
+    const g = setIn(W, 'bouteille', P.bottle[0], 0, P.bottle[1]), t = bottle(thingMat()); t.scale.setScalar(1.15); g.add(t); W.ups.push((dt, T, app) => { const y = app.sea?.heightAt?.(g.position.x, g.position.z) ?? 0; g.position.set(P.bottle[0] + Math.sin(T * 0.05) * 9, y + 0.34 + Math.sin(T * 0.8) * 0.10, P.bottle[1] + Math.cos(T * 0.037) * 9); g.rotation.y = T * 0.06; t.rotation.set(1.43 + Math.sin(T * 0.9) * 0.05, 0, Math.sin(T * 0.7) * 0.16); here.bottle = g.position.clone().setY(1.6); }); W.halos = [[P.bottle, 1.5]]; cull(W, g, 12, 170);
   }
   // ----- the ship of mist -----
   {
