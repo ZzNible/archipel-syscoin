@@ -19,13 +19,18 @@ const still = m => m.isMesh && !m.isSkinnedMesh && !m.isBatchedMesh && m.geometr
 const size = new THREE.Vector3();
 export class Far {
   /** steps: beyond so many metres, cells of so many metres */
-  constructor(steps = [[70, 0.2], [190, 0.55]]) { this.steps = steps; this.list = []; this.todo = []; this.made = new WeakMap(); this.beat = 0; }
+  constructor(steps = [[70, 0.2], [190, 0.55]]) { this.steps = steps; this.list = []; this.twins = []; this.lent = []; this.todo = []; this.made = new WeakMap(); this.beat = 0; }
   /** everything still under root: spot { x, z, r } is where it stands and how wide it is (it may be a position that moves) */
   watch(root, spot) {
     const E = { spot, meshes: [], tiny: [], now: 0 }; root.updateWorldMatrix(true, true);
     root.traverse(m => { if (!still(m)) return; const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; g.boundingSphere || g.computeBoundingSphere(); const s = m.getWorldScale(size).x || 1; if (m.isInstancedMesh) { if (g.boundingSphere.radius * s < 0.3) E.tiny.push(m); return; } if (n < 500) return; const e = { m, near: g, far: this.steps.map(() => undefined), s }; E.meshes.push(e); this.todo.push(e); });
     this.list.push(E); return this;
   }
+  /** a mesh that already has its two forms, changed by somebody else: the mirror always takes the coarse one */
+  pair(m, far) { this.twins.push([m, far]); return this; }
+  /** the picture in the water is small and rippled: coarse forms are enough there. begin() before it is drawn, end() after */
+  begin() { const L = this.lent; for (const E of this.list) for (const e of E.meshes) { const g = e.far[E.now ? 1 : 0] || e.far[0]; if (g && e.m.geometry !== g && (e.m.geometry === e.near || e.far.includes(e.m.geometry))) { L.push([e.m, e.m.geometry]); e.m.geometry = g; } } for (const [m, g] of this.twins) if (m.geometry !== g) { L.push([m, m.geometry]); m.geometry = g; } }
+  end() { for (const [m, g] of this.lent) m.geometry = g; this.lent.length = 0; }
   /** pace: one form is prepared every so many pictures */
   update(cam, pace = 5) {
     if (this.todo.length && ++this.beat % pace === 0) { const e = this.todo.shift(), g = e.near; let q = this.made.get(g); if (!q) { q = this.steps.map(s => { try { return coarse(g, s[1] / e.s); } catch { return null; } }); this.made.set(g, q); } e.far = q.map((f, i) => f || (i ? q[i - 1] : null)); }

@@ -67,7 +67,7 @@ const course = L => L.map((p, i) => { const a = L[Math.max(0, i - 1)], b = L[Mat
 export const COURSE_GATES = { ...Object.fromEntries(Object.keys(RACE).map(k => [k, course(RACE[k].map(q => { const v = st3(k, ...q); return [v.x, v.y, v.z]; }))])), tour: course(TOUR()) };
 
 export function buildWonders(W, level) { open(W); W.wonders = WONDERS; const lands = {};
-  for (const k in ISLET_POS) { const g = setIn(W, k, ISLET_POS[k][0], 0, ISLET_POS[k][1]), ground = groundMesh(k, { step: level === 2 ? 1 : 1.35, detail: level ? 1 : 0 }); g.add(ground); const v = vaultGeo(k); if (v) rockMesh(g, v, k, W, 'vault'); lands[k] = new Site(k, g, W, level); W.lods.push({ x: g.position.x, z: g.position.z, r: 18, set: d => { const q = ground.userData.lod[d < [10, 50, 90][W.now] ? 0 : 1]; if (ground.geometry !== q) ground.geometry = q; } }); }
+  for (const k in ISLET_POS) { const g = setIn(W, k, ISLET_POS[k][0], 0, ISLET_POS[k][1]), ground = groundMesh(k, { step: level === 2 ? 1 : 1.35, detail: level ? 1 : 0 }); g.add(ground); W.far.pair(ground, ground.userData.lod[1]); const v = vaultGeo(k); if (v) rockMesh(g, v, k, W, 'vault'); lands[k] = new Site(k, g, W, level); W.lods.push({ x: g.position.x, z: g.position.z, r: 18, set: d => { const q = ground.userData.lod[d < [10, 50, 90][W.now] ? 0 : 1]; if (ground.geometry !== q) ground.geometry = q; } }); }
   buildLands(W, level, lands); buildBeasts(W, level);
   // ----- places already built with their islands -----
   { const c = W.isles.phares.site.wonder.cat; here.cat = W.isles.phares.site.world(c[0], c[1], c[2]); }

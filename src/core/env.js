@@ -106,7 +106,7 @@ export class Env {
   }
   /** half size, in metres, of the zone where shadows are sharpest */
   setShadowSpan(r) {
-    this.span = r; const q = current(), c = this.key.shadow.camera, s = q.far && r > 60 ? 66 : r; // beyond, the wide shadow map takes over
+    this.span = r; const q = current(), c = this.key.shadow.camera, s = q.far && r > 60 ? q.far > 1024 ? 66 : 46 : r; // beyond, the wide shadow map takes over
     c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.updateProjectionMatrix();
     const tx = 2 * s / this.key.shadow.mapSize.x; this.key.shadow.radius = 1 / tx; /* points of the map in one metre, see sysSun */ this.key.shadow.normalBias = 0.5 * tx; this.key.shadow.needsUpdate = true;
   }
