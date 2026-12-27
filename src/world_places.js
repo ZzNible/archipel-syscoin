@@ -68,7 +68,7 @@ const PLACES = {
     // on the other hill the wishing oak and its paper lanterns
     { const h = st.H(28, -25); st.tree('oak', 28, h - 0.2, -25, 2.1, 1); st.keep(28, -25, 4.6); for (let i = 0; i < 8; i++) { const a = i * 2.4, r = 1.5 + (i % 3) * 0.7, x = 28 + Math.cos(a) * r, z = -25 + Math.sin(a) * r, yy = h + 2.9 + (i % 4) * 0.5; st.add(G.cyl(0.01, 0.01, 1.4, 4), CABLE, xf(x, yy, z), null, 'plaster'); st.glow(G.sph(0.15, 14, 10), PAL.lamp, xf(x, yy, z, 0, 0, 0, 1, 1.25, 1), 1.5); st.light(x, yy, z, { size: 2, pool: i % 4 ? 0 : 3, ground: h }); } st.wonder = { oak: [28, h + 7, -25] }; }
     st.pond(-28.8, 13.8, 4.1, 1.7, '#62b3bd'); st.stream(0, { speed: 0.8 }); st.jetty(17.8, 48.6, 0.55, 10, { tee: 4.5 }); st.boat(27, 56.5, 0.7, 'sail'); st.boat(19.6, 56, 0.4, 'row'); st.person(19, 53, 0.6, '#b7c7a0', { hat: 'straw', lantern: false }, 1.12);
-    rocks(st, [boulders([[-48, 0, -4, 1.6, 1], [-46, 0.1, 10, 1.2, 2], [44, 0, 26, 1.3, 3], [8, 0, -46, 1.9, 4], [3, 0, -49, 1.2, 5]]), stackGeo(2, 7, 4).translate(-2, 0, -52)]);
+    rocks(st, [boulders([[-48, 0, -4, 1.6, 1], [-46, 0.1, 10, 1.2, 2], [44, 0, 26, 1.3, 3], [-37, 0, -43, 1.9, 4], [-33, 0, -46, 1.2, 5]]), stackGeo(2, 7, 4).translate(-41, 0, -42)]);
   },
   genesis(st) {
     // turquoise basins that pour into one another
