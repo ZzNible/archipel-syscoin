@@ -122,6 +122,6 @@ export function bake(renderer, again = false, night = false) {
   const edge = { wrapT: THREE.ClampToEdgeWrapping }, plan = {}, low = ch < 200, fine = low ? 256 : ch < 300 ? 384 : 512;
   if (first) { paint(maps.tNoise, 256, 256, NOISE); paint(maps.tRip, 256, 256, RIP, { aniso: 8 }); paint(maps.tFine, fine, fine, FINE, { aniso: 8 }); }
   if (moon) { dark = true; paint(maps.tMilky, 1536, 256, MILKY, edge); paint(maps.tMoon, 256, 256, MOON, { ...edge, wrapS: THREE.ClampToEdgeWrapping }); }
-  if (sky) { paint(plan, 384, 384, PLAN, { type: THREE.HalfFloatType }); paint(maps.tHeap, low ? 1024 : ch * 5.6, low ? 256 : ch * 1.2, HEAPS(low ? 24 : 32), { ...edge, uniforms: { tPlan: plan, tN: maps.tNoise } }); plan.rt.dispose(); }
+  if (sky) { paint(plan, 384, 384, PLAN, { type: THREE.HalfFloatType }); paint(maps.tHeap, low ? 1024 : ch * 5.6 & ~15, low ? 256 : ch * 1.2 & ~15, HEAPS(low ? 24 : 32), { ...edge, uniforms: { tPlan: plan, tN: maps.tNoise } }); plan.rt.dispose(); }
   renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = auto; geo.dispose();
 }
