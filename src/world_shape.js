@@ -10,7 +10,7 @@ const mesa = (x, z, cx, cz, r, edge, h) => h * smooth(r + edge, r, hyp(x - cx, z
 /** crests, but round ones: the root keeps the fold from being a blade */
 const ridge = (x, z, f, s) => { const v = fbm(x * f - s, z * f + s, 2); return 1.16 - Math.sqrt(v * v + 0.008) * 2.1; };
 /** flat steps with worn edges */
-export const terrace = (h, step, sharp = 0.72) => { const q = h / step, i = Math.floor(q); return (i + smooth(sharp, 1, q - i)) * step; };
+export const terrace = (h, step, sharp = 0.72) => { const q = h / step + 0.34 * Math.sin(h / step * 2.1 + 1), i = Math.floor(q); return h + (i + smooth(sharp, 1, q - i) - q) * step; };
 const poly = (x, z, P) => { let b = 1e9, bi = 0, bk = 0; for (let i = 0; i < P.length - 1; i++) { const [d, k] = segDist(x, z, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1]); if (d < b) { b = d; bi = i; bk = k; } } return [b, bi + bk]; };
 
 /**
@@ -110,12 +110,14 @@ export function rawHeight(S, x, z, o) {
   const a = Math.atan2(x, z), ca = Math.cos(a), sa = Math.sin(a), s = S.seed;
   let Rc = S.R * (S.coast + S.rough * fbm(ca * 1.4 + s, sa * 1.4 + s * 2, 2) + 0.02 * noise2(ca * 4 + s, sa * 4)); for (const [g, w, m] of S.lobes) { const e = Math.abs(Math.atan2(Math.sin(a - g * Math.PI / 180), Math.cos(a - g * Math.PI / 180))) * 180 / Math.PI; Rc += m * Math.exp(-e * e / (w * w)); }
   let D = Rc - r + noise2(x * 0.15 + s, z * 0.15) * 0.5; for (const [cx, cz, cr] of S.coves) D = smin(D, hyp(x - cx, z - cz) - cr, 5);
+  const cl = S.cliff(x, z); if (cl > 0.02 && D > -9 && D < 14) { const g = noise2(x * 0.13 + s, z * 0.13 - s), v = noise2(x * 0.31 - s, z * 0.31); D += cl * (1.9 - Math.sqrt(g * g + 0.004) * 6.2 + v * 0.8) * (S.wild ? 0.4 : 1); } // buttresses, and gullies between them
   let main = D, sh = 0.9; for (const [ax, az, bx, bz, w, h] of S.spits) { const [d] = segDist(x, z, ax, az, bx, bz), e = w * (0.8 + 0.5 * noise2(x * 0.12 + s, z * 0.12)) - d; if (e > D - 3) sh = Math.max(sh, h); D = smax(D, e, 3.5); }
-  const cl = S.cliff(x, z), out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.045 + s, z * 0.045 - s, 2);
+  const out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.045 + s, z * 0.045 - s, 2);
   let h = (S.base ?? (S.py ? 5 : PLAZA_Y * 0.84)) + S.relief(x, z, n, out) * out;
   if (S.terr) { const k = S.terr[1](x, z); if (k > 0.01) h = lerp(h, terrace(h + noise2(x * 0.06 + 3, z * 0.06) * 1.2, S.terr[0]), k * (S.wild ? 1 : smooth(S.plaza + 2, S.plaza + 9, r))); }
+  if (h > 1 && r > (S.plaza || 0) + 1) h += (noise2(x * 0.21 + s, z * 0.21) * 0.30 + noise2(x * 0.52, z * 0.52 + s) * 0.13) * (S.wild ? 0.5 : smooth(S.plaza + 1, S.plaza + 8, r)); // a meadow is never a carpet
   { const k = opening(S, x, z); if (k > 0) h = lerp(h, Math.min(h, py - 0.55 - 0.085 * Math.max(0, r - S.plaza) + n * 0.5), k); }
-  if (D > 0) { const low = Math.min(0.22 + D * 0.1, sh) + noise2(x * 0.2, z * 0.2) * 0.12 * clamp(D), w = lerp(S.beach, 2.6, cl); h = lerp(low, h, smooth(lerp(1.6, 0.1, cl), w + 1.5, main)); h = Math.min(h, D * lerp(0.9, 9, cl) + 0.05); }
+  if (D > 0) { const low = Math.min(0.22 + D * 0.1, sh) + noise2(x * 0.2, z * 0.2) * 0.12 * clamp(D), w = lerp(S.beach, 2.6, cl); h = lerp(low, h, smooth(lerp(1.6, 0.1, cl), w + 1.5, main)); h = Math.min(h, D * lerp(0.9, 9, cl) + 0.05); if (h > 0.9 && h < 2.4) h += 0.30 * (smooth(1.24, 1.46, h) - smooth(0.9, 2.4, h)); /* the turf ends with a small step above the sand */ }
   else { const q = -D, L = lerp(S.shelf, 4, cl); h = S.lagoon ? -lerp(Math.min(q * 0.85, S.lagoon + noise2(x * 0.1, z * 0.1) * 0.5), 9.5, smooth(S.shelf * 0.62, S.shelf * 1.25, q)) : -9.5 * (1 - Math.exp(-q / L)) * lerp(1, 1.05, cl); }
   if (S.pass && z > 0) h = Math.min(h, lerp(-2.2, Math.max(h, -2.2), smooth(S.pass * 0.7, S.pass * 1.4, Math.abs(x + noise2(z * 0.3, s) * 0.8)))); // a way in for the sea
   if (o) o.d = D;
@@ -124,7 +126,7 @@ export function rawHeight(S, x, z, o) {
 
 /** samples the island once. Cells are `cell` metres wide, the grid is centred on the plaza. */
 export function sampleIsland(k, cell = 0.75) {
-  const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), soft = new Uint8Array(N * N).fill(1), top = S.roof ? new Float32Array(N * N).fill(-99) : null, raw = S.roof ? new Float32Array(N * N).fill(-10) : null, at = i => -ext + i * cell;
+  const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), soft = new Uint8Array(N * N).fill(1), calm = new Uint8Array(N * N), top = S.roof ? new Float32Array(N * N).fill(-99) : null, raw = S.roof ? new Float32Array(N * N).fill(-10) : null, at = i => -ext + i * cell;
   const base = (x, z) => rawHeight(S, x, z); const dens = stats(S);
   const paths = (S.paths || []).map(p => { const q = dens(p.slice(1)), y = q.map(([x, z]) => Math.max(base(x, z), 0.5)), ys = y.map((_, i) => { let s = 0, c = 0; for (let j = -3; j <= 3; j++) if (y[i + j] != null) { s += y[i + j]; c++; } return s / c; }); return { w: p[0], q, y: ys }; });
   const streams = (S.streams || []).map(p => { const q = dens(p.slice(2)); let y = 99; const y0 = q.map(([x, z]) => y = Math.min(y, base(x, z))), ys = y0.map((_, i) => { let a = 0, c = 0; for (let j = -3; j <= 3; j++) { const u = y0[clamp(i + j, 0, y0.length - 1)]; a += u; c++; } return a / c; });
@@ -136,12 +138,12 @@ export function sampleIsland(k, cell = 0.75) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = at(i), z = at(j), r = hyp(x, z), id = j * N + i; if (r > ext) continue; let h = rawHeight(S, x, z);
     if ((S.wild || r > S.plaza - 1) && h > -3) {
-      for (const p of pads) { const d = hyp(x - p.x, z - p.z); if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
+      for (const p of pads) { const d = hyp(x - p.x, z - p.z); if (d < p.r + 3) calm[id] = 1; if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
       for (const p of paths) { let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const dx = p.q[q][0] - x, dz = p.q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], [d1, k1] = segDist(x, z, A[0], A[1], M[0], M[1]), [d2, k2] = segDist(x, z, M[0], M[1], B[0], B[1]), f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], clamp(0.5 + (w - d) * 0.3)); /* a distance, not a mask: its edge stays clean between two samples */ } }
       let wet = false;
-      for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 1.6) soft[id] = 0; if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
+      for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 1.6) soft[id] = 0; if (d < e + 2) calm[id] = 1; if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
       for (const p of streams) {
-        let b = 1e9, bi = 0; const Q = p.q; for (let q = 0; q < Q.length; q++) { const d = hyp(Q[q][0] - x, Q[q][1] - z); if (d < b) { b = d; bi = q; } } if (b >= p.w + 3) continue; if (b < p.w + 1.4) soft[id] = 0;
+        let b = 1e9, bi = 0; const Q = p.q; for (let q = 0; q < Q.length; q++) { const d = hyp(Q[q][0] - x, Q[q][1] - z); if (d < b) { b = d; bi = q; } } if (b >= p.w + 3) continue; if (b < p.w + 1.4) soft[id] = 0; calm[id] = 1;
         const a = Math.max(0, bi - 1), c = Math.min(Q.length - 1, bi + 1), [d1, k1] = segDist(x, z, Q[a][0], Q[a][1], Q[bi][0], Q[bi][1]), [d2, k2] = segDist(x, z, Q[bi][0], Q[bi][1], Q[c][0], Q[c][1]), first = d1 < d2, d = Math.min(d1, d2, b), y0 = p.y[first ? a : bi], y1 = p.y[first ? bi : c], drop = (p.y[a] - p.y[c]) / (hyp(Q[a][0] - Q[c][0], Q[a][1] - Q[c][1]) || 1);
         const yb = lerp(y0, y1, first ? k1 : k2) - p.dig - clamp((drop - 0.4) * 1.1, 0, 2.2); // steep water hangs in front of the rock
         h = lerp(wet ? Math.min(h, yb) : Math.min(yb, Math.max(h, yb - 0.6)), h, smooth(p.w * 1.1, p.w + 2, d)); if (d < p.w + 0.5 && !wet) h = Math.max(h, yb - 0.05);
@@ -153,7 +155,7 @@ export function sampleIsland(k, cell = 0.75) {
   }
   // the sea has polished everything: two passes of a small blur round every edge, except at the lip of the water and of the caves
   const T = new Float32Array(H.length); for (let q = 0; q < 2; q++) for (const [A, B, d] of [[H, T, 1], [T, H, N]]) for (let i = 0; i < A.length; i++) { const x = i % N, z = i / N | 0; B[i] = soft[i] && x && z && x < N - 1 && z < N - 1 && hyp(at(x), at(z)) > (S.plaza || -1) ? (A[i - d] + 2 * A[i] + A[i + d]) / 4 : A[i]; }
-  return { S, k, ext, N, cell, H, way, top, raw, paths, streams, pads };
+  return { S, k, ext, N, cell, H, way, top, raw, calm, paths, streams, pads };
 }
 const bil = (A, G, x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= G.N - 1 || j >= G.N - 1) return -10; const a = u - i, b = v - j, k = j * G.N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.N] * (1 - a) + A[k + G.N + 1] * a) * b; };
 export const gridAt = (G, x, z) => bil(G.H, G, x, z);
