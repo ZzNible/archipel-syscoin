@@ -68,13 +68,13 @@ export const uniforms = {
 // The night falls as the chapters are completed. The mood is carried by the sky and the haze; what lights the objects stays almost white at every hour.
 // ki, hi: strength of the key and of the sky; fs, fa: tint of the sky light on the sun side and away from it; bo: bounce of the ground
 const KEYS = [
-  { t: 0.00, top: '#2f78cf', mid: '#79b4e6', low: '#b9d9ee', hor: '#e2ebee', anti: '#aecde4', sun: '#fff0cf', key: '#fff0d8', ki: 4.7, hs: '#cfe0fa', hg: '#8c8068', hi: 1.15, fs: '#fff4e8', fa: '#e6edf8', bo: '#cdb68c', bk: 0.2, el: 30, night: 0.00, fog: 0.0013, sea: '#14607c', shal: '#62bfb8' },
-  { t: 0.17, top: '#2f73c6', mid: '#86b8e2', low: '#d3e0e6', hor: '#f4e2c4', anti: '#c6d8eb', sun: '#ffe0a8', key: '#ffebc8', ki: 4.8, hs: '#cfdef8', hg: '#8a7a62', hi: 1.12, fs: '#ffefdc', fa: '#e4ebf6', bo: '#cda97c', bk: 0.2, el: 20, night: 0.02, fog: 0.0014, sea: '#145d79', shal: '#5fb8b2' },
-  { t: 0.32, top: '#306bb5', mid: '#a0c5e8', low: '#ffe2bd', hor: '#ffd196', anti: '#cdd4e2', sun: '#ffc47c', key: '#ffd6a0', ki: 4.9, hs: '#ccd9f2', hg: '#86705a', hi: 1.3, fs: '#ffe9cf', fa: '#e2e8f2', bo: '#cd9c70', bk: 0.2, el: 12, night: 0.08, fog: 0.0015, sea: '#155a76', shal: '#5cafaa' },
-  { t: 0.47, top: '#33679f', mid: '#9cbcde', low: '#f9d4c4', hor: '#ffcfa9', anti: '#b6c6dc', sun: '#ffb28e', key: '#ffdac4', ki: 4.4, hs: '#c6d3ec', hg: '#7c6c66', hi: 1.62, fs: '#ffe8dc', fa: '#dfe6f2', bo: '#dcbca8', bk: 0.19, el: 4, night: 0.28, fog: 0.0016, sea: '#175473', shal: '#569fa6' },
-  { t: 0.64, top: '#1c4882', mid: '#5089c3', low: '#b4ccdb', hor: '#f7dec5', anti: '#7099c5', sun: '#eeb896', key: '#e6edfb', ki: 3.1, hs: '#b9cbe8', hg: '#66707e', hi: 1.7, fs: '#ebecee', fa: '#dbe4f0', bo: '#98a3b6', bk: 0.17, el: -4, night: 0.62, fog: 0.0016, sea: '#185a8a', shal: '#519fb4' },
-  { t: 0.84, top: '#0f2d5f', mid: '#2a61a2', low: '#6f9fca', hor: '#c6d6df', anti: '#457cb2', sun: '#7a7f96', key: '#dfe8f9', ki: 2.7, hs: '#c3d4ec', hg: '#8090a8', hi: 1.45, fs: '#e2e8f0', fa: '#d3dfee', bo: '#6d86ae', bk: 0.15, el: -10, night: 0.90, fog: 0.0016, sea: '#11416f', shal: '#3f8fa8' },
-  { t: 1.00, top: '#081c42', mid: '#19457c', low: '#3f78aa', hor: '#95bad4', anti: '#2e6599', sun: '#33486c', key: '#dde7f8', ki: 2.7, hs: '#b8cce8', hg: '#6c81a0', hi: 1.28, fs: '#d8e1ee', fa: '#cddbec', bo: '#587199', bk: 0.14, el: -16, night: 1.00, fog: 0.0017, sea: '#0d3054', shal: '#327f98' },
+  { t: 0.00, top: '#2f78cf', mid: '#79b4e6', low: '#b9d9ee', hor: '#e2ebee', anti: '#aecde4', sun: '#fff0cf', key: '#fff0d8', ki: 4.7, hs: '#cfe0fa', hg: '#8c8068', hi: 0.8, fs: '#fff4e8', fa: '#e6edf8', bo: '#cdb68c', bk: 0.2, el: 30, night: 0.00, fog: 0.0013, sea: '#14607c', shal: '#62bfb8' },
+  { t: 0.17, top: '#2f73c6', mid: '#86b8e2', low: '#d3e0e6', hor: '#f4e2c4', anti: '#c6d8eb', sun: '#ffe0a8', key: '#ffebc8', ki: 4.8, hs: '#cfdef8', hg: '#8a7a62', hi: 0.8, fs: '#ffefdc', fa: '#e4ebf6', bo: '#cda97c', bk: 0.2, el: 20, night: 0.02, fog: 0.0014, sea: '#145d79', shal: '#5fb8b2' },
+  { t: 0.32, top: '#306bb5', mid: '#a0c5e8', low: '#ffe2bd', hor: '#ffd196', anti: '#cdd4e2', sun: '#ffc47c', key: '#ffd6a0', ki: 4.9, hs: '#ccd9f2', hg: '#86705a', hi: 0.95, fs: '#ffe9cf', fa: '#e2e8f2', bo: '#cd9c70', bk: 0.2, el: 12, night: 0.08, fog: 0.0015, sea: '#155a76', shal: '#5cafaa' },
+  { t: 0.47, top: '#33679f', mid: '#9cbcde', low: '#f9d4c4', hor: '#ffcfa9', anti: '#b6c6dc', sun: '#ffb28e', key: '#ffdac4', ki: 4.4, hs: '#c6d3ec', hg: '#7c6c66', hi: 1.25, fs: '#ffe8dc', fa: '#dfe6f2', bo: '#dcbca8', bk: 0.19, el: 4, night: 0.28, fog: 0.0016, sea: '#175473', shal: '#569fa6' },
+  { t: 0.64, top: '#1c4882', mid: '#5089c3', low: '#b4ccdb', hor: '#f7dec5', anti: '#7099c5', sun: '#eeb896', key: '#e6edfb', ki: 3.1, hs: '#b9cbe8', hg: '#66707e', hi: 1.45, fs: '#ebecee', fa: '#dbe4f0', bo: '#98a3b6', bk: 0.17, el: -4, night: 0.62, fog: 0.0016, sea: '#185a8a', shal: '#519fb4' },
+  { t: 0.84, top: '#0f2d5f', mid: '#2a61a2', low: '#6f9fca', hor: '#c6d6df', anti: '#457cb2', sun: '#7a7f96', key: '#dfe8f9', ki: 2.7, hs: '#c3d4ec', hg: '#8090a8', hi: 1.3, fs: '#e2e8f0', fa: '#d3dfee', bo: '#6d86ae', bk: 0.15, el: -10, night: 0.90, fog: 0.0016, sea: '#11416f', shal: '#3f8fa8' },
+  { t: 1.00, top: '#081c42', mid: '#19457c', low: '#3f78aa', hor: '#95bad4', anti: '#2e6599', sun: '#33486c', key: '#dde7f8', ki: 2.7, hs: '#b8cce8', hg: '#6c81a0', hi: 1.16, fs: '#d8e1ee', fa: '#cddbec', bo: '#587199', bk: 0.14, el: -16, night: 1.00, fog: 0.0017, sea: '#0d3054', shal: '#327f98' },
 ];
 /** what a chapter begins with: the plaza and a little more stays clear, the hills behind it soften, the other islands are only light */
 const CALM = { pad: 6, soft: 120, k: 0.22 };
@@ -92,7 +92,7 @@ export class Env {
     this.hemi = new THREE.HemisphereLight('#fff', '#334', 1);
     this.key.castShadow = true;
     const s = this.key.shadow;
-    s.mapSize.set(2048, 2048); s.camera.near = 10; s.camera.far = 420; s.bias = -0.0004;
+    s.mapSize.set(2048, 2048); s.camera.near = 10; s.camera.far = 420; s.bias = 0;
     this.span = 80; this.setShadowSpan(80);
     // the whole archipelago in one wide shadow map, redrawn only when the sun moves (no light of its own)
     this.far = new THREE.DirectionalLight('#fff', 0); this.far.name = 'far'; this.far.castShadow = true;
@@ -108,7 +108,7 @@ export class Env {
   setShadowSpan(r) {
     this.span = r; const q = current(), c = this.key.shadow.camera, s = q.far && r > 60 ? 66 : r; // beyond, the wide shadow map takes over
     c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.updateProjectionMatrix();
-    const tx = 2 * s / this.key.shadow.mapSize.x; this.key.shadow.radius = clamp(0.15 / tx, 1.6, 7); /* the edge of a shadow is about thirty centimetres wide, whatever the map */ this.key.shadow.normalBias = 1.6 * tx; this.key.shadow.needsUpdate = true;
+    const tx = 2 * s / this.key.shadow.mapSize.x; this.key.shadow.radius = 1 / tx; /* points of the map in one metre, see sysSun */ this.key.shadow.normalBias = 0.5 * tx; this.key.shadow.needsUpdate = true;
   }
   mix(out, ka, kb, name, f) { this._a.set(ka[name]); this._b.set(kb[name]); out.copy(this._a).lerp(this._b, f); }
   apply(t) {
@@ -228,10 +228,17 @@ const CLOUDSH = `float sysCloud(vec2 p){ return uCloudOff.w > 0.0 ? 1.0 - uCloud
 const SHADOW = /* glsl */`
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 float sysTap(sampler2DShadow m, vec3 c, float r, float phi){ float s = 0.0; for (int i=0;i<9;i++) s += texture(m, vec3(c.xy + vogelDiskSample(i, 9, phi)*r, c.z)); return s/9.0; }
-float sysShadow(float turn){
+/** the sun: a shadow is sharp where it touches the thing that throws it, and softens with the distance. Five looks, each one further up towards the light, tell how far the thing is.
+    k = points of the map in one metre ; g = how the surface leans away from the light along the two axes of the map: every look follows the surface, so a shadow starts right at the foot of things */
+float sysSun(sampler2DShadow m, vec3 c, float k, float size, float phi, vec2 g){
+  float u = k/size, d = 0.0, o = 0.30, p = 0.0, s = 0.0; c.z -= (0.9*length(g) + 0.35)/k/410.0;
+  for (int i=0;i<5;i++) { vec2 q = vogelDiskSample(i, 5, phi)*0.20; d += (1.0 - texture(m, vec3(c.xy + q*u, c.z + (dot(q, g) - o)/410.0)))*(o - p); p = o; o *= 2.2; }
+  float r = max(min(0.012 + d*0.030, 0.24), 1.15/k); for (int i=0;i<9;i++) { vec2 q = vogelDiskSample(i, 9, phi)*r; s += texture(m, vec3(c.xy + q*u, c.z + dot(q, g)/410.0)); } return s/9.0; }
+float sysShadow(float turn, vec3 n){
   float phi = interleavedGradientNoise(gl_FragCoord.xy)*PI2; vec3 a = vDirectionalShadowCoord[0].xyz; a.z += directionalLightShadows[0].shadowBias - turn/410.0;
   vec2 e = abs(a.xy-0.5)*2.0; float near = (1.0-smoothstep(0.84,0.98,max(e.x,e.y))) * step(a.z,1.0), s0 = 1.0, s1 = 1.0;
-  if (near > 0.0) s0 = sysTap(directionalShadowMap[0], a, directionalLightShadows[0].shadowRadius/directionalLightShadows[0].shadowMapSize.x, phi);
+  vec3 X = normalize(vec3(uKeyDir.z, 0.0, -uKeyDir.x)); vec2 g = vec2(dot(X, n), dot(cross(uKeyDir, X), n))/max(dot(uKeyDir, n), 0.14);
+  if (near > 0.0) s0 = sysSun(directionalShadowMap[0], a, directionalLightShadows[0].shadowRadius, directionalLightShadows[0].shadowMapSize.x, phi, g);
   #if NUM_DIR_LIGHT_SHADOWS > 1
   if (near < 1.0) { vec3 b = vDirectionalShadowCoord[1].xyz; b.z += directionalLightShadows[1].shadowBias; vec2 q = abs(b.xy-0.5)*2.0; if (max(q.x,q.y) < 1.0 && b.z <= 1.0) s1 = sysTap(directionalShadowMap[1], b, directionalLightShadows[1].shadowRadius/directionalLightShadows[1].shadowMapSize.x, phi); }
   #endif
@@ -244,7 +251,7 @@ const LFB = (() => { const s = THREE.ShaderChunk.lights_fragment_begin, a = s.in
   { DirectionalLight sun = directionalLights[ 0 ]; getDirectionalLightInfo( sun, directLight );
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
       // a round thing goes softly into its own shade: a little past the edge of the light, its own thickness (metres, more and more) does not count as a shadow
-      if ( receiveShadow ) { float nl = dot(normal, directLight.direction); sysSh = nl > -0.42 ? sysShadow(clamp(0.35 - nl*9.0, 0.0, 3.2)) : 0.0; }
+      if ( receiveShadow ) { float nl = dot(normal, directLight.direction); sysSh = nl > -0.42 ? sysShadow(clamp(0.35 - nl*9.0, 0.0, 3.2), transformNormalByInverseViewMatrix(nonPerturbedNormal, viewMatrix)) : 0.0; }
     #endif
     sysSh *= sysCloud(vWP.xz); directLight.color *= sysSh;
     RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }
