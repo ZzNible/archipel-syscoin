@@ -49,7 +49,7 @@ function stage(g, dt, t) {
   // ----- the pair that swings, and the place that waits for it
   if (q) {
     q.t += dt; q.show = damp(q.show, q.gone ? 0 : 1, 16, dt); const e = 1 - Math.min(1, q.t / 0.22), yy = g.topY + HANG + e * e * 0.7 + q.lift + Math.sin(t * 2.1) * 0.02, top = F.at(-1), near = !q.dark && Math.abs(q.p - q.r) <= 0.095 + q.v * 0.008 ? 1 : 0; q.lean = damp(q.lean, clamp(q.dir * q.v * 0.012 + g.gust * 0.05, -0.12, 0.12), 7, dt); q.off = damp(q.off ??= q.dark ? 1 : 0, q.dark ? 1 : 0, 12, dt); q.flash = damp(q.flash, 0, 5, dt);
-    if (q.tag) { q.tag.pos.set(q.p, yy + H + 0.55, 0.5); if (!q.dark && (q.say -= dt) < 0) { q.tag.remove(); q.tag = null; } }
+    if (q.tag) { q.tag.pos.set(q.p, yy + H + 0.78, 0.5); if (!q.dark && (q.say -= dt) < 0) { q.tag.remove(); q.tag = null; } }
     if (!q.gone) { const a = Math.min(1, q.t * 6) * (q.lift > 0.1 ? 1 - 0.55 * clamp(q.lift) : 1), o = { lit: q.flash * 0.4 + 0.10 * near, seed: q.seed, a }; K.put(0, -q.p, yy, q.w, { ...o, rot: q.lean, n: F.length + 1 }); K.put(1, q.p, yy, q.w, { ...o, rot: -q.lean, off: q.off }); if (!g.reo && q.lift < 0.1) { Y.threads(q, yy, near); q.near = damp(q.near || 0, near, 30, dt); Y.place(top, y, q.near, q.show * (g.helping ? 1 : 0.85)); } }
   }
   Y.tick(dt, t); g.pour.tick(dt, t); K.end(); if (g.word) { const w = g.word; w.t -= dt; w.at(w.T.pos); if (w.t < 0) { w.T.remove(); g.word = null; } }
@@ -66,7 +66,7 @@ async function run(g) {
   let fails = 0, deaf = 0; const trip = (key, at, cost) => { fails++; deaf = 0.4; streak = 0; if (g.reo) g.reo.clean = false; g.miss(key, { at, cost: fails > 1 ? 1 : cost }); };
   // what will happen, and about when: the draw decides, except for the first reorganisation, which everybody meets early. Nothing at all in the last seconds
   const plan = (() => { const L = [['pour'], ['dark'], ['reorg', 3], ['gust'], ['pour'], ['reorg', g.int(2, 4)], ['gust']], fair = o => o[0][0] !== 'reorg' && o.findIndex(e => e[0] === 'pour') < 3 && o.findIndex(e => e[0] === 'dark') < 4 && o.every((e, i) => !i || e[0] !== o[i - 1][0]); let o = L; for (let j = 0; j < 60; j++) { const q = [...L]; for (let i = q.length - 1; i > 0; i--) { const z = g.int(0, i); [q[i], q[z]] = [q[z], q[i]]; } if (fair(q)) { o = q; break; } } return [['reorg', 2], ...o].map(([what, a], i) => ({ k: [0.17, 0.29, 0.38, 0.47, 0.56, 0.65, 0.74, 0.82][i] + g.range(-0.02, 0.02), what, a })); })(); let darks = 0, sinceDark = 9;
-  let first = false; const spawn = () => { n++; tag?.remove(); tag = null; side = -side; const r = top().r, w = top().w, dark = darks > 0 && sinceDark > 1 && g.chance(0.34); sinceDark = dark ? 0 : sinceDark + 1; const lo = Math.max(w / 2 + 0.03, r - IN), hi = r + OUT; g.pair = { id: n, r, w, lo, hi, p: side > 0 ? hi : lo, dir: side > 0 ? -1 : 1, v: speed() * (g.helping ? 0.58 : fails > 1 ? 0.7 : 1), t: 0, seed: g.rand(), show: 0, lift: 0, lean: 0, flash: 0, cross: 9, pass: 0, dark, lit: dark ? g.range(0.55, 1.15) : 0, bonus: bonus > 0, say: 0.75, first }; first = false; if (bonus > 0) bonus--; if (dark) { g.fresh(); ask(); } }; const ask = () => { const q = g.pair; q.tag = g.tag([q.p, g.topY + HANG + H + 0.55, 0.5], '…', { cls: 'nevm', line: false }); tag = q.tag; }; let tag = null;
+  let first = false; const spawn = () => { n++; tag?.remove(); tag = null; side = -side; const r = top().r, w = top().w, dark = darks > 0 && sinceDark > 1 && g.chance(0.34); sinceDark = dark ? 0 : sinceDark + 1; const lo = Math.max(w / 2 + 0.03, r - IN), hi = r + OUT; g.pair = { id: n, r, w, lo, hi, p: side > 0 ? hi : lo, dir: side > 0 ? -1 : 1, v: speed() * (g.helping ? 0.58 : fails > 1 ? 0.7 : 1), t: 0, seed: g.rand(), show: 0, lift: 0, lean: 0, flash: 0, cross: 9, pass: 0, dark, lit: dark ? g.range(0.55, 1.15) : 0, bonus: bonus > 0, say: 0.75, first }; first = false; if (bonus > 0) bonus--; if (dark) { g.fresh(); ask(); } }; const ask = () => { const q = g.pair; q.tag = g.tag([q.p, g.topY + HANG + H + 0.78, 0.5], '…', { cls: 'nevm', line: false }); tag = q.tag; }; let tag = null;
   /** speed along the way: soft at both ends, pushed by the wind when it blows outwards */
   const pace = (q, p, dir) => { const e = Math.min(p - q.lo, q.hi - p); return q.v * (0.34 + 0.66 * clamp(e / 0.4)) * (1 + g.gust * (dir > 0 ? 0.5 : -0.38)); };
   const step = (q, s, dt) => { s.p += s.dir * pace(q, s.p, s.dir) * dt; if (s.p >= q.hi) { s.p = q.hi - 1e-3; s.dir = -1; } else if (s.p <= q.lo) { s.p = q.lo + 1e-3; s.dir = 1; } };
@@ -91,7 +91,7 @@ async function run(g) {
     const f = F.pop(), y = F.length * H; R.left--; fails = 0; Y.lift(f, y); app.audio.play('whoosh', { pitch: (R.n - R.left) * 2 }); g.hit('great', { at: [0, y + 0.6, 1.2], base: 14 + (R.left <= 0 && R.clean ? 14 * R.n : 0) });
     if (R.left <= 0) { g.reo = null; grace = 0.45; bonus = R.n; first = true; Y.arrows(0); app.audio.play('good'); if (g.word) g.word.t = 0; next(0.12); } else Y.arrows(R.left);
   };
-  const reorg = k => { const free = F.length - 1 - Math.max(locked, 1), m = Math.min(k, free); if (m < 1) return false; g.fresh(); g.reo = { n: m, left: m, id: n, clean: true }; if (g.pair) g.pair.lift = 0.8; Y.arrows(m); app.audio.play('alarm'); word(g, g.t('reo'), p => p.set(0, F.length * H + 0.36, 0.8), { cls: 'bad', s: 99 }); return true; };
+  const reorg = k => { const free = F.length - 1 - Math.max(locked, 1), m = Math.min(k, free); if (m < 1) return false; g.fresh(); g.reo = { n: m, left: m, id: n, clean: true }; if (g.pair) g.pair.lift = 0.8; Y.arrows(m); app.audio.play('alarm'); word(g, g.t('reo'), p => p.set(0, F.length * H + 0.68, 0.8), { cls: 'bad', s: 99 }); return true; };
   let wait = 0; const next = s => { wait = s; };
   const act = d => { if (!g.live || g.paused || g.dead || deaf > 0) return; if (g.pour.on) { if (d === 'tap' || d === 'down') g.pour.stop(); return; } if (d === 'down') undo(); else if (d === 'tap') { if (g.reo) trip('stale', [0, (F.length - g.reo.left) * H - 0.9, 1.2], 2); else drop(); } };
 
@@ -119,7 +119,7 @@ async function run(g) {
 async function end(g) {
   const { floors: F, app } = g, n = F.length, h = n * H; if (g.pair) g.pair.gone = true; g.view = 'end'; g.gust = 0; app.audio.setMood(2);
   // the whole work, from the square to the last floor, then a light that climbs both towers at once
-  const vh = Math.max(16, h * 1.2 + 6), box = { at: [0, h * 0.5, 0], w: 12, h: vh, yaw: 0.42, pitch: 0.06, fov: 40, portrait: { at: [0, h * 0.5 + vh * 0.04, 0], w: 12, h: vh * 1.25, yaw: 0.36 } }; g.cam.frame(box, app.reduced ? 0.8 : 2.2);
+  const vh = Math.max(16, h * 1.2 + 6), box = { at: [0, h * 0.5, 0], w: 12, h: vh, yaw: 0.42, pitch: 0.06, fov: 40, portrait: { at: [0, h * 0.5 + vh * 0.04, 0], w: 9, h: vh * 1.08, yaw: 0.36 } }; g.cam.frame(box, app.reduced ? 0.8 : 2.2);
   g.sfx('charge', { d: 1.4 }); await g.wait(0.5); g.tween(1.6, k => { g.wave = k * (n + 6) - 3; }, 'sine').catch(() => {}); await g.wait(1.35); g.sfx('star'); for (const s of [-1, 1]) g.burst([s * D, h + 0.4, 0], s < 0 ? PAL.sysLight : PAL.nevmLight, 26, { speed: 4, life: 1.3 }); g.act(null, 'joy', 'camera'); await g.wait(app.test ? 0.3 : 1.3);
 }
 
