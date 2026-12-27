@@ -30,7 +30,7 @@ export const text = {
     c1: 'A cheater sends chains **without our payment**. Help our **node**, the computer that checks them!', node: 'Our node',
     o3: 'Slice the red chains', alone: 'It got through, and broke against the lock.',
     c2: 'Normally, a node follows the chain that took the most computation. This one took more than ours… **Don’t touch anything.**', hands: 'No need for you: the node has this.', refused: 'Refused, without you!',
-    c3: 'A node checks the **lock** before the computation. Without our block, no chain gets through, however huge.',
+    c3: 'A node checks the **lock** first. Without our block, no chain gets through, however huge.',
   },
 };
 
