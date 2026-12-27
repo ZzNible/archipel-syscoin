@@ -62,7 +62,7 @@ export class Express {
 
   // ---------- what the three moves share ----------
   /** one word over the scene. at: a place of the stage, above what has just happened */
-  pop(c, key, at) { const v = c.stage.localToWorld(at.clone()).project(this.app.camera); this.app.ui.pop(c.t(key), { kind: 'perfect', y: clamp((0.5 - v.y * 0.5) * innerHeight, innerHeight < 480 ? 92 : 128, innerHeight * 0.5) }); }
+  pop(c, key, at) { const v = c.stage.localToWorld(at.clone()).project(this.app.camera); this.app.ui.pop(c.t(key), { kind: 'perfect', y: clamp((0.5 - v.y * 0.5) * innerHeight, innerHeight < 480 ? 92 : 128, innerHeight * 0.78) }); }
   /** nobody touches anything for a long while: the move is played, and the story goes on. Returns the way to stop waiting */
   helped(c, after = 16) { let t = 0; const zero = () => { t = 0; }, ev = ['pointerdown', 'keydown'], end = () => { off(); ev.forEach(e => removeEventListener(e, zero, true)); }, off = c.on(dt => { if (this.app.ui.dlg || this.app.ui.$('#card') || this.app.input.ptr?.down) { t = 0; return; } t += dt; if (t < after) return; const h = this.app.getHint(); if (h?.do) { end(); h.do(); } }); ev.forEach(e => addEventListener(e, zero, true)); c.offs.push(end); return end; }
   /** the music holds its breath */

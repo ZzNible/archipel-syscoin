@@ -35,7 +35,7 @@ export async function mine(ctx, xp) {
     // both hooks close in the same instant, and the same light runs down the two chains
     ctx.sfx('ring', { pitch: 5 }); go(ctx.tween(1, k => b.lit(0.7 * (1 - k)), 'out')); go(ctx.wait(0.3).then(() => { ctx.sfx('lock'); return ctx.tween(1, k => { for (const q of [A.blocks[0], B.blocks[0]]) q.lit(0.6 * (1 - k)); }, 'out'); })); await Promise.all([A.hook(b, { slide: false, dur: 0.42 }), B.hook(theirs, { slide: false, dur: 0.42, sound: 'ring' })]);
   }
-  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 112], [54, 106])); ctx.glee(0.5); await done; go(S.leave(ham)); await ctx.wait(0.7); await ctx.say('a3'); S.unlabel();
+  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 94], [54, 100])); ctx.glee(0.5); await done; go(S.leave(ham)); await ctx.wait(0.7); await ctx.say('a3'); S.unlabel();
 }
 /** one fine ring that opens from a point and is gone, always as thin on the screen, with a breath of light in its middle */
 export function ring(c, parent, at, r0, r1, wait = 0, { color = '#ffffff', core = 0.7, dur = 0.7, px = 1.6 } = {}) {
