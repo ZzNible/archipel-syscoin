@@ -4,7 +4,7 @@ import { THREE, Builder, xf, mesh, glow, rng } from './kit.js';
 import { heightAt, SPOTS, toWorld } from '../world.js';
 import { lerp, smooth } from './noise.js';
 import { letterGeo } from '../flight_things.js';
-import { thingMat } from '../flight_hull.js';
+import { litMat } from '../flight_hull.js';
 
 /** one long smooth body, blue as the evening, with a pale belly and some round stars on its back; two flippers and a tail like leaves */
 function whale() {
@@ -20,7 +20,7 @@ function whale() {
 export class Ambient {
   constructor(app) {
     this.app = app; const sc = this.g = new THREE.Group(); app.scene.add(sc); this.whale = whale(); this.whale.visible = false; this.whale.rotation.order = 'YXZ'; sc.add(this.whale); this.wt = 55;
-    this.shards = []; this.sg = new THREE.Group(); sc.add(this.sg); /* kept apart so that the mirror pass can skip them */ this.v = new THREE.Vector3(); /* what one collects: a letter rolled in its ribbon */ this.dropG = letterGeo(1.5, 0.2); this.dropM = thingMat();
+    this.shards = []; this.sg = new THREE.Group(); sc.add(this.sg); /* kept apart so that the mirror pass can skip them */ this.v = new THREE.Vector3(); /* what one collects: a letter rolled in its ribbon */ this.dropG = letterGeo(1.5, 0.2); this.dropM = litMat();
   }
   /** soft lights rise above an island and open one after the other, white, blue and the mint of the locks */
   party(pos, n = 9) { const C = ['#ffffff', '#bfe0ff', '#9af0d2'], m = Math.round(n * 0.7); for (let i = 0; i < m; i++) setTimeout(() => { if (this.app.mode === 'level') return; const a = i * 2.4, r = 8 + 15 * Math.sqrt(i / m), p = new THREE.Vector3(pos.x + Math.cos(a) * r, pos.y + 26 + 5 * Math.sin(i * 1.7) + i * 0.9, pos.z + Math.sin(a) * r); this.app.fx.burst(p, C[i % 3], 54, { speed: 11, life: 2.4, grav: -2.4, size: 0.5, up: 0.4 }); if (i % 2 === 0) this.app.audio.play('burst'); }, 500 + i * 520); }
@@ -40,7 +40,7 @@ export class Ambient {
       if (k >= 1) { this.w = null; W.visible = false; this.wt = 110 + Math.random() * 70; }
     }
     for (const S of [...this.shards]) {
-      const d = S.g.position.distanceTo(P), k = fly || app.mode === 'cut' ? smooth(82, 58, d) : 0; S.g.visible = k > 0; if (!k) continue; S.g.position.y = S.y + Math.sin(t * 1.1 + S.g.position.x) * 0.35; S.m.rotation.y = t * 0.7; S.g.scale.setScalar(lerp(0.2, 1, k)); S.o.material.opacity = 0.4 * k;
+      const d = S.g.position.distanceTo(P), k = fly || app.mode === 'cut' ? smooth(82, 58, d) : 0; S.g.visible = k > 0; if (!k) continue; S.g.position.y = S.y + Math.sin(t * 1.1 + S.g.position.x) * 0.35; S.m.rotation.y = t * 0.7; S.o.position.subVectors(S.g.position, app.camera.position).setLength(1.1); /* its light stays behind it */ S.g.scale.setScalar(lerp(0.2, 1, k)); S.o.material.opacity = 0.4 * k;
       if (!fly) continue; if (d < 13) S.g.position.lerp(P, 1 - Math.exp(-dt * (15 - d) * 0.5)); if (d < 3.6) { app.fx.burst(S.g.position, ['#ffffff', '#bfe0ff'], 34, { speed: 7, life: 1.2, grav: -1, size: 0.34 }); S.g.removeFromParent(); this.shards.splice(this.shards.indexOf(S), 1); app.collect(S); }
     }
   }

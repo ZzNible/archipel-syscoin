@@ -185,5 +185,9 @@ export function foilGeo(side = 1) {
   return F.build();
 }
 
-let shared = null; /** the same matter for everything else that floats or flies: mailboxes, crates, hoops, other boats */
-export const thingMat = () => shared ||= boatMat({ uHullLow: { value: C('#a5703c') }, uHullLine: { value: C('#c9a052') }, uHullUp: { value: C('#e2d8c2') }, uHullOak: { value: 0 } });
+let shared = null;
+/** the same matter for everything else that floats or flies: mailboxes, crates, hoops, other boats */
+const plain = () => boatMat({ uHullLow: { value: C('#a5703c') }, uHullLine: { value: C('#c9a052') }, uHullUp: { value: C('#e2d8c2') }, uHullOak: { value: 0 } });
+export const thingMat = () => shared ||= plain();
+/** the same, with a little light of its own: letters must be found in the shade too */
+export const litMat = () => { const m = plain(); m.emissive.set('#8d7650'); m.emissiveIntensity = 0.42; return m; };
