@@ -27,12 +27,12 @@ export const Express = {
 
   /** the last card: the answer, the way of the payment with the pearl at its end, one door to the whole story. R: { time, best, first, still, back: coming back to it from another card } */
   xpEnd(R) {
-    const X = this.X, L = this.L, A = this.app, known = A.doneCount() > 0 || A.progress.seenIntro, quick = R.time < 180, sub = known ? A.allDone() ? '' : this.name(A.nextKey()) : X.fullD, go = `${known && !A.embed ? L.resume : X.full}${icon('next')}`;
-    const act = (x, ic, t, more = '') => `<button class="btn line" data-x="${x}" ${more}>${ic ? icon(ic) : ''}<span>${t}</span></button>`;
-    const c = this.card(`<p class="kk">${X.kick}${quick ? `<span class="tm" aria-label="${esc(fill(X.time, { t: this.span(R.time) }))}">${icon('clock')}${this.span(R.time)}${!R.first && R.best < R.time ? `, ${fill(X.best, { t: this.span(R.best) })}` : ''}</span>` : ''}</p><h2>${X.end}</h2>
-      <div class="scr"><p class="sub">${R.still ? `${X.why} <b>${X.zero}</b>` : X.why}</p><ol class="xw">${X.pts.map(p => `<li><i></i><span>${rich(p)}</span></li>`).join('')}</ol><p class="cr">${X.note}</p></div>
-      <div class="foot"><p class="nq">${X.tease.match(/[^?]+\?/g).map(s => `<span>${rich(s.trim())}</span>`).join(' ')}${sub ? `<small>${sub}</small>` : ''}</p>${A.embed ? `${this.fullLink('', 'btn full')}${go}</a>` : `<button class="btn full" data-x="full" data-snd="page" data-af>${go}</button>`}
-      <div class="outs">${act('share', 'share', X.share)}${this.voice ? act('voice', 'say', X.voice, 'data-snd="page"') : ''}${act('again', 'again', X.again)}${A.embed ? '' : act('home', '', L.close, 'data-esc')}</div></div>`, { close: false, cls: 'mn dock xe quiet' });
+    const X = this.X, L = this.L, A = this.app, known = A.doneCount() > 0 || A.progress.seenIntro, quick = R.time < 180, go = `<span>${known && !A.embed ? L.resume : X.full}</span>${icon('next')}`;
+    const act = (x, ic, t, more = '') => `<button class="btn line" data-x="${x}" ${more}>${ic ? icon(ic) : ''}<span>${t}</span></button>`, [ask, ...asks] = X.tease.match(/[^?]+\?/g).map(s => s.trim());
+    const c = this.card(`<p class="over"><i class="pl"></i><span>${X.kick}</span>${quick ? `<span class="tm" aria-label="${esc(fill(X.time, { t: this.span(R.time) }))}">${icon('clock')}${this.span(R.time)}${!R.first && R.best < R.time ? `<span class="bt">${fill(X.best, { t: this.span(R.best) })}</span>` : ''}</span>` : ''}</p><h2>${X.end}</h2><p class="sub">${R.still ? `${X.why} <b>${X.zero}</b>` : X.why}</p>
+      <ul class="facts">${X.pts.map(p => { const [, b, t] = p.match(/^\*\*(.+?)\*\*\s*(.*)$/); return `<li><i>${icon('check')}</i><span><b>${esc(b)}</b> <span>${rich(t)}</span></span></li>`; }).join('')}</ul><p class="cr">${X.note}</p>
+      <div class="foot"><p class="then">${rich(ask)} <span>${asks.map(rich).join(' ')}</span></p>${A.embed ? `${this.fullLink('', 'btn full')}${go}</a>` : `<button class="btn full" data-x="full" data-snd="page" data-af>${go}</button>`}
+      <div class="outs">${act('share', 'share', X.share)}${this.voice ? act('voice', 'say', X.voice, 'data-snd="page"') : ''}${act('again', 'again', X.again)}${A.embed ? '' : act('home', '', L.close, 'data-esc')}</div></div>`, { close: false, cls: 'recap low quiet xe' });
     this.settle(c); if (!R.back) A.audio?.play('medal', { rank: 3 });
     c.addEventListener('click', e => {
       const b = e.target.closest('[data-x]'), x = b?.dataset.x; if (!x) return; if (x === 'share') return this.xpShare(R, b); if (x === 'voice') return this.voice(() => this.xpEnd({ ...R, back: true }), 'express');

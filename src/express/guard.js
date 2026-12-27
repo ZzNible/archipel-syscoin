@@ -10,10 +10,10 @@ const TILT = 0.40;
 
 export function guard(ctx) {
   const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, L = ctx.isle.landmark, T = L.towers; S.calm(0.94, { r0: 72, r1: 110 }); // behind the lesson there is only the sea and the sky
-  const SIZE = port ? 0.36 : 0.43, SPOT = port ? [[-2.02, -1.6], [-4.0, -11.5], [4.0, -11.5], [2.02, -1.6]] : [[-9.4, -2], [-4.4, -2], [4.4, -2], [9.4, -2]]; L.take(); ctx.offs.push(() => L.reset()); if (!port) crew(ctx, { vega: [flat ? -13.4 : -13.1, 0, -1.6, 0.55], size: 1.05 });
+  const SIZE = port ? 0.36 : 0.43, SPOT = port ? [[-2.02, -1.6], [-4.0, -11.5], [4.0, -11.5], [2.02, -1.6]] : [[-9.4, -2], [-4.4, -2], [4.4, -2], [9.4, -2]]; L.take(); ctx.offs.push(() => L.reset()); const vega = !port && crew(ctx, { vega: [flat ? -13.4 : -13.1, 0, -1.6, 0.55], size: 1.05 }).vega;
   // five blocks. The first one never moves: one always knows where our payment is
   const size = port ? 1.25 : 2.3, gap = 0.32, step = size * (1 + gap), A = S.chain({ at: port ? [0, 1.2, 0] : [2 * step, 8.2, 0], size, gap, first: FIRST, count: 0, max: 5 }); A.shift = A.want = port ? -FIRST : -FIRST - 4;
-  const G = { S, A, L, T, port, flat, size, step, eye: i => T[i].eye.clone().multiplyScalar(SIZE).add(V(SPOT[i][0], 0, SPOT[i][1])),
+  const G = { vega, S, A, L, T, port, flat, size, step, eye: i => T[i].eye.clone().multiplyScalar(SIZE).add(V(SPOT[i][0], 0, SPOT[i][1])),
     /** the camera of the second move */
     look: (dur = 1.7) => S.board({ at: [0, port ? 4.4 : flat ? 5.05 : 5.2, 0], tall: 56, wide: 45 }).look({ dur, pitch: port ? 0.15 : 0.11, fov: port ? 38 : 34 }),
     raise: (v = true) => Promise.all(T.map((_, i) => ctx.wait(i * 0.12).then(() => { if (v) L.put(i, ...SPOT[i], SIZE); L.rise(i, v); }))),

@@ -6,7 +6,7 @@ import { THREE, glow } from '../core/kit.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), go = p => { p.catch(() => {}); };
 
 export async function mine(ctx, xp) {
-  const S = stage(ctx), kiln = ctx.isle.landmark, calm = ctx.app.reduced; S.calm();
+  const S = stage(ctx), kiln = ctx.isle.landmark, calm = ctx.app.reduced, flat = !ctx.portrait && innerHeight < 480; S.calm();
 
   // the first second: our payment alone in the light. Then the view opens on the block that waits for it
   let P = S.board({ at: [0, 2.7, 1.2], tall: 112, wide: 112 }); const pearl = S.pearl({ r: 0.31 }).sign(1), high = P([50, 15], [50, 15]), b = S.block({ kind: 'clear', n: S.num(3001), pays: 0 }); pearl.position.copy(high); b.position.copy(P([50, 65], [50, 67])); b.open(1); b.visible = false;
@@ -15,7 +15,7 @@ export async function mine(ctx, xp) {
   const lid = k => { b.lid.position.x += 0.92 * k; b.lid.rotation.z -= 0.28 * k; }; go(ctx.tween(0.4, k => { b.open(1); lid(k); }, 'io')); await pearl.into(b, { dur: 0.75 }); go(ctx.tween(0.45, k => { b.open(1 - k); lid(1 - k); }, 'io').then(() => { ctx.sfx('tick', { pitch: 5 }); return ctx.tween(0.7, k => { b.tint('sys', k); b.clear(1 - k); b.lit(0.35 * Math.sin(k * Math.PI)); }, 'io'); })); await ctx.wait(0.75);
 
   // two chains side by side. The fingerprint of our block goes into the orange one by itself
-  P = S.board({ at: [0, 3.35, 0.6], tall: 61, wide: 66 }); P.look({ dur: 1.5, pitch: 0.10 });
+  P = S.board({ at: [0, flat ? 3.0 : 3.35, 0.6], tall: 61, wide: flat ? 60 : 66 }); P.look({ dur: 1.5, pitch: 0.10 });
   const chain = (kind, first, x, o) => { const c = S.chain({ kind, axis: 'y', first, count: 1, max: 2, at: P([x[0], 77], [x[1], 83]), ...o }); c.blocks.forEach(q => { q.gone = 1; }); c.line.k(0); c.settle(); return c; }, A = chain('sys', 3000, [24.5, 43.5], {}), B = chain('btc', 1, [72.5, 64], { size: 1.86, gap: 0.4, numbers: false }), lift = V(0, 0.44, 0);
   const theirs = S.block({ kind: 'btc', size: 1.86, pays: 5, seed: 3 }); theirs.visible = false; theirs.position.copy(B.place(B.next)).add(lift);
   go(ctx.move(b, A.place(A.next).add(lift), 1.3)); await ctx.wait(0.35); go(A.show(0.7)); A.wait(1); await ctx.wait(0.35); go(B.show(0.7)); await ctx.wait(0.2); go(S.enter(theirs)); B.wait(1); S.label(A.blocks[0], '', { side: 'b', text: 'Syscoin' }); S.label(B.blocks[0], '', { side: 'b', text: 'Bitcoin' }); ctx.sfx('open');

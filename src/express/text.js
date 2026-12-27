@@ -2,7 +2,7 @@
 export const text = {
   fr: {
     _name: 'Un paiement, trois gestes', _teach: 'Syscoin en deux minutes',
-    a1: '**Syscoin** est un livre de comptes copié dans le monde entier. Notre paiement, c’est cette **perle dorée** : 80 SYS.',
+    a1: '**Syscoin** est un livre de comptes copié dans le monde entier. Notre paiement, c’est cette **perle dorée** : 80 SYS.',
     a2: 'Accrocher un bloc à la chaîne demande un énorme calcul : c’est **miner**. **Bitcoin**, la chaîne orange, fait déjà ce calcul.',
     o1: 'Frappe quand l’aiguille est dans la cible', miss: 'Raté, rien n’est perdu. Attends que l’aiguille entre dans la cible.', mined: 'Miné !',
     a3: 'Un même calcul peut servir aux deux chaînes. Mais un bloc tout neuf peut encore être remplacé.',
@@ -17,7 +17,7 @@ export const text = {
   },
   en: {
     _name: 'One payment, three moves', _teach: 'Syscoin in two minutes',
-    a1: '**Syscoin** is one big account book, copied all over the world. Our payment is this **golden pearl**: 80 SYS.',
+    a1: '**Syscoin** is one big account book, copied all over the world. Our payment is this **golden pearl**: 80 SYS.',
     a2: 'Hooking a block to the chain takes a huge computation: that’s **mining**. **Bitcoin**, the orange chain, already does it.',
     o1: 'Strike when the needle is in the target', miss: 'Missed, no harm done. Wait until the needle enters the target.', mined: 'Mined!',
     a3: 'The same computation can serve both chains. But a brand-new block can still be replaced.',

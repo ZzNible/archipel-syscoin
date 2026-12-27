@@ -30,7 +30,8 @@ export async function defend(ctx, xp, G) {
 
   // the lighthouses go down, the sky darkens far away, and the view opens above the lock
   const lockAt = A.blocks.at(-1).position.clone(), P = S.board(port ? { at: [0, 6.5, 0], tall: 45 } : { at: [lockAt.x - 0.12 * 1180 / 40, lockAt.y + 0.28 * 430 / 40, 0], wide: 40 }), shot = d => P.look({ dur: d, pitch: port ? 0.13 : 0.10, fov: port ? 38 : 34 }), rain = S.add(new Rain({ w: 120, h: 40, at: [0, 14, -34] }));
-  app.post.dry = true; ctx.offs.push(() => { env.stormTarget = 0; app.post.dry = false; rain.dispose(); }); env.target = 0.68; env.stormTarget = 0.55; ctx.audio.setMood(1); ctx.sfx('thunder'); go(G.raise(false)); go(ctx.tween(2, k => rain.set(k * 0.5))); go(shot(calm ? 0.8 : 1.9)); await ctx.wait(calm ? 0.6 : 1.1); await ctx.say('c1');
+  app.post.dry = true; ctx.offs.push(() => { env.stormTarget = 0; app.post.dry = false; rain.dispose(); }); env.target = 0.68; env.stormTarget = 0.55; ctx.audio.setMood(1); ctx.sfx('thunder'); go(G.raise(false)); if (flat) go(ctx.tween(0.6, k => G.vega.scale.setScalar(Math.max(1e-3, 1 - k))).then(() => { G.vega.visible = false; })); // sideways she would be cut by the edge
+  go(ctx.tween(2, k => rain.set(k * 0.5))); go(shot(calm ? 0.8 : 1.9)); await ctx.wait(calm ? 0.6 : 1.1); await ctx.say('c1');
 
   // ---------- the red chains ----------
   const body = port ? 1.46 : 2.45, step = body * 1.6, chains = [], bits = [], q = V(), v = V(); let open = false, last = false, cuts = 0, soft = 1, lone = false, told = false, slow = 0, since = 0;
@@ -111,7 +112,7 @@ export async function defend(ctx, xp, G) {
     const c = lockAt.clone().setZ(size * 0.9); ctx.sfx('lock'); ctx.sfx('star'); xp.silence(false); xp.buzz([24, 50, 40]); if (!calm) cam.shake(0.34); app.post.pulse?.(calm ? 0.15 : 0.45); go(ring(ctx, S.g, c, size * 0.9, port ? 7.5 : 15, 0, { color: '#ffc75e', core: 0.55, dur: 1.5, px: 1.3 })); go(ctx.tween(1.2, k => { K.m.emissiveIntensity = 0.42 + 1.6 * (1 - k); b5.lit(0.8 * (1 - k)); }, 'out'));
     env.stormTarget = 0; env.target = 0.40; ctx.audio.setMood(0); go(ctx.tween(1.6, k => rain.set(0.5 * (1 - k)))); go(ctx.tween(0.5, k => line.k(1 - k))); go(ctx.tween(1.0, k => B.forEach((b, i) => { b.tint('old', Math.min(0.999, clamp(k * 1.7 - i * 0.5))); b.heavy(1 - 0.5 * k); }), 'out'));
     const from = B.map(b => b.position.clone()); go(ctx.tween(2.5, (_, t) => B.forEach((b, i) => { const s = port ? (i ? 1 : -1) : i ? 1.9 : 1.1, k = clamp((t - 0.08 - i * 0.06) / 0.86), e = k * k; b.position.copy(from[i]).add(V(s * big * (0.25 * Math.min(1, k * 4) + 1.5 * k), big * 0.12 * Math.sin(Math.min(1, k * 2.4) * Math.PI) - big * (3.2 + i) * e, -big * 3.4 * k)); b.rotation.set(-0.5 * e, 0, -s * 0.55 * k); b.fade(ease(clamp((k - 0.5) / 0.5))); }), 'lin').then(() => { ctx.sfx('drop', { pitch: -4 }); B.forEach(b => { b.visible = false; }); }));
-    await ctx.wait(0.75); xp.pop(ctx, 'refused', P([50, 12], [62, 26])); ctx.act(null, 'joy'); go(G.raise()); for (const i of [0, 1, 3]) T[i].set(1); G.gold(0.75); await ctx.wait(1.3); ui.xpQuiet?.(false); G.look(2.2); await ctx.wait(0.5); await ctx.say('c3');
+    await ctx.wait(0.75); xp.pop(ctx, 'refused', P([50, 12], [62, 26])); ctx.act(null, 'joy'); go(G.raise()); if (flat) { G.vega.visible = true; go(ctx.tween(0.7, k => G.vega.scale.setScalar(Math.max(1e-3, k)), 'back')); } for (const i of [0, 1, 3]) T[i].set(1); G.gold(0.75); await ctx.wait(1.3); ui.xpQuiet?.(false); G.look(2.2); await ctx.wait(0.5); await ctx.say('c3');
   }
 }
 const Z = V(0, 0, 1);
