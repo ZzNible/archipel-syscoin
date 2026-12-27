@@ -8,12 +8,10 @@ export const RANKS = [0, 140, 380, 760, 1300, 2050, 3000];
 export const YARD = {
   sail: [['luciole', 0, 0], ['raies', 60, 0], ['spirale', 90, 0], ['vagues', 140, 1], ['soleil', 160, 1], ['fleurs', 200, 2], ['empreinte', 240, 3], ['etoiles', 280, 4]],
   hull: [['bois', 0, 0], ['corail', 70, 0], ['ivoire', 110, 1], ['menthe', 130, 1], ['nuit', 170, 2], ['glycine', 210, 3]],
-  lamp: [['ambre', 0, 0], ['bleue', 50, 0], ['menthe', 80, 0], ['rose', 80, 1], ['violette', 110, 2], ['aurore', 320, 5]],
   trail: [['lueurs', 0, 0], ['bulles', 80, 0], ['feuilles', 110, 1], ['petales', 150, 2], ['papier', 180, 3], ['etoiles', 260, 4]],
-  flag: [['chaine', 0, 0], ['marine', 40, 0], ['fete', 70, 1], ['lune', 120, 2]],
   pal: [['aucun', 0, 0], ['mouette', 120, 0], ['poisson', 180, 1], ['grue', 240, 2], ['nuage', 300, 3], ['renard', 420, 5]],
 };
-const START = { sail: 'luciole', hull: 'bois', lamp: 'ambre', trail: 'lueurs', flag: 'chaine', pal: 'aucun' };
+const START = { sail: 'luciole', hull: 'bois', trail: 'lueurs', pal: 'aucun' };
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
 export class Progress {
