@@ -111,6 +111,10 @@ Chaque changement sur `main` met le jeu en ligne tout seul (`.github/workflows/s
 
 La branche `gh-pages` contient le site servi : elle est écrite par le robot, ne la modifie pas à la main. Une pull request est vérifiée de la même façon, sans être mise en ligne.
 
+## Ton avis
+
+Le bouton « Donner mon avis » (écran titre, menu de pause, dernière carte de la version express) transforme quelques réponses en un court texte. Le jeu n'envoie rien tout seul : c'est toi qui choisis de le partager, de le copier ou d'ouvrir une [issue](https://github.com/ZzNible/archipel-syscoin/issues/new/choose).
+
 ## Exactitude
 
 Les faits ont été vérifiés dans la documentation et le code publics de Syscoin en décembre 2026. Une erreur ou une nouveauté ? Ouvre une issue avec la source publique.
@@ -225,6 +229,10 @@ The medals of the challenges are set with modelled players (`tools/players/sim.m
 Every change on `main` puts the game online by itself (`.github/workflows/site.yml`): it is built, every screen is checked, then a robot plays the two-minute version and the eight chapters. If a single check fails, the game online does not change. The result shows in the [Actions](https://github.com/ZzNible/archipel-syscoin/actions) tab.
 
 The `gh-pages` branch holds the site being served: a robot writes it, so do not edit it by hand. A pull request is checked in the same way, without being put online.
+
+### Your feedback
+
+The "Give feedback" button (title screen, pause menu, last card of the two-minute version) turns a few answers into a short text. The game never sends anything by itself: you choose to share it, copy it or open an [issue](https://github.com/ZzNible/archipel-syscoin/issues/new/choose).
 
 ### Accuracy
 

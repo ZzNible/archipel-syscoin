@@ -9,7 +9,7 @@ const tags = `<meta name="version" content="${version}">\n<meta name="express" c
 const html = (await build()).replace(/<meta name="claude:search"[^>]*>\n/, '').replace('<meta name="theme-color"', () => tags + '<meta name="theme-color"');
 fs.rmSync(root + 'site', { recursive: true, force: true }); fs.mkdirSync(root + 'site'); fs.writeFileSync(root + 'site/index.html', html); fs.writeFileSync(root + 'site/.nojekyll', '');
 // the short version: an address of its own, so that its link shows its own picture, then the game opens at the right place
-const xt = 'Un paiement, trois gestes', xd = 'Suis un paiement Syscoin jusqu’à ce que plus personne ne puisse l’effacer : deux minutes, dans le navigateur. Follow a Syscoin payment until nobody can erase it: two minutes, in the browser. FR / EN, non officiel, unofficial.', xm = { ...meta, 'og:url': url + 'express/', 'og:title': `${xt} · ${title}`, 'og:description': xd, 'og:image': url + 'express/card.jpg' };
+const xt = 'Un paiement, trois gestes', xe = 'One payment, three moves', xd = 'Suis un paiement Syscoin jusqu’à ce que plus personne ne puisse l’effacer : deux minutes, dans le navigateur. Follow a Syscoin payment until nobody can erase it: two minutes, in the browser. FR / EN, non officiel, unofficial.', xm = { ...meta, 'og:url': url + 'express/', 'og:site_name': title, 'og:title': `${xt} · ${xe}`, 'og:description': xd, 'og:image': url + 'express/card.jpg' };
 fs.mkdirSync(root + 'site/express'); fs.copyFileSync(root + 'assets/express.jpg', root + 'site/express/card.jpg');
 fs.writeFileSync(root + 'site/express/index.html', `<!DOCTYPE html>
 <html lang="fr">
@@ -21,7 +21,7 @@ fs.writeFileSync(root + 'site/express/index.html', `<!DOCTYPE html>
 ${card(xm)}<meta name="theme-color" content="#1c1f52">
 <script>location.replace('../' + location.search + '#express');</script>
 </head>
-<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#1c1f52;font:600 18px/1.4 system-ui,sans-serif"><a href="../#express" style="color:#ffd58f">${xt} · One payment, three moves</a></body>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#1c1f52;font:600 18px/1.4 system-ui,sans-serif"><a href="../#express" style="color:#ffd58f">${xt} · ${xe}</a></body>
 </html>
 `);
 fs.copyFileSync(root + 'assets/card.jpg', root + 'site/card.jpg'); fs.copyFileSync(root + 'THIRD_PARTY.md', root + 'site/THIRD_PARTY.md'); console.log('site/ ready for', url);
