@@ -10,14 +10,14 @@ const text = {
     _title: 'Signe ou refuse', _rule: 'Signe seulement les demandes **identiques** à ce qui était convenu.', _how: 'Compare, puis glisse à droite pour **signer**, à gauche pour **refuser**.', _learn: 'Une signature autorise exactement ce qui est écrit. Alors lis, puis signe.', _note: 'La serrure qui change à chaque paiement, celle du [[frame|compte Frame]], est encore en intégration.',
     yes: 'Signer', no: 'Refuser', agreed: 'Convenu', asked: 'Demandé',
     sum: '{n} SYS', to: 'pour {who}', max: 'Limite : {n} SYS', nomax: 'Sans limite', bot: 'pour l’assistant', key: 'Ta clé privée', why: 'pour vérifier',
-    s_who: 'Ce n’est pas le bon nom : lis-le en entier.', s_addr: 'Deux signes changés : c’est une autre adresse.', s_sum: 'Tu signes le montant écrit, pas la promesse.', s_nomax: 'Sans limite, tout peut partir plus tard.', s_max: 'La limite écrite est plus haute que prévu.', s_key: 'Ta clé privée ne se donne jamais.', s_lock: 'Ce n’est pas la même serrure.',
+    s_who: 'Ce n’est pas le bon nom : lis-le en entier.', s_addr: 'Deux signes changés : c’est une autre adresse.', s_sum: 'Tu signes le montant écrit, pas la promesse.', s_nomax: 'Sans limite, tout peut partir plus tard.', s_max: 'Ce n’est pas la limite convenue : lis le nombre.', s_key: 'Ta clé privée ne se donne jamais.', s_lock: 'Ce n’est pas la même serrure.',
     r_ok: 'Tout était identique : tu pouvais signer.', late: 'Pas de signature : rien n’a bougé.', w_max: 'Une limite : compare le nombre', w_addr: 'Une adresse : compare chaque signe', w_lock: 'Des serrures : compare les dessins', w_key: 'On demande ta clé privée ?',
   },
   en: {
     _title: 'Sign or refuse', _rule: 'Sign only the requests that are **identical** to what was agreed.', _how: 'Compare, then swipe right to **sign**, left to **refuse**.', _learn: 'A signature authorizes exactly what is written. So read first, then sign.', _note: 'The padlock that changes after each payment, the one of the [[frame|Frame account]], is still in integration.',
     yes: 'Sign', no: 'Refuse', agreed: 'Agreed', asked: 'Asked',
     sum: '{n} SYS', to: 'for {who}', max: 'Limit: {n} SYS', nomax: 'No limit', bot: 'for the assistant', key: 'Your private key', why: 'to check it',
-    s_who: 'That is not the right name: read all of it.', s_addr: 'Two characters changed: it is another address.', s_sum: 'You sign the amount written, not the promise.', s_nomax: 'With no limit, everything can leave later.', s_max: 'The written limit is higher than agreed.', s_key: 'You never give your private key.', s_lock: 'That is not the same padlock.',
+    s_who: 'That is not the right name: read all of it.', s_addr: 'Two characters changed: it is another address.', s_sum: 'You sign the amount written, not the promise.', s_nomax: 'With no limit, everything can leave later.', s_max: 'That is not the agreed limit: read the number.', s_key: 'You never give your private key.', s_lock: 'That is not the same padlock.',
     r_ok: 'Everything was identical: you could sign.', late: 'No signature: nothing moved.', w_max: 'A limit: compare the number', w_addr: 'An address: compare every character', w_lock: 'Padlocks: compare the drawings', w_key: 'They want your private key?',
   },
 };
