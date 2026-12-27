@@ -21,8 +21,8 @@ export const Chart = {
   map(back) {
     const A = this.app, L = this.L, w = W[A.lang], O = A.order, st = A.progress.stars, nx = A.allDone() ? '' : A.nextKey(), here = A.mode === 'level' ? A.level?.id : '', n = A.doneCount(), acts = [[], [], [], []]; for (const k of O) acts[ACT[k] ?? 3].push(k); let ask = '';
     const tile = k => { const T = A.levels[k].text[A.lang], ok = !!st[k], c = k === nx ? 'next' : ok ? 'ok' : ''; return `<li class="${c}"><i aria-hidden="true">${ok ? icon('check') : O.indexOf(k) + 1}</i><button data-k="${k}" ${k === (nx || O[0]) ? 'data-af' : ''} ${k === here ? 'aria-current="true"' : ''}><span><b>${esc(T._name)}</b><small>${k === here ? L.here : esc(T._teach)}</small></span><em class="sr">${ok ? L.lit : k === nx ? w.next : L.dark}</em>${k === nx ? icon('next') : ''}</button></li>`; };
-    const c = this.card(`<h2>${L.mapTitle}</h2><div class="scr"><div class="acts">${acts.map((l, i) => l.length ? `<section><h3>${w.acts[i][0]}${w.acts[i][1] ? `<small>${w.acts[i][1]}</small>` : ''}</h3><ol>${l.map(tile).join('')}</ol></section>` : '').join('')}</div></div>`, { wide: true, pause: true, back, cls: `mn mapc${n ? '' : ' first'}` });
-    c.querySelector('.acts').onclick = e => {
+    const c = this.card(`<h2>${L.mapTitle}</h2><div class="scr"><div class="tale">${acts.map((l, i) => l.length ? `<section><h3>${w.acts[i][0]}${w.acts[i][1] ? `<small>${w.acts[i][1]}</small>` : ''}</h3><ol>${l.map(tile).join('')}</ol></section>` : '').join('')}</div></div>`, { wide: true, pause: true, back, cls: `mn mapc${n ? '' : ' first'}` });
+    c.querySelector('.tale').onclick = e => {
       const b = e.target.closest('[data-k]'), k = b?.dataset.k; if (!k) return; if (k === here && !A.ctx?.defi && !A.ctx?.xp) return this.closeCard();
       if (here && A.ctx?.time > 15 && ask !== k) { ask = k; const s = b.querySelector('small'); s.textContent = w.sure; s.className = 'ask'; return; } // a chapter is being played: ask first
       this.closeCard(); A.goTo(k);

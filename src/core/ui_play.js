@@ -1,4 +1,4 @@
-// Pieces of play: destination, clock, score, countdown, words that rise, medal card, prompt, gauges. Called by the flight and the challenges. Mixed into Interface.
+// Pieces of play: clock, score, gates, countdown, words that rise, medal card, prompt, gauges. Called by the flight and the challenges. Mixed into Interface.
 import { icon } from './ui_art.js';
 import { esc, rich, plain, clock } from './ui_text.js';
 const again = e => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; };
@@ -14,18 +14,8 @@ export const Play = {
     e = document.createElement(tag); e.id = id; e.innerHTML = html; host.append(e); if (SHARED.includes(id)) host.append(...SHARED.map(k => host.querySelector('#' + k)).filter(Boolean)); return e;
   },
   gone(id) { const e = this.$('#' + id), host = e?.closest('.clk'); if (!e) return; e.id = ''; if (host) { e.remove(); if (!host.firstChild) host.remove(); return; } e.classList.add('gone', id); setTimeout(() => e.remove(), 260); },
-  /** ui.quest({ title, dist, n, of } | null): the one thing the flight asks for now, on one line. n of `of`, without a distance: gates of a regatta, counted next to the clock */
-  quest(q) {
-    if (!q) { this._q = null; this.gone('laps'); return this.gone('quest'); } const laps = q.of > 1 && q.dist == null;
-    if (laps) { this.gone('quest'); const e = this.part('laps', '<b></b>'), t = `${q.n || 0} / ${q.of}`, b = e.firstChild; if (b.textContent !== t) { if (q.n > (this._qn || 0) && !this.calm) this.app.audio?.play('quest'); this._qn = q.n || 0; b.textContent = t; } return; }
-    this.gone('laps'); const e = this.part('quest', `<i>${icon('next')}</i><b></b><em></em>`), d = q.dist == null ? '' : q.dist >= 1000 ? `${(q.dist / 1000).toFixed(1)} km` : `${Math.round(q.dist / 5) * 5} m`, s = `${q.title}|${d.length}`, em = e.querySelector('em'); if (em.textContent !== d) em.textContent = d; em.hidden = !d;
-    if (s !== this._q) { this._q = s; e.querySelector('b').innerHTML = rich(q.title || ''); this.el.style.setProperty('--qw', e.offsetWidth + 'px'); }
-  },
-  /** ui.compass(list, { x, z, yaw }): turns the small arrow of the destination line towards the target of the list; null hides the arrow */
-  compass(list, pose) {
-    const i = this.$('#quest > i'), T = pose && list?.find(o => o.target); if (!i) return; i.hidden = !T; if (!T) return;
-    const a = Math.round((Math.atan2(T.z - pose.z, T.x - pose.x) - Math.atan2(Math.cos(pose.yaw), Math.sin(pose.yaw))) * 180 / Math.PI - 90); if (a !== this._way) { this._way = a; i.style.transform = `rotate(${a}deg)`; }
-  },
+  /** ui.laps(3, 9): the gates of a regatta, counted next to the clock; null takes them away */
+  laps(n, of) { if (n == null) { if (this._lp == null) return; this._lp = null; return this.gone('laps'); } const b = this.part('laps', '<b></b>').firstChild, t = `${n} / ${of}`; if (b.textContent === t) return; if (n > (this._lp || 0) && !this.calm) this.app.audio?.play('quest'); this._lp = n; b.textContent = t; },
   /** ui.score(value, { combo, label } | null): the figure rolls up to its value */
   score(v, o) {
     if (v == null) { this._sc = null; return this.gone('score'); } const { combo = 0, label = '' } = o || {}, e = this.part('score', '<b>0</b><em hidden></em><small hidden></small>'), S = this._sc ||= { to: v, at: v, combo: 0 }; S.to = v; if (this.calm) S.at = v; const s = e.querySelector('small'); if (s.textContent !== label) s.textContent = label; s.hidden = !label;

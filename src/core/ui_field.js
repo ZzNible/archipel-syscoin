@@ -22,7 +22,7 @@ export const Field = {
   /** under the last card of a chapter: the challenge of the island, the check to do for real, the same idea told by somebody else */
   further(id) {
     const L = this.L, A = this.app, T = this.defiText(id), f = !A.embed && checkOf(id); if (!T && !f) return '';
-    return `<section class="fur lns">${T ? this.dareTicket(id, T) : ''}${f ? `<button class="ln" data-field="${f.id}" data-snd="page">${icon('lens')}<span><b>${L.fieldTitle}</b><small>${esc(f[A.lang].t)}</small></span>${icon('chev', 'to')}</button>${this.jag(id)}` : ''}</section>`;
+    return `<section class="fur lns">${T ? this.dareTicket(id, T) : ''}${f ? `<button class="ln" data-field="${f.id}" data-snd="page">${icon('lens')}<span><b>${L.fieldTitle}</b><small>${id === 'ancre' ? line(L.fieldNo) /* the link that this island teaches cannot be observed yet: said first */ : esc(f[A.lang].t)}</small></span>${icon('chev', 'to')}</button>${this.jag(id)}` : ''}</section>`;
   },
   dareTicket(id, T) { const L = this.L; return `<button class="ln" data-id="defi" data-snd="page">${icon('medal')}<span><b>${esc(T._title)}</b><small>${this.record(id).plays ? this.nextGoal(id) : L.sameMove}</small></span>${icon('chev', 'to')}</button>`; },
   // ---------- inside another page ----------
