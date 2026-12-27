@@ -1,0 +1,165 @@
+// What the greenhouse adds to the lesson kit: a batch (a long block of violet glass with three places), its data (a sheet of fine lines), the curtain of dots with its real
+// error-correcting code, the water lilies that make proofs, and the proof itself, a spark in a crystal.
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { THREE, glow } from '../core/kit.js';
+import { uniforms, patch } from '../core/env.js';
+import { clamp, damp } from '../core/noise.js';
+import { Block } from '../core/stage.js';
+import { once, lit, C } from '../core/stage_base.js';
+import { soft } from '../core/stage_pieces.js';
+
+const FONT = '"Google Sans Flex Rounded", sans-serif', PALE = '#cdbcff', RED = '#ff3f58';
+
+// ---------- a batch ----------
+const LEN = 2.8, BAY = 0.655, FLOOR = -0.365;
+/** The number of the account, large, at the right end of the glass */
+function figure(s) { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'); x.font = `640 128px ${FONT}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 128, 102); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
+/** Makes the glass of a block longer than it is high: D = what is added on each side. Returns the tool that changes the drawing of the glass */
+function longer(b, D) {
+  const d = D.toFixed(3), sw = (a, c) => { const f = b.m.fragmentShader; if (!f.includes(a)) console.warn('batch: the glass has changed', a); b.m.fragmentShader = f.replaceAll(a, c); }; b.body.geometry = once('gen-long' + d, () => new RoundedBoxGeometry(1 + 2 * D, 1, 1, 5, 0.115));
+  sw('const float S = 0.485,', `const vec3 L = vec3(${(0.485 + D).toFixed(3)}, 0.485, 0.485); const float S = 0.485,`); sw('(vec3(S) - o*sign(r))', '(L - o*sign(r))'); sw('clamp(vO, vec3(-S), vec3(S))', 'clamp(vO, -L, L)'); sw('vec3 a = abs(e); float m', `vec3 a = abs(e) - vec3(${d}, 0.0, 0.0); float m`);
+  sw('vec2 pc = e.xz -', `vec2 pc = vec2(max(abs(e.x) - ${d}, 0.0), e.z) -`); sw('vec3 q = abs(o + r*tb); float b', `vec3 fp = o + r*tb, q = abs(fp) - vec3(${d}, 0.0, 0.0); float b`); return sw;
+}
+/**
+ * The same glass as the blocks, three places long. size = its height ; the payments rest where they arrive, ours is place 1 of the glass and always golden.
+ * wait(k): the three rings that wait for a payment ; seal(k): 0 = being filled, 1 = full and closed
+ */
+export class Batch extends Block {
+  constructor({ size = 1.2, ...o } = {}) {
+    super({ kind: 'zk', size, pays: 0, seed: 4, ...o }); this.isBatch = true; Object.assign(this.u, { uEdge: { value: C(PALE) }, uWait: { value: new THREE.Vector4(-9, -9, -9, 0) }, uNext: { value: 0 } });
+    const sw = longer(this, LEN / 2 - 0.5); sw('const vec3 L =', 'uniform vec3 uEdge; uniform vec4 uWait; uniform float uNext; const vec3 L ='); sw('vec3(0.16, 0.95, 0.66)*1.12', 'uEdge*1.12');
+    // three fine circles, standing where the payments will rest
+    sw('  // the thread of the chain goes', `  { float fr_ = step(0.9, n.z), s = (0.02 - o.z)/r.z; vec2 fp = o.xy + r.xy*s; for (int i=0;i<3;i++) { float x_ = i == 0 ? uWait.x : i == 1 ? uWait.y : uWait.z, rr = length(fp - vec2(x_, ${(FLOOR + 0.265).toFixed(3)})), aa = fwidth(rr) + 0.0015, nx = clamp(1.0 - abs(float(i) - uNext), 0.0, 1.0)*step(-0.5, float(i) - uNext), on = uWait.w*step(uNext - 0.5, float(i)); body = mix(body, vec3(1.0), smoothstep(0.262, 0.0, rr)*0.42*nx*on*fr_ + step(rr, 0.25)*0.10*on*fr_); body = mix(body, uB*0.8 + 0.10, smoothstep(aa, -aa, abs(rr - 0.25) - 0.0045)*(0.38 + 0.55*nx)*on*fr_); } }\n  // the thread of the chain goes`);
+    sw('vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185);', `vec2 uv = (vO.xy - vec2(${(LEN / 2 - 0.115 - 0.68).toFixed(3)}, -0.255))/vec2(0.68, 0.51);`); sw('mix(vec3(0.98), vec3(0.09, 0.20, 0.42), uClear)', 'mix(vec3(0.98), vec3(0.16, 0.07, 0.48), smoothstep(0.0, 0.35, uClear))');
+    this.seat = [0, 1, 2].map(i => this.home(i, 0)); this.k = 1; this.lift = 0;
+  }
+  /** middle of place i on the floor. k 0 = the number has its own room at the right end, 1 = three even places */
+  home(i, k = this.k) { const a = -LEN / 2 + 0.16 + BAY * (i + 0.5), b = (i - 1) * 0.86; return a + (b - a) * k; }
+  number(s) { s = String(s ?? ''); this.n = s; const u = this.u.uNum; if (this.own) u.value.dispose(); this.own = !!s; if (s) { u.value = figure(s); this.u.uNumK.value = 1; } else this.u.uNumK.value = 0; return this; }
+  /** opens it: clear glass, three rings, the account */
+  empty(n = 0) { this.seal(0); this.sum = n; this.number(this.write(n)); this.next = 0; this.u.uNext.value = 0; this.in = [-1, -1, -1]; return this; }
+  write(n) { return String(Math.round(n)).replace('-', '−'); }
+  /** 0 = being filled, 1 = full: the glass takes its colour, the payments spread evenly, the number has done its job */
+  seal(k) { this.k = k; this.u.uClear.value = 0.54 * (1 - k); this.u.uWait.value.set(this.home(0), this.home(1), this.home(2), 1 - k); this.u.uNumK.value = this.n ? 1 - clamp(k * 2.5) : 0; this.in?.forEach((slot, place) => { if (slot >= 0) this.P[slot].x = this.home(place); }); return this; }
+  /** all three payments are there, at once */
+  full() { this.in = [0, 2, 1]; this.u.uGold.value = 1; for (const [s, r] of [[0, 0.25], [2, 0.25], [1, 0.285]]) this.P[s].set(0, FLOOR + r, 0.02, r); return this.seal(1); }
+  /** the rim takes a light: a colour and how much of it */
+  edge(k, c) { if (c) this.u.uEdge.value.set(c); this.u.uMint.value = k; return this; }
+  /** where a payment waits above place i, in the space of the parent */
+  above(i, y = 0.9, out = new THREE.Vector3()) { return out.set(this.home(i), y, 0.02).multiplyScalar(this.size).multiply(this.scale).add(this.position); }
+  /** a payment drops into the next free place */
+  async take(p, S) {
+    const c = S.ctx, i = this.next++, slot = p.ours ? 1 : i > 1 || this.in[0] >= 0 && this.in.includes(0) ? 2 : 0, r = p.r / this.size, top = this.above(i, 0.5 + r + 0.05); await p.fly(top, { dur: Math.min(0.5, 0.18 + p.position.distanceTo(top) * 0.12), arc: 0.18, ease: 'io' }); p.name_?.(0);
+    const P = this.P[slot], y1 = FLOOR + r, y0 = 0.5 + r + 0.05; if (p.ours) this.u.uGold.value = 1; this.in[i] = slot; P.set(this.home(i), y0, 0.02, 0.0001); let gone = false; this.u.uNext.value = this.next;
+    await c.tween(0.46, (k, t) => { const q = Math.min(1, t / 0.55), b = t > 0.55 ? Math.sin((t - 0.55) / 0.45 * Math.PI) * 0.045 : 0, y = y0 + (y1 - y0) * q * q + b; if (y < 0.5 - r * 0.4) { P.w = r; P.y = Math.min(y, 0.485 - r); if (!gone) { gone = true; p.visible = false; } } else { p.position.y = this.position.y + y * this.size * this.scale.y; } this.lit(0.22 * Math.sin(t * Math.PI)); }, 'lin'); p.visible = false; P.y = y1; P.w = r; this.lit(0); return i;
+  }
+  /** the account goes to a new number, quickly, like a counter */
+  async count(to, S) { const a = this.sum, n = Math.abs(to - a), N = Math.min(12, n); this.sum = to; let last = a; await S.ctx.tween(0.45, k => { const v = Math.round(a + (to - a) * Math.round(k * N) / N); if (v !== last && this.sum === to) { last = v; this.number(this.write(v)); } }, 'out'); if (this.sum === to) this.number(this.write(to)); }
+}
+/** A batch seen from further away, for the challenge: a cube with its number, large. long = its computation is twice as big, and so is the glass */
+export class Lot extends Block {
+  constructor({ size = 0.5, long = false, n = '', kind = 'zk' } = {}) { super({ kind, size, pays: 0, n }); this.long = long; this.len = long ? 1.6 : 1; const sw = longer(this, this.len / 2 - 0.5); sw('vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185);', 'vec2 uv = (vO.xy + vec2(0.45, 0.35))/vec2(0.90, 0.675);'); }
+  number(s) { s = String(s ?? ''); this.n = s; if (this.own) this.u.uNum.value.dispose(); this.own = !!s; if (s) { this.u.uNum.value = figure(s); this.u.uNumK.value = 1; } return this; }
+}
+/** the place of a batch that is not there yet: a thin line around its number. on(k): 1 = the one that comes next */
+export class Slot extends THREE.Mesh {
+  constructor(S, n, size) {
+    const t = figure(String(n)), u = { ...uniforms, uNum: { value: t }, uOn: { value: 0 }, uK: { value: 1 } }; super(once('gen-slot', () => new THREE.PlaneGeometry(1, 1)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 vU; void main(){ vU = uv - 0.5; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: `varying vec2 vU; uniform sampler2D uNum; uniform float uOn, uK, uNight, uTime; void main(){ vec2 q = max(abs(vU) - 0.33, 0.0); float d = length(q) - 0.14, w = fwidth(vU.x)*1.2 + 1e-4, a = smoothstep(w, -w, d), th = mix(0.010, 0.022, uOn), l = smoothstep(w, -w, abs(d + 0.035) - th); vec3 ink = mix(vec3(0.42, 0.28, 0.90), vec3(0.30, 0.13, 0.86), uOn), c = mix(vec3(0.97, 0.96, 1.0), vec3(1.0), uOn)*mix(1.0, 0.78, uNight); vec2 v = (vU + vec2(0.45, 0.35))/vec2(0.90, 0.675); float t = texture2D(uNum, v).a*step(0.0, v.y)*step(v.y, 1.0); c = mix(c, ink, max(l*mix(0.55, 1.0, uOn), t*mix(0.80, 1.0, uOn))); gl_FragColor = vec4(c, a*uK*mix(max(0.46, max(l, t)*0.95), 0.90 + 0.10*sin(uTime*4.0), uOn));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
+    this.n = n; this.u = u; this.size = size; this.scale.setScalar(size); this.raycast = () => {}; this.k = 0; S.ctx.offs.push(() => this.dispose());
+  }
+  dispose() { this.material.dispose(); this.u.uNum.value.dispose(); }
+}
+/** the light of a batch on the ground: the same as a block, but as long as it is */
+export function put(S, b) { S.add(b); S.cast(b); for (const q of S.shades) if (q.b === b) { q.material.fragmentShader = q.material.fragmentShader.replace('(-0.5 - o)/d, b = (0.5 - o)/d', `(-vec3(${LEN / 2}, 0.5, 0.5) - o)/d, b = (vec3(${LEN / 2}, 0.5, 0.5) - o)/d`); const t = q.tick; q.tick = y => { const r = t.call(q, y), w = (LEN - 1) * b.size * b.scale.x; q.scale.x += w; q.scale.z += w; return r; }; } return b; }
+/** the amount of a payment, written on the front of its pearl */
+export function amount(p, s) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.font = `680 100px ${FONT}`; x.fillStyle = p.ours ? '#5a2600' : '#22365f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 125, 134); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
+  const w = 0.80, g = once('gen-cap', () => new THREE.SphereGeometry(1.012, 32, 24, Math.PI / 2 - w, w * 2, Math.PI / 2 - w, w * 2)), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.scale.setScalar(p.r); p.S.ctx.on(() => { if (p.visible && m.visible) m.lookAt(p.S.ctx.app.camera.position); }); m.raycast = () => {}; m.renderOrder = 1; p.add(m); p.name_ = k => { m.material.opacity = k; m.visible = k > 0.01; }; const d = p.dispose; p.dispose = () => { d?.call(p); m.material.dispose(); t.dispose(); }; return p;
+}
+
+// ---------- the data of a batch: a light sheet, its lines are the payments written one under the other ----------
+const LINES = /* glsl */`float hash_(float n){ return fract(sin(n*127.1 + 3.7)*43758.5453); }
+float bar_(vec2 p, float a, float b, float h){ float r = h; vec2 q = vec2(max(max(a + r - p.x, p.x - b + r), 0.0), p.y); return length(q) - r; }
+/* rows of short strokes. p: 0..1 on both sides, n = how many rows, asp = width / height */
+float rows_(vec2 p, float n, float asp){ float i = floor(p.y*n), y = (fract(p.y*n) - 0.5)/n, x = p.x*asp, d = 1e3, h = 0.135/n, a = 0.0; for (int j=0;j<7;j++) { float w = (0.10 + 0.26*hash_(i*7.3 + float(j)))*asp*0.62; float b = min(a + w, asp); if (b - a > h*2.2) d = min(d, bar_(vec2(x, y), a, b, h)); a = b + 0.055*asp; if (a > asp) break; } float w_ = fwidth(p.y)*1.1 + 1e-5; return smoothstep(w_, -w_, d); }`;
+export class Sheet extends THREE.Group {
+  constructor(S, { w = 1.4, h = 0.66 } = {}) {
+    super(); S.ctx.offs.push(() => this.dispose()); this.w = w; this.h = h; this.r = h / 2; this.u = { uK: { value: 1 }, uFade: { value: 0 }, uAsp: { value: w / h } };
+    const g = new THREE.PlaneGeometry(1, 1, 48, 20);
+    this.mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { ...uniforms, ...this.u }, vertexShader: `varying vec2 vU; varying float vS; uniform float uTime, uAsp, uK; void main(){ vU = uv; vec3 p = position; p.y = 0.5 - (0.5 - p.y)*uK; float a = position.x*3.6 + uTime*1.15, b = position.y*2.0; p.z += sin(a + b)*0.055; vS = cos(a + b); gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); }`,
+      fragmentShader: `varying vec2 vU; varying float vS; uniform float uAsp, uK, uNight, uFade; ${LINES}
+      void main(){ vec2 p = vec2(vU.x, 1.0 - vU.y); p.y *= uK; vec2 q = vec2((p.x - 0.5)*uAsp, p.y - uK*0.5), hs = vec2(uAsp*0.5, uK*0.5) - 0.09; vec2 dq = max(abs(q) - hs, 0.0); float d = length(dq) - 0.09, w = max(fwidth(length(q)), 1e-4); float a = smoothstep(w, -w, d); if (a < 0.01) discard;
+        vec2 u = (p - vec2(0.075, 0.12))/vec2(0.85, 0.76); float ink = u.x > -0.01 && u.x < 1.01 && u.y > 0.0 && u.y < 1.0 ? rows_(u, 5.0, uAsp*0.85/0.76) : 0.0; vec3 c = mix(vec3(0.955, 0.94, 1.0), vec3(1.0), 0.5 + 0.5*vS)*(0.93 + 0.07*vS)*mix(1.0, 0.8, uNight); c = mix(c, vec3(0.30, 0.13, 0.86), ink); c = mix(c, vec3(0.62, 0.50, 1.0), smoothstep(-0.020, -0.004, d)*0.35); gl_FragColor = vec4(c, a*(1.0 - uFade));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+    this.face = new THREE.Mesh(g, this.mat); this.face.scale.set(w, h, h); this.add(this.face);
+  }
+  /** unrolls from its upper edge */
+  open(k) { this.u.uK.value = Math.max(0.02, k); this.visible = k > 0.01; return this; }
+  dispose() { this.mat.dispose(); this.face.geometry.dispose(); }
+}
+
+// ---------- the code: a real one ----------
+/** Reed-Solomon over the field of 257 numbers. The 16 steps of the computation are the values of one polynomial of degree 15 in 16 places; the curtain shows its values in 256 places.
+    Two such polynomials meet at most 15 times: when one step is a lie, every one of the 240 new values is false. */
+const Q = 257, mod = v => ((v % Q) + Q) % Q, power = (b, e) => { let r = 1; for (b = mod(b), e = mod2(e); e; e >>= 1, b = b * b % Q) if (e & 1) r = r * b % Q; return r; }, mod2 = e => ((e % 256) + 256) % 256;
+export const place = (row, i) => power(3, 16 * i + row); // 3 gives every number of the field but 0, once
+export function stretch(steps) { const X = steps.map((_, i) => place(0, i)), W = X.map((x, i) => power(X.reduce((s, y, j) => j === i ? s : s * mod(x - y) % Q, 1), 255)); return Array.from({ length: 256 }, (_, n) => { const row = n >> 4, i = n & 15; if (!row) return mod(steps[i]); const z = place(row, i); let s = 0; for (let j = 0; j < 16; j++) { let l = W[j]; for (let m = 0; m < 16; m++) if (m !== j) l = l * mod(z - X[m]) % Q; s = (s + l * mod(steps[j])) % Q; } return s; }); }
+/** sixteen steps, one of them a lie. Returns the two curtains and where they differ */
+export function lie(rand = Math.random) { const honest = Array.from({ length: 16 }, () => Math.floor(rand() * Q)), at = 3 + Math.floor(rand() * 10), told = [...honest]; told[at] = mod(told[at] + 1 + Math.floor(rand() * (Q - 1))); const a = stretch(honest), b = stretch(told); return { at, bad: b.map((v, i) => v !== a[i]), values: b }; }
+
+/**
+ * Sixteen dots on a line, then a curtain of 256. pitch = distance between two dots. Origin = middle of the first row.
+ * rows(k): 0 = the first row only, 15 = everything ; the row that is being born slides out of the one above it.
+ */
+const cross = () => { const bar = once('gen-bar', () => new THREE.CapsuleGeometry(0.105, 0.72, 6, 14)), w = once('gen-barm', () => new THREE.MeshBasicMaterial({ color: '#ffffff' })), x = new THREE.Group(); for (const a of [-1, 1]) { const q = new THREE.Mesh(bar, w); q.rotation.z = a * Math.PI / 4; q.scale.z = 0.4; q.raycast = () => {}; x.add(q); } return x; };
+const violet = C('#7a55f2'), red = C(RED), mixed = new THREE.Color();
+export class Curtain extends THREE.Group {
+  constructor(S, { pitch = 0.19, r = pitch * 0.335 } = {}) {
+    super(); S.ctx.offs.push(() => this.dispose()); this.S = S; this.pitch = pitch; this.rad = r; this.k = 0; this.seen = Array(16).fill(0); this.isCurtain = true; const g = once('gen-dot', () => new THREE.SphereGeometry(1, 24, 16)), m = this.m = patch(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25 }), { rim: 0.12, key: 'gen-dot', surf: 'totalEmissiveRadiance += diffuseColor.rgb*(0.30 + 0.25*uNight);' });
+    const I = this.mesh = new THREE.InstancedMesh(g, m, 256); I.frustumCulled = false; I.castShadow = false; I.receiveShadow = false; I.raycast = () => {}; this.add(I); this.bad = new Float32Array(256); this.size = new Float32Array(256).fill(1); /** dots on their way to somewhere else: number -> [point, 0..1] */ this.go = {}; this.o = new THREE.Object3D(); for (let i = 0; i < 256; i++) I.setColorAt(i, violet);
+    this.shell = new THREE.Mesh(new THREE.PlaneGeometry(17.4 * pitch, 1.5 * pitch), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...uniforms, uK: this.caseK = { value: 1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = (uv - 0.5)*vec2(17.4, 1.5); gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: `varying vec2 vU; uniform float uK, uNight; void main(){ float d = length(vec2(max(abs(vU.x) - 7.92, 0.0), vU.y)) - 0.61, w = fwidth(d), a = smoothstep(w, -w, d), l = smoothstep(w, -w, abs(d + 0.03) - 0.018); vec3 c = mix(mix(vec3(0.99, 0.98, 1.0), vec3(0.93, 0.90, 1.0), smoothstep(0.3, -0.6, vU.y))*mix(1.0, 0.75, uNight), vec3(0.50, 0.34, 0.98), l*0.75); gl_FragColor = vec4(c, max(a*0.62, l*0.9*a)*uK);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); this.shell.position.z = -r * 1.6; this.shell.renderOrder = -1; this.shell.raycast = () => {}; this.add(this.shell);
+    this.marks = [0, 1].map(() => { const x = cross(); x.visible = false; x.scale.setScalar(0.001); this.add(x); return x; }); this.draw();
+  }
+  at(row, i, out = new THREE.Vector3()) { return out.set((i - 7.5) * this.pitch, -row * this.pitch, 0); }
+  draw() {
+    const o = this.o; for (let n = 0; n < 256; n++) { const row = n >> 4, i = n & 15; let s = this.size[n]; if (!row) { this.at(0, i, o.position); s *= this.seen[i]; } else { const q = clamp(this.k - row + 1), e = q * q * (3 - 2 * q); this.at(row - 1 + e, i, o.position); s *= q <= 0 ? 0 : 0.35 + 0.65 * e; } if (this.drop) o.position.y -= this.drop[n]; if (this.go[n]) o.position.lerp(...this.go[n]); o.scale.setScalar(Math.max(1e-4, s * this.rad)); o.updateMatrix(); this.mesh.setMatrixAt(n, o.matrix); }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+  rows(k) { this.k = clamp(k, 0, 15); this.draw(); return this; }
+  /** how false a dot looks, 0..1: it turns red and gets a little smaller */
+  tell(n, k) { this.bad[n] = k; this.mesh.setColorAt(n, mixed.lerpColors(violet, red, k)); this.mesh.instanceColor.needsUpdate = true; }
+  /** a white cross on a dot. j = 0 or 1 */
+  cross(j, n, k) { const x = this.marks[j]; this.at(n >> 4, n & 15, x.position); x.position.z = this.rad * this.size[n] * 1.02; x.scale.setScalar(Math.max(1e-3, this.rad * this.size[n] * k)); x.visible = k > 0.01; }
+  dispose() { this.m.dispose(); this.mesh.dispose(); }
+}
+
+// ---------- the proof: a violet spark in a crystal ----------
+export class Proof extends THREE.Group {
+  constructor(S, { size = 0.5 } = {}) {
+    super(); S.ctx.offs.push(() => this.dispose()); this.size = size; this.r = size * 0.5; const u = this.u = { uK: { value: 1 }, uBad: { value: 0 } }, gem = once('gen-gem', () => { const P = [[0, -0.62], [0.235, -0.24], [0.285, 0.10], [0.215, 0.30], [0, 0.62]].map(p => new THREE.Vector2(...p)); const g = new THREE.LatheGeometry(P, 6).toNonIndexed(); g.computeVertexNormals(); return g; });
+    this.m = new THREE.ShaderMaterial({ transparent: true, uniforms: { ...uniforms, ...u }, vertexShader: 'varying vec3 vN, vW, vO, vC; void main(){ vO = position; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; vC = (inverse(modelMatrix)*vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vN, vW, vO, vC; uniform vec3 uKeyDir, uKeyCol; uniform float uNight, uK, uTime, uBad;
+      void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition), r = normalize(vO - vC); float nv = max(-dot(n, v), 0.0), up = n.y*0.5 + 0.5, day = 1.0 - uNight; vec3 c = mix(vec3(0.115, 0.03, 0.52), vec3(0.40, 0.22, 0.98), up*0.8 + 0.2*nv); vec3 rf = reflect(v, n); c += vec3(0.75, 0.68, 1.0)*(pow(1.0 - nv, 2.4)*0.55 + smoothstep(0.35, 0.95, rf.y)*0.20)*mix(0.6, 1.0, day);
+      float s = max(dot(rf, uKeyDir), 0.0); c += (0.3 + 0.7*uKeyCol/max(max(uKeyCol.r, uKeyCol.g), 0.01))*(pow(s, 18.0)*0.35); float g = length(cross(vC - vec3(0.0, 0.06, 0.0), r)), w = 0.94 + 0.06*sin(uTime*3.1); c += (vec3(0.62, 0.40, 1.0)*exp(-g*g*34.0)*0.85 + vec3(1.0, 0.96, 1.0)*exp(-g*g*330.0)*2.2)*w*uK*(1.0 - uBad); c = mix(c, vec3(1.0, 0.16, 0.26)*(0.30 + 0.95*dot(c, vec3(0.4, 0.4, 0.2))), uBad); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+    this.gem = new THREE.Mesh(gem, this.m); this.gem.scale.setScalar(size); this.halo = glow('#9c7bff', size * 2.6, 0.5); this.halo.raycast = () => {}; this.add(this.gem, this.halo); this.on = S.ctx.on((dt, t) => { this.gem.rotation.y += dt * 0.7; this.halo.material.opacity = (0.42 + 0.06 * Math.sin(t * 3.1)) * this.u.uK.value; });
+  }
+  /** a false one: red, with the same white cross as the false dots */
+  bad(on) { this.u.uBad.value = on ? 1 : 0; this.halo.material.color.set(on ? RED : '#9c7bff'); if (on && !this.x) { this.x = cross(); this.x.scale.setScalar(this.size * 0.36); this.x.position.z = this.size * 0.34; this.add(this.x); } if (this.x) this.x.visible = !!on; return this; }
+  dispose() { this.m.dispose(); this.halo.material.dispose(); }
+}
+
+// ---------- a water lily: a machine that makes a proof and shows it when it is ready ----------
+const petal = () => once('gen-petal', () => { const N = 18, M = 10, P = [], UVs = [], I = []; for (let i = 0; i <= N; i++) { const v = i / N, w = 0.30 * Math.pow(Math.sin(Math.PI * Math.pow(v * 0.965 + 0.035, 0.80)), 0.72) * (1 - 0.18 * v), z = 0.27 * Math.sin(Math.PI * Math.min(1, v * 1.02)) + 0.02 * v; for (let j = 0; j <= M; j++) { const u = j / M * 2 - 1; P.push(u * w, v + 0.02 * (1 - u * u) * v, z - 0.16 * u * u * w / 0.3 * (1 - 0.3 * v)); UVs.push(u, v); if (i < N && j < M) { const a = i * (M + 1) + j, b = a + M + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UVs, 2)); g.setIndex(I); g.computeVertexNormals(); return g; });
+const RINGS = [[5, 0.09, 0.80, -0.20, 0.46], [8, 0.16, 0.96, -0.215, 0.84], [8, 0.21, 1.02, -0.235, 1.18]]; // how many petals, distance from the heart, length, angle when closed, angle when open
+export class Lily extends THREE.Group {
+  constructor(S, { size = 0.7, proof = true } = {}) {
+    super(); S.ctx.offs.push(() => this.dispose()); this.size = size; this.r = size * 0.8; this.k = 0; this.want = 0; this.glow_ = 0; const n = RINGS.reduce((s, r) => s + r[0], 0), u = this.u = { uGlow: { value: 0 } }; this.m = patch(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, side: THREE.DoubleSide }), { rim: 0.2, uni: u, key: 'gen-lily', pars: 'uniform float uGlow;', surf: 'float v_ = clamp(vOP.y/max(length(vec3(1.0)), 1e-3)*1.7, 0.0, 1.0); vec3 lo_ = vec3(0.235, 0.105, 0.70), hi_ = vec3(0.70, 0.58, 1.0); diffuseColor.rgb = mix(lo_, hi_, smoothstep(0.0, 0.95, v_)); totalEmissiveRadiance += diffuseColor.rgb*(0.16 + 0.35*uNight) + vec3(0.55, 0.36, 1.0)*uGlow*smoothstep(0.9, 0.0, v_)*0.8;' });
+    this.mesh = new THREE.InstancedMesh(petal(), this.m, n); this.mesh.castShadow = true; this.mesh.frustumCulled = false; this.mesh.scale.setScalar(size); this.add(this.mesh); const shell = once('gen-porc', () => patch(new THREE.MeshPhysicalMaterial({ color: '#fbf8f3', emissive: '#fff6ea', emissiveIntensity: 0.10, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.25 }), { rim: 0.12 }));
+    this.pad = new THREE.Mesh(once('gen-pad', () => soft([[0, -0.09], [0.36, -0.09], [0.50, -0.045], [0.52, -0.01], [0.485, 0.02], [0, 0.02]], 0.02, 64)), shell); this.pad.scale.setScalar(size); this.pad.castShadow = true; this.line = new THREE.Mesh(once('gen-padl', () => new THREE.TorusGeometry(0.507, 0.006, 8, 96).rotateX(Math.PI / 2).translate(0, -0.035, 0)), once('gen-brass', () => lit('#cfb68b', 0.12, { metalness: 0.45 }))); this.line.scale.setScalar(size); this.add(this.pad, this.line);
+    this.proof = proof ? S.add(new Proof(S, { size: size * 0.86 })) : null; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.set(0); S.ctx.on(dt => { if (Math.abs(this.want - this.k) > 1e-3 || this.hum !== this.want) { this.hum = this.want; this.set(damp(this.k, this.want, 6.5, dt)); } });
+  }
+  /** 0 = a closed bud, 1 = open. Its proof comes out with the light */
+  set(k) { this.k = k; let n = 0; const o = this.o; RINGS.forEach(([c, r, len, a, b], q) => { for (let i = 0; i < c; i++) { const az = (i + (q % 2) * 0.5) / c * Math.PI * 2 + q * 0.13, e = clamp(k * 1.25 - (2 - q) * 0.125); o.rotation.set(a + (b - a) * e * e * (3 - 2 * e), az, 0); o.position.set(Math.sin(az) * r, 0, Math.cos(az) * r); o.scale.set(1 - 0.12 * (1 - k), len, len); o.updateMatrix(); this.mesh.setMatrixAt(n++, o.matrix); } }); this.mesh.instanceMatrix.needsUpdate = true; this.u.uGlow.value = k; this.pad.scale.set(1 - 0.5 * k, 1, 1 - 0.5 * k).multiplyScalar(this.size); this.line.scale.copy(this.pad.scale); const p = this.proof; if (p && !this.held) { const s = clamp((k - 0.35) / 0.5); p.visible = s > 0.01 && this.visible; p.scale.setScalar(Math.max(0.001, s)); this.heart(p.position); } return this; }
+  /** where its proof shines, in the space of the stage */
+  heart(out = new THREE.Vector3()) { return out.copy(this.position).setY(this.position.y + this.size * (0.40 + 0.30 * this.k)); }
+  open(v = 1) { this.want = v; return this; }
+  dispose() { this.m.dispose(); this.mesh.dispose(); }
+}

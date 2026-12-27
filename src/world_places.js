@@ -76,7 +76,7 @@ const PLACES = {
     // the fall with a rainbow
     st.stream(0, { speed: 1.2, col: '#7fd0d0' }); { const q = st.G.streams[0], i = q.q.length - 1; let e = null; for (let j = 0; j <= i; j++) { const y = st.H(q.q[j][0], q.q[j][1]); if (y > 5) e = [q.q[j][0], y, q.q[j][1], j]; } if (e) { const n = q.q[Math.min(i, e[3] + 2)], dx = n[0] - e[0], dz = n[1] - e[2]; st.fall(e[0], e[1] + 0.9, e[2], 0, 2.6, dx, dz, { out: 3.2 }); st.wonder = { rainbow: [e[0] + dx * 1.6, 7, e[2] + dz * 1.6], dir: Math.atan2(dx, dz) }; } }
     st.jetty(-2.4, 43, -0.15, 9, { tee: 4 }); st.boat(-8, 49.5, -0.3, 'row');
-    rocks(st, [archGeo([[31.5, 8, -20.5, 4.4], [36, 15.5, -23.5, 3], [43, 17.5, -28.5, 2.5], [49.5, 12, -33, 2.4], [52, 4, -35, 2.7], [52.5, -4, -35.5, 3.6]], 6), stackGeo(2.6, 11, 7).translate(-50, 0, -20), stackGeo(1.8, 6, 2).translate(-52, 0, -13), boulders([[-24, 0, -52, 1.8, 1], [40, 0.1, 30, 1.4, 2], [37, 0, 34, 1, 3], [-46, 0.1, 22, 1.4, 4]])]);
+    rocks(st, [archGeo([[38.5, -1, -3.2, 4.2], [40.5, 10.5, -3.6, 3.2], [49.5, 17.5, -4.4, 2.5], [57.5, 12, -5, 2.4], [60.8, 4, -5.4, 2.7], [61.4, -4, -5.5, 3.6]], 6), stackGeo(2.6, 11, 7).translate(-50, 0, -20), stackGeo(1.8, 6, 2).translate(-52, 0, -13), boulders([[-24, 0, -52, 1.8, 1], [40, 0.1, 30, 1.4, 2], [37, 0, 34, 1, 3], [-46, 0.1, 22, 1.4, 4]])]);
   },
   pali(st) {
     // the pond of the old carp under one thin bridge
