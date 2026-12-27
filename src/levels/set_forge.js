@@ -1,5 +1,5 @@
-// The forge: one tall kiln of pale stone at the edge of a quiet plaza, and the person who keeps it. Nothing else: the lesson takes place in front.
-import { THREE, PAL, G, Builder, xf, glow, arch, villager } from '../core/kit.js';
+// The forge: one tall bottle kiln of old brick at the edge of a paved plaza, and the person who keeps it. The lesson takes place in front.
+import { THREE, PAL, G, Builder, xf, glow, arch, villager, pure } from '../core/kit.js';
 import { patch } from '../core/env.js';
 import { turned, door, hoop } from '../core/stage_set.js';
 
@@ -22,15 +22,24 @@ function hearth(r, h, d) {
 
 export function landmark(I, app) {
   const g = new THREE.Group(), b = new Builder(), k = new Builder(), kiln = new THREE.Group(); arch.plaza(b, 14.6, 0.02); arch.stairs(b, 0, 0, 14.2, 0, 7, 4.6); g.add(b.build());
-  // the kiln: a foot, one long curve up to a slim neck, three fine lines of brass
-  k.add(turned([[4.55, 0], [4.55, 0.34], [4.42, 0.44], [4.2, 0.46]], 64, 24), PAL.stone, null, 'stone');
-  k.add(turned([[4.02, 0.4], [4.12, 1.4], [4.02, 3.2], [3.4, 5.6], [2.35, 8.2], [1.62, 10.4], [1.34, 12.6], [1.36, 13.8]], 72, 60), PAL.stoneL, null, 'plaster');
-  k.add(turned([[1.36, 13.7], [1.62, 13.86], [1.62, 14.16], [1.34, 14.2], [1.16, 14.1], [1.1, 13.2]], 48, 28), PAL.stoneL, null, 'plaster');
-  for (const [y, r] of [[4.7, 3.715], [9.3, 1.995], [13.1, 1.35]]) k.add(hoop(r, y, 0.035), PAL.brass, null, 'brass');
-  // its mouth: a soft arch that comes a little out of the curve
+  // the kiln: a foot of cut stone, three lifts of brick held by iron bands, a neck blackened by the smoke
+  const V = [[4.0, 0.4], [4.12, 1.4], [4.02, 3.2], [3.4, 5.6], [2.35, 8.2], [1.62, 10.4], [1.36, 12.4], [1.34, 13.6]], wall = new THREE.SplineCurve(V.map(p => new THREE.Vector2(...p))).getPoints(90), R = y => { let i = 1; while (i < wall.length - 1 && wall[i].y < y) i++; const p = wall[i - 1], q = wall[i]; return p.x + (q.x - p.x) * (y - p.y) / (q.y - p.y); };
+  k.add(turned([[4.62, -0.2], [4.6, 0.34], [4.52, 0.46], [3.9, 0.47]], 72, 24), PAL.stone, null, 'ashlar');
+  const lifts = [0.4, 3.1, 5.4, 7.5, 9.5, 11.5, 13.6], soot = new THREE.Color('#2a2420'), clay = new THREE.Color(PAL.brick), _t = new THREE.Color(), burnt = (x, y, z) => { const up = Math.max(0, (y - 9.6) / 4), front = Math.max(0, 1 - Math.hypot(x / 2.1, (y - 3.9) / 1.9)) * (z > 0 ? 1 : 0); return Object.assign(_t.copy(clay).lerp(soot, Math.min(0.82, up * up * 0.75 + front * 0.8)), { pure: true }); };
+  for (let i = 0; i < 6; i++) { const y0 = lifts[i], y1 = lifts[i + 1], n = 14, pts = []; for (let j = 0; j <= n; j++) { const y = y0 + (y1 - y0) * j / n; pts.push(new THREE.Vector2(R(y), y)); } k.add(new THREE.LatheGeometry(pts, 88), burnt, null, 'brick'); }
+  for (const y of [3.1, 5.4, 7.5, 9.5, 11.5]) { const r = R(y) + 0.03; k.add(new THREE.LatheGeometry([[r - 0.03, y - 0.10], [r + 0.03, y - 0.095], [r + 0.035, y + 0.095], [r - 0.03, y + 0.10]].map(p => new THREE.Vector2(...p)), 72), PAL.iron, null, 'iron'); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + y; k.add(G.sph(0.045, 8, 6), PAL.iron, xf(Math.sin(a) * (r + 0.03), y, Math.cos(a) * (r + 0.03)), 'iron'); } const a = 0.9 + y * 0.7; k.add(G.box(0.34, 0.30, 0.10), PAL.iron, xf(Math.sin(a) * (r + 0.04), y, Math.cos(a) * (r + 0.04), 0, a), 'iron'); }
+  k.add(turned([[1.34, 13.5], [1.58, 13.62], [1.64, 13.9], [1.56, 14.12], [1.3, 14.18], [1.12, 14.0], [1.08, 13.0]], 64, 32), burnt, null, 'brick');
+  // its mouth: a porch of brick, an arch of bricks set on edge, a sill of worn stone
   const W = 1.42, H = 1.75, Z = 4.3;
-  { const S = door(new THREE.Shape(), W + 0.36, H); S.holes.push(door(new THREE.Path(), W, H, 0.01)); k.add(new THREE.ExtrudeGeometry(S, { depth: Z + 0.42 - 3.1, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 5, curveSegments: 32 }), PAL.stoneL, xf(0, 0.44, 3.1), 'plaster');
-    k.add(G.rbox(4.0, 0.44, 1.7, 0.07, 3), PAL.stone, xf(0, 0.22, Z), 'stone'); k.add(new THREE.TorusGeometry(W + 0.36, 0.028, 8, 40, Math.PI), PAL.brass, xf(0, 0.44 + H, Z + 0.49), 'brass'); }
+  { const S = door(new THREE.Shape(), W + 0.5, H); S.holes.push(door(new THREE.Path(), W, H, 0.01)); k.add(new THREE.ExtrudeGeometry(S, { depth: Z + 0.34 - 3.1, bevelEnabled: false, curveSegments: 32 }), burnt, xf(0, 0.44, 3.1), 'brick');
+    const n = 27, rm = W + 0.24; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI, c = Math.cos(a), v = Math.sin(a), q = (i * 7 % 5) / 5; k.add(G.rbox(0.40, 0.155, 0.36, 0.02, 1), Object.assign(new THREE.Color('#8f5a45').lerp(soot, 0.30 + 0.35 * q * v), { pure: true }), xf(c * rm, 0.44 + H + v * rm, Z + 0.28 + q * 0.03, 0, 0, a), 'plain'); }
+    k.add(G.rbox(4.3, 0.46, 1.9, 0.05, 2), PAL.stone, xf(0, 0.23, Z + 0.05), 'stone'); k.add(G.rbox(3.4, 0.20, 0.8, 0.04, 2), PAL.stoneD, xf(0, 0.10, Z + 1.25), 'stone'); }
+  // what the trade needs, against the wall, away from the lesson: coal, logs, a trough, tongs and a shovel
+  { const rr = (i, s = 1) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+    for (let i = 0; i < 46; i++) { const a = rr(i) * Math.PI * 2, d = Math.sqrt(rr(i, 2)) * 1.05, h = Math.max(0, 0.62 - d * 0.62); k.add(G.rock(0.13 + rr(i, 3) * 0.13, i + 1), Object.assign(new THREE.Color('#23211f'), { pure: true }), xf(-4.9 + Math.sin(a) * d, h * rr(i, 4) + 0.06, 3.3 + Math.cos(a) * d, rr(i, 5) * 3, rr(i, 6) * 3), 'plain'); }
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 6 - r; i++) k.add(G.cyl(0.15, 0.16, 1.5, 10), i % 3 ? '#7b6248' : '#8c7458', xf(4.4 + (i + r * 0.5) * 0.33, 0.17 + r * 0.285, 3.35, Math.PI / 2, 0, 0), 'bark').add(new THREE.CircleGeometry(0.145, 14), '#b8946a', xf(4.4 + (i + r * 0.5) * 0.33, 0.17 + r * 0.285, 4.86), 'wood');
+    const T = xf(-3.15, 0, 5.0, 0, 0.35); k.add(G.rbox(1.5, 0.62, 0.74, 0.05, 2), PAL.stone, T.clone().multiply(xf(0, 0.31, 0)), 'stone'); k.add(G.box(1.24, 0.02, 0.5), pure('#24363a'), T.clone().multiply(xf(0, 0.60, 0)), 'crystal');
+    for (const [x, t, c] of [[3.02, 0.16, PAL.iron], [3.32, 0.10, PAL.woodD]]) { k.add(G.cyl(0.028, 0.032, 2.0, 8), c, xf(x, 0.0, 4.35, -0.20, 0, t), c === PAL.iron ? 'iron' : 'wood'); k.add(G.rbox(0.26, 0.34, 0.05, 0.02, 1), PAL.iron, xf(x - Math.sin(t) * 2.05, 2.02, 4.35 - 0.41, -0.20, 0, t), 'iron'); } }
   kiln.add(k.build()); const fire = hearth(W, H, 3.4), mouth = new THREE.Mesh(new THREE.ShapeGeometry(door(new THREE.Shape(), W + 0.01, H), 32), fire), warm = glow('#ffb066', 7, 0.12); mouth.position.set(0, 0.44, Z); warm.position.set(0, 1.9, Z + 1.1); kiln.add(mouth, warm); kiln.position.set(KILN.x, 0, KILN.z); kiln.rotation.y = KILN.ry; g.add(kiln);
   let lit = 0, heat = 0, puff = 0; const top = new THREE.Vector3(), api = {
     group: g, kiln, top: new THREE.Vector3(KILN.x, 14.4, KILN.z),

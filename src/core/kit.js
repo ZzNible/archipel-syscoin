@@ -19,8 +19,8 @@ export const PAL = {
   sys: '#2f6bff', sysLight: '#8fb4ff', btc: '#ff9238', btcLight: '#ffc793', nevm: '#8f6bff', nevmLight: '#c9b9ff', zk: '#a184ff', zkLight: '#d6caff',
   lock: '#4fe3b5', ok: '#4fe3b5', good: '#4fe3b5', bad: '#d8334b', pay: '#ffb72e',
   pali: '#f08fae', paliLight: '#fbd3df', lamp: '#ffdfae', paper: '#fbf6ec', ink: '#0f1c33',
-  stone: '#d9d0c3', stoneL: '#efe8dc', stoneD: '#b5aba0', wood: '#cdab82', woodD: '#a98865', sand: '#f1e3c8', grass: '#a9c487', grassD: '#8fb47b',
-  roof: '#b9c7c9', roofB: '#a3b8c8', plaster: '#f8f3ea', metal: '#aeb6c1', brass: '#cfb68b', dark: '#525d6e', snow: '#f3f6fa',
+  stone: '#a79b87', stoneL: '#bdb29d', stoneD: '#857a6a', wood: '#8f6b46', woodD: '#694c33', sand: '#cdb990', grass: '#6c8040', grassD: '#546c33',
+  roof: '#6d7478', roofB: '#5f6d7c', plaster: '#d6ccb8', metal: '#8b9198', brass: '#a07d45', dark: '#3a414b', snow: '#e6ebf0', brick: '#94604a', iron: '#4a4845',
 };
 /** colours that mean something: the harmonisation below never touches them, nor the colours of the glass of the blocks */
 const INFO = new Set([...['sys', 'sysLight', 'btc', 'btcLight', 'nevm', 'nevmLight', 'zk', 'zkLight', 'lock', 'bad', 'pay', 'lamp'].map(k => PAL[k]), '#4a93ff', '#0b3fd9', '#a58bff', '#5a2fd6', '#ff9c42', '#cf5a08', '#5a0820'].map(h => new THREE.Color(h).getHexString()));
@@ -60,21 +60,21 @@ export function glowMat(hex, k = 1.8, opacity = 1) {
 
 // ---------- geometry ----------
 /**
- * One place keeps the whole archipelago in the same family: whatever colour an island asks for, its scenery comes out paler and quieter.
- * Works in OKLab, where equal steps look equal: darks are lifted, every hue has a ceiling of saturation (greens and waters may keep a little more, reds, oranges,
- * blues and violets less, because there they would be read as information), old violet greys turn into warm stone, woods and metals lean towards one oak and one brass.
+ * One place keeps the whole archipelago believable: whatever colour an island asks for, its scenery comes out as strong and as clear as a true matter can be.
+ * Works in OKLab, where equal steps look equal: nothing is whiter than sunlit lime, every hue has a ceiling of saturation (reds, oranges, blues and violets less
+ * than greens, because there they would be read as information), old violet greys turn into warm stone, woods and metals lean towards one oak and one bronze.
  */
-const CEIL = [[0, 0.050], [40, 0.050], [62, 0.052], [85, 0.060], [112, 0.075], [140, 0.082], [190, 0.075], [225, 0.055], [262, 0.044], [300, 0.034], [340, 0.050], [360, 0.050]], LEAN = {};
+const CEIL = [[0, 0.085], [40, 0.090], [62, 0.085], [85, 0.085], [112, 0.100], [140, 0.095], [190, 0.080], [225, 0.065], [262, 0.055], [300, 0.045], [340, 0.075], [360, 0.085]], LEAN = {};
 const ceil = h => { let i = 0; while (CEIL[i + 1][0] < h) i++; const [a, x] = CEIL[i], [b, y] = CEIL[i + 1]; return x + (y - x) * (h - a) / (b - a); };
 /** room: more than 1 lets a colour keep more of its strength (the clothes of the characters, by which they are recognised) */
 export function tone(c, kind = 0, room = 1) {
   const r = c.r, g = c.g, b = c.b, l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
   let L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI; if (h < 0) h += 360;
   const grey = Math.max(0, 1 - Math.abs(((h - 298 + 540) % 360) - 180) / 40) * Math.max(0, 1 - Math.max(0, C - 0.05) / 0.09), top = ceil(h) * room; // violet greys only: a true violet stays one, paler
-  L = 0.25 + 0.75 * Math.pow(Math.max(L, 0), 0.88); L += (0.90 - L) * 0.12 * grey; C = top * (1 - Math.exp(-C / top)); A = Math.cos(h * Math.PI / 180) * C * (1 - grey) + 0.004 * grey; B = Math.sin(h * Math.PI / 180) * C * (1 - grey) + 0.016 * grey;
+  { const w = Math.min(1, Math.max(0, (L - 0.74) / 0.22)); L -= 0.115 * w * w * (3 - 2 * w); } L += (0.80 - L) * 0.12 * grey; C = top * (1 - Math.exp(-C / top)); A = Math.cos(h * Math.PI / 180) * C * (1 - grey) + 0.004 * grey; B = Math.sin(h * Math.PI / 180) * C * (1 - grey) + 0.016 * grey;
   const l2 = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m2 = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s2 = (L - 0.0894841775 * A - 1.291485548 * B) ** 3, q = v => Math.min(1, Math.max(0, v));
   c.setRGB(q(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2), q(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2), q(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.707614701 * s2), THREE.LinearSRGBColorSpace);
-  const to = { [KIND.wood]: PAL.wood, [KIND.brass]: PAL.brass, [KIND.iron]: PAL.metal, [KIND.straw]: PAL.sand }[kind]; return to ? c.lerp(LEAN[kind] ||= new THREE.Color(to), kind === KIND.wood ? 0.5 : 0.45) : c;
+  const to = { [KIND.wood]: PAL.wood, [KIND.brass]: PAL.brass, [KIND.iron]: PAL.iron, [KIND.straw]: PAL.sand }[kind]; return to ? c.lerp(LEAN[kind] ||= new THREE.Color(to), kind === KIND.wood ? 0.5 : 0.45) : c;
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color();
 export function xf(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
@@ -124,7 +124,7 @@ export class Builder {
     else { _c.set(color); if (lit && !told(color, _c)) tone(_c, kd, this.room); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData = { s }; list.push(g); return this;
   }
-  /** lit primitive. kind: name of the matter ('stone', 'wood', 'plaster', 'tile', 'brass', 'iron', 'cloth', 'paper', 'leaf', 'leather', 'straw', 'rope', 'floor', 'plain'), guessed from the colour when left out. pure(colour) keeps a colour as it is */
+  /** lit primitive. kind: name of the matter ('stone', 'ashlar', 'brick', 'wood', 'bark', 'plaster', 'slate', 'brass', 'iron', 'metal', 'cloth', 'paper', 'leaf', 'moss', 'leather', 'straw', 'rope', 'floor', 'plain'), guessed from the colour when left out. pure(colour) keeps a colour as it is */
   add(geo, color, m, kind = null) { return this._add(this.g, geo, color, m, 1, kind); }
   /** glowing primitive */
   glow(geo, color, m, k = 1.7) { return this._add(this.e, geo, color, m, k); }

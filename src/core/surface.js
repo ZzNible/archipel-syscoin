@@ -1,13 +1,14 @@
-// Matter: every lit surface of the game gets a quiet, precise finish: porcelain, pale limestone, light oak, brushed brass, cloth...
-// The detail comes from thin lines, soft bevels and light, never from dirt: no bricks, no tiles, no planks, no cracks, no moss, no rust.
-// Nothing is loaded: one small noise tile is computed at start-up, then a single shader chunk does the rest.
+// Matter: every lit surface of the game is made of something: cut limestone, brick, lime plaster, oak, old bronze, iron, slate, canvas...
+// The grain, the relief and the wear come from the matters painted at start-up (matter.js); this file lays them on each piece, in metres, and adds
+// what depends on the piece: chipped edges, streaks of rain below a ledge, dirt at the foot, rust and verdigris in the hollows, joints full of moss.
 //  - Builder pieces carry two extra attributes: aS (kind, seed, softness, mode) and aU (metres along / across the piece, half sizes)
 //  - kinds are guessed from the colour and the shape of the piece, or given explicitly
 //  - quality: 0 = tints and joints without any texture read, 1 = one read, 2 = relief and reflections too
 import * as THREE from 'three';
 import { rng } from './noise.js';
+import { matter, MATTER_GLSL } from './matter.js';
 
-export const KIND = { none: 0, stone: 1, wood: 2, plaster: 3, tile: 4, brass: 5, iron: 6, cloth: 7, paper: 8, leaf: 9, crystal: 10, skin: 11, hair: 12, leather: 13, straw: 14, rope: 15, floor: 16, plain: 17, metal: 18, plaza: 19 };
+export const KIND = { none: 0, stone: 1, wood: 2, plaster: 3, tile: 4, brass: 5, iron: 6, cloth: 7, paper: 8, leaf: 9, crystal: 10, skin: 11, hair: 12, leather: 13, straw: 14, rope: 15, floor: 16, plain: 17, metal: 18, plaza: 19, brick: 20, ashlar: 21, bark: 22, moss: 23, slate: 4 };
 const GRAIN = new Set([KIND.wood, KIND.brass, KIND.iron, KIND.metal, KIND.leather, KIND.rope, KIND.straw, KIND.hair]); // their grain runs along the piece
 const _c = new THREE.Color(), _h = { h: 0, s: 0, l: 0 };
 
@@ -107,12 +108,19 @@ const uTile = { get value() { check(); return noiseTile(); } };
 const VPARS = 'attribute vec4 aS; attribute vec4 aU;\nflat varying vec4 vSid; varying vec4 vSu; varying vec4 vSn;';
 const FPARS = q => /* glsl */`
 #define SQ ${q}
+${MATTER_GLSL}
 uniform sampler2D uSurfN; uniform vec2 uSid;
 flat varying vec4 vSid; varying vec4 vSu; varying vec4 vSn;
 float sSpec = 0.0, sPow = 24.0, sWrap = 0.0, sSky = 0.0, sMetal = 0.0, sCalm = 0.0; vec3 sSss = vec3(0.0);
 vec3 sMild(vec3 c){ return mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), sCalm); } // the same light with less colour in it
 /** a thin line w metres wide at a distance d from its middle: it never shimmers, seen from far away it only grows fainter */
-float sLine(float d, float w, float px){ return (1.0 - smoothstep(-px * 0.5, px, abs(d) - w * 0.5)) * min(1.0, w / px); }`;
+float sLine(float d, float w, float px){ return (1.0 - smoothstep(-px * 0.5, px, abs(d) - w * 0.5)) * min(1.0, w / px); }
+vec3 sH(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); } // three numbers for one stone
+#if SQ > 0
+#define sMat(L, uv, a, b) matG(L, uv, a, b)
+#else
+Mat sMat(float L, vec2 uv, vec2 a, vec2 b){ vec4 t = textureGrad(uMA, vec3(uv, L), a, b); return Mat(t.rgb*t.rgb, vec2(0.0), 0.9, 1.0, t.a); }
+#endif`;
 // light response: soft wrap for thin or living matter, a highlight that follows the shadows
 const LIGHT = /* glsl */`
 #ifdef LAMBERT
@@ -135,62 +143,67 @@ const MAIN = /* glsl */`
     float mid = 1.0 - smoothstep(0.03, 0.12, px); vec3 col = diffuseColor.rgb; float h1 = fract(seed * 0.6180), h2 = fract(seed * 0.3819 + 0.31);
     // distance to the edge of the piece, and which way it lies
     float e; vec2 en, H = abs(vSu.zw); if (vSu.z < 0.0) { float r = length(U); e = H.x - r; en = U / max(r, 1e-4); } else { vec2 d = H - abs(U); if (vSid.w > 2.5) { if (vSid.w < 3.5) d.x = 1000.0; else d.y = 1000.0; } if (d.x < d.y) { e = d.x; en = vec2(U.x < 0.0 ? -1.0 : 1.0, 0.0); } else { e = d.y; en = vec2(0.0, U.y < 0.0 ? -1.0 : 1.0); } }
-    float small = min(H.x, H.y), bw = clamp(small * 0.16, 0.004, 0.04); vec2 push = vec2(0.0);
-    bool stone = kind < 1.5, wood = kind > 1.5 && kind < 2.5, glaze = kind > 2.5 && kind < 4.5, brass = kind > 4.5 && kind < 5.5, iron = kind > 5.5 && kind < 6.5, cloth = kind > 6.5 && kind < 7.5, leaf = kind > 8.5 && kind < 9.5, skin = kind > 10.5 && kind < 11.5, hair = kind > 11.5 && kind < 12.5, leather = kind > 12.5 && kind < 13.5, straw = kind > 13.5 && kind < 14.5, rope = kind > 14.5 && kind < 15.5, flag = kind > 15.5 && kind < 16.5, metal = kind > 17.5 && kind < 18.5, plaza = kind > 18.5, brushed = brass || iron || metal;
+    float small = min(H.x, H.y), bw = clamp(small * 0.16, 0.004, 0.03), up = inverseTransformDirection(normal, viewMatrix).y; vec2 push = vec2(0.0);
+    bool stone = kind < 1.5, wood = kind > 1.5 && kind < 2.5, plaster = kind > 2.5 && kind < 3.5, slate = kind > 3.5 && kind < 4.5, brass = kind > 4.5 && kind < 5.5, iron = kind > 5.5 && kind < 6.5, cloth = kind > 6.5 && kind < 7.5, leaf = kind > 8.5 && kind < 9.5, skin = kind > 10.5 && kind < 11.5, hair = kind > 11.5 && kind < 12.5, leather = kind > 12.5 && kind < 13.5, straw = kind > 13.5 && kind < 14.5, rope = kind > 14.5 && kind < 15.5, flag = kind > 15.5 && kind < 16.5, metal = kind > 17.5 && kind < 18.5, plaza = kind > 18.5 && kind < 19.5, brick = kind > 19.5 && kind < 20.5, ashlar = kind > 20.5 && kind < 21.5, bark = kind > 21.5 && kind < 22.5, moss = kind > 22.5 && kind < 23.5, metals = brass || iron || metal;
+    if (stone && small > 0.8 && H.y < 900.0) ashlar = true; // a tall wall of stone is a wall of blocks
     #if SQ > 0
-      vec4 A = texture(uSurfN, U * (wood ? vec2(0.05, 0.42) : brushed ? vec2(0.2, 0.3) : plaza ? vec2(0.03) : vec2(0.11)) + vec2(h1 * 7.0, h2 * 5.0));
+      vec4 A = texture(uSurfN, U * 0.11 + vec2(h1 * 7.0, h2 * 5.0));
     #else
       vec4 A = vec4(0.5);
     #endif
-    #if SQ > 1
-      vec4 D = texture(uSurfN, U * (wood ? vec2(0.24, 1.8) : brushed ? vec2(0.4, 6.0) : hair || straw ? vec2(0.5, 4.0) : vec2(0.61, 0.57)) + vec2(h2 * 5.0, h1 * 7.0), 0.4);
-    #else
-      vec4 D = A;
-    #endif
-    col *= 0.985 + 0.03 * h1; sWrap = 0.10; // each piece is a hair lighter or darker than its neighbour
-    if (stone) { // pale limestone: one broad cloud of tone, and on tall walls a line drawn with a ruler
-      col *= 0.965 + 0.07 * A.r; sSpec = 0.09; sPow = 14.0;
-      if (vSu.z > 0.0 && H.y > 0.85 && H.y < 900.0) { float up = inverseTransformDirection(normal, viewMatrix).y, n = max(1.0, floor(H.y / 0.7 + 0.5)), y = (U.y / H.y * 0.5 + 0.5) * n, f = fract(y); f = (f > 0.5 ? f - 1.0 : f) * 2.0 * H.y / n; float ln = sLine(f, 0.02, px) * step(0.5, y) * step(y, n - 0.5) * (1.0 - smoothstep(0.5, 0.8, abs(up))); col *= 1.0 - 0.13 * ln; push.y += sign(f) * smoothstep(0.05, 0.0, abs(f)) * step(0.5, y) * step(y, n - 0.5) * 0.30 * mid; }
-    } else if (flag) { // paving, polished by the steps
-      col *= 0.975 + 0.05 * A.r; sSpec = 0.14; sPow = 20.0; sSky = 0.05; bw = 0.03;
-    } else if (plaza) { // one calm disc: thin rings, fine marks near the rim, a trace of brass, the polish of a stone that many feet have crossed
-      float d = max(length(U), 1e-3), R = H.x, m = R * 0.9; vec2 rq = U / d, tq = vec2(-rq.y, rq.x); float pr = length(vec2(dot(dx, rq), dot(dy, rq))) + 1e-4, pt = length(vec2(dot(dx, tq), dot(dy, tq))) + 1e-4; // metres per pixel along the radius and along the ring: seen at a low angle the two are very different
-      float ln = sLine(d - R * 0.968, 0.045, pr), k = sLine(d - m, 0.045, pr) + sLine(d - R * 0.62, 0.040, pr) + sLine(d - R * 0.60, 0.026, pr) * 0.8 + sLine(d - R * 0.30, 0.040, pr), an = atan(U.y, U.x) * 15.2788745 + 0.5, id = floor(an), at = (fract(an) - 0.5) * d / 15.2788745;
-      float major = step(mod(id + 0.5, 8.0), 1.0), from = mix(R * 0.936, R * 0.912, major); k += sLine(at, 0.034, pt) * smoothstep(from - pr, from + pr, d) * (1.0 - smoothstep(R * 0.956 - pr, R * 0.956 + pr, d)) * mix(0.6, 1.0, major);
-      col *= (0.975 + 0.05 * A.r) * (1.0 - 0.05 * smoothstep(m - 0.02 - pr, m + 0.02 + pr, d)) * (1.0 - 0.025 * smoothstep(R * 0.30 - pr, R * 0.30 + pr, d)); col *= 1.0 - 0.34 * min(k, 1.0); ln = max(ln, sLine(d - R * 0.36, 0.036, pr)); // the second ring of brass goes round the lesson
-      col = mix(col, vec3(0.60, 0.44, 0.23), ln * 0.7); sMetal = ln * 0.8; sSpec = 0.15 + ln * 0.5; sPow = 22.0; sSky = 0.07 + 0.25 * ln; bw = 0.0; e = 1.0;
-    } else if (wood) { // light oak: long quiet fibres
-      col *= 0.95 + 0.10 * A.a; col = mix(col, col * vec3(0.86, 0.80, 0.73), smoothstep(0.52, 0.88, D.a) * 0.42 * mid); sSpec = 0.08; sPow = 18.0;
-    } else if (glaze) { // porcelain: light sinks a little into it, the sky lies on it
-      col *= 0.985 + 0.03 * A.r; sWrap = 0.16; sSpec = 0.17; sPow = 30.0; sSky = 0.06;
-    } else if (brass) { // brushed, never a mirror
-      float turned = vSu.z < 0.0 ? 1.0 : 0.0, tr = 0.5 + 0.5 * sin(length(U) * 120.0) * (1.0 - smoothstep(0.008, 0.024, px)); col *= (0.90 + 0.12 * A.r) * (1.0 + (mix(D.a, tr * 0.6 + 0.2, turned) - 0.5) * 0.16 * mid); sSpec = 0.72; sPow = 18.0; sSky = 0.42; sMetal = 0.85;
-    } else if (metal) {
-      col *= (0.90 + 0.1 * A.r) * (1.0 + (D.a - 0.5) * 0.12 * mid); sSpec = 0.85; sPow = 26.0; sSky = 0.42; sMetal = 0.6; bw = clamp(small * 0.45, 0.004, 0.05);
-    } else if (iron) { // satin paint on metal
-      col *= 0.97 + 0.06 * A.r; sSpec = 0.24; sPow = 20.0; sSky = 0.12; sMetal = 0.2;
-    } else if (cloth) {
-      vec2 w = sin(U * 190.0); col *= 0.97 + 0.06 * A.r; col *= 1.0 + (w.x * w.y) * 0.04 * (1.0 - smoothstep(0.003, 0.012, px)); sWrap = 0.28; sSss = col * 0.10;
-    } else if (leaf) {
-      col *= 0.93 + 0.14 * A.r; sWrap = 0.38; sSss = col * vec3(0.26, 0.30, 0.12);
-    } else if (skin) {
-      col *= 1.02 + 0.04 * A.r; col += (vec3(0.30, 0.17, 0.12) - col) * 0.35 * smoothstep(0.30, 0.0, col.g); sWrap = 0.62; sSss = col * vec3(0.40, 0.21, 0.16); sSpec = 0.10; sPow = 14.0; sCalm = 0.72; // an orange sun on a warm skin gives a brick: faces take the light of the evening, not all its colour
-    } else if (hair) {
-      col *= 0.86 + 0.32 * D.a; sSpec = 0.22; sPow = 14.0; sWrap = 0.24;
-    } else if (leather) {
-      col *= 0.95 + 0.1 * A.r; sSpec = 0.18; sPow = 16.0;
-    } else if (straw) {
-      col *= 0.90 + 0.2 * D.a; sWrap = 0.25; sSpec = 0.06;
-    } else if (rope) {
-      float s = fract((U.x * 0.9 + U.y * 1.6) / 0.06), f = 1.0 - smoothstep(0.012, 0.045, px); col *= mix(0.96, 0.84 + 0.24 * sin(s * 3.1416), f); sWrap = 0.2;
-    } else if (kind > 9.5 && kind < 10.5) { // cut stone: light travels inside
-      col *= 0.92 + 0.16 * A.r; sSpec = 0.6; sPow = 50.0; sSky = 0.4;
-    } else { col *= 0.98 + 0.04 * A.r; sWrap = 0.14; sSpec = 0.10; sPow = 22.0; }
-    // a bevel made of light only
-    if (bw > 0.0 && !skin && !hair && !leaf && !rope) {
-      float aa = 1.0 - smoothstep(bw * 0.7, bw * 3.2, px), b1 = smoothstep(bw * 0.9, bw * 0.2, e) * aa, b2 = smoothstep(bw * 1.3, 0.0, e) * aa;
-      col = mix(col, col * (brushed ? 1.24 : cloth ? 1.06 : 1.10) + 0.004, b1 * 0.7); push += en * b2 * (cloth ? 0.0 : 0.5);
+    // which painted matter, and at which scale it lies on the piece
+    float L = M_plaster, amount = 1.0, bump = 1.0; vec2 sc = vec2(1.0 / TILE_plaster), of = vec2(h1 * 7.0, h2 * 5.0); sWrap = 0.0;
+    if (ashlar) { L = M_ashlar; sc = vec2(1.0 / TILE_ashlar); } else if (stone || flag) { L = M_slab; sc = vec2(1.0 / TILE_slab); } else if (brick) { L = M_brick; sc = vec2(1.0 / TILE_brick); } else if (slate) { L = M_shingle; sc = vec2(1.0 / TILE_shingle); }
+    else if (wood) { L = M_oak; sc = vec2(0.55, 1.0) / TILE_oak; } else if (metals) { L = M_metal; sc = vec2(1.0 / TILE_metal); } else if (cloth) { L = M_weave; sc = vec2(1.0 / TILE_weave); amount = 0.8; } else if (leather) { L = M_slab; sc = vec2(2.2 / TILE_slab); amount = 0.6; bump = 0.5; }
+    else if (bark) { L = M_bark; sc = vec2(1.0 / TILE_bark); } else if (moss || leaf) { L = M_moss; sc = vec2(1.0 / TILE_moss); amount = leaf ? 0.7 : 1.0; } else if (straw || hair) { L = M_oak; sc = vec2(0.8, 4.0) / TILE_oak; amount = 0.8; bump = 0.6; } else if (!plaster) { amount = 0.4; bump = 0.4; }
+    if (skin || rope || plaza || (kind > 9.5 && kind < 10.5)) amount = 0.0;
+    Mat m = Mat(vec3(1.0), vec2(0.0), 0.9, 1.0, 0.5);
+    if (amount > 0.0) { m = sMat(L, U * sc + of, dx * sc, dy * sc); col *= mix(vec3(1.0), m.c / matFar(L), amount); push += m.n * bump; }
+    col *= 0.94 + 0.12 * h1; col *= 1.0 + (texture2D(tNoise, vWP.xz * 0.043 + vWP.y * vec2(0.061, 0.037)).r - 0.5) * (skin || cloth || hair ? 0.0 : 0.34); // the same stone is never twice the same grey
+    float gl = 1.0 - m.r; sSpec = 0.13; sPow = exp2(2.0 + 7.0 * gl);
+    if (plaza) { // rings of worn slabs round one great stone, moss in the joints, the meadow that comes back over the rim
+      float d = max(length(U), 1e-3), R = H.x; vec2 rq = U / d, tq = vec2(-rq.y, rq.x); float pr = length(vec2(dot(dx, rq), dot(dy, rq))) + 1e-4, pt = length(vec2(dot(dx, tq), dot(dy, tq))) + 1e-4; // metres per pixel along the radius and along the ring: seen at a low angle the two are very different
+      #define RB(i) ((i) + 0.16 * sin((i) * 2.7))
+      #define JB(q) ((q) + 0.5 * (sH(vec2(mod(q, n), ring)).x - 0.5))
+      float kk = (d - 1.25) / 0.94, ring = floor(kk); if (kk < RB(ring)) ring -= 1.0; else if (kk >= RB(ring + 1.0)) ring += 1.0; ring = max(ring, -1.0); float r0 = ring < 0.0 ? -9.0 : 1.25 + 0.94 * RB(ring), r1 = 1.25 + 0.94 * RB(ring + 1.0);
+      float n = floor(6.2831853 * max(r0, 0.0) / 1.42 + 1.5), x = (atan(U.y, U.x) / 6.2831853 + 0.5 + sH(vec2(ring, 3.0)).x) * n, j = floor(x); if (x < JB(j)) j -= 1.0; else if (x >= JB(j + 1.0)) j += 1.0; float a0 = JB(j), a1 = JB(j + 1.0); j = mod(j, n);
+      vec3 q = sH(vec2(j + 31.0, ring + 9.0)), q2 = sH(vec2(j + 7.0, ring + 50.0)); float g = q.x * 6.2831853; mat2 rot = mat2(cos(g), sin(g), -sin(g), cos(g)); m = sMat(M_slab, rot * U / TILE_slab + q2.xy, rot * dx / TILE_slab, rot * dy / TILE_slab); push = m.n * rot + (q2.yz - 0.5) * 0.075;
+      float ir = (A.g - 0.5) * 0.035 + (m.h - 0.5) * 0.03, er = min(d - r0, r1 - d) + ir, et = (ring < 0.0 ? 9.0 : min(x - a0, a1 - x) / n * 6.2831853 * d) + ir;
+      float jr = 1.0 - (1.0 - smoothstep(0.010 - pr * 0.5, 0.030 + pr * 0.6, er)) * min(1.0, 0.045 / pr), jt = 1.0 - (1.0 - smoothstep(0.010 - pt * 0.5, 0.030 + pt * 0.6, et)) * min(1.0, 0.045 / pt), on = jr * jt;
+      push += (d - r0 < r1 - d ? -rq : rq) * smoothstep(0.10, 0.0, er) * 0.5 * mid + (x - a0 < a1 - x ? -tq : tq) * smoothstep(0.10, 0.0, et) * 0.5 * mid;
+      col *= m.c / matFar(M_slab) * mix(0.84, 1.10, q.y); col = mix(col, col * vec3(1.08, 0.95, 0.80), step(0.78, q.z) * 0.6); col = mix(col, col * vec3(0.86, 0.90, 0.95), step(q.z, 0.16) * 0.6);
+      float ln = sLine(d - R * 0.36, 0.055, pr); // one ring of bronze goes round the lesson
+      #if SQ > 0
+      { vec2 mu = U / TILE_moss; Mat z = matG(M_moss, mu, dx / TILE_moss, dy / TILE_moss); float wild = d - (R - 1.3) + (A.r - 0.5) * 3.2 + (A.g - 0.5) * 1.0, gro = clamp(smoothstep(0.0, 1.5, wild) * 1.3 - (m.h - 0.5) * 0.5 + (1.0 - on) * step(-1.2, wild) * 0.5, 0.0, 1.0); vec3 soil = mix(vec3(0.115, 0.090, 0.062), z.c * 0.85, smoothstep(0.38, 0.62, A.r + (z.h - 0.5) * 0.2)); col = mix(soil, col, on); push = mix(z.n * 0.7, push, on); gro = smoothstep(0.45, 0.62, gro); col = mix(col, z.c * vec3(0.92, 0.88, 0.80), gro); push = mix(push, z.n, gro); m.o = mix(z.o, m.o, on); ln *= 1.0 - gro; on *= 1.0 - gro; }
+      #else
+        col *= mix(0.55, 1.0, on);
+      #endif
+      col = mix(col, vec3(0.36, 0.25, 0.115) * (0.8 + 0.4 * m.h), ln); sMetal = ln * 0.9; gl = (1.0 - m.r) * on; sSpec = 0.13 * on + ln * 1.6; sPow = exp2(2.0 + 7.0 * gl); sSky = 0.10 * gl + 0.4 * ln; bw = 0.0; e = 1.0;
+    } else if (metals) { // iron rusts, bronze turns green, hands polish what stands out
+      float low = smoothstep(0.62, 0.30, m.h + (A.r - 0.5) * 0.7); sMetal = 0.92; bw = clamp(small * 0.45, 0.004, 0.05);
+      if (iron) { col = mix(col, vec3(0.19, 0.082, 0.036) * (0.7 + 0.6 * A.g), low * 0.75); sMetal *= 1.0 - low; } else if (brass) { col = mix(col, vec3(0.130, 0.255, 0.205) * (0.8 + 0.4 * A.g), low * 0.55); sMetal *= 1.0 - low * 0.8; }
+      gl *= 1.0 - low * 0.6; sSpec = mix(0.13, 2.2, sMetal); sPow = exp2(2.0 + 6.5 * gl); sSky = mix(0.08, 0.95, sMetal) * (0.35 + gl);
+    } else if (cloth) { vec3 b0 = col; col *= 0.94 + 0.12 * A.r; sWrap = 0.24; sSss = b0 * 0.10; sSpec = 0.03; }
+    else if (leaf) { sWrap = 0.30; sSss = col * vec3(0.26, 0.30, 0.12); sSpec = 0.05; }
+    else if (skin) { col *= 1.02 + 0.04 * A.r; col += (vec3(0.30, 0.17, 0.12) - col) * 0.35 * smoothstep(0.30, 0.0, col.g); sWrap = 0.42; sSss = col * vec3(0.40, 0.21, 0.16); sSpec = 0.10; sPow = 14.0; sCalm = 0.6; } // an orange sun on a warm skin gives a brick: faces take the light of the evening, not all its colour
+    else if (hair || straw) { sSpec = 0.20; sPow = 14.0; sWrap = 0.18; }
+    else if (leather) { sSpec = 0.22; sPow = 16.0; }
+    else if (rope) { float sp = fract((U.x * 0.9 + U.y * 1.6) / 0.06), f = 1.0 - smoothstep(0.012, 0.045, px); col *= mix(0.85, 0.50 + 0.62 * sin(sp * 3.1416), f); push += vec2(0.9, 1.6) * cos(sp * 3.1416) * 0.28 * f; sSpec = 0.03; }
+    else if (kind > 9.5 && kind < 10.5) { col *= 0.92 + 0.16 * A.r; sSpec = 0.6; sPow = 50.0; sSky = 0.4; } // cut stone: light travels inside
+    else if (moss || bark) sSpec = 0.04;
+    else { // walls: rain draws grey lines below the ledges, earth splashes the foot, moss sits where nothing dries
+      float wall = 1.0 - smoothstep(0.35, 0.75, abs(up));
+      #if SQ > 0
+      if (!wood && small > 0.25) { float t = texture(uSurfN, vec2(U.x * 0.42 + h1, U.y * 0.025)).r, top = vSu.w < 900.0 ? H.y - U.y : 9.0, foot = vSu.w < 900.0 ? H.y + U.y : 9.0; col *= 1.0 - wall * (0.10 + 0.24 * exp(-max(top, 0.0) * 0.9)) * smoothstep(0.46, 0.72, t); col = mix(col, col * vec3(0.62, 0.60, 0.50), wall * smoothstep(0.75, 0.0, foot + (A.g - 0.5) * 0.5) * 0.75); }
+      #endif
+      if (flag || stone) sSky = 0.10 * gl; if (brick || ashlar) bw = 0.0;
     }
+    // edges are never perfect: chipped stone, rounded oak, bare metal
+    if (bw > 0.0 && !skin && !hair && !leaf && !rope && !moss) {
+      float aa = 1.0 - smoothstep(bw * 0.7, bw * 3.2, px), ed = e + (m.h - 0.5) * bw * (metals ? 0.4 : 1.8), b1 = smoothstep(bw * 0.9, bw * 0.2, ed) * aa, b2 = smoothstep(bw * 1.4, 0.0, ed) * aa;
+      col = mix(col, col * (metals ? 1.35 : cloth ? 1.04 : 1.16) + 0.004, b1 * 0.7); push += en * b2 * (cloth ? 0.0 : 0.6);
+    }
+    col *= mix(1.0, m.o, 0.8);
     diffuseColor.rgb = max(col, vec3(0.0));
     #if SQ > 0
     { // bend the normal: bevels, joints and grain catch the light
@@ -222,7 +235,7 @@ if (sSky > 0.0) { // polished things mirror the sky of the moment
 export function surface(mat, { kind = 0, soft = false, force = false } = {}) {
   const first = mat.onBeforeCompile, key0 = mat.customProgramCacheKey, sid = { value: new THREE.Vector2(force ? -kind : kind, soft ? 1 : 0) }; mat.userData.kind = kind; mat.userData.surface = sid; seen.add(new WeakRef(mat));
   mat.onBeforeCompile = (sh, r) => {
-    first?.call(mat, sh, r); const q = LEVEL; sh.uniforms.uSurfN = uTile; sh.uniforms.uSid = sid;
+    first?.call(mat, sh, r); const q = LEVEL; sh.uniforms.uSurfN = uTile; sh.uniforms.uSid = sid; Object.assign(sh.uniforms, matter);
     sh.vertexShader = sh.vertexShader.replace('#include <color_pars_vertex>', `#include <color_pars_vertex>\n${VPARS}`).replace('#include <normal_vertex>', '#include <normal_vertex>\n vSid = aS; vSu = aU; vSn = vec4(transformedNormal, position.y);');
     let f = sh.fragmentShader.replace('#include <color_pars_fragment>', `#include <color_pars_fragment>\n${FPARS(q)}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${MAIN}`);
     if (f.includes('#include <lights_lambert_pars_fragment>')) f = f.replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>\n${LIGHT}`);
