@@ -3,7 +3,6 @@ import { icon, medallion, portrait, roleOf } from './ui_art.js';
 import { esc, rich, plain, fill } from './ui_text.js';
 
 /** how many gestures each island asks for, to show the way already covered: `steps` of the level, else this table */
-const STEPS = { forge: 8, phares: 9, ancre: 7, fourches: 8, jumeaux: 9, genesis: 12, pali: 12, observatoire: 8 };
 /** how far the payment has gone once an island is over: signed, mined, locked, arrived. `path` of the level or of what play() returns wins over this table */
 const PATH = { forge: 2, fourches: 2, phares: 3, jumeaux: 3, genesis: 3, ancre: 3, pali: 3, observatoire: 4 }, WAY = ['signed', 'mined', 'locked', 'arrived'];
 /** the first verb of the instruction says the gesture too, as long as the scene has not given its own hint */
@@ -49,7 +48,7 @@ export const Lesson = {
   objective(t, o = {}) {
     const e = this.$('#obj'); clearTimeout(this._ot); this._idle = performance.now();
     if (!t) { this._og = null; if (e.hidden || e.classList.contains('ok') || this.calm || !this.app.ctx || this.app.ctx.dead) { e.hidden = true; e.classList.remove('ok'); return; } e.classList.add('ok'); e.querySelector('.gi').innerHTML = icon('check'); this._ot = later(() => { e.hidden = true; e.classList.remove('ok'); }, 620); return; }
-    const id = this.app.level?.id, S = this._seen?.id === id && this._seen.ctx === this.app.ctx ? this._seen : this._seen = { id, ctx: this.app.ctx, set: new Set() }, sig = plain(t).replace(/[\d\s\u00a0]+/g, ''); S.set.add(sig); const of = o.of || this.app.level?.steps || (this.app.ctx?.defi ? 0 : STEPS[id]) || 0, n = o.n ?? Math.min(S.set.size, of);
+    const id = this.app.level?.id, S = this._seen?.id === id && this._seen.ctx === this.app.ctx ? this._seen : this._seen = { id, ctx: this.app.ctx, set: new Set() }, sig = plain(t).replace(/[\d\s\u00a0]+/g, ''); S.set.add(sig); const of = o.of || this.app.level?.steps || 0, n = o.n ?? Math.min(S.set.size, of);
     this._og = o.icon || null; this._ov = verbOf(plain(t)); this._ok = ''; e.hidden = false; e.classList.remove('ok'); e.innerHTML = `<div class="pill"><span class="gi"></span><span class="ot">${rich(t)}</span></div>${of > 1 ? `<div class="pips ${of > 8 ? 'many' : ''}" role="img" aria-label="${fill(this.L.step, { n, of })}">${Array.from({ length: of }, (_, i) => `<i class="${i < n - 1 ? 'on' : i === n - 1 ? 'cur' : ''}"></i>`).join('')}</div>` : ''}`; this.gesture(true); this.fitGoal();
   },
   /** the pill sits between the two round buttons. A sentence that needs more than two lines there goes under them, on the whole width */
