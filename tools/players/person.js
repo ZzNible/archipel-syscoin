@@ -20,7 +20,7 @@ window.HUMAN = function (P, seed) {
   }
   // ---------------------------------------------------------------- forge: rhythm, and a choice: the safe middle of the blue, or the heart near its edge
   else if (id === 'forge') {
-    let cur = null, plan = null, off = 0, heart = false, readyT = 0, seenTag = 0; const D = g.lm.dial, cdf = z => 1 / (1 + Math.exp(-1.7 * z)), pr = (a, b) => Math.max(0, cdf((b - P.bias) / P.sd) - cdf((a - P.bias) / P.sd)); // the blue forgives 45 ms late and 10 ms early, the heart 20 ms late
+    let cur = null, plan = null, off = 0, heart = false, readyT = 0, seenTag = 0; const D = g.dial, cdf = z => 1 / (1 + Math.exp(-1.7 * z)), pr = (a, b) => Math.max(0, cdf((b - P.bias) / P.sd) - cdf((a - P.bias) / P.sd)); // the blue forgives 45 ms late and 10 ms early, the heart 20 ms late
     /** what this hand can expect from each aim: 350 for the heart, 100 for the blue. A miss costs three seconds and half the streak, about 1000 */
     const better = v => { const b = D.b / v, s = D.s / v, e = Math.abs(D.e) / v, H = pr(-b, b + 0.02), B = (pr(-s - e - 0.01, s - e + 0.045) + pr(-s + e - 0.01, s + e + 0.045)) / 2, H0 = (pr(e - b, e + b + 0.02) + pr(-e - b, b - e + 0.02)) / 2, B0 = pr(-s - 0.01, s + 0.045); return H * 350 + (B - H) * 100 - (1 - B) * 1000 > H0 * 350 + (B0 - H0) * 100 - (1 - B0) * 1000; };
     think = () => { const h = hint(); if (h.wait) { cur = null; plan = null; return; } const tagged = String(h.id).startsWith('tag'), n = tagged ? h.id : 'hit';
