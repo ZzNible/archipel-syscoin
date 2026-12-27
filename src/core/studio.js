@@ -11,12 +11,12 @@ const S = 256, COLS = 3, ROWS = 2, W = S * COLS, H = S * ROWS, V3 = (x, y, z) =>
 /** the six pictures: the bust without its head, then the heads (transparent, they lie over the bust) */
 export const FRAMES = ['bust', 'calm', 'talk', 'blink', 'joy', 'ask'];
 
-// ---------- lamps: a warm window at the upper left, a cool one behind the right shoulder, the sky and the ground everywhere else ----------
+// ---------- lamps: a large white window at the upper left, a thin cool one behind the right shoulder, a pale room everywhere else. The sum stays under 1: a face keeps its colours ----------
 const LAMPS = (() => {
   const L = [], put = (d, c, k) => L.push({ d: d.normalize(), c: new THREE.Color(c).multiplyScalar(k) }); const g = i => (i * 0.754877 + 0.5) % 1, h = i => (i * 0.569840 + 0.5) % 1;
-  for (let i = 0; i < 9; i++) { const r = Math.sqrt(g(i)) * 0.42, a = h(i) * TAU; put(V3(-0.72, 0.86, 1).normalize().add(V3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(a) * r * 0.4)), '#ffe4c2', 2.45 / 9); }
-  for (let i = 0; i < 5; i++) { const r = Math.sqrt(g(i)) * 0.3, a = h(i) * TAU; put(V3(0.95, 0.5, -0.62).normalize().add(V3(Math.cos(a) * r, Math.sin(a) * r, 0)), '#b4c0ff', 2.4 / 5); }
-  for (let i = 0; i < 14; i++) { const y = 1 - (i + 0.5) / 14 * 1.5, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = V3(Math.cos(a) * r, y, Math.sin(a) * r), c = new THREE.Color('#ffc6a0').lerp(new THREE.Color('#aab4ff'), Math.min(1, Math.max(0, y * 0.8 + 0.42 + d.x * 0.25))); put(d, c, 2.5 / 14); }
+  for (let i = 0; i < 9; i++) { const r = Math.sqrt(g(i)) * 0.42, a = h(i) * TAU; put(V3(-0.72, 0.86, 1).normalize().add(V3(Math.cos(a) * r, Math.sin(a) * r, Math.sin(a) * r * 0.4)), '#fff1de', 1.16 / 9); }
+  for (let i = 0; i < 5; i++) { const r = Math.sqrt(g(i)) * 0.3, a = h(i) * TAU; put(V3(0.95, 0.5, -0.62).normalize().add(V3(Math.cos(a) * r, Math.sin(a) * r, 0)), '#cfdcff', 0.7 / 5); }
+  for (let i = 0; i < 14; i++) { const y = 1 - (i + 0.5) / 14 * 1.5, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = V3(Math.cos(a) * r, y, Math.sin(a) * r), c = new THREE.Color('#ffdcc2').lerp(new THREE.Color('#d3e0ff'), Math.min(1, Math.max(0, y * 0.8 + 0.42 + d.x * 0.25))); put(d, c, 0.94 / 14); }
   return L;
 })();
 
@@ -46,10 +46,10 @@ void main(){
   vec2 off = vec2(fract(seed * 0.618) * 7.0, fract(seed * 0.3819 + 0.31) * 5.0); vec4 D = texture2D(tN, vU.xy * (k > 11.5 && k < 14.5 ? vec2(0.7, 6.0) : vec2(0.93, 0.87)) + off.yx);
   bool skin = k > 10.5 && k < 11.5, metal = k > 4.5 && k < 6.5 || k > 17.5;
   if (skin) { wrap = 0.45; sss = c * vec3(0.42, 0.17, 0.12); sp = 0.05; }
-  else if (k > 11.5 && k < 12.5) { c *= 0.72 + 0.62 * D.a; wrap = 0.2; sp = 0.30; po = 18.0; }
+  else if (k > 11.5 && k < 12.5) { c *= 0.72 + 0.62 * D.a; wrap = 0.2; sp = 0.09; po = 22.0; }
   else if (k > 6.5 && k < 7.5) { c *= 0.92 + 0.16 * D.r; wrap = 0.28; sp = 0.02; }
   else if (metal) { c *= 0.85 + 0.3 * D.a; sp = 1.3; po = 26.0; }
-  else if (k > 12.5 && k < 13.5) { c *= 0.84 + 0.32 * D.r; sp = 0.26; po = 14.0; }
+  else if (k > 12.5 && k < 13.5) { c *= 0.84 + 0.32 * D.r; sp = 0.14; po = 16.0; }
   else if (k > 13.5 && k < 14.5) c *= 0.74 + 0.56 * D.a;
   else if (k > 16.5 && k < 17.5) { sp = 0.25; po = 60.0; }
   float hot = smoothstep(1.02, 1.3, max(c.r, max(c.g, c.b))), nl = dot(N, uL); vec4 q = uLM * vec4(vW + N * 0.022 + uL * 0.012, 1.0); q.xyz = q.xyz * 0.5 + 0.5;
@@ -64,7 +64,7 @@ const ADD = 'varying vec2 vUv; uniform sampler2D tC; void main(){ vec4 c = textu
 // development of the picture: a small halo around what shines, a soft curve, then straight colour and coverage
 const DEVELOP = /* glsl */`varying vec2 vUv; uniform sampler2D tC; void main(){ vec4 c = texture2D(tC, vUv); vec2 px = vec2(1.0 / ${W}.0, 1.0 / ${H}.0), t0 = floor(vUv * vec2(${COLS}.0, ${ROWS}.0)); vec3 g = vec3(0.0);
   for (int i = 0; i < 48; i++) { float r = sqrt((float(i) + 0.5) / 48.0) * 26.0, a = float(i) * 2.39996; vec2 u = vUv + vec2(cos(a), sin(a)) * r * px; if (floor(u * vec2(${COLS}.0, ${ROWS}.0)) != t0) continue; vec3 s = texture2D(tC, u).rgb; g += s * smoothstep(1.5, 2.6, max(s.r, max(s.g, s.b))) * exp(-r * 0.11); }
-  float a = clamp(c.a, 0.0, 1.0); vec3 o = c.rgb / max(a, 1e-3) + min(g * 0.05, vec3(0.5)); float l = dot(o, vec3(0.3, 0.59, 0.11)); o = max(mix(vec3(l), o, 1.06), 0.0); o = o * (1.0 + o * 0.10) / (1.0 + o * 0.42); o = clamp(o, 0.0, 1.0); o = mix(o * 12.92, 1.055 * pow(max(o, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, o));
+  float a = clamp(c.a, 0.0, 1.0); vec3 o = c.rgb / max(a, 1e-3) + min(g * 0.05, vec3(0.5)); float l = dot(o, vec3(0.3, 0.59, 0.11)); o = max(mix(vec3(l), o, 1.04), 0.0); o = mix(o, 1.0 - 0.3 * exp(-(o - 0.7) / 0.3), step(0.7, o)); o = clamp(o, 0.0, 1.0); o = mix(o * 12.92, 1.055 * pow(max(o, vec3(0.0031308)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, o));
   gl_FragColor = vec4(o, a); }`;
 
 let kit = null;
