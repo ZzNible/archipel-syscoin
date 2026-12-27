@@ -10,6 +10,7 @@ import { furnish } from './world_places.js';
 import { Forest } from './world_flora.js';
 import { buildWonders, SPOTS, COURSE_GATES, PLACES } from './world_wonders.js';
 import { awaken } from './world_life.js';
+import { Far } from './core/far.js';
 
 export { PLAZA_Y, ISLES, toWorld, toStage, SPOTS };
 /** the story, island after island: how a block is made, why everybody agrees, what is built on top, and the finale */
@@ -46,7 +47,7 @@ function seaRocks(W, detail) {
 }
 
 export function buildWorld(scene, quality) {
-  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level, W = { isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [], hard: [] }; FINE.level = level; scene.add(W.group); W.forest = new Forest(level); W.group.add(W.forest.group);
+  const veg = quality.veg ?? 1, level = veg > 0.8 ? 2 : veg > 0.45 ? 1 : 0, detail = level, W = { isles: {}, group: new THREE.Group(), level, now: level, ups: [], lods: [], lamps: [], pools: [], smokes: [], motes: [], boats: [], people: [], fish: [], solids: [], hard: [] }; FINE.level = level; scene.add(W.group); W.forest = new Forest(level); W.group.add(W.forest.group); W.far = new Far();
   for (const k of ORDER) {
     const I = ISLES[k], g = new THREE.Group(); g.position.set(I.p[0], 0, I.p[1]); g.name = k; const land = new THREE.Group(); land.rotation.y = I.ry; g.add(land);
     const ground = groundMesh(k, { step: [1.7, 1.3, 1][level], detail }); land.add(ground); const vg = vaultGeo(k); if (vg) { const m = new THREE.Mesh(vg, paintOf(k, detail)); m.castShadow = m.receiveShadow = true; m.name = 'vault'; land.add(m); W.hard.push(m); }
@@ -56,9 +57,9 @@ export function buildWorld(scene, quality) {
     W.group.add(g); W.isles[k] = { key: k, spec: I, group: g, land, stage, terrain: ground, pos: new THREE.Vector3(I.p[0], plazaY(k), I.p[1]), localHeight: local };
     /** height of the terrain in stage coordinates (0 = plaza) */
     W.isles[k].ground = (x, z) => gridAt(gridOf(k), x, z) - plazaY(k);
-    furnish(k, W.isles[k], W, level);
+    furnish(k, W.isles[k], W, level); { const I = W.isles[k]; for (const o of I.land.children) if (o.name === 'arch' || o.children.some(c => c.name === 'site')) W.far.watch(o, { x: I.pos.x, z: I.pos.z, r: I.spec.r * 0.8 }); }
   }
-  seaRocks(W, detail); buildWonders(W, level);
+  seaRocks(W, detail); { const before = new Set(W.group.children); buildWonders(W, level); for (const o of W.group.children) if (!before.has(o) && o !== W.forest.group) W.far.watch(o, Object.defineProperties({ r: 18 }, { x: { get: () => o.position.x }, z: { get: () => o.position.z } })); }
   W.forest.build(); W.group.updateMatrixWorld(true); W.group.traverse(o => { if (o.isMesh && ['arch', 'vault', 'rocks'].includes(o.name)) W.solids.push(o); });
   // where the feet of the arches stand in the water, the sea draws its foam and the boat finds a floor
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(); for (const m of W.solids) if (m.name === 'arch') {
@@ -88,7 +89,7 @@ export function buildWorld(scene, quality) {
   W.wondersGroup = { isObject3D: true, traverse: f => W.hard.forEach(f) }; W.heightAt = heightAt; W.stacks = STACKS; W.chart = { islets: ISLET_POS, places: PLACES }; // for tools/gates.mjs
   W.update = (dt, t, app) => {
     const cam = app.camera.position, P = app.player?.pos; blow(dt, t, app.mode === 'fly' ? P : null, app.player?.speed || 0);
-    boat.on = app.mode === 'fly' && !!P; if (boat.on) { boat.x = P.x; boat.y = P.y; boat.z = P.z; } W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } W.forest.update(cam, W.now); for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
+    boat.on = app.mode === 'fly' && !!P; if (boat.on) { boat.x = P.x; boat.y = P.y; boat.z = P.z; } W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } W.forest.update(cam, W.now); W.far.update(cam); for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
   };
   return W;
 }
