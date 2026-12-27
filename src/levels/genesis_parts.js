@@ -14,20 +14,24 @@ const FONT = '"Google Sans Flex Rounded", sans-serif', PALE = '#cdbcff', RED = '
 const LEN = 2.8, BAY = 0.655, FLOOR = -0.365;
 /** The number of the account, large, at the right end of the glass */
 function figure(s) { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'); x.font = `640 128px ${FONT}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 128, 102); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
+/** Makes the glass of a block longer than it is high: D = what is added on each side. Returns the tool that changes the drawing of the glass */
+function longer(b, D) {
+  const d = D.toFixed(3), sw = (a, c) => { const f = b.m.fragmentShader; if (!f.includes(a)) console.warn('batch: the glass has changed', a); b.m.fragmentShader = f.replaceAll(a, c); }; b.body.geometry = once('gen-long' + d, () => new RoundedBoxGeometry(1 + 2 * D, 1, 1, 5, 0.115));
+  sw('const float S = 0.485,', `const vec3 L = vec3(${(0.485 + D).toFixed(3)}, 0.485, 0.485); const float S = 0.485,`); sw('(vec3(S) - o*sign(r))', '(L - o*sign(r))'); sw('clamp(vO, vec3(-S), vec3(S))', 'clamp(vO, -L, L)'); sw('vec3 a = abs(e); float m', `vec3 a = abs(e) - vec3(${d}, 0.0, 0.0); float m`);
+  sw('vec2 pc = e.xz -', `vec2 pc = vec2(max(abs(e.x) - ${d}, 0.0), e.z) -`); sw('vec3 q = abs(o + r*tb); float b', `vec3 fp = o + r*tb, q = abs(fp) - vec3(${d}, 0.0, 0.0); float b`); return sw;
+}
 /**
  * The same glass as the blocks, three places long. size = its height ; the payments rest where they arrive, ours is place 1 of the glass and always golden.
  * wait(k): the three rings that wait for a payment ; seal(k): 0 = being filled, 1 = full and closed
  */
 export class Batch extends Block {
   constructor({ size = 1.2, ...o } = {}) {
-    super({ kind: 'zk', size, pays: 0, seed: 4, ...o }); this.isBatch = true; const D = LEN / 2 - 0.5; this.body.geometry = once('gen-batch', () => new RoundedBoxGeometry(LEN, 1, 1, 5, 0.115)); Object.assign(this.u, { uEdge: { value: C(PALE) }, uWait: { value: new THREE.Vector4(-9, -9, -9, 0) }, uNext: { value: 0 } });
-    let f = this.m.fragmentShader; const sw = (a, b) => { if (!f.includes(a)) console.warn('batch: the glass has changed', a); f = f.replaceAll(a, b); }, d = D.toFixed(3);
-    sw('const float S = 0.485,', `uniform vec3 uEdge; uniform vec4 uWait; uniform float uNext; const vec3 L = vec3(${(0.485 + D).toFixed(3)}, 0.485, 0.485); const float S = 0.485,`); sw('(vec3(S) - o*sign(r))', '(L - o*sign(r))'); sw('clamp(vO, vec3(-S), vec3(S))', 'clamp(vO, -L, L)'); sw('vec3 a = abs(e); float m', `vec3 a = abs(e) - vec3(${d}, 0.0, 0.0); float m`);
-    sw('vec2 pc = e.xz -', `vec2 pc = vec2(max(abs(e.x) - ${d}, 0.0), e.z) -`); sw('vec3 q = abs(o + r*tb); float b', `vec3 fp = o + r*tb, q = abs(fp) - vec3(${d}, 0.0, 0.0); float b`); sw('vec3(0.16, 0.95, 0.66)*1.12', 'uEdge*1.12');
+    super({ kind: 'zk', size, pays: 0, seed: 4, ...o }); this.isBatch = true; Object.assign(this.u, { uEdge: { value: C(PALE) }, uWait: { value: new THREE.Vector4(-9, -9, -9, 0) }, uNext: { value: 0 } });
+    const sw = longer(this, LEN / 2 - 0.5); sw('const vec3 L =', 'uniform vec3 uEdge; uniform vec4 uWait; uniform float uNext; const vec3 L ='); sw('vec3(0.16, 0.95, 0.66)*1.12', 'uEdge*1.12');
     // three fine circles, standing where the payments will rest
     sw('  // the thread of the chain goes', `  { float fr_ = step(0.9, n.z), s = (0.02 - o.z)/r.z; vec2 fp = o.xy + r.xy*s; for (int i=0;i<3;i++) { float x_ = i == 0 ? uWait.x : i == 1 ? uWait.y : uWait.z, rr = length(fp - vec2(x_, ${(FLOOR + 0.265).toFixed(3)})), aa = fwidth(rr) + 0.0015, nx = clamp(1.0 - abs(float(i) - uNext), 0.0, 1.0)*step(-0.5, float(i) - uNext), on = uWait.w*step(uNext - 0.5, float(i)); body = mix(body, vec3(1.0), smoothstep(0.262, 0.0, rr)*0.42*nx*on*fr_ + step(rr, 0.25)*0.10*on*fr_); body = mix(body, uB*0.8 + 0.10, smoothstep(aa, -aa, abs(rr - 0.25) - 0.0045)*(0.38 + 0.55*nx)*on*fr_); } }\n  // the thread of the chain goes`);
     sw('vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185);', `vec2 uv = (vO.xy - vec2(${(LEN / 2 - 0.115 - 0.68).toFixed(3)}, -0.255))/vec2(0.68, 0.51);`); sw('mix(vec3(0.98), vec3(0.09, 0.20, 0.42), uClear)', 'mix(vec3(0.98), vec3(0.16, 0.07, 0.48), smoothstep(0.0, 0.35, uClear))');
-    this.m.fragmentShader = f; this.seat = [0, 1, 2].map(i => this.home(i, 0)); this.k = 1; this.lift = 0;
+    this.seat = [0, 1, 2].map(i => this.home(i, 0)); this.k = 1; this.lift = 0;
   }
   /** middle of place i on the floor. k 0 = the number has its own room at the right end, 1 = three even places */
   home(i, k = this.k) { const a = -LEN / 2 + 0.16 + BAY * (i + 0.5), b = (i - 1) * 0.86; return a + (b - a) * k; }
@@ -51,6 +55,19 @@ export class Batch extends Block {
   }
   /** the account goes to a new number, quickly, like a counter */
   async count(to, S) { const a = this.sum, n = Math.abs(to - a), N = Math.min(12, n); this.sum = to; let last = a; await S.ctx.tween(0.45, k => { const v = Math.round(a + (to - a) * Math.round(k * N) / N); if (v !== last && this.sum === to) { last = v; this.number(this.write(v)); } }, 'out'); if (this.sum === to) this.number(this.write(to)); }
+}
+/** A batch seen from further away, for the challenge: a cube with its number, large. long = its computation is twice as big, and so is the glass */
+export class Lot extends Block {
+  constructor({ size = 0.5, long = false, n = '', kind = 'zk' } = {}) { super({ kind, size, pays: 0, n }); this.long = long; this.len = long ? 1.6 : 1; const sw = longer(this, this.len / 2 - 0.5); sw('vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185);', 'vec2 uv = (vO.xy + vec2(0.45, 0.35))/vec2(0.90, 0.675);'); }
+  number(s) { s = String(s ?? ''); this.n = s; if (this.own) this.u.uNum.value.dispose(); this.own = !!s; if (s) { this.u.uNum.value = figure(s); this.u.uNumK.value = 1; } return this; }
+}
+/** the place of a batch that is not there yet: a thin line around its number. on(k): 1 = the one that comes next */
+export class Slot extends THREE.Mesh {
+  constructor(S, n, size) {
+    const t = figure(String(n)), u = { ...uniforms, uNum: { value: t }, uOn: { value: 0 }, uK: { value: 1 } }; super(once('gen-slot', () => new THREE.PlaneGeometry(1, 1)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 vU; void main(){ vU = uv - 0.5; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: `varying vec2 vU; uniform sampler2D uNum; uniform float uOn, uK, uNight, uTime; void main(){ vec2 q = max(abs(vU) - 0.33, 0.0); float d = length(q) - 0.14, w = fwidth(d), a = smoothstep(w, -w, d), th = mix(0.010, 0.022, uOn), l = smoothstep(w, -w, abs(d + 0.035) - th); vec3 ink = mix(vec3(0.42, 0.28, 0.90), vec3(0.30, 0.13, 0.86), uOn), c = mix(vec3(0.97, 0.96, 1.0), vec3(1.0), uOn)*mix(1.0, 0.78, uNight); vec2 v = (vU + vec2(0.45, 0.35))/vec2(0.90, 0.675); float t = texture2D(uNum, v).a*step(0.0, v.y)*step(v.y, 1.0); c = mix(c, ink, max(l*mix(0.55, 1.0, uOn), t*mix(0.62, 1.0, uOn))); gl_FragColor = vec4(c, a*uK*mix(max(0.42, max(l, t)), 0.90 + 0.10*sin(uTime*4.0), uOn));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
+    this.n = n; this.u = u; this.size = size; this.scale.setScalar(size); this.raycast = () => {}; this.k = 0; S.ctx.offs.push(() => this.dispose());
+  }
+  dispose() { this.material.dispose(); this.u.uNum.value.dispose(); }
 }
 /** the light of a batch on the ground: the same as a block, but as long as it is */
 export function put(S, b) { S.add(b); S.cast(b); for (const q of S.shades) if (q.b === b) { q.material.fragmentShader = q.material.fragmentShader.replace('(-0.5 - o)/d, b = (0.5 - o)/d', `(-vec3(${LEN / 2}, 0.5, 0.5) - o)/d, b = (vec3(${LEN / 2}, 0.5, 0.5) - o)/d`); const t = q.tick; q.tick = y => { const r = t.call(q, y), w = (LEN - 1) * b.size * b.scale.x; q.scale.x += w; q.scale.z += w; return r; }; } return b; }
@@ -93,13 +110,14 @@ export function lie(rand = Math.random) { const honest = Array.from({ length: 16
  * Sixteen dots on a line, then a curtain of 256. pitch = distance between two dots. Origin = middle of the first row.
  * rows(k): 0 = the first row only, 15 = everything ; the row that is being born slides out of the one above it.
  */
+const cross = () => { const bar = once('gen-bar', () => new THREE.CapsuleGeometry(0.105, 0.72, 6, 14)), w = once('gen-barm', () => new THREE.MeshBasicMaterial({ color: '#ffffff' })), x = new THREE.Group(); for (const a of [-1, 1]) { const q = new THREE.Mesh(bar, w); q.rotation.z = a * Math.PI / 4; q.scale.z = 0.4; q.raycast = () => {}; x.add(q); } return x; };
 const violet = C('#7a55f2'), red = C(RED), mixed = new THREE.Color();
 export class Curtain extends THREE.Group {
   constructor(S, { pitch = 0.19, r = pitch * 0.335 } = {}) {
     super(); S.ctx.offs.push(() => this.dispose()); this.S = S; this.pitch = pitch; this.rad = r; this.k = 0; this.seen = Array(16).fill(0); this.isCurtain = true; const g = once('gen-dot', () => new THREE.SphereGeometry(1, 24, 16)), m = this.m = patch(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25 }), { rim: 0.12, key: 'gen-dot', surf: 'totalEmissiveRadiance += diffuseColor.rgb*(0.30 + 0.25*uNight);' });
     const I = this.mesh = new THREE.InstancedMesh(g, m, 256); I.frustumCulled = false; I.castShadow = false; I.receiveShadow = false; I.raycast = () => {}; this.add(I); this.bad = new Float32Array(256); this.size = new Float32Array(256).fill(1); /** dots on their way to somewhere else: number -> [point, 0..1] */ this.go = {}; this.o = new THREE.Object3D(); for (let i = 0; i < 256; i++) I.setColorAt(i, violet);
     this.shell = new THREE.Mesh(new THREE.PlaneGeometry(17.4 * pitch, 1.5 * pitch), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...uniforms, uK: this.caseK = { value: 1 } }, vertexShader: 'varying vec2 vU; void main(){ vU = (uv - 0.5)*vec2(17.4, 1.5); gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: `varying vec2 vU; uniform float uK, uNight; void main(){ float d = length(vec2(max(abs(vU.x) - 7.92, 0.0), vU.y)) - 0.66, w = fwidth(d), a = smoothstep(w, -w, d), l = smoothstep(w, -w, abs(d + 0.03) - 0.018); vec3 c = mix(mix(vec3(0.99, 0.98, 1.0), vec3(0.93, 0.90, 1.0), smoothstep(0.3, -0.6, vU.y))*mix(1.0, 0.75, uNight), vec3(0.50, 0.34, 0.98), l*0.75); gl_FragColor = vec4(c, max(a*0.62, l*0.9*a)*uK);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); this.shell.position.z = -r * 1.6; this.shell.renderOrder = -1; this.shell.raycast = () => {}; this.add(this.shell);
-    const bar = once('gen-bar', () => new THREE.CapsuleGeometry(0.105, 0.72, 6, 14)), w = once('gen-barm', () => new THREE.MeshBasicMaterial({ color: '#ffffff' })); this.marks = [0, 1].map(() => { const x = new THREE.Group(); for (const a of [-1, 1]) { const q = new THREE.Mesh(bar, w); q.rotation.z = a * Math.PI / 4; q.scale.z = 0.4; x.add(q); } x.visible = false; x.scale.setScalar(0.001); this.add(x); return x; }); this.draw();
+    this.marks = [0, 1].map(() => { const x = cross(); x.visible = false; x.scale.setScalar(0.001); this.add(x); return x; }); this.draw();
   }
   at(row, i, out = new THREE.Vector3()) { return out.set((i - 7.5) * this.pitch, -row * this.pitch, 0); }
   draw() {
@@ -117,12 +135,14 @@ export class Curtain extends THREE.Group {
 // ---------- the proof: a violet spark in a crystal ----------
 export class Proof extends THREE.Group {
   constructor(S, { size = 0.5 } = {}) {
-    super(); S.ctx.offs.push(() => this.dispose()); this.size = size; this.r = size * 0.5; const u = this.u = { uK: { value: 1 } }, gem = once('gen-gem', () => { const P = [[0, -0.62], [0.235, -0.24], [0.285, 0.10], [0.215, 0.30], [0, 0.62]].map(p => new THREE.Vector2(...p)); const g = new THREE.LatheGeometry(P, 6).toNonIndexed(); g.computeVertexNormals(); return g; });
-    this.m = new THREE.ShaderMaterial({ transparent: true, uniforms: { ...uniforms, ...u }, vertexShader: 'varying vec3 vN, vW, vO, vC; void main(){ vO = position; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; vC = (inverse(modelMatrix)*vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vN, vW, vO, vC; uniform vec3 uKeyDir, uKeyCol; uniform float uNight, uK, uTime;
+    super(); S.ctx.offs.push(() => this.dispose()); this.size = size; this.r = size * 0.5; const u = this.u = { uK: { value: 1 }, uBad: { value: 0 } }, gem = once('gen-gem', () => { const P = [[0, -0.62], [0.235, -0.24], [0.285, 0.10], [0.215, 0.30], [0, 0.62]].map(p => new THREE.Vector2(...p)); const g = new THREE.LatheGeometry(P, 6).toNonIndexed(); g.computeVertexNormals(); return g; });
+    this.m = new THREE.ShaderMaterial({ transparent: true, uniforms: { ...uniforms, ...u }, vertexShader: 'varying vec3 vN, vW, vO, vC; void main(){ vO = position; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; vC = (inverse(modelMatrix)*vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vN, vW, vO, vC; uniform vec3 uKeyDir, uKeyCol; uniform float uNight, uK, uTime, uBad;
       void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition), r = normalize(vO - vC); float nv = max(-dot(n, v), 0.0), up = n.y*0.5 + 0.5, day = 1.0 - uNight; vec3 c = mix(vec3(0.115, 0.03, 0.52), vec3(0.40, 0.22, 0.98), up*0.8 + 0.2*nv); vec3 rf = reflect(v, n); c += vec3(0.75, 0.68, 1.0)*(pow(1.0 - nv, 2.4)*0.55 + smoothstep(0.35, 0.95, rf.y)*0.20)*mix(0.6, 1.0, day);
-      float s = max(dot(rf, uKeyDir), 0.0); c += (0.3 + 0.7*uKeyCol/max(max(uKeyCol.r, uKeyCol.g), 0.01))*(pow(s, 18.0)*0.35); float g = length(cross(vC - vec3(0.0, 0.06, 0.0), r)), w = 0.94 + 0.06*sin(uTime*3.1); c += (vec3(0.62, 0.40, 1.0)*exp(-g*g*34.0)*0.85 + vec3(1.0, 0.96, 1.0)*exp(-g*g*330.0)*2.2)*w*uK; gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+      float s = max(dot(rf, uKeyDir), 0.0); c += (0.3 + 0.7*uKeyCol/max(max(uKeyCol.r, uKeyCol.g), 0.01))*(pow(s, 18.0)*0.35); float g = length(cross(vC - vec3(0.0, 0.06, 0.0), r)), w = 0.94 + 0.06*sin(uTime*3.1); c += (vec3(0.62, 0.40, 1.0)*exp(-g*g*34.0)*0.85 + vec3(1.0, 0.96, 1.0)*exp(-g*g*330.0)*2.2)*w*uK*(1.0 - uBad); c = mix(c, vec3(1.0, 0.16, 0.26)*(0.30 + 0.95*dot(c, vec3(0.4, 0.4, 0.2))), uBad); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
     this.gem = new THREE.Mesh(gem, this.m); this.gem.scale.setScalar(size); this.halo = glow('#9c7bff', size * 2.6, 0.5); this.halo.raycast = () => {}; this.add(this.gem, this.halo); this.on = S.ctx.on((dt, t) => { this.gem.rotation.y += dt * 0.7; this.halo.material.opacity = (0.42 + 0.06 * Math.sin(t * 3.1)) * this.u.uK.value; });
   }
+  /** a false one: red, with the same white cross as the false dots */
+  bad(on) { this.u.uBad.value = on ? 1 : 0; this.halo.material.color.set(on ? RED : '#9c7bff'); if (on && !this.x) { this.x = cross(); this.x.scale.setScalar(this.size * 0.36); this.x.position.z = this.size * 0.34; this.add(this.x); } if (this.x) this.x.visible = !!on; return this; }
   dispose() { this.m.dispose(); this.halo.material.dispose(); }
 }
 
@@ -137,7 +157,7 @@ export class Lily extends THREE.Group {
     this.proof = proof ? S.add(new Proof(S, { size: size * 0.86 })) : null; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.set(0); S.ctx.on(dt => { if (Math.abs(this.want - this.k) > 1e-3 || this.hum !== this.want) { this.hum = this.want; this.set(damp(this.k, this.want, 6.5, dt)); } });
   }
   /** 0 = a closed bud, 1 = open. Its proof comes out with the light */
-  set(k) { this.k = k; let n = 0; const o = this.o; RINGS.forEach(([c, r, len, a, b], q) => { for (let i = 0; i < c; i++) { const az = (i + (q % 2) * 0.5) / c * Math.PI * 2 + q * 0.13, e = clamp(k * 1.25 - (2 - q) * 0.125); o.rotation.set(a + (b - a) * e * e * (3 - 2 * e), az, 0); o.position.set(Math.sin(az) * r, 0, Math.cos(az) * r); o.scale.set(1 - 0.12 * (1 - k), len, len); o.updateMatrix(); this.mesh.setMatrixAt(n++, o.matrix); } }); this.mesh.instanceMatrix.needsUpdate = true; this.u.uGlow.value = k; const p = this.proof; if (p && !this.held) { const s = clamp((k - 0.35) / 0.5); p.visible = s > 0.01 && this.visible; p.scale.setScalar(Math.max(0.001, s)); this.heart(p.position); } return this; }
+  set(k) { this.k = k; let n = 0; const o = this.o; RINGS.forEach(([c, r, len, a, b], q) => { for (let i = 0; i < c; i++) { const az = (i + (q % 2) * 0.5) / c * Math.PI * 2 + q * 0.13, e = clamp(k * 1.25 - (2 - q) * 0.125); o.rotation.set(a + (b - a) * e * e * (3 - 2 * e), az, 0); o.position.set(Math.sin(az) * r, 0, Math.cos(az) * r); o.scale.set(1 - 0.12 * (1 - k), len, len); o.updateMatrix(); this.mesh.setMatrixAt(n++, o.matrix); } }); this.mesh.instanceMatrix.needsUpdate = true; this.u.uGlow.value = k; this.pad.scale.set(1 - 0.5 * k, 1, 1 - 0.5 * k).multiplyScalar(this.size); this.line.scale.copy(this.pad.scale); const p = this.proof; if (p && !this.held) { const s = clamp((k - 0.35) / 0.5); p.visible = s > 0.01 && this.visible; p.scale.setScalar(Math.max(0.001, s)); this.heart(p.position); } return this; }
   /** where its proof shines, in the space of the stage */
   heart(out = new THREE.Vector3()) { return out.copy(this.position).setY(this.position.y + this.size * (0.40 + 0.30 * this.k)); }
   open(v = 1) { this.want = v; return this; }
