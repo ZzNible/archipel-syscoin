@@ -34,7 +34,7 @@ class Forge {
     const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: flat ? 0.34 : 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
     this.sys = row('sys', a, 17, 20, port ? 200 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 200 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
     this.wing = ['#4c97ff', '#ff9a3c'].map(color => { const l = S.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color, width: 0.05, tail: 0.5 })); l.k(0); return l; });
-    this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.12 : 0.85; this.ham.traverse(o => { o.castShadow = false; }); /* its shadow would fall far aside, a stain without a cause */ this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
+    this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.2 : 0.85; this.ham.traverse(o => { o.castShadow = false; }); /* its shadow would fall far aside, a stain without a cause */ this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
   }
   get look() { return this.port ? { y0: 0.125, y1: 0.80 } : this.flat ? { y0: 0.14, y1: 0.97 } : { y0: 0.125, y1: 0.86 }; }
   /** a block of clear glass, new or used before */
