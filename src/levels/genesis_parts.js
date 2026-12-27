@@ -25,7 +25,7 @@ function longer(b, D) {
  */
 export class Batch extends Block {
   constructor({ size = 1.2, ...o } = {}) {
-    super({ kind: 'zk', size, pays: 0, seed: 4, ...o }); this.isBatch = true; Object.assign(this.u, { uEdge: { value: C(PALE) }, uWait: { value: new THREE.Vector4(-9, -9, -9, 0) }, uNext: { value: 0 } });
+    super({ kind: 'zk', size, pays: 0, seed: 4, ...o }); this.isBatch = true; const more = { uEdge: { value: C(PALE) }, uWait: { value: new THREE.Vector4(-9, -9, -9, 0) }, uNext: { value: 0 } }; Object.assign(this.u, more); Object.assign(this.m.uniforms, more);
     const sw = longer(this, LEN / 2 - 0.5); sw('const vec3 L =', 'uniform vec3 uEdge; uniform vec4 uWait; uniform float uNext; const vec3 L ='); sw('vec3(0.16, 0.95, 0.66)*1.12', 'uEdge*1.12');
     // three fine circles, standing where the payments will rest
     sw('  // the thread of the chain goes', `  { float fr_ = step(0.9, n.z), s = (0.02 - o.z)/r.z; vec2 fp = o.xy + r.xy*s; for (int i=0;i<3;i++) { float x_ = i == 0 ? uWait.x : i == 1 ? uWait.y : uWait.z, rr = length(fp - vec2(x_, ${(FLOOR + 0.265).toFixed(3)})), aa = fwidth(rr) + 0.0015, nx = clamp(1.0 - abs(float(i) - uNext), 0.0, 1.0)*step(-0.5, float(i) - uNext), on = uWait.w*step(uNext - 0.5, float(i)); body = mix(body, vec3(1.0), smoothstep(0.262, 0.0, rr)*0.42*nx*on*fr_ + step(rr, 0.25)*0.10*on*fr_); body = mix(body, uB*0.8 + 0.10, smoothstep(aa, -aa, abs(rr - 0.25) - 0.0045)*(0.38 + 0.55*nx)*on*fr_); } }\n  // the thread of the chain goes`);
