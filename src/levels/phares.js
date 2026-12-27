@@ -4,7 +4,6 @@ import { THREE, glow } from '../core/kit.js';
 import { landmark, crew } from './set_phares.js';
 import { Crowd, Ray, Eyelet, Rain, Seal, Lead, places, wave } from './phares_parts.js';
 import { text, where } from './phares_text.js';
-export { coin } from './phares_props.js'; // the two-minute version still asks for it here
 
 /** a lock is seen from a little below, so that it always reads as a ring */
 const TILT = 0.40;
@@ -67,7 +66,7 @@ async function play(ctx) {
 }
 
 /** keeps the finger down until it is full. Letting go only stops the count, and says so once */
-async function hold(S, o, { miss, onTick, ...rest }) { const c = S.ctx; let k = 0, last = 0, told = true; const off = c.on(() => { if (!told && k < 0.97 && c.time - last > 0.35) { told = true; c.toast(miss); } }); await S.press(o, { ...rest, back: 0, onTick(q, dt) { k = q; last = c.time; if (q > 0.04) told = false; onTick(q, dt); } }); off(); c.ui.unsay?.(); }
+export async function hold(S, o, { miss, onTick, ...rest }) { const c = S.ctx; let k = 0, last = 0, told = true; const off = c.on(() => { if (!told && k < 0.97 && c.time - last > 0.35) { told = true; c.toast(miss); } }); await S.press(o, { ...rest, back: 0, onTick(q, dt) { k = q; last = c.time; if (q > 0.04) told = false; onTick(q, dt); } }); off(); c.ui.unsay?.(); }
 /** touch one of several things, also with the arrows and the space bar. look(index, chosen) shows which one the arrows have reached */
 async function touch(S, list, { look, ...o }) {
   const c = S.ctx, was = c.onKey; let at = -1; const see = i => { if (at >= 0) look?.(at, false); at = i; if (i >= 0) look?.(i, true); };
@@ -75,19 +74,19 @@ async function touch(S, list, { look, ...o }) {
   const go = S.pick(list, o); if (c.hint) c.hint.do = () => c.onKey?.(' '); const i = await go; c.onKey = was; see(-1); return i;
 }
 /** the picture of the game: the rays give all their light, the ring closes from behind, the clasp clicks */
-async function shut(S, A, b, { rays = [] } = {}) {
+export async function shut(S, A, b, { rays = [] } = {}) {
   const c = S.ctx, K = A.ring(b); K.ring.rotation.y = Math.PI; K.rotation.x = -TILT; if (rays.length) { c.sfx('charge', { d: 0.5 }); await c.tween(0.45, k => { rays.forEach(r => r.pulse(k)); b.lit(0.45 + 0.4 * k); }, 'in'); rays.forEach(r => r.pulse(-1)); }
   await c.tween(0.5, k => { K.set(k); b.lit(0.85 * (1 - k)); }, 'io'); await c.tween(0.12, k => K.clip(1.5 - 0.5 * k), 'in'); c.sfx('lock'); c.cam.shake(0.16); wave(c, K, V(0, 0, 0), K.R, K.R * 2.1, true); const f = glow('#c9ffec', b.size * 1.5, 0.9); f.position.set(0, 0, K.R + 0.1); K.add(f); c.tween(0.55, k => { f.material.opacity = 0.9 * (1 - k); f.scale.setScalar(b.size * (1.5 + k)); K.m.emissiveIntensity = 0.42 + 1.1 * (1 - k); }, 'out').then(() => { f.removeFromParent(); f.material.dispose(); }, () => {}); await c.wait(0.3);
 }
 /** the mint light runs down the chain like water, block after block, as far as `n` blocks */
-async function run(S, A, b, n = 5) {
+export async function run(S, A, b, n = 5) {
   const c = S.ctx, L = []; for (let q = b; q && L.length < n; q = A.blocks.find(x => x.i === q.i - 1)) L.push(q); const bead = glow('#8dffd8', A.size * 1.3, 0); S.add(bead); const step = 0.17;
   const way = A.safe ||= S.thread([[0, 0, 0], [1, 0, 0]], { color: '#06bd87', core: '#8dffdc', width: A.size * 0.042, tail: 0.10 }); way.from(-1).go(0); way.top = b; if (!way.on) { way.on = true; way.renderOrder = 3; c.on(() => { const e = way.top.position, l = A.line.pts[0]; way.set([e, l]); way.k((A.visible ? 1 : 0) * A.line.u.uK.value); way.u.uTail.value = 0; way.u.uHead.value = 0.05; }); }
   L.forEach((q, j) => c.wait(j * step).then(() => { c.sfx('tick', { pitch: 7 - j }); const e = q.u.uC.value, e0 = e.clone(), e1 = new THREE.Color('#6dffd2'); return c.tween(0.5, k => { q.mint(k); e.lerpColors(e0, e1, k); q.lit(0.55 * Math.sin(k * Math.PI)); }, 'out'); }).catch(() => {}));
   await c.tween(step * (L.length - 1) + 0.12, (_, t) => { way.go(t * 1.02); const x = t * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)); bead.position.lerpVectors(L[i].position, L[i + 1].position, x - i); bead.position.z += A.size * 0.62; bead.material.opacity = 0.75 * Math.min(1, t * 6, (1 - t) * 6); }, 'lin'); bead.removeFromParent(); bead.material.dispose();
 }
 /** our pearl answers: a soft golden light in its block. Returns the way to dim it */
-function pearlLight(c, b) { const g = glow('#ffc65a', b.size * 1.5, 0), p = b.spot().sub(b.position); g.position.copy(p).setZ(b.size * 0.56); b.add(g); let k = 0, want = 0.62; c.offs.push(() => g.material.dispose()); c.on((dt, t) => { k += (want - k) * Math.min(1, dt * 3); g.material.opacity = k * (0.85 + 0.15 * Math.sin(t * 2.2)) * (1 - (b.gone || 0)); }); c.sfx('good'); c.glee?.(0.5); return v => { want = v; }; }
+export function pearlLight(c, b) { const g = glow('#ffc65a', b.size * 1.5, 0), p = b.spot().sub(b.position); g.position.copy(p).setZ(b.size * 0.56); b.add(g); let k = 0, want = 0.62; c.offs.push(() => g.material.dispose()); c.on((dt, t) => { k += (want - k) * Math.min(1, dt * 3); g.material.opacity = k * (0.85 + 0.15 * Math.sin(t * 2.2)) * (1 - (b.gone || 0)); }); c.sfx('good'); c.glee?.(0.5); return v => { want = v; }; }
 /** the branch is caught by any of its blocks: what counts is where its hook is, not where the finger is */
 function aim(c, o, to) { const a = new THREE.Object3D(), u = V(0, 0, 0), v = V(0, 0, 0), cam = c.app.camera; c.add(a); c.on(() => { a.position.copy(to.position); if (!c.app.input.ptr.down) return; c.stage.localToWorld(u.copy(o.position)).project(cam); c.stage.localToWorld(v.copy(to.position)).project(cam); v.x += c.pointer.x / innerWidth * 2 - 1 - u.x; v.y += 1 - c.pointer.y / innerHeight * 2 - u.y; a.position.copy(c.stage.worldToLocal(v.unproject(cam))); }); return a; }
 

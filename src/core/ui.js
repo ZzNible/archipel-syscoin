@@ -55,7 +55,7 @@ export class Interface {
     const b = e.target.closest('button'), a = e.target.closest('[data-a]')?.dataset.a; if (b && b.dataset.snd !== '') this.app.audio?.play(b.dataset.snd || 'tap');
     if (a === 'map') this.map(); if (a === 'codex') this.codex(); if (a === 'menu') this.pause(); if (a === 'lang') this.swapLang(); if (a === 'sound') this.app.toggleSound(); if (a === 'log') this.log();
     if (this.popEl && !e.target.closest('#pop,#stat,[data-state]')) this.popover(null);
-    if (e.detail && b && b === document.activeElement && b.closest('#top,#side,#acts,#goal,#stat,#arc')) b.blur(); // after a click, Space and the arrows go back to the boat
+    if (e.detail && b && b === document.activeElement && b.closest('#top,#side,#acts,#goal,#stat,#arc,#xs')) b.blur(); // after a click, Space and the arrows go back to the boat
   }
   /** runs before the game reads the keyboard; what is used here goes no further */
   key(e) {
@@ -65,7 +65,7 @@ export class Interface {
     if (scope && /^Arrow/.test(k) && this.steer(scope, k)) { eat(); return; }
     if (scope && (k === 'ArrowDown' || k === 'ArrowUp')) { const F = [...scope.querySelectorAll(REACH)].filter(x => x.offsetParent), i = F.indexOf(document.activeElement), n = i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : -1) + F.length) % F.length; F[n]?.focus(); A.audio?.play('hover'); eat(); return; }
     if (card && /^[1-4]$/.test(k)) { const q = card.querySelector(`.quiz button:nth-child(${k}):not([disabled])`); if (q) { eat(); q.click(); return; } }
-    if (e.repeat || card || A.flight?.panel?.yard || !['fly', 'level'].includes(A.mode)) return; if (low === 'm' && !A.embed) { eat(); this.map(); } else if (low === 'k' || low === 'c' && A.mode === 'level') { eat(); this.codex(); } else if (low === 'l' && A.mode === 'level') { eat(); this.log(); }
+    if (e.repeat || card || A.flight?.panel?.yard || !['fly', 'level'].includes(A.mode)) return; if (low === 'm' && !A.embed && !A.express.on) { eat(); this.map(); } else if (low === 'k' || low === 'c' && A.mode === 'level') { eat(); this.codex(); } else if (low === 'l' && A.mode === 'level') { eat(); this.log(); }
   }
   /** the arrows go to the nearest button on that side: the board of medals is walked through like a shelf */
   steer(scope, k) {

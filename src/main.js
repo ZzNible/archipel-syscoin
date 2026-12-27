@@ -85,7 +85,7 @@ class App {
   /** changing the language inside a level restarts it: every line is then in the right language */
   restartHint() { const k = this.level.id, c = this.ctx; this.endLevel(false); if (c?.xp) this.express.enter(); else if (c?.defi) this.startDefi(k, { seed: c.seed, rival: c.rival, daily: c.daily, given: c.given }); else this.startLevel(k); }
   toggleSound() { this.audio.start(); this.audio.setOn(!this.audio.on); if (this.audio.on) this.audio.play('good'); this.save(); this.ui.refresh(); }
-  resetProgress() { if (this.mode === 'level') this.endLevel(false); this.ui.hush(); this.ui.shed(); this.ui.actions(null); this.ui.side(null); this.ui.$('#flyhelp').hidden = true; this.stopMode(true); this.flight.panel.closeYard(); this.flight.leave(); this.player.autopilot(null); this.progress = { stars: {}, seenIntro: false, shards: [], born: Date.now() }; this.flight.prog.wipe(); this.flight.apply(); this.flight.dress(); this.save(); this.dropHash(); this.syncWorld(); this.begin(); }
+  resetProgress() { this.express.off(); if (this.mode === 'level') this.endLevel(false); this.ui.hush(); this.ui.shed(); this.ui.actions(null); this.ui.side(null); this.ui.$('#flyhelp').hidden = true; this.stopMode(true); this.flight.panel.closeYard(); this.flight.leave(); this.player.autopilot(null); this.progress = { stars: {}, seenIntro: false, shards: [], born: Date.now() }; this.flight.prog.wipe(); this.flight.apply(); this.flight.dress(); this.save(); this.dropHash(); this.syncWorld(); this.begin(); }
   /** a sandboxed frame refuses to change the address: never let that stop the game */
   dropHash() { if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandbox */ } }
   // ---------- the back button of the browser or of the phone ----------
@@ -159,7 +159,7 @@ class App {
   /** somebody who came for one challenge has not met the archipelago yet: here is its front door */
   home() { this.moor(); this.ui.show('top', false); this.ui.title(); }
   moor() { this.express.off(); this.mode = 'title'; document.body.dataset.mode = 'title'; this.level = null; this.ctx = null; this.input.items = []; this.flight.cine.end(); this.env.setShadowSpan(120); this.env.target = this.titleLight(); this.ui.setMarks([]); this.ui.actions(null); this.ui.side(null); this.ui.refresh(); }
-  pause() { if (['fly', 'play', 'level', 'cut'].includes(this.mode) && !(this.express.on && this.mode === 'cut')) this.ui.pause(); }
+  pause() { if (['fly', 'play', 'level', 'cut'].includes(this.mode) && (this.mode !== 'cut' || !this.express.on || this.express.shot)) this.ui.pause(); }
   // ---------- levels ----------
   async startLevel(k, { defi = null, opts, xp = null } = {}) {
     const L = defi ? { ...LEVELS[k], defi, text: { fr: { ...LEVELS[k].text.fr, ...defi.text.fr }, en: { ...LEVELS[k].text.en, ...defi.text.en } } } : xp ? xp.level(k) : LEVELS[k], I = this.world.isles[k], F = this.flight; if (!xp) this.express.off(); F.cine.end(); F.leave(); if (!defi && !xp && !F.prog.v.lands) { F.prog.v.lands = 1; F.prog.save(); } this.post.look?.(k); this.ui.shed(); this.ui.setMarks([]); this.ui.actions(null); this.player.autopilot(null); this.hold(); this.rest(k !== 'observatoire' || !!defi); this.mode = 'level'; document.body.dataset.mode = 'level'; this.audio.setMood(0); this.level = L; const c = this.ctx = defi ? new Arena(this, I, L, defi, opts) : new Ctx(this, I, L); c.xp = xp; document.body.classList.toggle('defi', !!defi); document.body.classList.toggle('xp', !!xp); this.env.target = this.nightFor(k); this.env.setShadowSpan(L.shadow || 46); this.audio.play('dock'); this.audio.wind(0); this.ui.refresh(); /* the question of the island waits for the player (a test does not) */ const ashore = !defi && !xp && this.ui.chapter(ORDER.indexOf(k) + 1, L.text[this.lang], { wait: !this.test });
@@ -170,7 +170,7 @@ class App {
     catch (e) { if (e !== ABORT) { console.error(e); window.__lastError = String(e?.stack || e); if (!c.dead) { this.endLevel(false); this.leave(I); } } }
   }
   /** the way out of an island, once the player has said yes on the pause card */
-  quitLevel() { const I = this.level && this.world.isles[this.level.id]; if (!I) return; this.endLevel(false); this.leave(I); }
+  quitLevel() { const I = this.level ? this.world.isles[this.level.id] : this.express.shot && this.world.isles.phares; if (!I) return; this.endLevel(false); this.leave(I); }
   /** the chain of light between the islands belongs to the voyage: it leaves the chapters and the challenges alone */
   rest(v) { const c = this.chain; if (!c.rest) c.g.visible = !v; /* else the chain follows the game mode by itself */ }
   /** where the skiff is moored on an island */
@@ -222,7 +222,7 @@ class App {
     for (const k of ORDER) this.safe('landmark ' + k, () => this.world.isles[k].landmark.update?.(dt, t, this.level?.id === k));
     const F = this.flight; this.input.poll();
     if (this.mode === 'title') { focus = F.cine.title(dt, t); this.post.focus?.(P.pos, { range: 34, blur: 0.6 }); }
-    else if (this.mode === 'cut') { if (!F.cine.step(dt, t)) P.hover(dt, t, this.world.isles[this.gaze || 'observatoire'].pos); const w = innerWidth, h = innerHeight; P.camera(this.camera, dt, h > w); this.story.view(this.camera, dt); if (F.cine.blend) F.cine.mix(dt); else { this._cs = clamp(this.ui.viewShift(), (this._cs || 0) - dt * 0.4, (this._cs || 0) + dt * 0.4); this.camera.setViewOffset(w, h, 0, this._cs * h, w, h); } }
+    else if (this.mode === 'cut') { if (this.express.shot && this.ui.$('#card[data-pause]')) dt = 0; if (!F.cine.step(dt, t)) P.hover(dt, t, this.world.isles[this.gaze || 'observatoire'].pos); const w = innerWidth, h = innerHeight; this.express.view(dt) || P.camera(this.camera, dt, h > w); this.story.view(this.camera, dt); if (F.cine.blend) F.cine.mix(dt); else { this._cs = clamp(this.ui.viewShift(), (this._cs || 0) - dt * 0.4, (this._cs || 0) + dt * 0.4); this.camera.setViewOffset(w, h, 0, this._cs * h, w, h); } }
     else if (this.mode === 'fly') { F.step(dt, t); if (this.mode === 'fly' && !this.game && !F.panel.yard) { if (!F.cine.run) this.checkLanding(); this.autoChip(); this.hailing(); } }
     else if (this.mode === 'play') { if (!this.ui.$('#card')) this.game?.m.update(dt, t, this.input.steer(dt)); }
     else if (this.mode === 'level') { if (!this.ui.$('#card[data-pause]')) this.tick(dt); this.rig.apply(dt, t); if (this.level) focus = this.world.isles[this.level.id].pos; if (this.focusOverride) focus = this.focusOverride; }
