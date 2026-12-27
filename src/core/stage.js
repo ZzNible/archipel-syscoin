@@ -1,7 +1,7 @@
 // The lesson kit. Every chapter shows blocks, chains, locks and payments with the pieces of this file, so that one thing always has one look.
 //
 //   const S = stage(ctx);                                  one per chapter
-//   const c = S.chain({ at: [0, 1.4, 0], axis: 'x' });     beads on one thread of light: oldest left or below, newest right or above
+//   const c = S.chain({ at: [0, 1.4, 0], axis: 'x' });     blocks on one forged chain: oldest left or below, newest right or above
 //   const b = await c.push({ ours: true });                a new block arrives, hooks on, the older ones slide away and fade
 //   const d = c.branch(1, { lane: [0, 2.3, 0] });          a second version of the story, on its own lane, that never crosses the first
 //   await c.lock(b);                                       a mint ring closes around the block, the edges of everything below turn mint
@@ -10,93 +10,34 @@
 //   S.label(b, 'key', { side: 'r' });                      two labels at most: the oldest one leaves by itself
 //
 // Rules: at most three kinds of things, five blocks per chain, nothing that overlaps. Kinds of glass: sys, nevm, zk, btc, bad, old, clear.
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { THREE, glow } from './kit.js';
-import { uniforms, patch, SKY_GLSL, HAZE_GLSL } from './env.js';
+import { patch } from './env.js';
 import { clamp, damp } from './noise.js';
-import { GLASS, MINT, GOLD, once, lit, C, V, rnd, Thread, PRINT_GLSL } from './stage_base.js';
+import { GLASS, MINT, GOLD, once, C, V, rnd, Thread } from './stage_base.js';
+import { N, FLOOR, glassMat, brickGeo, Shade, pearlGeo, pearlMat } from './stage_glass.js';
+import { Links, Lock, steel, silver, jade, eyesGeo } from './stage_metal.js';
 import { Print, Lanterns, Key, Hammer } from './stage_pieces.js';
 import { Basin } from './stage_basin.js';
 import { PLAY } from './stage_play.js';
-export { GLASS, MINT, GOLD, Thread, Print, Lanterns, Key, Hammer, Basin };
-const N = 10, Y = new THREE.Vector3(0, 1, 0);
-const FLOOR = '-0.365'; // height of the inner floor of a block: under it, a thick base of clear glass
-const TIERS = [[-0.25, 0.21], [0.03, 0.24], [0.28, 0.17], [-0.2, -0.07], [0.09, -0.05], [0.3, -0.13], [-0.27, -0.29], [0.02, -0.29], [0.22, -0.31], [-0.08, 0.07]]; // where payments rest on the floor of a block; the second place is ours
+export { GLASS, MINT, GOLD, Thread, Links, Lock, steel, silver, jade, brickGeo, Print, Lanterns, Key, Hammer, Basin };
+const Y = new THREE.Vector3(0, 1, 0);
+const TIERS = [[-0.25, 0.21], [0.03, 0.24], [0.28, 0.17], [-0.2, -0.07], [0.09, -0.05], [0.27, -0.10], [-0.25, -0.25], [0.02, -0.25], [0.21, -0.27], [-0.08, 0.07]]; // where payments rest on the floor of a block; the second place is ours
 
-// ---------- glass ----------
-/** The light of a pearl, the same outside and inside the glass: amber below, gold, champagne on top, a satin glow, one clear window, a breath of colour at the rim. g = 1 for ours. signOf: the line that a signature leaves around it */
-const NACRE = /* glsl */`vec3 nacre(vec3 n, vec3 v, vec3 key, vec3 sc, float day, float g){
-  vec3 rf = reflect(v, n); float up = n.y*0.5 + 0.5, nv = clamp(-dot(v, n), 0.0, 1.0), w = clamp(dot(n, key)*0.52 + up*0.40 + 0.10, 0.0, 1.0), rm = pow(1.0 - nv, 2.6), s = max(dot(rf, key), 0.0), li = mix(0.74, 1.0, day);
-  vec3 a = mix(vec3(0.46, 0.54, 0.74), vec3(0.56, 0.165, 0.004), g), b = mix(vec3(0.84, 0.885, 0.98), vec3(1.0, 0.455, 0.028), g), d = mix(vec3(1.06, 1.05, 1.03), vec3(1.22, 0.86, 0.30), g);
-  vec3 c = mix(a, b, smoothstep(0.02, 0.46, w)); c = mix(c, d, smoothstep(0.42, 0.98, w)*0.92); c *= mix(vec3(1.0), sc, 0.3)*li; c += mix(vec3(0.10, 0.12, 0.16), vec3(0.42, 0.17, 0.02), g)*pow(1.0 - up, 2.4)*li;
-  c += mix(vec3(0.20), vec3(0.42, 0.28, 0.10), g)*pow(s, 5.0)*li; float t = nv*2.3 + n.y*0.55 + n.x*0.35; vec3 ir = 0.5 + 0.5*cos(6.28318*(t + vec3(0.02, 0.36, 0.70))); c = mix(c, c*(0.80 + 0.44*ir) + ir*0.05, 0.55*smoothstep(0.86, 0.18, nv));
-  c = mix(c, mix(skyBase(vec3(rf.x, abs(rf.y), rf.z)), vec3(1.25, 0.98, 0.62)*mix(0.8, 1.0, day), 0.45*g), 0.03 + 0.42*rm); c += vec3(1.0, 0.985, 0.95)*(smoothstep(0.955, 0.985, s)*0.62 + pow(s, 26.0)*0.16)*mix(0.8, 1.0, day); return c + g*vec3(0.20, 0.08, 0.0)*(1.0 - day); }
-vec2 signOf(vec3 q, float k, float w){ vec3 A = normalize(vec3(0.34, 1.0, 0.20)), T = normalize(cross(A, vec3(0.0, 0.0, 1.0))), B = cross(A, T); float d = abs(dot(q, A)), g = atan(dot(q, T), dot(q, B))/6.28318 + 0.5, on = step(g, k); w += 1e-4; return vec2(smoothstep(0.033 + w, 0.033 - w, d), smoothstep(0.115, 0.03, d))*on; }`;
-const VERT = /* glsl */`varying vec3 vO, vN, vWP, vC, vWN; void main(){ vO = position; vN = normal; vec4 w = modelMatrix*vec4(position, 1.0); vWP = w.xyz; vWN = normalize(mat3(modelMatrix)*normal); vC = (inverse(modelMatrix)*vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
-/** One ray goes through the glass, bounces once on the inner faces, and meets the payments on its way. No extra pass, no texture but the number. */
-const FRAG = /* glsl */`${SKY_GLSL}\n${HAZE_GLSL}
-varying vec3 vO, vN, vWP, vC, vWN; uniform vec3 uA, uB, uC, uKeyDir, uKeyCol, uBounce, uAxis; uniform vec4 uP[${N}]; uniform float uGold, uMint, uClear, uFade, uLit, uDense, uNumK, uCardS; uniform vec4 uCard; uniform vec3 uCardC; uniform sampler2D uNum;
-${PRINT_GLSL}
-${NACRE}
-const float S = 0.485, F = ${FLOOR};
-vec3 look(vec3 d){ vec3 g = uBounce*1.5 + uLow*0.22; return d.y > 0.0 ? skyBase(d) : mix(skyBase(vec3(d.x, 0.02, d.z))*0.9, g, smoothstep(0.0, -0.45, d.y)); }
-float out3(vec3 o, vec3 r, out vec3 n){ vec3 q = (vec3(S) - o*sign(r))/(abs(r) + 1e-4); float t = max(min(q.x, min(q.y, q.z)), 0.0); n = normalize(vec3(q.x <= t + 1e-5 ? 1.0 : 0.0, q.y <= t + 1e-5 ? 1.0 : 0.0, q.z <= t + 1e-5 ? 1.0 : 0.0)*sign(r)); return t; }
-float seam(vec3 e){ vec3 a = abs(e); float m = a.x + a.y + a.z - max(a.x, max(a.y, a.z)) - min(a.x, min(a.y, a.z)); return smoothstep(0.440, 0.478, m); }
-void main(){
-  float foot = length(fwidth(vO))*0.8; vec3 n = normalize(vN), rd = normalize(vO - vC), wn = normalize(vWN), wv = normalize(vWP - cameraPosition), an = abs(n); float mx = max(an.x, max(an.y, an.z)), nv = max(-dot(rd, n), 0.0), fz = 0.035 + 0.75*pow(1.0 - nv, 5.0), sun = max(uKeyCol.r, max(uKeyCol.g, uKeyCol.b)), day = 1.0 - uNight; vec3 sc = uKeyCol/max(sun, 1e-3);
-  // the bevel bends the light less than a real one would: what is inside keeps its shape
-  vec3 fl = vec3(an.x >= mx ? sign(n.x) : 0.0, an.y >= mx && an.x < mx ? sign(n.y) : 0.0, an.z >= mx && an.x < mx && an.y < mx ? sign(n.z) : 0.0), r = refract(rd, normalize(mix(fl, n, 0.35)), 1.0/1.33), o = clamp(vO, vec3(-S), vec3(S)), n1, n2; float t = out3(o, r, n1), len = t; vec3 e = o + r*t, x = refract(r, -n1, 1.33), lit; float sm = seam(e);
-  if (dot(x, x) < 0.01) { vec3 r2 = reflect(r, n1); float t2 = out3(e, r2, n2); len += t2; vec3 e2 = e + r2*t2; x = refract(r2, -n2, 1.33); if (dot(x, x) < 0.01) x = r2; sm = max(sm, seam(e2)*0.5); lit = look(x)*0.9; } else lit = look(x);
-  float mid = o.y + r.y*t*0.5, grey = dot(lit, vec3(0.3, 0.55, 0.15)); lit = mix(lit, vec3(grey), 0.60);
-  vec3 dip = pow(max(uA, vec3(0.012)), vec3((len + 0.10)*0.80*uDense)), body = lit*dip*1.12; // short ways through the glass stay pale, long ones take its full colour
-  body += uB*(0.16 + 0.22*uNight) + uA*(0.05 + 0.30*smoothstep(-0.30, 0.50, mid)*(0.55 + 0.45*day))*0.62; // light falls from above into the colour
-  body += uC*sm*0.16; vec3 lens = -uKeyDir; if (n1.y < -0.5) { vec2 pc = e.xz - lens.xz/max(uKeyDir.y, 0.35)*0.16; body += (uA*0.75 + uC*0.35)*exp(-dot(pc, pc)*9.0)*0.42*(0.25 + 0.75*day); } // the pool of light on the bottom
-  body = mix(body, (vec3(0.86, 0.92, 1.0)*0.55 + lit*0.45)*(0.93 + 0.10*sm), uClear*0.82);
-  // the thick base of the glass: one fine line where the payments rest
-  float tb = r.y < -1e-3 ? (F - o.y)/r.y : -1.0; if (tb > 0.0 && tb < t) { vec3 q = abs(o + r*tb); float b = max(q.x, q.z); body = mix(body, body*0.90 + uC*0.05, 0.8); body += uC*(smoothstep(0.012, 0.0, abs(b - 0.40)) + 0.0)*0.10; }
-  // the thread of the chain goes through the block
-  if (dot(uAxis, uAxis) > 0.5) { vec3 cx = cross(r, uAxis); float d = abs(dot(o, cx))/max(length(cx), 1e-3), s = -dot(o - uAxis*dot(o, uAxis), r - uAxis*dot(r, uAxis))/max(1.0 - pow(dot(r, uAxis), 2.0), 1e-3); body += (uA*0.45 + uC*0.5)*(exp(-pow(d*70.0, 2.0))*0.34 + exp(-d*16.0)*0.05)*step(0.0, s)*step(s, t)*(1.0 - uClear*0.6); }
-  // the payments: satin pearls, ours is golden and lights the glass around it
-  float best = 1e3; int hit = -1; vec3 hn = vec3(0.0); for (int i=0;i<${N};i++){ vec4 q = uP[i]; if (q.w <= 0.001) continue; vec3 oc = o - q.xyz; float b = dot(oc, r), h = b*b - dot(oc, oc) + q.w*q.w; if (h > 0.0) { float s = -b - sqrt(h); if (s > 0.0 && s < best) { best = s; hit = i; hn = (oc + r*s)/q.w; } } }
-  float gi = 0.0; if (uGold > 0.0 && uP[1].w > 0.001) { vec3 oc = o - uP[1].xyz; vec3 cp = oc - r*min(dot(oc, r), 0.0); gi = exp(-max(length(cp) - uP[1].w, 0.0)*8.0)*uGold; }
-  if (hit >= 0) { float g = hit == 1 ? uGold : 0.0; vec3 p = nacre(hn, r, uKeyDir, sc, day, g); if (g < 0.5) p = mix(p, p*(uA*0.5 + 0.62), 0.55); else { vec2 q_ = signOf(hn, 1.0, foot/uP[1].w); p = mix(p*(1.0 - 0.26*q_.y), vec3(1.06, 1.04, 0.98)*mix(0.84, 1.0, day), q_.x); } float hide = (1.0 - exp(-best*mix(0.70, 0.10, g)))*0.58*(1.0 - uClear*0.6); hide = max(hide, 1.0 - smoothstep(0.950, 0.992, mx)); hide = max(hide, (1.0 - smoothstep(0.22, 0.60, nv))*0.92); body = mix(p, body, hide); }
-  // a tile with a fingerprint stands in the glass
-  if (uCard.w > 0.001) { float s = (uCard.z - o.z)/r.z; vec2 q = (o.xy + r.xy*s - uCard.xy)/uCard.w, aq = abs(q); vec2 dq = max(aq - 0.74, 0.0); float d = length(dq) - 0.24, fw = fwidth(q.x) + 1e-4; if (s > 0.0 && s < t && s < best) { float in_ = smoothstep(fw, -fw, d), k_ = inkOf(q/0.80, uCardS); vec3 p = mix(vec3(0.97, 0.98, 1.0)*mix(0.72, 1.0, day), uCardC, k_); p = mix(p, body, (1.0 - exp(-s*0.35))*0.35); body = mix(body, p, in_*0.96*smoothstep(0.955, 0.992, n.z)); } }
-  body += vec3(1.0, 0.50, 0.08)*gi*(hit == 1 ? 0.05 : 0.26 + 0.25*uNight);
-  // the surface: the sky, a tall window, the sun, one hairline of light in the middle of the bevel
-  vec3 rf = reflect(wv, wn), c = mix(body, look(vec3(rf.x, abs(rf.y), rf.z)), fz); vec3 rs = normalize(cross(uKeyDir, vec3(0.0, 1.0, 0.0))); vec2 w = vec2(dot(rf, normalize(uKeyDir*vec3(1.0, 0.0, 1.0) + rs*0.55 + 1e-4)), rf.y); c += (0.25 + 0.75*sc)*smoothstep(0.90, 0.94, w.x)*smoothstep(0.05, 0.10, w.y)*smoothstep(0.62, 0.55, w.y)*0.16*mix(0.35, 1.0, day);
-  c += sc*pow(max(dot(rf, uKeyDir), 0.0), 420.0)*1.6; float band = smoothstep(0.997, 0.90, mx), aa = fwidth(mx) + 0.004, line = smoothstep(0.775 + aa, 0.775 - aa, mx), up = smoothstep(-0.35, 0.8, wn.y); c = mix(c, c*1.10 + uC*0.10, band*(0.35 + 0.65*up)); c = mix(c, uC*mix(0.72, 1.0, day) + 0.14, line*(0.20 + 0.50*up)); c = mix(c, vec3(0.16, 0.95, 0.66)*1.12, uMint*max(line, band*0.22));
-  c += (uA*0.5 + 0.5)*uLit*(0.26 + 0.5*line); if (n.z > 0.9 && uNumK > 0.0) { vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185); if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) c = mix(c, mix(vec3(0.98), vec3(0.09, 0.20, 0.42), uClear), texture2D(uNum, uv).a*0.92*uNumK); }
-  float dist = distance(cameraPosition, vWP); vec4 hz = sysHaze(wv, dist, cameraPosition.y); c = mix(c, hz.rgb, hz.w*(1.0 - uCalm.w*0.9)); if (any(isnan(c)) || any(isinf(c))) c = uB;
-  gl_FragColor = vec4(min(c, vec3(8.0)), 1.0 - uFade);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-/** What the sun draws on the ground through a block: for each point, the way of the light inside the glass gives its colour. One quad, multiplied with the ground. */
-const SHADE = [/* glsl */`varying vec3 vP; void main(){ vec4 p = vec4(position, 1.0); vP = (modelMatrix*p).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(vP, 1.0); }`, /* glsl */`varying vec3 vP; uniform mat4 uInv; uniform vec3 uKeyDir, uA; uniform float uK, uClear, uDense, uNight;
-float way(vec3 o, vec3 d){ vec3 a = (-0.5 - o)/d, b = (0.5 - o)/d, m = min(a, b), x = max(a, b); return max(min(min(x.x, x.y), x.z) - max(max(max(m.x, m.y), m.z), 0.0), 0.0)*length(d); }
-void main(){ vec3 o = (uInv*vec4(vP, 1.0)).xyz, u = normalize(cross(uKeyDir, vec3(0.31, 0.17, 0.93))), v = cross(uKeyDir, u), T = vec3(0.0); float in_ = 0.0;
-  for (int i=0;i<9;i++) { float a = float(i)*2.39996, r = sqrt(float(i)/9.0)*0.085; vec3 d = (uInv*vec4(uKeyDir + (u*cos(a) + v*sin(a))*r, 0.0)).xyz; float s = way(o, d), h = smoothstep(0.0, 0.22, s); in_ += h; T += mix(vec3(1.0), pow(max(mix(uA, vec3(0.93, 0.96, 1.0), uClear), vec3(0.03)), vec3((s + 0.10)*0.62*uDense))*0.86, h); }
-  T /= 9.0; in_ /= 9.0; vec3 f = mix(vec3(0.60, 0.63, 0.70), vec3(1.0), T); f += (uA*0.30 + 0.02)*pow(in_, 3.0)*0.42*(1.0 - uNight*0.6)*(1.0 - uClear); gl_FragColor = vec4(mix(vec3(1.0), f, uK*mix(1.0, 0.65, uNight)), 1.0); }`];
-class Shade extends THREE.Mesh {
-  constructor(b) { super(once('st-quad', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uKeyDir: uniforms.uKeyDir, uNight: uniforms.uNight, uInv: { value: new THREE.Matrix4() }, uA: b.u.uA, uClear: b.u.uClear, uDense: b.u.uDense, uK: { value: 1 } }, vertexShader: SHADE[0], fragmentShader: SHADE[1] })); this.b = b; this.renderOrder = -1; this.frustumCulled = false; this.raycast = () => {}; }
-  /** y = height of the ground in the world */
-  tick(y) { const b = this.b, m = b.body, u = this.material.uniforms; let on = b.visible; for (let o = b.parent; on && o; o = o.parent) if (!o.visible) on = false; if (!on || !b.parent) { this.visible = false; return !!b.parent; } m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements, L = uniforms.uKeyDir.value, r = Math.hypot(e[0], e[1], e[2]) * 0.87, h = e[13] - y; this.visible = h > -0.2 && h < 14; if (!this.visible) return true; u.uInv.value.copy(m.matrixWorld).invert(); const k = 1 / Math.max(L.y, 0.2), x = -L.x * k, z = -L.z * k, a = Math.max(0, h - r), c = h + r; const x0 = Math.min(x * a, x * c) - r, x1 = Math.max(x * a, x * c) + r, z0 = Math.min(z * a, z * c) - r, z1 = Math.max(z * a, z * c) + r; this.position.set(e[12] + (x0 + x1) / 2, y + 0.015, e[14] + (z0 + z1) / 2); this.scale.set(x1 - x0, 1, z1 - z0); u.uK.value = (1 - b.u.uFade.value) * clamp(1.25 - h * 0.07); return true; }
-}
-const boxGeo = () => once('st-box', () => new RoundedBoxGeometry(1, 1, 1, 4, 0.115)), eyeGeo = () => once('st-eye', () => new THREE.TorusGeometry(0.052, 0.013, 10, 26).rotateY(Math.PI / 2)), noNum = () => once('st-nonum', () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; });
-/** the number of a block, engraved small in a corner of its front */
-function engrave(s) { const c = document.createElement('canvas'); c.width = 240; c.height = 80; const x = c.getContext('2d'); x.font = '600 58px "Google Sans Flex Rounded", sans-serif'; x.fillStyle = '#fff'; x.textBaseline = 'middle'; const w = x.measureText(s).width; if (w > 232) x.font = `600 ${58 * 232 / w}px "Google Sans Flex Rounded", sans-serif`; x.fillText(s, 2, 43); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
+// ---------- blocks ----------
+const boxGeo = () => once('st-box', () => brickGeo()), noNum = () => once('st-nonum', () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; });
+/** the number of a block, engraved in a corner of its front and filled with white enamel */
+function engrave(s) { const c = document.createElement('canvas'); c.width = 480; c.height = 160; const x = c.getContext('2d'), f = p => `620 ${p}px "Google Sans Flex Rounded", sans-serif`; x.font = f(134); x.fillStyle = '#fff'; x.textBaseline = 'middle'; const w = x.measureText(s).width; if (w > 464) x.font = f(134 * 464 / w); x.fillText(s, 6, 88); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
 
 /** One block. size = its side in metres. It is an ordinary Group: position, rotation and scale are yours. */
 export class Block extends THREE.Group {
   constructor({ kind = 'sys', n = '', pays = 5, ours = false, size = 1.5, clear = kind === 'clear', heavy = 0, seed = Math.random() * 99 } = {}) {
     super(); this.size = size; this.seed = seed; this.kind = kind; this.pays = pays; this.isBlock = true; const T = GLASS[kind].map(C), P = this.P = Array.from({ length: N }, (_, i) => new THREE.Vector4(TIERS[i][0] + (rnd(seed + i) - 0.5) * 0.05, -0.25, TIERS[i][1] + (rnd(seed + i + 40) - 0.5) * 0.05, 0)); this.R = P.map((p, i) => 0.094 + rnd(seed + i + 70) * 0.022);
-    const u = this.u = { ...uniforms, uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uP: { value: P }, uGold: { value: 0 }, uMint: { value: 0 }, uClear: { value: 0 }, uFade: { value: 0 }, uLit: { value: 0 }, uDense: { value: 1 }, uNum: { value: noNum() }, uNumK: { value: 0 }, uAxis: { value: new THREE.Vector3() }, uCard: { value: new THREE.Vector4(0, 0.06, -0.16, 0) }, uCardS: { value: 1 }, uCardC: { value: new THREE.Color() } };
-    this.m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG }); this.m.userData.shared = false; this.body = new THREE.Mesh(boxGeo(), this.m);  this.body.scale.setScalar(size); this.add(this.body); this.glass = kind;
+    const u = this.u = { uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uP: { value: P }, uGold: { value: 0 }, uMint: { value: 0 }, uClear: { value: 0 }, uFade: { value: 0 }, uLit: { value: 0 }, uDense: { value: 1 }, uNum: { value: noNum() }, uNumK: { value: 0 }, uNumS: { value: 1 }, uDust: { value: kind === 'old' ? 1 : 0 }, uBub: { value: [0, 1, 2].map(i => new THREE.Vector4((rnd(seed + i + 9) - 0.5) * 0.8, i < 2 ? -0.40 - rnd(seed + i) * 0.05 : 0.42, 0.18 + rnd(seed + i + 3) * 0.2, 0.0075 + rnd(seed + i + 6) * 0.009)) }, uAxis: { value: new THREE.Vector3() }, uCard: { value: new THREE.Vector4(0, 0.06, -0.16, 0) }, uCardS: { value: 1 }, uCardC: { value: new THREE.Color() } };
+    this.m = glassMat(u); this.body = new THREE.Mesh(boxGeo(), this.m);  this.body.scale.setScalar(size); this.add(this.body); this.glass = kind;
     this.heavy(heavy); this.clear(clear ? 1 : 0); this.number(n); this.show(pays, ours);
   }
   /** its number, or '' */
-  number(s) { s = String(s ?? ''); this.n = s; if (this.u.uNum.value !== noNum()) this.u.uNum.value.dispose(); this.u.uNum.value = s ? engrave(s) : noNum(); this.u.uNumK.value = s ? 1 : 0; return this; }
+  number(s) { s = String(s ?? ''); this.n = s; if (this.u.uNum.value !== noNum()) this.u.uNum.value.dispose(); this.u.uNum.value = s ? engrave(s) : noNum(); this.u.uNumK.value = s ? 1 : 0; this.u.uNumS.value = 0.74; return this; }
   /** how many payments rest inside, at once; ours = the golden pearl is one of them */
   show(pays = this.pays, ours = this.ours) { this.pays = pays; this.ours = !!ours; this.u.uGold.value = ours ? 1 : 0; for (let i = 0; i < N; i++) this.put(i, i === 1 ? (ours ? 1 : pays > 1 ? 1 : 0) : i < pays ? 1 : 0); return this; }
   /** place i, 0 = not there, 1 = resting on the floor; in between it falls */
@@ -107,44 +48,24 @@ export class Block extends THREE.Group {
   slot(out = new THREE.Vector3()) { const c = this.u.uCard.value; return out.set(c.x, c.y, c.z).multiplyScalar(this.size).applyQuaternion(this.quaternion).multiply(this.scale).add(this.position); }
   /** where our payment rests, in the space of the parent of this block */
   spot(out = new THREE.Vector3()) { return out.set(this.P[1].x, +FLOOR + 0.15, this.P[1].z).multiplyScalar(this.size).applyQuaternion(this.quaternion).multiply(this.scale).add(this.position); }
-  clear(k) { this.u.uClear.value = k; return this; } heavy(k) { this.w = k; this.u.uDense.value = 1 + k * 1.1; this.body.scale.setScalar(this.size * (1 + k * 0.16)); return this; }
+  clear(k) { this.u.uClear.value = k; return this; } heavy(k) { this.w = k; this.u.uDense.value = 1 + k * 1.1; this.body.scale.setScalar(this.size * (1 + k * 0.16)); this.eyes?.scale.setScalar(this.body.scale.x); return this; }
   mint(k) { this.u.uMint.value = k; return this; } lit(k) { this.u.uLit.value = k; return this; }
   /** an open block: its lid waits above it, a little tilted. 1 = open, 0 = closed */
-  open(k = 1) { if (!this.lid) { if (k <= 0) return this; const l = this.lid = new THREE.Mesh(once('st-lid', () => new RoundedBoxGeometry(1, 0.10, 1, 5, 0.05)), once('st-lidm', () => patch(new THREE.MeshLambertMaterial({ color: '#dcebff', transparent: true, depthWrite: false }), { rim: 0, local: true, key: 'lid', extraFrag: `{ float nv = clamp(abs(dot(sysN, sysV)), 0.0, 1.0), fz = pow(1.0 - nv, 2.0); vec3 rf = reflect(sysV, sysN), sk = skyBase(normalize(vec3(rf.x, abs(rf.y) + 0.05, rf.z))); float e = smoothstep(0.90, 0.40, max(abs(vON.x), max(abs(vON.y), abs(vON.z)))), hl = pow(max(dot(rf, uKeyDir), 0.0), 120.0); outgoingLight = mix(vec3(0.72, 0.86, 1.05)*mix(0.55, 1.0, 1.0 - uNight), sk, 0.35 + 0.4*fz) + vec3(0.10, 0.22, 0.42)*e + uKeyCol*hl*0.35; diffuseColor.a = clamp(0.30 + 0.30*fz + 0.55*e + hl, 0.0, 0.95); }` }))); l.renderOrder = 3; this.add(l); } const s = this.size, e = clamp(k); this.lid.visible = e > 0.004; this.lid.scale.setScalar(s * 1.002); this.lid.position.set(0.12 * s * e, s * (0.45 + 0.44 * e), -0.10 * s * e); this.lid.rotation.set(0.16 * e, 0, -0.16 * e); return this; }
+  open(k = 1) { if (!this.lid) { if (k <= 0) return this; const l = this.lid = new THREE.Mesh(once('st-lid', () => brickGeo(1, 0.10, 1, 0.026)), once('st-lidm', () => patch(new THREE.MeshLambertMaterial({ color: '#dcebff', transparent: true, depthWrite: false }), { rim: 0, local: true, key: 'lid', extraFrag: `{ // the same clear glass as the block, seen almost along its thickness
+    float nv = clamp(abs(dot(sysN, sysV)), 0.0, 1.0), fz = 0.04 + 0.86*pow(1.0 - nv, 4.0), mx_ = max(abs(vON.x), max(abs(vON.y), abs(vON.z))), day = 1.0 - uNight; vec3 rf = reflect(sysV, sysN), sk = skyBase(normalize(vec3(rf.x, abs(rf.y) + 0.03, rf.z))); float e = smoothstep(0.955, 0.86, mx_), hr = smoothstep(0.985, 0.955, mx_)*(1.0 - e), side = smoothstep(0.7, 0.9, 1.0 - abs(vON.y)), dl = max(dot(sysN, uKeyDir), 0.0), hl = pow(max(dot(rf, uKeyDir), 0.0), 200.0);
+    outgoingLight = mix(vec3(0.44, 0.60, 0.68)*mix(0.55, 1.0, day), sk, fz) + vec3(0.62, 0.74, 0.82)*(e*(0.16 + 0.75*dl) + hr*(0.30 + 0.9*dl))*mix(0.6, 1.0, day) + uKeyCol*hl*0.5; diffuseColor.a = clamp(0.20 + 0.62*fz + 0.42*side + 0.50*e + 0.55*hr + hl, 0.0, 0.96); }` }))); l.castShadow = false; l.renderOrder = 3; this.add(l); } const s = this.size, e = clamp(k); this.lid.visible = e > 0.004; this.lid.scale.setScalar(s * 1.002); this.lid.position.set(0.12 * s * e, s * (0.45 + 0.44 * e), -0.10 * s * e); this.lid.rotation.set(0.16 * e, 0, -0.16 * e); return this; }
   /** 0 = there, 1 = gone in the light */
   fade(k) { this.u.uFade.value = clamp(k); const on = k > 0.002; this.m.transparent = on; /* the same shader draws both: nothing to prepare again */ this.visible = k < 0.995; if (this.eyes) this.eyes.visible = k < 0.4; return this; }
   /** colour between two kinds of glass */
-  tint(kind, k = 1) { const from = (this.from ||= GLASS[this.glass].map(C)), to = GLASS[kind].map(C); ['uA', 'uB', 'uC'].forEach((q, i) => this.u[q].value.lerpColors(from[i], to[i], k)); if (k >= 1) { this.glass = kind; this.from = null; } return this; }
-  /** the thread goes through: axis 'x' or 'y' */
-  thread(axis) { this.u.uAxis.value.copy(axis === 'y' ? Y : new THREE.Vector3(1, 0, 0)); this.eyes?.removeFromParent(); const m = once('st-eyem', () => lit('#eaf4ff', 0.55)), g = this.eyes = new THREE.Group(), s = this.size, h = this.body.scale.x / 2; for (const k of [-1, 1]) { const e = new THREE.Mesh(eyeGeo(), m); e.scale.setScalar(s); if (axis === 'y') { e.rotation.z = Math.PI / 2; e.position.y = k * h; } else e.position.x = k * h; g.add(e); } this.add(g); return this; }
+  tint(kind, k = 1) { const from = (this.from ||= GLASS[this.glass].map(C)), to = GLASS[kind].map(C); ['uA', 'uB', 'uC'].forEach((q, i) => this.u[q].value.lerpColors(from[i], to[i], k)); const d0 = this.dusty ||= [this.u.uDust.value]; this.u.uDust.value = d0[0] + ((kind === 'old' ? 1 : 0) - d0[0]) * k; if (k >= 1) { this.glass = kind; this.from = this.dusty = null; } return this; }
+  /** the chain hooks on here: an eye bolt on two opposite faces. axis 'x' or 'y' */
+  thread(axis) { this.u.uAxis.value.copy(axis === 'y' ? Y : new THREE.Vector3(1, 0, 0)); this.eyes?.removeFromParent(); const e = this.eyes = new THREE.Mesh(eyesGeo(), steel({ color: '#b2b6ba' })); e.scale.setScalar(this.body.scale.x); if (axis === 'y') e.rotation.z = Math.PI / 2; e.castShadow = true; e.raycast = () => {}; this.add(e); return this; }
   dispose() { this.m.dispose(); if (this.u.uNum.value !== noNum()) this.u.uNum.value.dispose(); }
 }
 
-// ---------- the lock: a mint ring with a small clasp ----------
-export class Lock extends THREE.Group {
-  constructor(size = 1.5) {
-    super(); const R = 0.86 * size; this.isLock = true; this.u = { value: 0 };
-    const g = once('st-ring', () => { const P = [], n = 14; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; P.push(new THREE.Vector2(1 + Math.cos(a) * 0.020, Math.sin(a) * 0.060)); } return new THREE.LatheGeometry(P, 128); });
-    const m = this.m = lit(MINT, 0.42, { roughness: 0.28 }), k = this.u, f = m.onBeforeCompile, ck = m.customProgramCacheKey; m.onBeforeCompile = (sh, r) => { f?.call(m, sh, r); sh.uniforms.uArc = k; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vArc;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vArc = atan(position.x, -position.z)/6.28318 + 0.5;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vArc; uniform float uArc;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (abs(vArc - 0.5)*2.0 < 1.0 - uArc) discard;'); }; m.customProgramCacheKey = () => (ck ? ck.call(m) : '') + '|arc';
-    this.ring = new THREE.Mesh(g, m); this.ring.scale.setScalar(R); this.ring.castShadow = false; this.position.y = 0.13 * size; const c = this.clasp = new THREE.Mesh(once('st-clasp', () => new RoundedBoxGeometry(0.30, 0.20, 0.10, 4, 0.045)), lit('#eafff7', 0.35, { roughness: 0.2 })); c.scale.setScalar(size * 0.9); c.position.z = R; c.visible = false; const dot = new THREE.Mesh(once('st-dot', () => new THREE.CircleGeometry(0.034, 24)), lit(MINT, 0.5)); dot.position.z = 0.0505; c.add(dot); this.add(this.ring, c); this.R = R; this.set(0);
-  }
-  /** 0 = open, 1 = the ring is complete (it grows from the back towards the clasp) */
-  set(k) { this.u.value = clamp(k); this.ring.visible = k > 0.002; return this; }
-  clip(k) { this.clasp.visible = k > 0.01; this.clasp.scale.setScalar(Math.max(0.001, k) * this.R); return this; }
-  /** 0 = there, 1 = gone */
-  fade(k) { for (const m of [this.m, this.clasp.material, this.clasp.children[0].material]) { if (!m.transparent) { m.transparent = true; m.needsUpdate = true; } m.opacity = 1 - clamp(k); } this.visible = k < 0.995; return this; }
-  dispose() { this.m.dispose(); this.clasp.material.dispose(); this.clasp.children[0].material.dispose(); }
-}
-
 // ---------- payments ----------
-/** the same light as inside the glass, so that a payment looks the same before and after it goes in */
-const pearlMat = (gold, own) => { const make = () => { const m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, uG: { value: gold ? 1 : 0 }, uSign: { value: 0 } }, vertexShader: 'varying vec3 vN, vW, vO; void main(){ vO = position; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `${SKY_GLSL}\n${HAZE_GLSL}
-${NACRE}
-varying vec3 vN, vW, vO; uniform vec3 uKeyDir, uKeyCol; uniform float uG, uSign; void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition); float day = 1.0 - uNight, sun = max(uKeyCol.r, max(uKeyCol.g, uKeyCol.b)); vec3 c = nacre(n, v, uKeyDir, uKeyCol/max(sun, 1e-3), day, uG);
-  if (uSign > 0.0) { vec2 g = signOf(normalize(vO), uSign, length(fwidth(vO))*0.8); c = mix(c*(1.0 - 0.26*g.y), vec3(1.06, 1.04, 0.98)*mix(0.84, 1.0, day), g.x); }
-  vec4 hz = sysHaze(v, distance(cameraPosition, vW), cameraPosition.y); gl_FragColor = vec4(mix(c, hz.rgb, hz.w*(1.0 - uCalm.w*0.9)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }); return m; }; return own ? make() : once('st-pearl' + gold, make); };
 export class Pearl extends THREE.Group {
-  constructor(S, { ours = true, r = ours ? 0.24 : 0.15 } = {}) { super(); this.S = S; this.ours = ours; this.r = r; this.ball = new THREE.Mesh(once('st-ball', () => new THREE.SphereGeometry(1, 48, 32)), pearlMat(ours, ours)); this.ball.scale.setScalar(r); this.add(this.ball); this.isPearl = true; if (ours) { this.halo = glow('#ffc65a', r * 5.2, 0.28); this.add(this.halo); S.ctx.on(dt => { this.ball.rotation.y += dt * 0.35; }); } }
+  constructor(S, { ours = true, r = ours ? 0.24 : 0.15 } = {}) { super(); this.S = S; this.ours = ours; this.r = r; this.ball = new THREE.Mesh(pearlGeo(), pearlMat(ours, ours)); this.ball.scale.setScalar(r); this.ball.castShadow = true; this.add(this.ball); this.isPearl = true; if (ours) { this.halo = glow('#a06a1c', r * 5.2, 0.28); this.add(this.halo); const u = this.ball.material.uniforms.uGlow; S.ctx.on(dt => { this.ball.rotation.y += dt * 0.35; u.value = 0.05 + Math.max(0, this.halo.material.opacity - 0.24) * 1.1; /* the light inside follows the light around */ }); } }
   dispose() { if (this.ours) { this.ball.material.dispose(); this.halo.material.dispose(); } }
   /** signed: a thin white line runs once around it, and stays. k 0..1 */
   sign(k = 1) { this.signed = k; this.ball.material.uniforms.uSign.value = k; return this; }
@@ -164,7 +85,7 @@ export class Pearl extends THREE.Group {
 export class Chain extends THREE.Group {
   constructor(S, { at = [0, 1.5, 0], axis = 'auto', kind = 'sys', size = 1.5, gap = 0.55, first = 1000, count = 3, max = (axis === 'y' || axis === 'auto' && S.ctx.portrait) ? 4 : 5, pays = 5, base = null, lane = [0, 0, 0], numbers = true } = {}) {
     super(); this.S = S; this.kind = kind; this.numbers = numbers; this.size = size; this.axis = axis === 'auto' ? (S.ctx.portrait ? 'y' : 'x') : axis; this.dir = this.axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0); this.step = size * (1 + gap); this.max = max; this.room = this.axis === 'y' ? max - 1 : 0; this.pays = pays; this.base = base; this.lane = V(lane); this.off = 0; this.go = 0; this.blocks = []; this.locks = []; this.kids = [];
-    this.at = V(at); this.first = base ? base.i + 1 : first; this.next = this.first; this.line = new Thread([[0, 0, 0], [1, 0, 0]], { color: { btc: '#ff9a3c', bad: '#ff4a5e', nevm: '#9b80ff', zk: '#9b80ff' }[kind] || '#4c97ff', width: size * 0.036 }); this.add(this.line); this.shift = 0; this.want = 0;
+    this.at = V(at); this.first = base ? base.i + 1 : first; this.next = this.first; this.line = new Links({ size, color: { btc: '#ff9a3c', bad: '#ff4a5e', nevm: '#9b80ff', zk: '#9b80ff' }[kind] || '#4c97ff', cut: () => this.base ? [this.base, ...this.blocks.filter(b => !b.free)] : this.blocks.filter(b => !b.free) }); this.add(this.line); this.shift = 0; this.want = 0;
     for (let i = 0; i < count; i++) this._make({}); if (!base) this.shift = this.want = this._goal(); this.settle(); S.ctx.on(dt => this.tick(dt));
   }
   _make(o) { const b = o.isBlock ? o : new Block({ kind: this.kind, size: this.size, pays: this.pays, n: this.numbers ? this.S.num(this.next) : '', ...o }); b.i = this.next++; b.chain = this; b.thread(this.axis); this.blocks.push(b); this.add(b); this.S.cast(b); return b; }
