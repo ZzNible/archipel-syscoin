@@ -58,17 +58,17 @@ function draw(g) {
 
 /** a sheet, or a padlock: what comes, is compared, and leaves. `mark` underlines a row in red */
 class Card extends THREE.Group {
-  constructor(size, mine) { super(); this.k = size; this.sheet = new Sheet(['', ''], { tint: mine ? '#d6e4ff' : '#fdfdfc', K: 300, rule: false, spot: mine ? 0 : 0.17 }); this.lock = new Padlock({ kind: 'print', seen: 1 }); this.lock.position.y = 0.10; this.add(this.sheet, this.lock); this.visible = false; }
+  constructor(size, mine) { super(); this.k = size; this.sheet = new Sheet(['', ''], { tint: mine ? '#d6e4ff' : '#fdfdfc', K: 300, rule: false, spot: mine ? 0 : 0.17 }); this.lock = new Padlock({ kind: 'print', seen: 1 }); this.lock.position.y = -0.06; this.add(this.sheet, this.lock); this.visible = false; }
   set(v) { this.isLock = typeof v === 'number'; this.sheet.visible = !this.isLock; this.lock.visible = this.isLock; if (this.isLock) { this.lock.draw(v).show(1); this.lock.turn.rotation.y = 0; } else { const three = v.length > 2, S = this.sheet; S.type = three ? 0.255 : 0.30; S.lead = three ? 0.325 : 0.375; S.write(v); S.bad(0, 0); S.gold(0); S.ok(0); S.fold(0); S.fade(0); } this.rotation.set(0, 0, 0); this.scale.setScalar(this.k); return this; }
   mark(i, k = 1) { if (!this.isLock && i != null) this.sheet.bad(i, k); } glad(k) { if (this.isLock) this.lock.warm(k); else { this.sheet.gold(k); this.sheet.ok(k); } }
   /** where the pearl signs */
-  get spot() { return (this.isLock ? V(0, -0.72, 0.3) : this.sheet.spot()).multiplyScalar(this.k).add(this.position); }
+  get spot() { return (this.isLock ? V(0, -0.88, 0.3) : this.sheet.spot()).multiplyScalar(this.k).add(this.position); }
 }
 
 export const defi = {
   id: 'pali', status: 'mainnet', statuses: ['mainnet', 'integration'], gesture: 'swipe', seconds: 75, medals: [4000, 10000, 15500], text,
   async setup(g) {
-    const S = g.S = stage(g), port = g.portrait, flat = !port && innerHeight < 480, P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }), R = g.room = { P, port }; S.calm(); crew(g); g.messages('low');
+    const S = g.S = stage(g), port = g.portrait, flat = !port && innerHeight < 480, P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }), R = g.room = { P, port }; S.calm(); crew(g, port ? {} : { hana: [-4.9, 0, 2.4, 0.6] }); g.messages('low'); /* below the sheets, never behind them */
     const w = P.m(port ? 318 : flat ? 470 : 430), k = R.k = w / 3.12; R.left = P([50, 17], flat ? [27, 36] : [29, 38]); R.right = P([50, 65], flat ? [73, 36] : [71, 38]); R.far = P.m(port ? 420 : 620); R.pr = P.m(port ? 15 : flat ? 20 : 19); const y = P([50, 104], flat ? [50, 86] : [50, 82]).y, dx = P.m(port ? 92 : 118); R.no = V(R.right.x - dx, y, 1); R.yes = V(R.right.x + dx, y, 1);
     R.a = [0, 1].map(() => S.add(new Card(k, true))); R.b = [0, 1].map(() => S.add(new Card(k, false))); R.pearl = S.pearl({ r: R.pr }); R.rest = V(R.right.x, y, 1.1); R.pearl.position.copy(R.rest); g.offs.push(() => [...R.a, ...R.b].forEach(c => { c.sheet.dispose(); c.lock.dispose(); }));
     R.line = S.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0), new THREE.MeshBasicMaterial({ color: '#2f6bff', transparent: true, opacity: 0.85, depthWrite: false }))); R.line.visible = false; R.next = draw(g); const xy = g._xy; g._xy = at => { const p = xy.call(g, at), m = Math.min(130, innerWidth * 0.31); p.x = clamp(p.x, m, innerWidth - m); return p; };
@@ -85,7 +85,7 @@ export const defi = {
       const ptr = g.pointer, held = ptr.down && !g.app.input.active && g.live && !g.paused, dx = held ? (ptr.x - ptr.sx) / Math.min(70, innerWidth * 0.12) : 0; lean = damp(lean, clamp(dx, -1.1, 1.1), held ? 34 : 14, dt);
       if (!cur || !g.live || g.paused || cur.over) { R.line.visible = false; g.hint = { wait: true }; return; } cur.t += dt; let show = lean;
       if (cur.slow && cur.t > 1.5) { const q = ((cur.t - 1.5) % 1.7) / 1.7; show += (cur.ans === 'right' ? 1 : -1) * Math.sin(Math.min(1, q * 1.8) * Math.PI) * 0.55; if (cur.row != null) { cur.A.mark(cur.row); cur.B.mark(cur.row); } } // the first two: the sheet itself shows the way
-      const B = cur.B, h = R.right; if (cur.t > LANDED) { B.position.set(h.x + show * P.m(34), h.y + Math.sin(t * 1.7) * 0.012, h.z + Math.abs(show) * 0.08); B.rotation.z = -show * 0.09; } const left = clamp(1 - cur.t / cur.limit), L = R.line, wide = (B.isLock ? 1.3 : 2.05) * k; L.visible = left > 0.01; L.scale.set(Math.max(0.001, wide * left), 0.034 * k, 1); L.rotation.z = B.rotation.z; L.position.set(B.position.x + (B.isLock ? -wide / 2 : (-1.56 + 0.24) * k), B.position.y - (B.isLock ? 0.92 : 0.51) * k, B.position.z + 0.09); L.material.color.set(left < 0.3 ? '#e0455a' : '#2f6bff');
+      const B = cur.B, h = R.right; if (cur.t > LANDED) { B.position.set(h.x + show * P.m(34), h.y + Math.sin(t * 1.7) * 0.012, h.z + Math.abs(show) * 0.08); B.rotation.z = -show * 0.09; } const left = clamp(1 - cur.t / cur.limit), L = R.line, wide = (B.isLock ? 1.3 : 2.05) * k; L.visible = left > 0.01; L.scale.set(Math.max(0.001, wide * left), 0.034 * k, 1); L.rotation.z = B.rotation.z; L.position.set(B.position.x + (B.isLock ? -wide / 2 : (-1.56 + 0.24) * k), B.position.y - (B.isLock ? 1.06 : 0.51) * k, B.position.z + 0.09); L.material.color.set(left < 0.3 ? '#e0455a' : '#2f6bff');
       if (cur.t >= cur.limit) { cur.over = true; cur.done('late'); return; } g.hint = { key: cur.ans, id: cur.id, in: Math.max(0, cur.think - cur.t), bad: { key: cur.bad } };
     });
     const over = g.until(() => !g.live).then(() => 'end'), grade = s => { const f = s.t / s.limit; return s.t < READ ? 'good' : f < PERFECT ? 'perfect' : f < GREAT ? 'great' : 'good'; }, limit = s => (s.slow ? 9 : s.first ? g.ramp(5.4, 2.9) * 1.5 : g.ramp(5.4, 2.9)) * ({ addr: 1.15, key: 0.9 }[s.kind] || 1) * (g.helping ? 1.4 : 1);
