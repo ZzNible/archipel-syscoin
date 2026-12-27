@@ -109,6 +109,12 @@ export class Interface {
   // ---------- cards ----------
   /** a card taller than the screen keeps its buttons in view */
   fitCard() { const c = this.$('#card'), s = c?.firstChild; if (s) c.classList.toggle('long', s.scrollHeight > s.clientHeight + 3); }
+  /** the part of the screen that the question of an island, or the card that ends it, leaves to the scene: left, right, top, bottom (0 to 1), and the size of the scene there. The camera moves the picture into it */
+  get clearing() {
+    const e = this.$('#card.low,#chap'), w = innerWidth, h = innerHeight, k = w * 1e4 + h; if (!e) return null; if (this._ce === e && this._ck === k) return this._cr; this._ce = e; this._ck = k; this._cr = null;
+    const s = e.firstElementChild, l = s.offsetLeft / w, r = l + s.offsetWidth / w, t = s.offsetTop / h; if (e.id === 'chap') return this._cr = w > h ? [0.55, 0.98, 0, 1, 1] : [0, 1, 0.07, Math.max(t, 0.42), 1];
+    const box = r < 0.62 ? [r, 1, 0.1, 0.96] : l > 0.38 ? [0, l, 0.1, 0.96] : t > 0.2 ? [0, 1, 0.075, t] : null; if (box) box.push(Math.max(0.4, Math.min(1, (box[1] - box[0]) / 0.92, (box[3] - box[2]) / 0.6))); return this._cr = box;
+  }
   /** opens a card. pause: the island waits while it is open. back: what the round arrow does. cls 'low': at the bottom of the screen, where the question of the island was asked, instead of the middle */
   card(html, { wide = false, close = true, pause = false, cls = '', back = null } = {}) {
     this.app.ctx?.onCard?.();

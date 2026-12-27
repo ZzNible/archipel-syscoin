@@ -34,8 +34,8 @@ export class FX {
     this.life[i] = this.max[i] = life; this.s0[i] = size; this.grav[i] = grav; this.drag[i] = drag; this.look[j] = typeof kind === 'string' ? KIND[kind] || 0 : kind; this.look[j + 1] = rot; this.look[j + 2] = add; this.spin[i] = spin; this.grow[i] = grow;
   }
   burst(p, color = PAL.sys, n = 40, { speed = 6, size = 0.55, life = 1.1, grav = -4, up = 2, kind = 0, add = 1, k = 1.6, spin = 0, drag = 1.2 } = {}) { n = Math.max(1, Math.round(n * this.density)); for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u), s = speed * (0.3 + Math.random() * 0.8); this.emit(p, Array.isArray(color) ? color[i % color.length] : color, { v: [Math.cos(a) * r * s, u * s + up, Math.sin(a) * r * s], life: life * (0.5 + Math.random() * 0.7), size: size * (0.4 + Math.random()), grav, kind, add, k, drag, rot: Math.random() * 6.28, spin: spin * (Math.random() - 0.5) * 2 }); } }
-  /** paper confetti for a victory */
-  confetti(p, n = 70, { speed = 11, colors = [PAL.lamp, PAL.sys, PAL.pali, PAL.zk, PAL.lock, '#fff4df'] } = {}) { this.burst(p, colors, n, { speed, life: 2.8, grav: -4.2, up: 5, kind: KIND.paper, add: 0, k: 1, size: 0.36, spin: 7, drag: 1.7 }); }
+  /** small papers for a victory at sea, in the three colours of the game: white, blue, mint */
+  confetti(p, n = 70, { speed = 11, colors = ['#ffffff', '#bfe0ff', '#9af0d2'] } = {}) { this.burst(p, colors, n, { speed, life: 2.8, grav: -4.2, up: 5, kind: KIND.paper, add: 0, k: 1, size: 0.24, spin: 7, drag: 1.7 }); }
   _temp(o, dur, step) { this.scene.add(o); this.items.push({ o, t: 0, dur, step }); step(0); return o; }
   /** expanding ring, horizontal by default */
   ring(p, color = PAL.sys, { size = 8, r = size, dur = 0.9, normal = [0, 1, 0], width = 0.12 } = {}) {
