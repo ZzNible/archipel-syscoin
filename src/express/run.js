@@ -24,9 +24,10 @@ export class Express {
     if (!a.embed && location.hash !== '#express') try { history.replaceState(history.state, '', '#express'); } catch { /* sandbox */ } // a page that is reloaded comes back here
     Object.assign(this, { on: true, act: act || K?.act || 1, time: K?.time || 0, seen: (K?.act || act || 1) > 1, touched: 0, keys: false }); this.enter();
   }
-  enter() { this.app.startLevel(PLACE[this.act], { xp: this }); }
+  /** the glass shards belong to the long story */
+  enter() { this.app.ambient.sg.visible = false; this.app.startLevel(PLACE[this.act], { xp: this }); }
   /** the title, a new chapter, the open sea: the express is over */
-  off() { if (!this.on) return; this.on = false; kept.set(null); document.body.classList.remove('xp'); this.app.ui.xpSteps(0); this.shot = null; this.silence(false); this.bow(null); }
+  off() { if (!this.on) return; this.on = false; kept.set(null); document.body.classList.remove('xp'); this.app.ui.xpSteps(0); this.shot = null; this.silence(false); this.bow(null); this.app.ambient.sg.visible = true; }
   step(n) { this.act = n; kept.set({ act: n, time: Math.round(this.time) }); this.app.ui.xpSteps(n); }
 
   /** called once the island is ready */
@@ -52,8 +53,11 @@ export class Express {
   /** the camera of that flight, frame after frame. false: nothing to film here */
   view(dt) {
     const s = this.shot, a = this.app, c = a.camera, p = a.player.pos; if (!s || !this.on) return false; s.t = Math.min(1, s.t + dt / s.dur); const port = innerHeight > innerWidth, k = s.t, e = ease(clamp((k - 0.10) / 0.72)), dir = s.dir ??= Math.sign(wrap(Math.atan2(c.position.x - p.x, c.position.z - p.z) - a.player.yaw)) || 1; s.yaw += wrap(a.player.yaw - s.yaw) * (1 - Math.exp(-2.4 * dt));
-    const an = s.yaw + dir * lerp(0.62, 2.86, e), d = lerp(6.4, port ? 13.5 : 12, e) * (port ? 1.12 : 1), w = new V3(p.x + Math.sin(an) * d, p.y + lerp(1.7, 4.2, e), p.z + Math.cos(an) * d); w.y = Math.max(w.y, Math.max(0, heightAt(w.x, w.z)) + 1.6); const fwd = lerp(1.5, 0, e), look = new V3(p.x + Math.sin(s.yaw) * fwd, p.y + lerp(1.0, 2.2, e), p.z + Math.cos(s.yaw) * fwd).lerp(s.to, 0.42 * ease(clamp((k - 0.45) / 0.55)));
-    c.position.copy(w); c.up.set(0, 1, 0); c.lookAt(look); c.fov = lerp(port ? 52 : 40, port ? 58 : 46, e); c.updateProjectionMatrix(); return true;
+    const an = s.yaw + dir * lerp(0.62, port ? 3.02 : 2.86, e), d = lerp(6.4, port ? 13.5 : 12, e) * (port ? 1.12 : 1), w = new V3(p.x + Math.sin(an) * d, p.y + lerp(1.7, 4.2, e), p.z + Math.cos(an) * d); w.y = Math.max(w.y, Math.max(0, heightAt(w.x, w.z)) + 1.6); const fwd = lerp(1.5, 0, e), look = new V3(p.x + Math.sin(s.yaw) * fwd, p.y + lerp(1.0, 2.2, e), p.z + Math.cos(s.yaw) * fwd).lerp(s.to, 0.42 * ease(clamp((k - 0.45) / 0.55)));
+    c.fov = lerp(port ? 52 : 40, port ? 58 : 46, e); c.updateProjectionMatrix();
+    // the eye may turn towards the lighthouses, but the boat always keeps its place in the picture: a third from the edge at most
+    const vh = c.fov * Math.PI / 360, hh = Math.atan(Math.tan(vh) * innerWidth / innerHeight), ang = q => { q.sub(w); return [Math.atan2(q.x, q.z), Math.atan2(q.y, Math.hypot(q.x, q.z))]; }, bow = lerp(1.6, 0.5, e), [ab, eb] = ang(new V3(p.x + Math.sin(s.yaw) * bow, p.y + 1, p.z + Math.cos(s.yaw) * bow)), [al, el] = ang(look), az = ab + clamp(wrap(al - ab), -hh * 0.36, hh * 0.36), ev = eb + clamp(el - eb, -vh * 0.2, vh * 0.44);
+    c.position.copy(w); c.up.set(0, 1, 0); c.lookAt(w.x + Math.sin(az) * Math.cos(ev), w.y + Math.sin(ev), w.z + Math.cos(az) * Math.cos(ev)); return true;
   }
   finish() {
     const a = this.app, P = a.progress.v2 ||= {}, X = P.express || {}, t = Math.max(1, Math.round(this.time)), first = !X.n; P.express = { n: (X.n || 0) + 1, best: Math.min(t, X.best || t) }; a.save(); a.tell('express', { time: t });
