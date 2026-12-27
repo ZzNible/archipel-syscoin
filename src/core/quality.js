@@ -7,9 +7,9 @@
 //   sea     radial divisions of the water       ripples size of the ripple simulation (wake, splashes)   bed  visible sea bed and caustics
 //   clouds  number of clouds                    cloudTex  height of one painted cloud    stars number of stars               aurora  steps of the aurora
 export const Q = {
-  high: { pr: 1.75, refl: 0.5, post: true, shadow: true, veg: 1, sh: 2048, far: 2048, msaa: 4, ao: 9, fxaa: true, bloom: 6, shafts: 10, dof: 20, sea: 176, ripples: 256, bed: 1, clouds: 40, cloudTex: 320, stars: 4600, aurora: 16 },
-  medium: { pr: 1.35, refl: 0.35, post: true, shadow: true, veg: 0.6, sh: 1024, far: 1024, msaa: 4, ao: 5, fxaa: false, bloom: 5, shafts: 6, dof: 12, sea: 112, ripples: 128, bed: 1, clouds: 26, cloudTex: 256, stars: 2600, aurora: 9 },
-  low: { pr: 1, refl: 0, post: false, shadow: false, veg: 0.35, sh: 512, far: 0, msaa: 0, ao: 0, fxaa: false, bloom: 0, shafts: 0, dof: 0, sea: 72, ripples: 0, bed: 0, clouds: 15, cloudTex: 192, stars: 1500, aurora: 5 },
+  high: { pr: 1.75, refl: 0.5, post: true, shadow: true, veg: 1, sh: 2048, far: 2048, msaa: 4, ao: 9, fxaa: true, bloom: 6, shafts: 10, dof: 20, sea: 176, ripples: 256, bed: 1, clouds: 15, cloudTex: 320, stars: 2400, aurora: 16 },
+  medium: { pr: 1.35, refl: 0.35, post: true, shadow: true, veg: 0.6, sh: 1024, far: 1024, msaa: 4, ao: 5, fxaa: false, bloom: 5, shafts: 6, dof: 12, sea: 112, ripples: 128, bed: 1, clouds: 12, cloudTex: 256, stars: 1700, aurora: 9 },
+  low: { pr: 1, refl: 0, post: false, shadow: false, veg: 0.35, sh: 512, far: 0, msaa: 0, ao: 0, fxaa: false, bloom: 0, shafts: 0, dof: 0, sea: 72, ripples: 0, bed: 0, clouds: 9, cloudTex: 192, stars: 1000, aurora: 5 },
 };
 /** the level in use right now: the lens, the water, the sky and the light all follow it by themselves */
 export const current = () => Q[globalThis.__game?.quality] || Q.high;

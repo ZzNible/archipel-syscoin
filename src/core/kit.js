@@ -1,44 +1,55 @@
 // Building blocks shared by every island and every mini-game.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { patch, uniforms } from './env.js';
-import { rng } from './noise.js';
+import { current } from './quality.js';
+import { rng, noise3 } from './noise.js';
 import { surface, annotate, writeSurface, dress, kindOf, KIND, noiseTile } from './surface.js';
 import { person } from './people.js';
 
 export { THREE, rng, surface, KIND };
 
-/** Palette. Each kind of energy keeps one colour in the whole game. */
+/**
+ * Palette. The first lines carry INFORMATION: each of them means one thing in the whole game and nothing else may use it.
+ * The others are the quiet world around the lesson: pale stone, light oak, sage, porcelain, a little brass.
+ */
 export const PAL = {
-  sys: '#2f6bff', sysLight: '#8fb4ff', btc: '#ff9a2e', btcLight: '#ffd08a', nevm: '#a071ff', nevmLight: '#d3bcff',
-  zk: '#2fe0b5', zkLight: '#a9f7e0', pali: '#ff7fa8', paliLight: '#ffc4d6', lock: '#ffe28a', bad: '#ff4b4b', ok: '#7dffb0',
-  lamp: '#ffb655', paper: '#fff4df', ink: '#1a1d4a',
-  stone: '#8b83a8', stoneL: '#b9b0cf', stoneD: '#5a5480', wood: '#8a5a44', woodD: '#5e3b3a', sand: '#e9c89a', grass: '#6f9a63', grassD: '#47735c',
-  roof: '#d9644f', roofB: '#4563b8', plaster: '#f3dcc0', metal: '#6f7ba6', dark: '#2b2a52', snow: '#eef2ff',
+  sys: '#2f6bff', sysLight: '#8fb4ff', btc: '#ff9238', btcLight: '#ffc793', nevm: '#8f6bff', nevmLight: '#c9b9ff', zk: '#a184ff', zkLight: '#d6caff',
+  lock: '#4fe3b5', ok: '#4fe3b5', good: '#4fe3b5', bad: '#d8334b', pay: '#ffb72e',
+  pali: '#f08fae', paliLight: '#fbd3df', lamp: '#ffdfae', paper: '#fbf6ec', ink: '#0f1c33',
+  stone: '#d9d0c3', stoneL: '#efe8dc', stoneD: '#b5aba0', wood: '#cdab82', woodD: '#a98865', sand: '#f1e3c8', grass: '#a9c487', grassD: '#8fb47b',
+  roof: '#b9c7c9', roofB: '#a3b8c8', plaster: '#f8f3ea', metal: '#aeb6c1', brass: '#cfb68b', dark: '#525d6e', snow: '#f3f6fa',
 };
+/** colours that mean something: the harmonisation below never touches them, nor the colours of the glass of the blocks */
+const INFO = new Set([...['sys', 'sysLight', 'btc', 'btcLight', 'nevm', 'nevmLight', 'zk', 'zkLight', 'lock', 'bad', 'pay', 'lamp'].map(k => PAL[k]), '#4a93ff', '#0b3fd9', '#a58bff', '#5a2fd6', '#ff9c42', '#cf5a08', '#5a0820'].map(h => new THREE.Color(h).getHexString()));
+/** b.add(geo, pure('#e0457b')): this colour is information, it stays exactly as it is written. For a material: mat(color, { pure: true }) */
+export const pure = hex => Object.assign(new THREE.Color(hex), { pure: true });
+const told = (raw, c) => !!raw?.pure || INFO.has(c.getHexString());
 
 // ---------- materials (shared, so that everything batches well) ----------
 const cache = new Map();
 const once = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 /** Vertex-coloured material used for all architecture; each piece brings its own matter (see surface.js). */
 export const matFlat = () => once('flat', () => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: false }))));
-export const matSway = () => once('sway', () => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), { sway: 0.03, rim: 0.1 })));
+export const matSway = () => once('sway', () => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { sway: 0.03, rim: 0.1 })));
 /** Unlit vertex colours, values above 1 feed the bloom. */
 export const matGlow = () => once('glow', () => patch(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }), { rim: 0 }));
 export function mat(color, o = {}) { return once(JSON.stringify([color, o]), () => newMat(color, o)); }
-/** Same as mat() but never shared: use it when the material is animated. kind: 'wood' | 'stone' | 'brass'... forces the matter, null = guessed from the colour */
+/**
+ * Same as mat() but never shared: use it when the material is animated. kind: 'wood' | 'stone' | 'brass'... forces the matter, null = guessed from the colour.
+ * The colour is softened like everything else (see tone), unless it means something: colours of PAL that carry information, things that shine, glass, or pure: true
+ */
 export function newMat(color, o = {}) {
-  const { flat = false, emissive = '#000', ei = 1, rough = 0.6, metal = 0, opacity = 1, rim = 0.22, sway = 0, side = THREE.FrontSide, unlit = false, kind = null, soft = false } = o;
-  const base = { color, transparent: opacity < 1, opacity, side };
+  const { flat = false, emissive = '#000', ei = 1, rough = 0.6, metal = 0, opacity = 1, rim = 0.22, sway = 0, side = THREE.FrontSide, unlit = false, kind = null, soft = false } = o, c0 = new THREE.Color(color), lamp = o.emissive != null && ei > 0.5;
+  const id = kind ? KIND[kind] : kindOf(color), base = { color: unlit || o.emissive != null || opacity < 1 || o.pure || told(color, c0) ? c0 : tone(c0, id), transparent: opacity < 1, opacity, side };
   if (opacity < 1) base.depthWrite = false;
   const m = unlit ? new THREE.MeshBasicMaterial(base)
     : (metal > 0 || o.rough != null) ? new THREE.MeshStandardMaterial({ ...base, flatShading: flat, emissive, emissiveIntensity: ei, roughness: rough, metalness: metal })
       : new THREE.MeshLambertMaterial({ ...base, flatShading: flat, emissive, emissiveIntensity: ei });
   patch(m, { rim: unlit ? 0 : rim, sway }); if (unlit) return m;
-  const lit = o.emissive != null && ei > 0.5; // things that shine keep a quiet skin
-  return surface(m, { kind: kind ? KIND[kind] : opacity < 1 || lit ? KIND.plain : kindOf(color), soft, force: !!kind || opacity < 1 || lit });
+  return surface(m, { kind: kind ? id : opacity < 1 || lamp ? KIND.plain : id, soft, force: !!kind || opacity < 1 || lamp }); // things that shine keep a quiet skin
 }
 /** Emissive colour, k > 1 blooms. */
 export const lum = (hex, k = 1.6) => new THREE.Color(hex).multiplyScalar(k);
@@ -48,61 +59,71 @@ export function glowMat(hex, k = 1.8, opacity = 1) {
 }
 
 // ---------- geometry ----------
-/** one place repaints the whole archipelago: pale, warm, a little colour left */
-const lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-export function tone(c) {
+/**
+ * One place keeps the whole archipelago in the same family: whatever colour an island asks for, its scenery comes out paler and quieter.
+ * Works in OKLab, where equal steps look equal: darks are lifted, every hue has a ceiling of saturation (greens and waters may keep a little more, reds, oranges,
+ * blues and violets less, because there they would be read as information), old violet greys turn into warm stone, woods and metals lean towards one oak and one brass.
+ */
+const CEIL = [[0, 0.050], [40, 0.050], [62, 0.052], [85, 0.060], [112, 0.075], [140, 0.082], [190, 0.075], [225, 0.055], [262, 0.044], [300, 0.034], [340, 0.050], [360, 0.050]], LEAN = {};
+const ceil = h => { let i = 0; while (CEIL[i + 1][0] < h) i++; const [a, x] = CEIL[i], [b, y] = CEIL[i + 1]; return x + (y - x) * (h - a) / (b - a); };
+export function tone(c, kind = 0) {
   const r = c.r, g = c.g, b = c.b, l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
   let L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI; if (h < 0) h += 360;
-  const violet = Math.max(0, 1 - Math.abs(((h - 295 + 540) % 360) - 180) / 42); // violets become pale warm stone
-  L = 0.30 + 0.70 * Math.pow(L, 0.86); C *= 0.82 * (1 - 0.86 * violet); const H = (h * (1 - violet) + 75 * violet) * Math.PI / 180; L += 0.05 * violet; A = Math.cos(H) * C; B = Math.sin(H) * C; if (violet > 0.3) { A += 0.004; B += 0.010; }
-  const l2 = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m2 = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s2 = (L - 0.0894841775 * A - 1.291485548 * B) ** 3; const q = v => Math.min(1, Math.max(0, v));
-  return c.setRGB(q(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2), q(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2), q(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.707614701 * s2), THREE.LinearSRGBColorSpace);
+  const grey = Math.max(0, 1 - Math.abs(((h - 298 + 540) % 360) - 180) / 40) * Math.max(0, 1 - Math.max(0, C - 0.05) / 0.09), top = ceil(h); // violet greys only: a true violet stays one, paler
+  L = 0.25 + 0.75 * Math.pow(Math.max(L, 0), 0.88); L += (0.90 - L) * 0.12 * grey; C = top * (1 - Math.exp(-C / top)); A = Math.cos(h * Math.PI / 180) * C * (1 - grey) + 0.004 * grey; B = Math.sin(h * Math.PI / 180) * C * (1 - grey) + 0.016 * grey;
+  const l2 = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m2 = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s2 = (L - 0.0894841775 * A - 1.291485548 * B) ** 3, q = v => Math.min(1, Math.max(0, v));
+  c.setRGB(q(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2), q(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2), q(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.707614701 * s2), THREE.LinearSRGBColorSpace);
+  const to = { [KIND.wood]: PAL.wood, [KIND.brass]: PAL.brass, [KIND.iron]: PAL.metal, [KIND.straw]: PAL.sand }[kind]; return to ? c.lerp(LEAN[kind] ||= new THREE.Color(to), kind === KIND.wood ? 0.5 : 0.45) : c;
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color();
 export function xf(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 }
+/** round things are round when the device can afford it: how many sides for a radius r, when s are asked for */
+export const sides = (s, r) => s < 8 ? s : current().veg < 1 ? (s <= 16 && r > 0.4 ? Math.round(s * 1.5) : s) : Math.max(s, r > 1.4 ? 44 : r > 0.5 ? 30 : r > 0.12 ? 18 : 12), fine = () => current().veg >= 1;
 export const G = {
   box: (w = 1, h = 1, d = 1) => new THREE.BoxGeometry(w, h, d),
   /** box whose base sits on y = 0 */
   slab: (w = 1, h = 1, d = 1) => new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0),
-  cyl: (rt = 1, rb = 1, h = 1, s = 10) => new THREE.CylinderGeometry(rt, rb, h, s >= 9 && s <= 16 && Math.max(rt, rb) > 0.4 ? Math.round(s * 1.5) : s).translate(0, h / 2, 0),
-  cone: (r = 1, h = 1, s = 8) => new THREE.ConeGeometry(r, h, s).translate(0, h / 2, 0),
-  sph: (r = 1, s = 10, t = 8) => new THREE.SphereGeometry(r, s, t),
-  dome: (r = 1, s = 20, t = 8) => new THREE.SphereGeometry(r, s, t, 0, Math.PI * 2, 0, Math.PI / 2),
-  ico: (r = 1, d = 0) => new THREE.IcosahedronGeometry(r, d),
+  cyl: (rt = 1, rb = 1, h = 1, s = 10) => new THREE.CylinderGeometry(rt, rb, h, sides(s, Math.max(rt, rb))).translate(0, h / 2, 0),
+  cone: (r = 1, h = 1, s = 8) => new THREE.ConeGeometry(r, h, sides(s, r)).translate(0, h / 2, 0),
+  sph: (r = 1, s = 10, t = 8) => fine() ? new THREE.SphereGeometry(r, Math.max(s, r > 0.3 ? 24 : r > 0.08 ? 14 : s), Math.max(t, r > 0.3 ? 16 : r > 0.08 ? 10 : t)) : new THREE.SphereGeometry(r, s, t),
+  dome: (r = 1, s = 20, t = 8) => new THREE.SphereGeometry(r, sides(s, r), fine() ? Math.max(t, 12) : t, 0, Math.PI * 2, 0, Math.PI / 2),
+  /** a smooth ball. d: how fine */
+  ico: (r = 1, d = 0) => new THREE.IcosahedronGeometry(r, Math.max(d, r < 0.12 ? 1 : fine() ? (r > 0.3 ? 4 : 2) : 2)),
   oct: (r = 1) => new THREE.OctahedronGeometry(r, 0),
-  tor: (r = 1, t = 0.1, s = 6, n = 32) => new THREE.TorusGeometry(r, t, s, n),
+  tor: (r = 1, t = 0.1, s = 6, n = 32) => new THREE.TorusGeometry(r, t, fine() && t > 0.03 && s > 4 ? Math.max(s, 10) : s, fine() && r > 0.8 && n > 12 ? Math.max(n, 56) : n),
   ring: (a, b, n = 48) => new THREE.RingGeometry(a, b, n).rotateX(-Math.PI / 2),
   arch: (w, h, d, t) => { // flat arch with a semicircular opening
     const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(-w / 2, h); s.lineTo(w / 2, h); s.lineTo(w / 2, 0);
     s.lineTo(w / 2 - t, 0); const r = w / 2 - t; s.lineTo(r, h - t - r); s.absarc(0, h - t - r, r, 0, Math.PI, false); s.lineTo(-r, 0); s.closePath();
     return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -d / 2);
   },
-  rock: (r = 1, seed = 1, d = 1) => { const g = new THREE.IcosahedronGeometry(r, d), p = g.attributes.position, R = rng(seed), map = new Map();
-    for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join(); if (!map.has(k)) map.set(k, 0.72 + R() * 0.5); const s = map.get(k); p.setXYZ(i, p.getX(i) * s, p.getY(i) * s * 0.8, p.getZ(i) * s); } return g; },
+  /** a pebble: round, polished, never twice the same */
+  rock: (r = 1, seed = 1, d = 1) => { const g = new THREE.IcosahedronGeometry(1, Math.min(r < 0.3 ? 2 : fine() ? 4 : 2, d + 3)); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-3), p = q.attributes.position, k = seed * 3.7;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = r * (0.92 + 0.24 * noise3(x * 0.8 + k, y * 0.8, z * 0.8 - k)); p.setXYZ(i, x * s * 1.05, y * s * 0.8, z * s * 0.95); } q.computeVertexNormals(); return q; },
   /** rounded box with soft normals, centred */
   rbox: (w, h, d, r = 0.12, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, r),
-  tube: (pts, r = 0.1, n = 40, s = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, s),
+  tube: (pts, r = 0.1, n = 40, s = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, fine() && r > 0.04 ? Math.max(s, 9) : s),
 };
 
 /** Merge many coloured primitives into one mesh (one draw call). */
 export class Builder {
   constructor(seed = 0) { this.g = []; this.e = []; this.n = seed; }
   _add(list, geo, color, m, k = 1, kind = null) {
-    const lit = list === this.g; let g = geo.index ? geo.toNonIndexed() : geo.clone(), s = null; const fn = typeof color === 'function', n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position;
+    const lit = list === this.g; let kd = 0, g = geo.index ? geo.toNonIndexed() : geo.clone(), s = null; const fn = typeof color === 'function', n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position;
     if (lit) { // which matter, and where each point lies on its piece
       let id = kind == null ? 0 : typeof kind === 'number' ? kind : KIND[kind] ?? 0; if (kind == null) { if (fn) { const o = Math.floor(n / 2); id = kindOf(color(p.getX(o), p.getY(o), p.getZ(o), o), geo); if ((id === KIND.brass && !/^(Box|Cylinder|Torus|Tube|Extrude|RoundedBox|Lathe|Shape)/.test(geo.type)) || id === KIND.tile) id = KIND.stone; } else id = kindOf(color, geo); }
-      const seed = (this.n++ * 37 + 11) % 256; if (geo.userData.aU) { const S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { S[i * 4] = id; S[i * 4 + 1] = seed; S[i * 4 + 3] = 2; } s = { S, U: geo.userData.aU }; } else s = annotate(geo, g, m, id, seed);
+      kd = id; const seed = (this.n++ * 37 + 11) % 256; if (geo.userData.aU) { const S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { S[i * 4] = id; S[i * 4 + 1] = seed; S[i * 4 + 3] = 2; } s = { S, U: geo.userData.aU }; } else s = annotate(geo, g, m, id, seed);
     }
     if (m) g.applyMatrix4(m);
     for (const q of Object.keys(g.attributes)) if (q !== 'position' && q !== 'normal') g.deleteAttribute(q);
     if (!g.attributes.normal) g.computeVertexNormals();
-    if (fn) { for (let i = 0; i < n; i++) { _c.set(color(p.getX(i), p.getY(i), p.getZ(i), i)); if (lit) tone(_c); a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
-    else { _c.set(color); if (lit) tone(_c); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
+    if (fn) { for (let i = 0; i < n; i++) { const q = color(p.getX(i), p.getY(i), p.getZ(i), i); _c.set(q); if (lit && !told(q, _c)) tone(_c, kd); a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
+    else { _c.set(color); if (lit && !told(color, _c)) tone(_c, kd); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData = { s }; list.push(g); return this;
   }
-  /** lit primitive. kind: name of the matter ('stone', 'wood', 'plaster', 'tile', 'brass', 'iron', 'cloth', 'paper', 'leaf', 'leather', 'straw', 'rope', 'floor', 'plain'), guessed from the colour when left out */
+  /** lit primitive. kind: name of the matter ('stone', 'wood', 'plaster', 'tile', 'brass', 'iron', 'cloth', 'paper', 'leaf', 'leather', 'straw', 'rope', 'floor', 'plain'), guessed from the colour when left out. pure(colour) keeps a colour as it is */
   add(geo, color, m, kind = null) { return this._add(this.g, geo, color, m, 1, kind); }
   /** glowing primitive */
   glow(geo, color, m, k = 1.7) { return this._add(this.e, geo, color, m, k); }
@@ -124,8 +145,10 @@ export const glowTex = () => once('gtex', () => {
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.18, 'rgba(255,255,255,.55)'); g.addColorStop(0.45, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(255,255,255,0)');
   x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 });
+/** a glow far from the stage melts with what surrounds it (see THE CALM in env.js) */
+const mist = sh => { sh.uniforms.uCalm = uniforms.uCalm; sh.uniforms.uCalmR = uniforms.uCalmR; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uCalm; uniform vec2 uCalmR; varying float vMist;').replace('void main() {', 'void main() {\n vMist = 1.0 - 0.85 * uCalm.w * smoothstep(uCalmR.x, uCalmR.y, distance(modelMatrix[3].xz, uCalm.xz));'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vMist;').replace('#include <opaque_fragment>', 'outgoingLight *= vMist;\n#include <opaque_fragment>'); }, MIST = () => 'mist';
 export function glow(color, size = 3, opacity = 0.8) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false })); s.material.onBeforeCompile = mist; s.material.customProgramCacheKey = MIST;
   s.scale.setScalar(size); s.userData.noReflect = false; return s;
 }
 
@@ -236,18 +259,10 @@ export function block(kind = 'sys', size = 2, { hash = null, logo = kind === 'sy
 export const villager = (cloak = '#3f56b0', o = {}) => person(cloak, o);
 
 // ---------- architecture helpers that draw into a Builder ----------
-/** slab of a paved ring, with its own coordinates so that the worn border follows the curve */
-function arcSlab(r0, r1, a0, a1, h, seg) {
-  const P = [], N = [], U = [], rm = (r0 + r1) / 2, am = (a0 + a1) / 2, hu = (a1 - a0) / 2 * rm, hv = (r1 - r0) / 2, at = (r, a, y) => [Math.cos(a) * r, y, -Math.sin(a) * r];
-  const quad = (p, n, u) => { for (const i of [0, 1, 2, 0, 2, 3]) { P.push(...p[i]); N.push(...n[i % n.length]); U.push(...u[i]); } }, ch = Math.min(0.045, hv * 0.3);
-  for (let i = 0; i < seg; i++) {
-    const a = a0 + (a1 - a0) * i / seg, b = a0 + (a1 - a0) * (i + 1) / seg, ua = (a - am) * rm, ub = (b - am) * rm, up = [[0, 1, 0]], q = Math.max(r0, 0.001);
-    quad([at(q, a, h), at(r1 - ch, a, h), at(r1 - ch, b, h), at(q, b, h)], up, [[ua, -hv, hu, hv], [ua, hv - ch, hu, hv], [ub, hv - ch, hu, hv], [ub, -hv, hu, hv]]);
-    const n = [[Math.cos(a) * 0.7, 0.7, -Math.sin(a) * 0.7]]; quad([at(r1 - ch, a, h), at(r1, a, h - ch), at(r1, b, h - ch), at(r1 - ch, b, h)], n, [[ua, hv - ch, hu, hv], [ua, hv, hu, hv], [ub, hv, hu, hv], [ub, hv - ch, hu, hv]]);
-    const o = [[Math.cos(a), 0, -Math.sin(a)]]; quad([at(r1, a, h - ch), at(r1, a, 0), at(r1, b, 0), at(r1, b, h - ch)], o, [[ua, hv, hu, hv], [ua, hv, hu, hv], [ub, hv, hu, hv], [ub, hv, hu, hv]]);
-    if (r0 > 0.01) { const m = [[-Math.cos(a), 0, Math.sin(a)]]; quad([at(r0, a, 0), at(r0, a, h), at(r0, b, h), at(r0, b, 0)], m, [[ua, -hv, hu, hv], [ua, -hv, hu, hv], [ub, -hv, hu, hv], [ub, -hv, hu, hv]]); }
-  }
-  for (const [a, s] of [[a0, -1], [a1, 1]]) { const u = (a - am) * rm, n = [[-Math.sin(a) * s, 0, -Math.cos(a) * s]], q = [at(r0, a, 0), at(r1, a, 0), at(r1, a, h), at(r0, a, h)], w = [[u, -hv, hu, hv], [u, hv, hu, hv], [u, hv, hu, hv], [u, -hv, hu, hv]]; quad(s < 0 ? q : q.reverse(), n, s < 0 ? w : w.reverse()); }
+/** the calm disc of a plaza: a flat top, a soft rim, a foot that goes down into the ground. It carries its own coordinates (metres from the centre, radius) for the rings drawn by its matter */
+function disc(r) {
+  const n = fine() ? 128 : 72, prof = [[0, 0, 0, 1], [r - 0.12, 0, 0, 1], [r - 0.06, -0.012, 0.38, 0.92], [r - 0.018, -0.05, 0.78, 0.62], [r, -0.11, 1, 0.08], [r + 0.03, -0.3, 1, 0.1], [r + 0.3, -1.6, 1, 0.1]], P = [], N = [], U = [];
+  for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < n; i++) { const v = (q, k) => { const a = (i + k) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); P.push(c * q[0], q[1], -s * q[0]); N.push(c * q[2], q[3], -s * q[2]); U.push(c * q[0], -s * q[0], r, 0); }, a = prof[j], b = prof[j + 1]; v(a, 0); v(b, 0); v(b, 1); if (a[0] > 0) { v(a, 0); v(b, 1); v(a, 1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.userData.aU = new Float32Array(U); return g;
 }
 /** hanging rope between two points */
@@ -258,41 +273,29 @@ export function banner(b, w, h, color, m, { hem = '#e6b565', tail = true, fold =
   for (const s of [1, -1]) { const g = strip(-w / 2, w / 2, 0, -h, 0.012 * s, tail), t = strip(-w / 2, w / 2, 0, -0.1, 0.02 * s, false); if (s < 0) for (const q of [g, t]) { const p = q.attributes.position; for (let i = 0; i < p.count; i += 3) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, p.getX(i + 1), p.getY(i + 1), p.getZ(i + 1)); p.setXYZ(i + 1, x, y, z); } q.computeVertexNormals(); } b.add(g, color, m, 'cloth'); b.add(t, hem, m, 'cloth'); }
   b.add(new THREE.CylinderGeometry(0.035, 0.035, w + 0.24, 8).rotateZ(Math.PI / 2), PAL.woodD, m, 'wood'); for (const s of [-1, 1]) b.add(G.sph(0.065, 8, 6), hem, (m ? m.clone() : new THREE.Matrix4()).multiply(xf(s * (w / 2 + 0.13), 0, 0)), 'brass'); return b;
 }
-const DARKWOOD = '#5e4038';
+/** a soft gable: two thin slopes that meet, w wide, h high, d deep. The foot of the slopes is at y = 0 */
+const gable = (w, h, d, t = 0.1) => { const s = new THREE.Shape(), a = w / 2, k = t * Math.hypot(a, h) / a; s.moveTo(-a, 0); s.quadraticCurveTo(-a - 0.04, k * 0.5, -a, k * 0.8); s.lineTo(-a * 0.10, h * 0.90 + k); s.quadraticCurveTo(0, h + k, a * 0.10, h * 0.90 + k); s.lineTo(a, k * 0.8); s.quadraticCurveTo(a + 0.04, k * 0.5, a, 0); s.lineTo(0, h); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, -d / 2); };
 export const arch = {
+  /** a small white house: porcelain walls, a soft pale roof, one oak door, one warm window */
   house(b, x, y, z, ry = 0, s = 1, roof = PAL.roof, wall = PAL.plaster) {
-    const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z).scale(new THREE.Vector3(s, s, s)), at = m => M.clone().multiply(m), D = new THREE.Color(roof).multiplyScalar(0.7);
-    b.add(G.slab(2.62, 0.5, 2.22), PAL.stone, at(xf(0, -0.5, 0)), 'stone'); b.add(G.slab(2.4, 1.72, 2), wall, at(xf(0, -0.1, 0)), 'plaster');
-    // timber frame
-    for (const i of [-1, 1]) for (const j of [-1, 1]) b.add(G.slab(0.16, 1.72, 0.16), DARKWOOD, at(xf(i * 1.17, -0.08, j * 0.97)), 'wood');
-    for (const j of [-1, 1]) { b.add(G.box(2.36, 0.13, 0.12), DARKWOOD, at(xf(0, 1.55, j * 1.0)), 'wood'); b.add(G.box(2.36, 0.12, 0.1), DARKWOOD, at(xf(0, 0.04, j * 1.0)), 'wood'); b.add(G.box(0.12, 0.13, 1.96), DARKWOOD, at(xf(j * 1.2, 1.55, 0)), 'wood'); }
-    b.add(G.box(0.1, 1.1, 0.07), DARKWOOD, at(xf(-0.02, 0.8, 1.0)), 'wood');
-    // roof: overhanging eaves, tiles, a finial
-    b.add(new THREE.CylinderGeometry(1.75, 1.86, 0.14, 4, 1).rotateY(Math.PI / 4), D, at(xf(0, 1.62, 0, 0, 0, 0, 1.12, 1, 0.98)), 'wood'); b.add(new THREE.CylinderGeometry(0.07, 1.78, 1.24, 4, 1).rotateY(Math.PI / 4), roof, at(xf(0, 2.3, 0, 0, 0, 0, 1.12, 1, 0.98)), 'tile'); b.add(G.sph(0.1, 8, 6), '#e6b565', at(xf(0, 2.97, 0)), 'brass');
-    b.add(G.slab(0.32, 0.86, 0.32), PAL.stone, at(xf(0.6, 2.0, -0.3)), 'stone'); b.add(G.slab(0.42, 0.1, 0.42), PAL.stoneD, at(xf(0.6, 2.84, -0.3)), 'stone');
-    // door and windows
-    b.add(G.slab(0.64, 1.04, 0.07), DARKWOOD, at(xf(-0.55, -0.12, 0.99)), 'wood'); b.add(G.slab(0.5, 0.95, 0.09), '#8a4f3c', at(xf(-0.55, -0.12, 1.0)), 'wood'); b.add(G.sph(0.035, 6, 5), '#e6b565', at(xf(-0.38, 0.36, 1.06)), 'brass'); b.add(G.slab(0.8, 0.14, 0.36), PAL.stoneL, at(xf(-0.55, -0.28, 1.16)), 'stone');
-    const win = (m, w = 0.42) => { b.glow(G.box(w, 0.42, 0.05), PAL.lamp, m, 1.5); for (const i of [-1, 1]) { b.add(G.box(0.06, 0.52, 0.1), DARKWOOD, m.clone().multiply(xf(i * (w / 2 + 0.02), 0, 0.01)), 'wood'); b.add(G.box(0.19, 0.46, 0.04), D, m.clone().multiply(xf(i * (w / 2 + 0.16), 0, 0.02)), 'wood'); } b.add(G.box(w + 0.1, 0.06, 0.1), DARKWOOD, m.clone().multiply(xf(0, 0.24, 0.01)), 'wood'); b.add(G.box(w + 0.18, 0.07, 0.16), DARKWOOD, m.clone().multiply(xf(0, -0.24, 0.03)), 'wood'); b.add(G.box(0.035, 0.42, 0.07), DARKWOOD, m, 'wood'); b.add(G.box(w, 0.035, 0.07), DARKWOOD, m, 'wood'); };
-    win(at(xf(0.5, 0.85, 1.01))); win(at(xf(1.21, 0.85, 0, 0, Math.PI / 2))); win(at(xf(-1.21, 0.85, 0.1, 0, -Math.PI / 2)));
+    const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z).scale(new THREE.Vector3(s, s, s)), at = m => M.clone().multiply(m), D = new THREE.Color(roof).lerp(_c.set(PAL.roof), 0.6), W = new THREE.Color(wall).lerp(_c.set(PAL.plaster), 0.75), side = new THREE.Shape([[-1.12, 0], [1.12, 0], [0, 1.0]].map(p => new THREE.Vector2(...p)));
+    b.add(G.rbox(2.56, 0.7, 2.16, 0.08), PAL.stoneL, at(xf(0, -0.32, 0)), 'stone'); b.add(G.rbox(2.36, 1.75, 1.96, 0.1), W, at(xf(0, 0.78, 0)), 'plaster'); b.add(new THREE.ExtrudeGeometry(side, { depth: 1.9, bevelEnabled: false }).translate(0, 0, -0.95), W, at(xf(0, 1.6, 0)), 'plaster');
+    b.add(gable(2.86, 1.16, 2.3), D, at(xf(0, 1.55, 0)), 'plaster'); b.add(G.rbox(0.56, 1.08, 0.08, 0.035), PAL.wood, at(xf(-0.48, 0.5, 0.97)), 'wood'); b.add(G.sph(0.03, 8, 6), PAL.brass, at(xf(-0.3, 0.5, 1.02)), 'brass'); b.add(G.rbox(0.8, 0.12, 0.34, 0.04), PAL.stoneL, at(xf(-0.48, -0.06, 1.12)), 'stone');
+    const win = (m, w = 0.42, h = 0.56) => { b.add(G.rbox(w + 0.12, h + 0.12, 0.05, 0.02), PAL.plaster, m, 'plaster'); b.glow(G.rbox(w, h, 0.05, 0.02), PAL.lamp, m.clone().multiply(xf(0, 0, 0.012)), 1.05); }; win(at(xf(0.5, 0.86, 0.97))); win(at(xf(1.17, 0.86, 0, 0, Math.PI / 2)), 0.5); win(at(xf(-1.17, 0.86, 0.1, 0, -Math.PI / 2)), 0.5);
+    b.glow(new THREE.CircleGeometry(0.15, 18), PAL.lamp, at(xf(0, 1.98, 0.956)), 1.05);
   },
+  /** a low garden light: a slim pale foot, a small globe of frosted glass. h is the height of the tall lamps it replaces */
   lamp(b, x, y, z, h = 2.2, col = PAL.lamp) {
-    b.add(G.cyl(0.15, 0.19, 0.14, 8), PAL.stoneD, xf(x, y, z), 'stone'); b.add(G.cyl(0.05, 0.075, h, 8), PAL.dark, xf(x, y, z), 'iron'); b.add(G.cyl(0.085, 0.06, 0.12, 8), '#b98a4a', xf(x, y + h * 0.62, z), 'brass'); b.add(G.cyl(0.17, 0.08, 0.07, 8), PAL.dark, xf(x, y + h - 0.05, z), 'iron');
-    for (const i of [-1, 1]) for (const j of [-1, 1]) b.add(G.box(0.025, 0.34, 0.025), PAL.dark, xf(x + i * 0.125, y + h + 0.18, z + j * 0.125), 'iron'); b.add(G.box(0.34, 0.05, 0.34), PAL.dark, xf(x, y + h + 0.36, z), 'iron'); b.add(G.cone(0.25, 0.2, 4), PAL.dark, xf(x, y + h + 0.38, z, 0, Math.PI / 4), 'iron'); b.add(G.sph(0.045, 6, 5), '#b98a4a', xf(x, y + h + 0.6, z), 'brass');
-    b.glow(G.box(0.2, 0.31, 0.2), col, xf(x, y + h + 0.17, z), 2.3);
+    const H = 0.26 + h * 0.16; b.add(G.cyl(0.045, 0.075, H, 10), PAL.stoneL, xf(x, y, z), 'plaster'); b.add(G.cyl(0.075, 0.05, 0.035, 10), PAL.brass, xf(x, y + H - 0.01, z), 'brass'); b.glow(G.sph(0.105, 14, 10), new THREE.Color(col).lerp(_c.set(PAL.lamp), 0.7), xf(x, y + H + 0.11, z), 1.25);
   },
-  /** round paved plaza: worn slabs in rings, thin brass inlays between them, top at y */
-  plaza(b, r, y = 0, c1 = PAL.stoneL, c2 = PAL.stone, rings = 4) {
-    b.add(G.cyl(r, r + 0.8, 1.6, 48), new THREE.Color(c2).multiplyScalar(0.72), xf(0, y - 1.62, 0), 'stone');
-    const R = rng(r * 100 | 0), a = new THREE.Color(c1), d = new THREE.Color(c2), hue = new THREE.Color();
-    for (let i = 0; i < rings; i++) { const r0 = r * i / rings, r1 = r * (i + 1) / rings - 0.09, n = Math.max(6, Math.round((i + 0.7) * 8)), seg = Math.max(3, Math.ceil(54 / n));
-      for (let k = 0; k < n; k++) { const a0 = k / n * Math.PI * 2 + i * 0.2, a1 = (k + 0.965) / n * Math.PI * 2 + i * 0.2, h = 0.1 + R() * 0.05, t = R() * 0.6, key = i > 0 && i < rings - 1 && k % 4 === 0 ? 0.2 : 0;
-        b.add(arcSlab(r0 > 0.01 ? r0 : 0, r1, a0, a1, h, seg), hue.copy(a).lerp(d, Math.min(1, t + key)).multiplyScalar(1.06 - 0.14 * i / rings).clone(), xf(0, y - 0.07, 0), 'floor'); }
-      if (i < rings - 1) b.add(G.ring(r1 + 0.012, r1 + 0.078, 72), '#c08a4a', xf(0, y + 0.022, 0), 'brass'); }
-  },
-  stairs(b, x, y, z, ry, n, w = 3, c = PAL.stoneL) { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), k = new THREE.Color(c).multiplyScalar(0.8); for (let i = 0; i < n; i++) { b.add(G.slab(w, 0.24, 0.62), k, M.clone().multiply(xf(0, -(i + 1) * 0.3, i * 0.55)), 'stone'); b.add(G.slab(w + 0.08, 0.09, 0.67), c, M.clone().multiply(xf(0, -(i + 1) * 0.3 + 0.23, i * 0.55 + 0.015)), 'floor'); } },
+  /** the plaza of an island: one calm disc of pale stone, its top at y. Thin rings, fine marks near the rim and a trace of brass are drawn by its matter (see surface.js). c1 only tints it a little; c2 and rings belong to the old paving */
+  plaza(b, r, y = 0, c1 = PAL.stoneL) { const g = disc(r), c = new THREE.Color(PAL.stoneL).lerp(tone(_c.set(c1)), 0.12); c.pure = true; b.add(g, c, xf(0, y, 0), 'plaza'); },
+  /** a flight of thin pale steps going down */
+  stairs(b, x, y, z, ry, n, w = 3, c = PAL.stoneL) { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), k = new THREE.Color(c).lerp(_c.set(PAL.stoneL), 0.7); for (let i = 0; i < n; i++) b.add(G.rbox(w, 0.36, 0.72, 0.045), k, M.clone().multiply(xf(0, -(i + 1) * 0.3 + 0.12, i * 0.55 + 0.03)), 'floor'); },
+  /** a landing stage of light oak on slim posts */
   dock(b, x, y, z, ry, len = 9, w = 2.2) {
-    const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), at = m => M.clone().multiply(m), R = rng(len * 31 + w * 7 | 0); for (let i = 0; i < len / 0.55; i++) b.add(G.box(w + (R() - 0.5) * 0.14, 0.12, 0.47), i % 3 ? PAL.wood : '#a06d4e', at(xf((R() - 0.5) * 0.05, (R() - 0.5) * 0.02, i * 0.55, 0, (R() - 0.5) * 0.03, 0)), 'wood');
-    for (const s of [-1, 1]) b.add(G.box(0.16, 0.16, len), PAL.woodD, at(xf(s * w * 0.36, -0.14, len / 2 - 0.2)), 'wood');
-    let prev = {}; for (let i = 0; i <= len; i += 3) for (const s of [-1, 1]) { b.add(G.cyl(0.13, 0.15, 3.4, 8), PAL.woodD, at(xf(s * w * 0.48, -2.6, i)), 'wood'); b.add(G.cyl(0.15, 0.15, 0.05, 8), '#8d6250', at(xf(s * w * 0.48, 0.8, i)), 'wood'); b.add(G.tor(0.15, 0.028, 5, 12).rotateX(Math.PI / 2), '#c9a273', at(xf(s * w * 0.48, 0.55, i)), 'rope'); const p = new THREE.Vector3(s * w * 0.48, 0.55, i).applyMatrix4(M); if (prev[s]) rope(b, prev[s].toArray(), p.toArray(), 0.16, 0.026); prev[s] = p; }
+    const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), at = m => M.clone().multiply(m), n = Math.max(2, Math.round(len / 1.1)); for (let i = 0; i < n; i++) b.add(G.rbox(w, 0.1, len / n - 0.03, 0.03), i % 2 ? PAL.wood : '#d3b28a', at(xf(0, 0, (i + 0.5) * len / n - 0.27)), 'wood');
+    for (const s of [-1, 1]) { b.add(G.box(0.1, 0.12, len - 0.1), PAL.woodD, at(xf(s * w * 0.42, -0.1, len / 2 - 0.27)), 'wood'); for (let i = 0; i <= len; i += Math.max(3, len - 0.7)) b.add(G.cyl(0.075, 0.085, 3.3, 12), PAL.stoneL, at(xf(s * w * 0.47, -2.75, i)), 'plaster'); }
   },
 };
+

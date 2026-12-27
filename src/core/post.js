@@ -12,20 +12,10 @@ import { bake } from './render_bake.js';
 import { TONE_GLSL, GRADE } from './render_tone.js';
 import { clamp, damp } from './noise.js';
 
+// One film for the whole voyage: neutral shadows, whites that stay white, almost no vignette. The hours change the light, not the lens.
 // lo, hi: tints added to the shadows and multiplied on the lights; k contrast, s saturation, e exposure, v vignette, b glow, w shafts
-const LOOKS = {
-  title: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  sea: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  storm: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 0.95, v: 0.22, b: 0.7, w: 0.6 },
-  forge: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  phares: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  ancre: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  fourches: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  jumeaux: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  genesis: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  pali: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-  observatoire: { lo: [0.004, 0.006, 0.016], hi: [1.02, 1.0, 0.97], k: 0.16, s: 1.04, e: 1.0, v: 0.22, b: 0.7, w: 0.6 },
-};
+const film = o => ({ lo: [0.002, 0.003, 0.006], hi: [1.008, 1.0, 0.988], k: 0.13, s: 1.05, e: 1.0, v: 0.10, b: 0.62, w: 0.5, ...o });
+const LOOKS = { title: film({ w: 0.6 }), sea: film({ w: 0.6 }), storm: film({ s: 0.92, e: 0.95, v: 0.2, b: 0.75 }), forge: film(), phares: film(), ancre: film(), fourches: film(), jumeaux: film(), genesis: film(), pali: film(), observatoire: film({ b: 0.7 }) };
 const flat = l => [...l.lo, ...l.hi, l.k, l.s, l.e, l.v, l.b, l.w];
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -62,7 +52,7 @@ const FINAL = luma => `${SAFE}${DEPTH}${IGN}${TONE_GLSL} varying vec2 vUv; unifo
     float z = texture2D(tDepth,uv).r, d = lin(z);
     if (uOn.y > 0.5) { // miniature photograph
       vec4 b = texture2D(tDof,uv); float coc = clamp((abs(d-uFocus.x)-uFocus.y)/uFocus.z,0.0,1.0)*uFocus.w*(z < 1.0 ? 1.0 : 0.38)*(1.0-glass); c = mix(c, b.rgb, clamp(max(smoothstep(0.06,0.42,coc), b.a*1.4), 0.0, 1.0)); }
-    if (uOn.x > 0.5 && z < 1.0) { // contact shadows, tinted: indigo, never black, and never on what glows
+    if (uOn.x > 0.5 && z < 1.0) { // contact shadows: the grey of the sky light, never black, and never on what glows
       float s = 0.0, w = 1e-4; for (int i=0;i<4;i++){ vec2 t = texture2D(tAO, uv+(vec2(i&1,i>>1)-0.5)*uPx*1.6).rg; float k = 1.0/(0.02+abs(t.g-d)/d); s += t.r*k; w += k; } float ao = s/w; ao = mix(ao, 1.0, max(glass, smoothstep(0.9,2.2,max(c.r,max(c.g,c.b))))); c *= mix(uAoTint, vec3(1.0), ao); }
     if (uSpeed > 0.001) { // speed: the edges stretch, thin streaks of air pass by
       vec2 e = (vUv-0.5)*vec2(uAsp,1.0); float m = smoothstep(0.34,0.95,length(e))*uSpeed; if (m > 0.003) { vec3 s = c; float j = ign(gl_FragCoord.xy); for (int i=1;i<8;i++) s += safe(texture2D(tC, vUv-(vUv-0.5)*(float(i)+j-0.5)*0.0125*m).rgb); c = s/8.0; float an = atan(e.y,e.x)*64.0, id = floor(an), h = fract(sin(id*78.233)*43758.5453), ln = smoothstep(0.34,0.02,abs(fract(an)-0.5)); float run = fract(length(e)*0.55-uTime*(1.5+h*1.8)+h*7.0); c += vec3(0.80,0.90,1.0)*step(0.80,h)*ln*smoothstep(0.0,0.6,run)*smoothstep(1.0,0.80,run)*m*m*0.24; } }
@@ -71,7 +61,7 @@ const FINAL = luma => `${SAFE}${DEPTH}${IGN}${TONE_GLSL} varying vec2 vUv; unifo
     vec3 glow = texture2D(tBloom,uv).rgb*uGlow; c += glow; if (uOn.z > 0.5) c += texture2D(tShaft,uv).rgb*uShaftC*(0.22+0.78*smoothstep(12.0,320.0,d)); // little air, little light, in front of what is near
     c += ring*vec3(1.0,0.86,0.62)*0.30; c *= uExp*(1.0+ring*0.45);
     vec3 g = sqrt(sysTone(c)); g = sysGrade(g, uLo, uHi, uK, uSat);
-    vec2 v = vUv-0.5; float vg = smoothstep(0.10,0.78,dot(v,v)*1.35)*uVig; g *= mix(vec3(1.0), vec3(0.42,0.38,0.60), vg); g += uFlash;
+    vec2 v = vUv-0.5; float vg = smoothstep(0.10,0.78,dot(v,v)*1.35)*uVig; g *= mix(vec3(1.0), vec3(0.62,0.64,0.70), vg); g += uFlash;
     c = g*g; c = mix(c*12.92, 1.055*pow(max(c,vec3(0.0031308)),vec3(1.0/2.4))-0.055, step(0.0031308,c));
     c += (fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.0,vec2(12.9898,78.233)))*43758.5453)-0.5)*0.0065; // grain, it also hides the steps of the gradients
     gl_FragColor = vec4(c, ${luma ? 'dot(c, vec3(0.299,0.587,0.114))' : '1.0'}); }`;
@@ -88,8 +78,8 @@ export class Post {
     this.reduced = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; this.tri = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)).setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2))); this.tri.frustumCulled = false; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.passes = 0;
     const V = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);
     this.s = { tDepth: { value: null }, uPr: { value: V() }, uNF: { value: new THREE.Vector2(0.3, 2400) }, uFocus: { value: V(10, 10, 10, 0) }, uAsp: { value: 1 }, uTime: { value: 0 } }; // shared by several passes
-    this.fu = { ...this.s, tC: { value: null }, tAO: { value: null }, tBloom: { value: null }, tShaft: { value: null }, tDof: { value: null }, uPx: { value: new THREE.Vector2() }, uOn: { value: V() }, uPulse: { value: V() }, uCen: { value: V(0.5, 0.5) }, uLo: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3(1, 1, 1) }, uShaftC: { value: new THREE.Color() }, uAoTint: { value: new THREE.Vector3(0.30, 0.25, 0.47) }, uVig: { value: 1 }, uFlash: { value: 0 }, uK: { value: GRADE.k }, uSat: { value: GRADE.s }, uExp: { value: 1.08 }, uGlow: { value: 1 }, uSpeed: { value: 0 } };
-    this.grade = { uniforms: this.fu }; this.th = { value: 1.3 }; this.f = { p: null, v: new THREE.Vector3(), z: 20, r: 12, range: 12, blur: 0, want: 0 }; this.crisp = null; /* the place where the soft horizon is switched off */ this.sp = { v: 0, want: 0 }; this.pu = { t: 9, k: 0, p: null }; this.lookId = null; this.lk = flat(LOOKS.title); this._v = new THREE.Vector3(); this.w = this.h = 4;
+    this.fu = { ...this.s, tC: { value: null }, tAO: { value: null }, tBloom: { value: null }, tShaft: { value: null }, tDof: { value: null }, uPx: { value: new THREE.Vector2() }, uOn: { value: V() }, uPulse: { value: V() }, uCen: { value: V(0.5, 0.5) }, uLo: { value: new THREE.Vector3() }, uHi: { value: new THREE.Vector3(1, 1, 1) }, uShaftC: { value: new THREE.Color() }, uAoTint: { value: new THREE.Vector3(0.44, 0.44, 0.48) }, uVig: { value: 1 }, uFlash: { value: 0 }, uK: { value: GRADE.k }, uSat: { value: GRADE.s }, uExp: { value: 1.08 }, uGlow: { value: 1 }, uSpeed: { value: 0 } };
+    this.grade = { uniforms: this.fu }; this.th = { value: 1.8 }; this.f = { p: null, v: new THREE.Vector3(), z: 20, r: 12, range: 12, blur: 0, want: 0 }; this.crisp = null; /* the place where the soft horizon is switched off */ this.sp = { v: 0, want: 0 }; this.pu = { t: 9, k: 0, p: null }; this.lookId = null; this.lk = flat(LOOKS.title); this._v = new THREE.Vector3(); this.w = this.h = 4;
   }
   // ---------- what the others call ----------
   focus(point, { range = 12, blur = 1 } = {}) { const f = this.f; if (point) { f.v.copy(point); f.p = f.v; f.range = range; f.want = clamp(blur, 0, 1.5); } else f.want = 0; }
@@ -125,10 +115,10 @@ export class Post {
     const g = globalThis.__game, f = this.f, s = this.s, fu = this.fu, cam = this.camera; this.time += dt; s.uTime.value = this.reduced ? 0 : this.time % 1000;
     const place = this.place(); if (place !== this._place) { if (this._place !== undefined) this.lookId = null; this._place = place; } // a new place brings back its own look: a storm never follows the player inside a chapter
     const id = this.lookId || (g?.mode === 'level' && LOOKS[g.level?.id] ? g.level.id : g?.mode === 'title' ? 'title' : 'sea'), L = LOOKS[id]; if (id !== this._lk) { this._lk = id; this._to = flat(L); if (g?.env) g.env.stormTarget = id === 'storm' ? 1 : 0; } const k = 1 - Math.exp(-dt * 2.2), v = this.lk; for (let i = 0; i < v.length; i++) v[i] += (this._to[i] - v[i]) * (this.time < 0.3 ? 1 : k);
-    const n = U.uNight.value; fu.uLo.value.set(v[0], v[1], v[2]); fu.uHi.value.set(v[3], v[4], v[5]); fu.uK.value = v[6]; fu.uSat.value = v[7] * (1 - 0.06 * n); fu.uExp.value = this.exposure * v[8] * (1 + 0.10 * n); fu.uVig.value = v[9]; fu.uGlow.value = v[10] * (0.95 + 0.25 * n); this.th.value = 1.3 - 0.42 * n; /* at night a small lamp is enough to glow */ this.wsh = v[11];
+    const n = U.uNight.value; fu.uLo.value.set(v[0], v[1], v[2]); fu.uHi.value.set(v[3], v[4], v[5]); fu.uK.value = v[6]; fu.uSat.value = v[7] * (1 - 0.06 * n); fu.uExp.value = this.exposure * v[8] * (1 + 0.10 * n); fu.uVig.value = v[9]; fu.uGlow.value = v[10] * (0.95 + 0.25 * n); this.th.value = 1.8 - 0.85 * n; /* sunlit stone never glows; at night a small lamp is enough */ this.wsh = v[11];
     // focus: glides from one subject to the next
     let z = 0, R = f.range, W = 0; const crisp = this.crisp === place; if (f.p && !crisp) { z = this.depthOf(f.v); W = f.want; }
-    if (W === 0 && !crisp && g?.mode === 'level' && g.rig?.look) { const G = g.rig, d = G.pos.distanceTo(G.look) * (G.fit?.().back || 1); z = d; R = clamp(d * 0.45, 9, 26); W = 0.52; } // the whole stage stays sharp, only the far shore softens
+    if (W === 0 && !crisp && g?.mode === 'level' && g.rig?.look) { const G = g.rig, d = G.pos.distanceTo(G.look) * (G.fit?.().back || 1); z = d; R = clamp(d * 0.62, 15, 36); W = 0.46; } // the whole stage stays sharp, only the far shore softens
     if (W > 0) { if (f.blur < 0.02) { f.z = z; f.r = R; } f.z = damp(f.z, z, 5, dt); f.r = damp(f.r, R, 5, dt); } f.blur = damp(f.blur, W, 3.5, dt); if (W === 0 && f.blur < 0.01) { f.p = null; f.blur = 0; } s.uFocus.value.set(f.z, f.r, Math.max(3, f.r * 1.1 + f.z * 0.35), f.blur);
     this.sp.v = damp(this.sp.v, this.sp.want, this.sp.want > this.sp.v ? 3.5 : 2.2, dt); fu.uSpeed.value = this.reduced ? 0 : this.sp.v;
     const p = this.pu; p.t += dt; const pk = clamp(p.t / 0.95), pe = 1 - (1 - pk) * (1 - pk); fu.uPulse.value.set(0.04 + pe * 1.25, pk < 1 ? p.k * (1 - pk) * (1 - pk) * Math.min(1, p.t * 14) * (this.reduced ? 0.35 : 1) : 0, this.reduced ? 0 : 1, 0); if (p.t < 1 && p.p) { this._v.copy(p.p).project(cam); fu.uCen.value.set(clamp(this._v.x * 0.5 + 0.5, -0.2, 1.2), clamp(this._v.y * 0.5 + 0.5, -0.2, 1.2), 0, 0); } else if (p.t < 1) fu.uCen.value.set(0.5, 0.5, 0, 0);

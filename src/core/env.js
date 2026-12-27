@@ -14,6 +14,20 @@
 //   uni       extra uniforms { name: { value } }; declare them yourself in `pars`
 //   pars      GLSL declarations (functions, uniforms) placed at the top of the fragment shader
 //   key       a name shared by all materials that use the same GLSL, so that they share one program
+//
+// THE CALM. Behind a lesson the scenery steps back. env.calm() melts what is far from the stage into the light of the moment, like morning mist
+// round a model: the colours leave first, then the contrast, and a pale silhouette stays. It works at every hour and on every material (ground, plants,
+// water, people, glows).
+//   env.calm({ x, z, r0, r1, k })   x, z: centre of the stage in the coordinates of the world (ctx.world([0, 0, 0]) gives them)
+//                                   r0: metres round it where nothing changes; r1: metres from which the mist is complete
+//                                   k: 0 = nothing melts, 0.5 = a quiet background, 1 = hardly more than light. Even at 1 the shapes stay readable
+//   env.calm({ k: 0.8 })            what is not given keeps the default of the island
+//   env.calm({ ... }, 2.5)          eased over 1.2 s, or over the seconds you give (0 = at once)
+//   env.calm('isle')                back to what the island had when it began
+//   env.calm(null)                  nothing melts any more
+// A chapter gets it by itself when it begins (its plaza, k = 0.5: see CALM below) and loses it in flight: call it only when a beat needs more or less.
+// In a shader written by hand, HAZE_GLSL gives sysHaze() (haze and calm at once, xyz = colour, w = amount) or, one by one, sysAir(), sysCalm(world position)
+// and sysMelt(colour, light, amount).
 import * as THREE from 'three';
 import { clamp, lerp } from './noise.js';
 import { current } from './quality.js';
@@ -46,20 +60,24 @@ export const uniforms = {
   uBounce: { value: C('#000000') }, // light sent back by the ground
   uCloudOff: { value: new THREE.Vector4(0, 0, 0.0017, 0.4) }, // drift (x, z), scale and strength of the shadows of clouds
   tNoise: maps.tNoise,
-  uCalm: { value: new THREE.Vector4(0, 0, 0, 0) }, // the stage (x, y, z) and how much the rest melts into the light, 0..1
-  uCalmR: { value: new THREE.Vector2(16, 40) }, // radius of the stage, radius where only the light is left
+  uCalm: { value: new THREE.Vector4(0, 0, 0, 0) }, // see THE CALM above: centre of the stage (x, y, z), strength 0..1
+  uCalmR: { value: new THREE.Vector2(18, 52) }, // radius of the stage, radius where the mist is complete
 };
 
-// t: 0 = golden sunset ... 1 = deep starry night. The night falls as the chapters are completed.
+// t: 0 = clear afternoon, 0.17 = late afternoon, 0.32 = golden end of day, 0.47 = pink dusk, 0.64 = blue hour, 0.84 = nightfall, 1 = starry night.
+// The night falls as the chapters are completed. The mood is carried by the sky and the haze; what lights the objects stays almost white at every hour.
 // ki, hi: strength of the key and of the sky; fs, fa: tint of the sky light on the sun side and away from it; bo: bounce of the ground
 const KEYS = [
-  { t: 0.0, top: '#4a8fdc', mid: '#9cc9ee', low: '#d7e9f2', hor: '#fff0d8', anti: '#c4d9ee', sun: '#ffe9bd', key: '#fff0d6', ki: 3.9, hs: '#d2e2ff', hg: '#a9a79c', hi: 1.75, fs: '#fff1df', fa: '#cfdfff', bo: '#e6cfa6', bk: 0.34, el: 26, night: 0.0, fog: 0.0021, sea: '#1a84a8', shal: '#7fe3d6' },
-  { t: 0.22, top: '#3f7fd2', mid: '#a5c4ea', low: '#ffe0c2', hor: '#ffd39a', anti: '#d3cbe4', sun: '#ffcf8a', key: '#ffe0b4', ki: 3.9, hs: '#cbdaff', hg: '#a89a94', hi: 1.65, fs: '#ffe9cf', fa: '#c7d6ff', bo: '#e4b98e', bk: 0.34, el: 14, night: 0.05, fog: 0.0021, sea: '#17759c', shal: '#73d6cc' },
-  { t: 0.42, top: '#2f5fae', mid: '#8f9fd6', low: '#ffbf9f', hor: '#ffc08a', anti: '#a9a6d0', sun: '#ff9f66', key: '#ffcaa0', ki: 3.5, hs: '#b9c8fb', hg: '#8d8390', hi: 1.6, fs: '#ffd9bf', fa: '#b9c8fb', bo: '#d39d86', bk: 0.32, el: 5, night: 0.25, fog: 0.0021, sea: '#155f8a', shal: '#5fbfc0' },
-  { t: 0.6, top: '#15356f', mid: '#4a6bb0', low: '#b495b8', hor: '#f0b294', anti: '#5f79b4', sun: '#e0846a', key: '#cfdcff', ki: 2.9, hs: '#9db4f0', hg: '#5c6385', hi: 1.5, fs: '#e8cfd6', fa: '#a5baf6', bo: '#8a7d9c', bk: 0.26, el: -4, night: 0.62, fog: 0.0020, sea: '#103f6e', shal: '#3c93a6' },
-  { t: 0.8, top: '#0a1f4a', mid: '#24508f', low: '#5a86b8', hor: '#b7bcc8', anti: '#35649c', sun: '#6a5a78', key: '#cadbff', ki: 3.0, hs: '#8aa6ec', hg: '#414f7c', hi: 1.5, fs: '#cfd6ec', fa: '#9fb6f4', bo: '#566a94', bk: 0.24, el: -10, night: 0.9, fog: 0.0019, sea: '#0c2f58', shal: '#2f7f98' },
-  { t: 1.0, top: '#050f2a', mid: '#12305f', low: '#2b5a8a', hor: '#7fa3c4', anti: '#23507f', sun: '#2a3560', key: '#d2e0ff', ki: 3.1, hs: '#7e9ae2', hg: '#34406e', hi: 1.5, fs: '#b9c6ee', fa: '#96aef0', bo: '#425888', bk: 0.22, el: -16, night: 1.0, fog: 0.0018, sea: '#08213f', shal: '#267088' },
+  { t: 0.00, top: '#4790dd', mid: '#97c8ef', low: '#cfe6f3', hor: '#fdf1dc', anti: '#c3dcef', sun: '#fff0cf', key: '#fff3e0', ki: 3.9, hs: '#d6e5ff', hg: '#b9b5a6', hi: 1.80, fs: '#fff3e4', fa: '#d3e2ff', bo: '#e8d5b0', bk: 0.36, el: 30, night: 0.00, fog: 0.0021, sea: '#2391b0', shal: '#8fe3d8' },
+  { t: 0.17, top: '#3f86d4', mid: '#9ecaee', low: '#e6e7e4', hor: '#ffe6bf', anti: '#c9d8ea', sun: '#ffe0a8', key: '#ffeccb', ki: 3.9, hs: '#d2e1ff', hg: '#b5ac9b', hi: 1.75, fs: '#ffeeda', fa: '#cfdfff', bo: '#e8cda2', bk: 0.36, el: 20, night: 0.02, fog: 0.0021, sea: '#2189ab', shal: '#86ddd2' },
+  { t: 0.32, top: '#3d78c2', mid: '#a3c4e4', low: '#ffe0b8', hor: '#ffcf8f', anti: '#cfd2e0', sun: '#ffc278', key: '#ffdcae', ki: 3.8, hs: '#cddcfb', hg: '#ae9f90', hi: 1.70, fs: '#ffe6c8', fa: '#cbdafa', bo: '#e6be90', bk: 0.35, el: 12, night: 0.08, fog: 0.0021, sea: '#1f7ea2', shal: '#7ad2c9' },
+  { t: 0.47, top: '#34639f', mid: '#98b0d8', low: '#f7c9bd', hor: '#ffc6a0', anti: '#b3b9d6', sun: '#ffa988', key: '#ffd6c0', ki: 3.5, hs: '#c4d2f6', hg: '#9a949c', hi: 1.65, fs: '#ffe0d4', fa: '#c3d1f6', bo: '#d9b4a2', bk: 0.32, el: 4, night: 0.28, fog: 0.0021, sea: '#21719a', shal: '#72c2c6' },
+  { t: 0.64, top: '#1d437f', mid: '#4f7dbb', low: '#a9bbd6', hor: '#f3d0b8', anti: '#6f93c4', sun: '#e8a48c', key: '#dde8ff', ki: 3.0, hs: '#aac2f4', hg: '#76829c', hi: 1.60, fs: '#e4e2ee', fa: '#b3c8f8', bo: '#8f9bb8', bk: 0.28, el: -4, night: 0.62, fog: 0.0020, sea: '#185a8a', shal: '#519fb4' },
+  { t: 0.84, top: '#0f2a5c', mid: '#2a5c9c', low: '#6d9bc8', hor: '#c3d3de', anti: '#4577ae', sun: '#7a7796', key: '#d3e1ff', ki: 3.0, hs: '#98b3f0', hg: '#5a6b90', hi: 1.60, fs: '#d4dff4', fa: '#a9c0f7', bo: '#6d86ae', bk: 0.26, el: -10, night: 0.90, fog: 0.0019, sea: '#11416f', shal: '#3f8fa8' },
+  { t: 1.00, top: '#081a3e', mid: '#1a4076', low: '#3f74a6', hor: '#93b7d3', anti: '#2f6296', sun: '#2f3f6c', key: '#dbe6ff', ki: 3.1, hs: '#8ba8ea', hg: '#4a5c86', hi: 1.60, fs: '#c3d2f2', fa: '#a0b9f4', bo: '#587199', bk: 0.24, el: -16, night: 1.00, fog: 0.0018, sea: '#0d3054', shal: '#327f98' },
 ];
+/** what a chapter begins with: the plaza and a little more stays clear, the hills behind it soften, the other islands are only light */
+const CALM = { pad: 3, soft: 34, k: 0.5 };
 
 const _im = new THREE.Matrix4(), _big = new WeakMap();
 /** largest scale among the copies of an instanced thing (64 of them at most are looked at, once) */
@@ -123,6 +141,16 @@ export class Env {
     u.uKeyCol.value.copy(this.key.color).multiplyScalar(this.key.intensity);
     this.t = t;
   }
+  /** the island where a chapter is being played, or null */
+  here() { const g = globalThis.__game; return g?.mode === 'level' && g.level ? g.world?.isles?.[g.level.id] || null : null; }
+  /** melts the scenery away from the stage into the light. See THE CALM at the top of this file */
+  calm(o, dur = 1.2) {
+    const u = uniforms, c = u.uCalm.value, r = u.uCalmR.value, I = this.here(), d = I ? { x: I.pos.x, z: I.pos.z, r0: I.spec.plaza + CALM.pad, r1: I.spec.plaza + CALM.pad + CALM.soft, k: CALM.k } : { x: c.x, z: c.z, r0: r.x, r1: r.y, k: CALM.k };
+    this._isle = I; const b = o === null ? { x: c.x, z: c.z, r0: r.x, r1: r.y, k: 0 } : { ...d, ...(typeof o === 'object' ? o : null) }; if (o && typeof o === 'object' && o.r1 == null && o.r0 != null) b.r1 = b.r0 + CALM.soft;
+    if (c.w < 0.004) { c.set(b.x, 0, b.z, c.w); r.set(b.r0, b.r1); } // nothing is melted yet: only the strength has to move
+    this._calm = { t: 0, dur, a: [c.x, c.z, r.x, r.y, c.w], b: [b.x, b.z, b.r0, Math.max(b.r1, b.r0 + 1), clamp(b.k)] }; if (dur <= 0) this._melt(1);
+  }
+  _melt(dt) { const m = this._calm; if (!m) return; m.t += dt; const k = m.dur > 0 ? Math.min(1, m.t / m.dur) : 1, e = k * k * (3 - 2 * k), v = i => lerp(m.a[i], m.b[i], e); uniforms.uCalm.value.set(v(0), 0, v(1), v(4)); uniforms.uCalmR.value.set(v(2), v(3)); if (k >= 1) this._calm = null; }
   /** turns the key light so that the stage of a chapter is lit from the side, whatever the direction it faces */
   pose(front) {
     const u = uniforms, want = (d) => { if (front == null) return 0; let e = Math.atan2(d.x, d.z) - front; e = Math.atan2(Math.sin(e), Math.cos(e)); // 0 = the light comes from behind the player
@@ -130,8 +158,8 @@ export class Env {
     return [want(u.uSunDir.value), want(u.uMoonDir.value)];
   }
   update(dt, focus) {
-    const u = uniforms, g = globalThis.__game, q = current(), isle = g?.mode === 'level' && g.level ? g.world?.isles?.[g.level.id] : null, d = Math.min(dt, 0.1), ease = k => 1 - Math.exp(-d * k);
-    u.uTime.value += dt; let dirty = Math.abs(this.t - this.target) > 0.0005;
+    const u = uniforms, q = current(), isle = this.here(), d = Math.min(dt, 0.1), ease = k => 1 - Math.exp(-d * k);
+    if (isle !== this._isle) this.calm(isle ? 'isle' : null); this._melt(d); u.uTime.value += dt; let dirty = Math.abs(this.t - this.target) > 0.0005;
     const [w1, w2] = this.pose(isle ? isle.stage.rotation.y : null), lift = isle ? 0.56 : 0.33, k = this._posed === undefined ? 1 : ease(1.6); this._posed = 1;
     if (Math.abs(w1 + this.turn) > 0.002 || Math.abs(w2 + (this.turn2 || 0)) > 0.002 || Math.abs(lift - this.lift) > 0.002 || Math.abs(this.storm - this.stormTarget) > 0.002) {
       this.turn += (-w1 - this.turn) * k; this.turn2 = (this.turn2 || 0) + (-w2 - (this.turn2 || 0)) * k; this.lift += (lift - this.lift) * k; this.storm += (this.stormTarget - this.storm) * ease(0.9); u.uStorm.value = this.storm; dirty = true;
@@ -182,11 +210,15 @@ vec3 skyBase(vec3 d){
 /** haze: thick near the water, thinner above; it glows towards the sun and cools away from it. xyz = its colour, w = its amount. Needs SKY_GLSL. */
 export const HAZE_GLSL = /* glsl */`
 uniform vec4 uCalm; uniform vec2 uCalmR;
-vec4 sysHaze(vec3 v, float dist, float y0){
+vec4 sysAir(vec3 v, float dist, float y0){
   float k = v.y * dist * 0.0135, od = uFog * dist * exp(-max(y0,0.0)*0.0135) * (abs(k) > 0.002 ? (1.0-exp(-clamp(k,-30.0,30.0)))/k : 1.0-k*0.5);
   float a = 1.0 - exp(-pow(max(od, 0.0), 1.42)); vec3 c = skyBase(normalize(vec3(v.x, max(v.y, 0.012), v.z)));
-  float s = max(dot(v, uSunDir), 0.0); s *= s; s *= s; c += uSunCol * s * s * 0.20 * (1.0 - uNight*0.85);
-  vec3 wp = cameraPosition + v*dist; float q = smoothstep(uCalmR.x, uCalmR.y, length(wp.xz - uCalm.xz)) * uCalm.w; a = max(a, q*0.93); return vec4(c, clamp(a, 0.0, 1.0)); }`;
+  float s = max(dot(v, uSunDir), 0.0); s *= s; s *= s; c += uSunCol * s * s * 0.20 * (1.0 - uNight*0.85); return vec4(c, clamp(a, 0.0, 1.0)); }
+/** 0..1: how much the point p of the world melts. The mist lies on the ground: what rises above it stays a little clearer */
+float sysCalm(vec3 p){ if (uCalm.w < 0.002) return 0.0; return uCalm.w * smoothstep(uCalmR.x, uCalmR.y, distance(p.xz, uCalm.xz)) * (1.0 - 0.22*smoothstep(6.0, 34.0, p.y)); }
+/** colours leave first, then the contrast; a pale silhouette of the thing is left in the colour l of the light */
+vec3 sysMelt(vec3 c, vec3 l, float q){ const vec3 w = vec3(0.2126, 0.7152, 0.0722); float a = dot(c, w), b = max(dot(l, w), 1e-3); vec3 t = l * mix(1.0, clamp(a/b, 0.0, 1.5), 0.42); c = mix(c, mix(vec3(a), l*a/b, 0.6), min(q*1.25, 1.0)*0.7); return mix(c, t, q); }
+vec4 sysHaze(vec3 v, float dist, float y0){ vec4 h = sysAir(v, dist, y0); h.w = 1.0 - (1.0 - h.w)*(1.0 - sysCalm(cameraPosition + v*dist)*0.86); return h; }`;
 /** 0..1: a gust passing over the point p (world xz). Needs uGust. */
 export const GUST_GLSL = /* glsl */`
 float gustAt(vec2 p){ float s = dot(p, uGust.xy)*0.052 - uGust.z, x = dot(p, vec2(-uGust.y, uGust.x)); float w = (0.5+0.5*sin(s + sin(x*0.043+uGust.z*0.3)*1.4)) * (0.6+0.4*sin(x*0.061 - s*0.37)); return smoothstep(0.22, 0.95, w) * uGust.w; }`;
@@ -266,9 +298,9 @@ export function patch(mat, { sway = 0, rim = 0.22, extraVert = '', extraFrag = '
         ${rim ? `{ // rounding can make the base negative, and pow(negative) is NaN
           float rimv = pow(clamp(1.0 - abs(dot(sysN, sysV)), 0.0, 1.0), 3.0), back = max(dot(sysV, uSunDir), 0.0), bm = max(dot(sysV, uMoonDir), 0.0); back *= back;
           gl_FragColor.rgb += (skyBase(normalize(vec3(sysV.x, 0.10, sysV.z)))*0.62 + uSunCol*back*(1.0-uNight)*1.5 + vec3(0.42,0.56,0.95)*bm*bm*uNight*0.9) * rimv * ${(rim * 1.15).toFixed(3)} * (0.35 + 0.65*smoothstep(-0.05,0.4,sysN.y)); }` : ''}
-        vec4 sysH = sysHaze(sysV, sysD, cameraPosition.y);
+        vec4 sysH = sysAir(sysV, sysD, cameraPosition.y); float sysQ = sysCalm(vWP);
         ${add ? '\n#ifdef TONE_MAPPING\n gl_FragColor.rgb *= 0.5; // without the post chain, light is added after the film curve and would look twice as strong\n#endif\n' : ''}
-        gl_FragColor.rgb = ${add ? 'gl_FragColor.rgb * (1.0 - sysH.w)' : 'mix(gl_FragColor.rgb, sysH.rgb, sysH.w)'};
+        ${add ? 'gl_FragColor.rgb *= (1.0 - sysH.w) * (1.0 - 0.8*sysQ);' : 'if (sysQ > 0.0) gl_FragColor.rgb = sysMelt(gl_FragColor.rgb, sysH.rgb, sysQ); gl_FragColor.rgb = mix(gl_FragColor.rgb, sysH.rgb, sysH.w);'}
         ${mat.toneMapped === false ? '#if 0' : '#if defined( OPAQUE ) && ! defined( TONE_MAPPING )'}
           gl_FragColor.a = 0.0; // the alpha of the picture counts what is transparent: the lens keeps glass and glows sharp
         #endif`);
@@ -280,7 +312,7 @@ export function patch(mat, { sway = 0, rim = 0.22, extraVert = '', extraFrag = '
         { ${surf} }
         sysN = normalize(sysN); normal = normalize((viewMatrix * vec4(sysN, 0.0)).xyz);` : ''}
         { // the tide leaves a dark, glossy line on sand, rocks and posts
-          float wet = smoothstep(0.95, 0.30, vWP.y + (texture2D(tNoise, vWP.xz*0.06).r-0.5)*0.9); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.60,0.57,0.62), wet); ${std ? 'roughnessFactor *= 1.0-0.55*wet;' : ''} }`)
+          float wet = smoothstep(0.95, 0.30, vWP.y + (texture2D(tNoise, vWP.xz*0.06).r-0.5)*0.9); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70,0.69,0.67), wet); ${std ? 'roughnessFactor *= 1.0-0.55*wet;' : ''} }`)
       .replace('#include <lights_fragment_begin>', LFB)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FILL}`);
     if (lit && !std && surf) fs = fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>
