@@ -1,0 +1,58 @@
+# The feedback card of the game, for people who come from GitHub itself. Same questions and same words as src/content/voice.js, and nothing is required.
+name: "Donner mon avis / Give feedback"
+description: "Le jeu Archipel Syscoin : ce qui a marché, ce qui a coincé. / The game Syscoin Archipelago: what worked, what did not."
+title: "Avis sur le jeu / Feedback on the game"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vingt secondes suffisent, et rien n’est obligatoire. Ce que tu écris ici est public.
+        Dans le jeu, le bouton « Donner mon avis » (écran titre et pause) pose les mêmes questions.
+
+        Twenty seconds is enough, and nothing is required. What you write here is public.
+        In the game, the “Give feedback” button (title screen and pause) asks the same questions.
+  - type: dropdown
+    id: mark
+    attributes:
+      label: "C’était comment ? / How was it?"
+      options:
+        - "1 sur 5, décevant / 1 out of 5, disappointing"
+        - "2 sur 5, moyen / 2 out of 5, so-so"
+        - "3 sur 5, correct / 3 out of 5, okay"
+        - "4 sur 5, bien / 4 out of 5, good"
+        - "5 sur 5, excellent / 5 out of 5, excellent"
+  - type: dropdown
+    id: got
+    attributes:
+      label: "Tu comprends mieux Syscoin ? / Do you understand Syscoin better?"
+      options:
+        - "Oui / Yes"
+        - "Un peu / A little"
+        - "Non / No"
+  - type: dropdown
+    id: stuck
+    attributes:
+      label: "Où ça a coincé ? / What got in the way?"
+      description: "Plusieurs choix possibles / Pick all that apply"
+      multiple: true
+      options:
+        - "Nulle part / Nothing"
+        - "Trop long / Too long"
+        - "Trop de texte / Too much text"
+        - "Un geste pas clair / An unclear gesture"
+        - "Trop technique / Too technical"
+        - "Image lente ou saccadée / Slow or choppy picture"
+        - "Un bug / A bug"
+  - type: textarea
+    id: word
+    attributes:
+      label: "Une idée, un bug, un mot ? / An idea, a bug, anything else?"
+      description: "Pour un bug : sur quelle île, et à quel moment ? / For a bug: on which island, and at what moment?"
+  - type: dropdown
+    id: device
+    attributes:
+      label: "Tu as joué sur quoi ? / What did you play on?"
+      options:
+        - "Téléphone / Phone"
+        - "Tablette / Tablet"
+        - "Ordinateur / Computer"

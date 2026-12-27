@@ -4,6 +4,7 @@ import { esc, rich, fill } from './ui_text.js';
 import { dailyState } from '../arcade.js';
 import { WORDS } from './guard.js';
 import { uniforms } from './env.js';
+import { VOICE } from '../content/voice.js';
 
 const DEF = { music: 0.8, fx: 0.9, motion: null, text: 0, easy: true, hand: false }, SCALE = [1, 1.14, 1.3];
 

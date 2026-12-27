@@ -52,7 +52,7 @@ export const Express = {
   /** where this short version lives. The site has a page of its own for it, so that its link shows the right picture */
   xpAddress() { const at = this.address(); if (!at) return ''; const m = document.querySelector('meta[name=express]')?.content; if (!m) return at + '#express'; const u = new URL(at), v = new URL(m, u.origin + u.pathname); v.search = u.search; return v.href; },
   xpShare(R, b) {
-    const X = this.X, A = this.app, w = b.querySelector('span'), at = this.xpAddress() || this.L.title, txt = X.shareText + (R.time < 180 ? fill(X.shareTime, { t: this.span(R.time) }) : '') + X.turn, all = `${txt} ${at}`, done = () => { w.textContent = X.copied; A.audio?.play('good'); setTimeout(() => { if (w.isConnected) w.textContent = X.share; }, 1800); }, copy = () => this.copy(all, done, () => this.byHand(b.closest('.foot'), all));
-    if (!A.touch || !navigator.share) return copy(); try { navigator.share({ text: all }).then(() => A.audio?.play('good'), e => { if (e?.name !== 'AbortError') copy(); }); } catch { copy(); }
+    const X = this.X, w = b.querySelector('span'), at = this.xpAddress() || this.L.title, all = `${X.shareText}${R.time < 180 ? fill(X.shareTime, { t: this.span(R.time) }) : ''}${X.turn} ${at}`;
+    this.send(all, true, how => { this.app.audio?.play('good'); if (how !== 'copied') return; w.textContent = X.copied; setTimeout(() => { if (w.isConnected) w.textContent = X.share; }, 1800); }, () => this.byHand(b.closest('.foot,.outs'), all));
   },
 };
