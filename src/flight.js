@@ -14,7 +14,7 @@ import { Cine } from './flight_title.js';
 import { Solids } from './flight_solid.js';
 import { tr } from './flight_text.js';
 
-/** tricks, rings, currents and close passes linked together: the longer, the more glimmers */
+/** tricks, gates and close passes linked together: the longer, the more glimmers */
 class Combo {
   constructor(F) { this.F = F; this.p = 0; this.m = 0; this.t = 0; this.max = 4.6; }
   add(k, pts, cont) { const F = this.F; if (F.green) return; if (!this.said && !F.prog.v.best && !F.race.on) { this.said = true; F.app.ui.toast(F.app.ui.L.scoreIs); } if (!cont || !this.p) this.m = Math.min(12, this.m + 1); this.p += pts * Math.max(1, this.m); this.t = this.max; this.last = k; F.hud.score(this.p, { combo: this.m, label: F.t('s_' + k) }); if (!cont && this.m > 1 && this.m % 4 === 0 && !F.race.on) { F.hud.pop(F.t(this.m >= 8 ? 'perfect' : 'great') + ' ×' + this.m, { kind: this.m >= 8 ? 'perfect' : 'great' }); F.sfx('ring', null, { pitch: this.m }); } }
@@ -43,7 +43,7 @@ export class Flight {
   density() { this.app.fx.density = { high: 1, medium: 0.7, low: 0.42 }[this.app.quality] || 1; }
   /** options of the player */
   apply() { const v = this.prog.v; if (this.app.settings) v.easy = this.app.settings.easy; this.app.player.easy = v.easy; this.app.input.invert = v.inv; }
-  words() { this.hud.words(); this.guide.words(); this.race.placeSigns(); if (this.panel.yard) this.panel.drawYard(); }
+  words() { this.hud.words(); this.guide.words(); if (this.panel.yard) this.panel.drawYard(); }
   /** a new rank is told when nothing else covers the middle of the sky */
   promote(r) { const wait = this.up != null; this.up = r; if (!wait) setTimeout(() => this.rankCard(), 900); }
   rankCard() {
@@ -53,8 +53,8 @@ export class Flight {
   /** a shard of knowledge: read at once in a quiet sky, else kept until the hands are free */
   shard(S) { const app = this.app; (this.kept ||= []).push([S, app.progress.shards.length]); if (this.busy) this.hud.pop('+1 ' + this.t('shardGot'), { kind: 'great' }); else this.tellShard(); }
   tellShard() { const app = this.app, K = this.kept?.shift(); if (K) app.ui.shard(K[0], K[1], app.shardList.length); }
-  /** the autopilot takes the boat to an activity */
-  goPoint({ at, alt, near }) { const A = this.app, P = A.player; if (A.mode === 'level') { A.endLevel(false); A.fly(); } if (A.mode !== 'fly' || !at) return; A.landed = null; A.ui.actions(null); P.autopilot(at.clone(), () => { P.speed = Math.min(P.speed, 24); }, { near, alt, floor: 0 }); }
+  /** the autopilot takes the boat to an activity. A mailbox only comes out of the water when somebody asks for its parcel */
+  goPoint({ at, alt, near }) { const A = this.app, P = A.player; this.mail.call(at); if (A.mode === 'level') { A.endLevel(false); A.fly(); } if (A.mode !== 'fly' || !at) return; A.landed = null; A.ui.actions(null); P.autopilot(at.clone(), () => { P.speed = Math.min(P.speed, 24); }, { near, alt, floor: 0 }); }
   /** entering free flight */
   begin() { this.hud.show(true); this.guide.begin(); this.app.post.look?.('sea'); }
   /** leaving it for an island, a panel or another game */
@@ -71,6 +71,6 @@ export class Flight {
   /** skimming, diving and passing close are figures too */
   marksOfSkill(dt) { const P = this.app.player, K = this.ks ||= { skim: 0, dive: 0, near: 0, c: 0 }; if (P.auto || this.cine.run) return; K.c -= dt; if (P.skim > 0.5 && P.speed > 22) { K.skim += dt; if (K.skim > 1.2) { K.skim = 0.2; this.combo.add('skim', 14, this.combo.last === 'skim'); } } else K.skim = 0; if (P.pitch < -0.5 && P.speed > 46) { K.dive += dt; if (K.dive > 0.7 && K.dive < 9) { K.dive = 10; this.combo.add('dive', 25); } } else if (P.pitch > -0.2) K.dive = 0; if (P.speed > 30 && K.c <= 0 && P.solids?.cells?.size) { const x = Math.cos(P.yaw), z = -Math.sin(P.yaw), p = P.pos; for (const s of [-4.2, 4.2]) if (P.solids.has(p.x + x * s, p.y, p.z + z * s)) { K.c = 2.2; this.combo.add('near', 22); break; } } }
   /** in every mode: things that live in the world */
-  update(dt, t) { const m = this.app.mode, on = m !== 'level' && m !== 'play'; this.app.player.g.lite?.(this.app.quality === 'low' && m === 'fly' && !this.panel.yard && !this.cine.blend && !this.cine.run); this.air.g.visible = on && m !== 'title' && !this.race.on && !this.panel.yard; if (on) this.air.update(dt); this.mail.update(dt, t); if (m === 'fly' && !this.race.on && !this.panel.yard) this.race.idle(t); else if (!this.race.on) this.race.signs.forEach(s => { s.g.visible = false; }); }
+  update(dt, t) { const m = this.app.mode; this.app.player.g.lite?.(this.app.quality === 'low' && m === 'fly' && !this.panel.yard && !this.cine.blend && !this.cine.run); this.mail.update(dt, t); }
 }
 export { THREE, PAL, damp };

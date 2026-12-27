@@ -22,7 +22,7 @@ export class Photo {
   /** called right after the picture is drawn: the screen itself becomes the print */
   shot() {
     const w = this.want; if (!w) return; this.want = null; const app = this.app, F = app.flight, cv = app.renderer.domElement; let img = null; try { const c = document.createElement('canvas'); c.width = 360; c.height = 270; const W = cv.width, H = cv.height, r = 4 / 3, sw = Math.min(W, H * r) * 0.86, sh = sw / r; this.v.copy(w.at() || app.player.pos).project(app.camera); const cx = clamp((this.v.x * 0.5 + 0.5) * W, sw / 2, W - sw / 2), cy = clamp((0.5 - this.v.y * 0.5) * H, sh / 2, H - sh / 2); c.getContext('2d').drawImage(cv, cx - sw / 2, cy - sh / 2, sw, sh, 0, 0, 360, 270); img = c.toDataURL('image/jpeg', 0.74); } catch { /* a sandbox may refuse to read the picture back */ }
-    F.hud.flash(); app.audio.play('tick', { pitch: 12 }); setTimeout(() => app.audio.play('lock'), 70); const first = F.prog.photo(w.id, img); app.player.g.pilot?.emote('joy', 1.8); F.hud.note({ title: w.name(), text: w.text() && w.text().length < 190 ? w.text() : '', img, ms: 4600 }); if (first) F.prog.gain({ xp: 25, coins: 18 }); F.guide.dirty();
+    F.hud.flash(); app.audio.play('tick', { pitch: 12 }); setTimeout(() => app.audio.play('lock'), 70); const first = F.prog.photo(w.id, img); app.player.g.pilot?.emote('joy', 1.8); F.hud.note({ title: w.name(), text: w.text() && w.text().length < 190 ? w.text() : '', img, ms: 4600 }); if (first) F.prog.gain({ xp: 25, coins: 18 });
   }
 }
 void ISLES;
