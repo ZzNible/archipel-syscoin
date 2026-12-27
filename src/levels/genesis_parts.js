@@ -1,6 +1,5 @@
 // What the greenhouse adds to the lesson kit: a batch (a long block of violet glass with three places), its data (a sheet of fine lines), the curtain of dots with its real
 // error-correcting code, the lotus flowers that make proofs, and the proof itself, a spark in a crystal.
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { THREE, glow } from '../core/kit.js';
 import { uniforms, patch } from '../core/env.js';
 import { clamp, damp } from '../core/noise.js';
@@ -15,7 +14,8 @@ const LEN = 2.8, BAY = 0.655, FLOOR = -0.365;
 function figure(s) { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'); x.font = `640 128px ${FONT}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 128, 102); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
 /** Makes the glass of a block longer than it is high: D = what is added on each side. Returns the tool that changes the drawing of the glass */
 function longer(b, D) {
-  const d = D.toFixed(3), sw = (a, c) => { const f = b.m.fragmentShader; if (!f.includes(a)) console.warn('batch: the glass has changed', a); b.m.fragmentShader = f.replaceAll(a, c); }; b.body.geometry = once('gen-long' + d, () => new RoundedBoxGeometry(1 + 2 * D, 1, 1, 5, 0.115));
+  const d = D.toFixed(3), sw = (a, c) => { const f = b.m.fragmentShader; if (!f.includes(a)) console.warn('batch: the glass has changed', a); b.m.fragmentShader = f.replaceAll(a, c); }; if (D) { const G = b.body.geometry; b.body.geometry = once('gen-long' + d, () => { const g = G.clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sign(p.getX(i)) * D); g.boundingBox = g.boundingSphere = null; return g; }); } // the same edges as a block, only further apart
+ 
   sw('const float S = 0.485,', `const vec3 L = vec3(${(0.485 + D).toFixed(3)}, 0.485, 0.485); const float S = 0.485,`); sw('(vec3(S) - o*sign(r))', '(L - o*sign(r))'); sw('clamp(vO, vec3(-S), vec3(S))', 'clamp(vO, -L, L)'); sw('vec3 a = abs(e); float m', `vec3 a = abs(e) - vec3(${d}, 0.0, 0.0); float m`);
   sw('vec2 pc = e.xz -', `vec2 pc = vec2(max(abs(e.x) - ${d}, 0.0), e.z) -`); sw('vec3 q = abs(o + r*tb); float b', `vec3 fp = o + r*tb, q = abs(fp) - vec3(${d}, 0.0, 0.0); float b`); return sw;
 }
@@ -25,7 +25,7 @@ function longer(b, D) {
  */
 export class Batch extends Block {
   constructor({ size = 1.2, ...o } = {}) {
-    super({ kind: 'zk', size, pays: 0, seed: 4, ...o }); this.isBatch = true; Object.assign(this.u, { uEdge: { value: C(PALE) }, uWait: { value: new THREE.Vector4(-9, -9, -9, 0) }, uNext: { value: 0 } });
+    super({ kind: 'zk', size, pays: 0, seed: 4, ...o }); this.isBatch = true; const more = { uEdge: { value: C(PALE) }, uWait: { value: new THREE.Vector4(-9, -9, -9, 0) }, uNext: { value: 0 } }; Object.assign(this.u, more); Object.assign(this.m.uniforms, more);
     const sw = longer(this, LEN / 2 - 0.5); sw('const vec3 L =', 'uniform vec3 uEdge; uniform vec4 uWait; uniform float uNext; const vec3 L ='); sw('vec3(0.16, 0.95, 0.66)*1.12', 'uEdge*1.12');
     // three fine circles, standing where the payments will rest
     sw('  // the thread of the chain goes', `  { float fr_ = step(0.9, n.z), s = (0.02 - o.z)/r.z; vec2 fp = o.xy + r.xy*s; for (int i=0;i<3;i++) { float x_ = i == 0 ? uWait.x : i == 1 ? uWait.y : uWait.z, rr = length(fp - vec2(x_, ${(FLOOR + 0.265).toFixed(3)})), aa = fwidth(rr) + 0.0015, nx = clamp(1.0 - abs(float(i) - uNext), 0.0, 1.0)*step(-0.5, float(i) - uNext), on = uWait.w*step(uNext - 0.5, float(i)); body = mix(body, vec3(1.0), smoothstep(0.262, 0.0, rr)*0.42*nx*on*fr_ + step(rr, 0.25)*0.10*on*fr_); body = mix(body, uB*0.8 + 0.10, smoothstep(aa, -aa, abs(rr - 0.25) - 0.0045)*(0.38 + 0.55*nx)*on*fr_); } }\n  // the thread of the chain goes`);
