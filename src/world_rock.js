@@ -9,7 +9,7 @@ const hash = (x, y, z) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 
 
 // ---------- how the rock is broken ----------
 /** the beds, from the sea bed to the highest summit: which bed at a height (a step of a quarter of a metre), and how far it stands out */
-const BED = (() => { const id = [], out = [], R = rng(411); let y = -14, k = 0; while (y < 90) { const soft = R() < 0.24, t = soft ? 0.7 + R() * 0.5 : 1.7 + R() * R() * 5.5, o = soft ? -0.48 : (R() - 0.35) * 0.42; for (let i = Math.round(t * 4); i > 0; i--, y += 0.25) { id.push(k); out.push(o); } k++; } return { id, out }; })();
+const BED = (() => { const id = [], out = [], R = rng(411); let y = -14, k = 0; while (y < 90) { const soft = R() < 0.24, t = soft ? 0.7 + R() * 0.5 : 1.7 + R() * R() * 5.5, o = soft ? -0.70 : (R() - 0.35) * 0.62; for (let i = Math.round(t * 4); i > 0; i--, y += 0.25) { id.push(k); out.push(o); } k++; } return { id, out }; })();
 /** what the last call of `face` has seen: shade (hollows are dark), fresh (a scar, pale) */
 export const seen = { shade: 1, fresh: 0 };
 /**
