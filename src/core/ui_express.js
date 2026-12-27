@@ -37,7 +37,7 @@ export const Express = {
     const c = this.card(`<p class="kk">${X.kick}${quick ? `<span class="tm" aria-label="${esc(fill(X.time, { t: this.span(R.time) }))}">${icon('clock')}${this.span(R.time)}${!R.first && R.best < R.time ? `, ${fill(X.best, { t: this.span(R.best) })}` : ''}</span>` : ''}</p><h2>${X.end}</h2>
       <div class="scr"><p class="sub">${R.still ? `${X.why} <b>${X.zero}</b>` : X.why}</p><ol class="xw">${X.pts.map(p => `<li><i></i><span>${rich(p)}</span></li>`).join('')}</ol><p class="cr">${X.note}</p></div>
       <div class="foot"><p class="nq">${X.tease.match(/[^?]+\?/g).map(s => `<span>${rich(s.trim())}</span>`).join(' ')}${sub ? `<small>${sub}</small>` : ''}</p>${A.embed ? `${this.fullLink('', 'btn full')}${go}</a>` : `<button class="btn full" data-x="full" data-snd="page" data-af>${go}</button>`}
-      <div class="outs">${act('share', 'share', X.share)}${this.voice ? act('voice', 'say', X.voice, 'data-snd="page"') : ''}${act('again', 'again', X.again)}${A.embed ? '' : act('home', '', L.close, 'data-esc')}</div></div>`, { close: false, cls: 'mn low xe quiet' });
+      <div class="outs">${act('share', 'share', X.share)}${this.voice ? act('voice', 'say', X.voice, 'data-snd="page"') : ''}${act('again', 'again', X.again)}${A.embed ? '' : act('home', '', L.close, 'data-esc')}</div></div>`, { close: false, cls: 'mn dock xe quiet' });
     this.settle(c); if (!R.back) A.audio?.play('medal', { rank: 3 });
     c.addEventListener('click', e => {
       const b = e.target.closest('[data-x]'), x = b?.dataset.x; if (!x) return; if (x === 'share') return this.xpShare(R, b); if (x === 'voice') return this.voice(() => this.xpEnd({ ...R, back: true }), 'express');
@@ -46,7 +46,7 @@ export const Express = {
   },
   /** in a frame, somebody who leaves in the middle finds the same door again */
   xpHarbor() {
-    const X = this.X, L = this.L, T = text[this.app.lang]; this.show('top', false); const c = this.card(`<p class="kk">${L.unofficial}</p><h2>${esc(T._name)}</h2><p class="sub">${esc(T._teach)}</p><button class="btn full" data-x="again" data-af>${X.again}${icon('next')}</button><div class="lns">${this.fullLink('', 'ln')}${icon('map')}<span><b>${L.fullGame}</b><small>${L.fullGameD}</small></span>${icon('out', 'to')}</a></div>`, { close: false, cls: 'mn low hbr quiet' });
+    const X = this.X, L = this.L, T = text[this.app.lang]; this.show('top', false); const c = this.card(`<p class="kk">${L.unofficial}</p><h2>${esc(T._name)}</h2><p class="sub">${esc(T._teach)}</p><button class="btn full" data-x="again" data-af>${X.again}${icon('next')}</button><div class="lns">${this.fullLink('', 'ln')}${icon('map')}<span><b>${L.fullGame}</b><small>${L.fullGameD}</small></span>${icon('out', 'to')}</a></div>`, { close: false, cls: 'mn dock hbr quiet' });
     c.querySelector('[data-x]').onclick = () => { this.closeCard(); this.app.express.start(1); }; return c;
   },
   /** where this short version lives. The site has a page of its own for it, so that its link shows the right picture */

@@ -31,7 +31,7 @@ export const Field = {
   /** between two games in a frame: play again, try the challenge, or open the whole game */
   harbor(id) {
     const L = this.L, A = this.app, T = A.levels[id].text[A.lang], D = this.defiText(id), n = A.progress.stars[id] || 0;
-    this.show('top', false); const c = this.card(`<p class="kk">${L.unofficial}</p><h2>${esc(T._name)}</h2><p class="sub">${esc(T._teach)}</p><button class="btn full" data-e="isle" data-af>${n ? L.replayStory : L.playStory}${icon('next')}</button><div class="lns">${D ? this.line('defi', 'medal', line(D._title), this.M.defisD, { at: 'e' }) : ''}${this.fullLink(id, 'ln')}${icon('map')}<span><b>${L.fullGame}</b><small>${L.fullGameD}</small></span>${icon('out', 'to')}</a></div>`, { close: false, cls: 'mn low hbr quiet' });
+    this.show('top', false); const c = this.card(`<p class="kk">${L.unofficial}</p><h2>${esc(T._name)}</h2><p class="sub">${esc(T._teach)}</p><button class="btn full" data-e="isle" data-af>${n ? L.replayStory : L.playStory}${icon('next')}</button><div class="lns">${D ? this.line('defi', 'medal', line(D._title), this.M.defisD, { at: 'e' }) : ''}${this.fullLink(id, 'ln')}${icon('map')}<span><b>${L.fullGame}</b><small>${L.fullGameD}</small></span>${icon('out', 'to')}</a></div>`, { close: false, cls: 'mn dock hbr quiet' });
     c.addEventListener('click', e => { const k = e.target.closest('[data-e]')?.dataset.e; if (!k) return; this.closeCard(); this.show('top', true); if (k === 'defi') A.startDefi(id); else A.startLevel(id); }); return c;
   },
 };
