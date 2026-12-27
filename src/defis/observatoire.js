@@ -109,8 +109,8 @@ export const defi = {
 
   async end(g) { // the dome opens on the comet, wide open when many payments have arrived
     const { crown: K, lm: M, comet: c, folk } = g, port = g.portrait, flat = !port && innerHeight < 480; g.status(null); g.hush(); g.S.enter && [...K.marks, ...K.posts.map(p => p.g)].forEach(o => { const s = o.scale.x; g.tween(0.35, k => { o.scale.setScalar(Math.max(0.001, s * (1 - k))); }, 'in').then(() => { o.visible = false; }).catch(() => {}); }); K.gone = true;
-    M.open(1).inside(0.3).reach(2).turn(1, 0.6).aim(port ? 0.86 : 0.70); for (let i = 0; i < 8; i++) M.lamp(i, 1); g.sfx('open'); g.sfx('star'); g.sky.to(1, 1.5).catch(() => {}); const a = { az: c.az, el: c.el, s: c.s, ang: c.ang }, b = port ? { az: 0.04, el: 0.45, s: 0.55, ang: 2.74 } : { az: 0.10, el: flat ? 0.215 : 0.265, s: 0.76, ang: 2.95 }; g.tween(2.6, k => { for (const q in b) c[q] = lerp(a[q], b[q], k); c.k = lerp(c.k, 1, k); }, 'sine').catch(() => {});
-    folk.astra.rotation.y = Math.PI; const E = port ? [[1.0, 4.3, 19.2], [1.0, 8.4, 0], 58] : flat ? [[3.6, 3.4, 18.6], [2.6, 5.0, 0], 38] : [[3.6, 3.6, 18.8], [2.5, 5.5, 0], 41]; g.cam._go(new THREE.Vector3(...E[0]), new THREE.Vector3(...E[1]), E[2], 0, 2.6, 'cine', null).catch(() => {}); await g.wait(1.6); g.sfx('good'); folk.astra.emote('joy'); await g.wait(1.9);
+    M.open(1).inside(0.3).reach(2).turn(1, 0.6).aim(port ? 0.86 : 0.70); for (let i = 0; i < 8; i++) M.lamp(i, 1); g.sfx('open'); g.sfx('star'); g.sky.to(1, 1.5).catch(() => {}); const a = { az: c.az, el: c.el, s: c.s, ang: c.ang }, b = port ? { az: 0.04, el: 0.42, s: 0.55, ang: 2.74 } : { az: 0.10, el: flat ? 0.19 : 0.235, s: 0.76, ang: 2.95 }; g.tween(2.6, k => { for (const q in b) c[q] = lerp(a[q], b[q], k); c.k = lerp(c.k, 1, k); }, 'sine').catch(() => {});
+    folk.astra.rotation.y = Math.PI; const E = port ? [[1.0, 4.3, 19.2], [1.0, 6.9, 0], 58] : flat ? [[3.6, 3.4, 18.6], [2.6, 4.4, 0], 38] : [[3.6, 3.6, 18.8], [2.5, 4.7, 0], 41]; g.cam._go(new THREE.Vector3(...E[0]), new THREE.Vector3(...E[1]), E[2], 0, 2.6, 'cine', null).catch(() => {}); await g.wait(1.6); g.sfx('good'); folk.astra.emote('joy'); await g.wait(1.9);
   },
 };
 
