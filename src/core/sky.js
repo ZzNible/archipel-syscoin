@@ -93,9 +93,10 @@ export function makeSky() {
   sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setAttribute('a', new THREE.BufferAttribute(a, 3));
   const stars = new THREE.Points(sg, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    uniforms: { ...uniforms, uPR: { value: 1 } },
-    vertexShader: `attribute vec3 a; varying float vA, vH, vS; uniform float uTime,uNight,uPR,uStorm; void main(){ vH=a.z; vS=a.x;
+    uniforms: { ...uniforms, tHeap: maps.tHeap, uPR: { value: 1 } },
+    vertexShader: `attribute vec3 a; varying float vA, vH, vS; uniform sampler2D tHeap; uniform float uTime,uNight,uPR,uStorm; void main(){ vH=a.z; vS=a.x;
       float tw = sin(uTime*(1.1+a.z*3.4)+a.y)*sin(uTime*(0.7+a.z*1.3)+a.y*2.7); vA = smoothstep(0.22,0.95,uNight + a.x*0.045) * (0.70+0.42*tw) * smoothstep(0.015,0.22,position.y) * (1.0-uStorm);
+      if (vA > 0.004) vA *= 1.0-smoothstep(0.08,0.5, textureLod(tHeap, vec2(atan(position.z,position.x)/6.2831853+0.5+0.036*sin(uTime*0.0018), sqrt(max(position.y,0.0)/0.94)), 1.0).a); // a cloud hides them
       vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position*500.0,1.0); gl_Position = vA < 0.004 ? vec4(2.0,2.0,2.0,1.0) : p.xyww; gl_PointSize = a.x*uPR*(a.x > 2.0 ? 2.5 : 1.75); }`,
     fragmentShader: `varying float vA, vH, vS; void main(){ vec2 q=gl_PointCoord-0.5; float d=length(q), s=smoothstep(0.5,0.0,d); s = vS > 2.0 ? pow(s,7.0)*1.5 + s*s*0.16 : s*s; 
       vec3 c = vH < 0.62 ? mix(vec3(0.56,0.74,1.0),vec3(1.0),vH*1.6) : mix(vec3(1.0,0.96,0.88),vec3(1.0,0.76,0.52),(vH-0.62)*2.6); gl_FragColor=vec4(c*1.5, clamp(s*vA,0.0,1.0));
