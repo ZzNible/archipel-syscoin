@@ -38,7 +38,7 @@ export async function pile(ctx, S, blue, twin, { say, key, miss, last }) {
           await ctx.tween(0.34, (k, u) => { const s = 1 - 0.05 * Math.sin(u * Math.PI) * (1 - u); p.scale.set(2 - s, s, 1); p.a.lit(0.6 * (1 - k)); p.b.lit(0.6 * (1 - k)); }, 'out'); done(); return; }
         ctx.mistakes += 0.5; await ctx.tween(0.32, k => { p.position.y = y0 + (landing + size * 0.55 - y0) * k; }, 'io'); ctx.sfx('drop'); ctx.toast(miss, { kind: 'bad' }); tol = Math.min(size * 0.62, tol * 1.2); await ctx.tween(0.5, k => { p.position.y = landing + size * 0.55 + (y0 - landing - size * 0.55) * k; }, 'io'); live = true;
       };
-      const h = S._wide({ onDown: () => { G.rest(true); calm(drop()); }, at: V(M.at.x, landing, M.at.z) }); ctx.hint = () => live ? { ...(Math.abs(x) < tol * 0.6 && t > 0.1 ? { hold: h, ms: 40 } : { wait: true, tap: h }), do: () => { auto = true; } } : { wait: true };
+      const h = S._wide({ onDown: () => { G.rest(true); calm(drop()); }, at: V(M.at.x, landing, M.at.z) }); ctx.hint = () => live ? { ...(Math.abs(x) < tol * 0.85 && t > 0.1 ? { hold: h, ms: 40 } : { wait: true, tap: h }), do: () => { auto = true; } } : { wait: true };
     }); ctx.hint = null; if (n < 3) { M.goal = n; await ctx.wait(0.25); }
   }
   G.off(); ctx.objective(null); M.goal = 0.5; M.deep = 9;

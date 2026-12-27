@@ -1,8 +1,13 @@
 // The twins: two round towers of the same height, one path between them. Core is a stack of round floors, like coins. NEVM turns on itself, like a program that runs.
 import { THREE, PAL, G, Builder, xf, arch, villager } from '../core/kit.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { lit } from '../core/stage_base.js';
 import { turned, hoop, limb, pane, Lamp } from '../core/stage_set.js';
 
 export const TWINS = { x: -8.4, z: -8.4, ry: 0.62, gap: 3.5, h: 11.2 }, CORE = '#2f7dff', NEVM = '#8a5cf0';
+/** a window seen from the front: r = half its width, tall = the straight part under the round top (0 = a full circle). Glass that swells a little, and its frame */
+const windowOf = (r, tall = 0) => { const out = (o, k) => { o.absarc(0, tall / 2, r + k, 0, Math.PI, false); if (tall) { o.lineTo(-r - k, -tall / 2 - k); o.lineTo(r + k, -tall / 2 - k); } else o.absarc(0, 0, r + k, Math.PI, Math.PI * 2, false); return o; }, S = out(new THREE.Shape(), 0), F = out(new THREE.Shape(), 0.05); F.holes.push(out(new THREE.Path(), -0.005)); return [new THREE.ExtrudeGeometry(S, { depth: 0.03, bevelThickness: 0.035, bevelSize: 0.05, bevelOffset: -0.05, bevelSegments: 5, curveSegments: 28 }), new THREE.ExtrudeGeometry(F, { depth: 0.05, bevelThickness: 0.012, bevelSize: 0.012, bevelOffset: -0.012, bevelSegments: 2, curveSegments: 28 })]; };
+const on = (x, y, r, a) => new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeRotationY(a)).multiply(new THREE.Matrix4().makeTranslation(0, 0, r));
 export function landmark() {
   const g = new THREE.Group(), b = new Builder(), k = new Builder(), T = new THREE.Group(), { gap, h } = TWINS, lamps = []; arch.plaza(b, 16.4, 0.02); arch.stairs(b, 0, 0, 16, 0, 7, 4.6); g.add(b.build());
   for (const s of [-1, 1]) k.add(turned([[2.35, 0], [2.35, 0.28], [2.26, 0.38], [2.0, 0.4]], 64, 22), PAL.stone, xf(s * gap, 0, 0), 'stone');
@@ -11,12 +16,17 @@ export function landmark() {
   // NEVM: one smooth tower and a path that turns around it, without an end
   const R = y => 1.62 - 0.40 * Math.pow(y / h, 0.8); k.add(turned([[R(0.4), 0.38], [R(2), 2], [R(5), 5], [R(8), 8], [R(h - 0.3), h - 0.3], [R(h) - 0.04, h - 0.04], [0.1, h]], 64, 60), PAL.stoneL, xf(gap, 0, 0), 'plaster');
   { const turns = 4.25, n = 240, at = (i, out, up) => { const u = i / n, y = 0.75 + (h - 1.5) * u, a = 0.9 + u * turns * Math.PI * 2, r = R(y) + out; return new THREE.Vector3(gap + Math.sin(a) * r, y + up, Math.cos(a) * r); }, curve = (o, u) => new THREE.CatmullRomCurve3(Array.from({ length: n + 1 }, (_, i) => at(i, o, u))); k.add(limb(curve(0.1, 0), u => { const e = Math.min(1, Math.min(u, 1 - u) * 14); return [0.05 + 0.40 * e, 0.17]; }, { n: 300, m: 14, square: 0.75, up: [0, 1, 0], caps: false }), PAL.stoneL, null, 'plaster'); k.add(new THREE.TubeGeometry(curve(0.315, 0.075), 420, 0.016, 7), PAL.brass, null, 'brass'); }
+  // the light inside: on Core, a round window for each floor, in straight columns; on NEVM, one after the other along the path that turns. A door at each foot
+  const glass = ['#5b97ff', '#a586f7'].map(c => lit(c, 0.3)), wins = [[], []], hole = windowOf(0.23), slot = windowOf(0.17, 0.34), door = windowOf(0.44, 0.92), put = (i, [a, f], m) => { wins[i].push(a.clone().applyMatrix4(m)); k.add(f, PAL.brass, m, 'brass'); };
+  { const n = 7, H = (h - 0.4) / n; for (let i = 0; i < n; i++) for (let q = 0; q < 6; q++) if (i || q) put(0, hole, on(-gap, 0.4 + (i + 0.5) * H, 1.835 - i * 0.075, q * Math.PI / 3)); put(0, door, on(-gap, 1.02, 1.80, 0)); }
+  { const n = 22; for (let i = 0; i < n; i++) { const u = 0.075 + i / (n - 1) * 0.80, y = 0.75 + (h - 1.5) * u + 0.98; put(1, slot, on(gap, y, R(y) - 0.045, 0.9 + u * 4.25 * Math.PI * 2)); } put(1, door, on(gap, 1.02, R(1.02) - 0.075, 0)); }
+  wins.forEach((L, i) => { const m = new THREE.Mesh(mergeGeometries(L), glass[i]); m.name = 'glass'; T.add(m); });
   // the bridge: two halves, one path
   { const y = h * 0.62, P = [[-gap + 1.2, y, 0], [-1.2, y + 0.36, 0], [1.2, y + 0.36, 0], [gap - 1.0, y, 0]]; k.add(limb(P, () => [0.2, 1.1], { caps: false, square: 0.7, n: 40 }), PAL.stoneL, null, 'plaster'); for (const z of [-0.48, 0.48]) k.add(G.tube(P.map(p => new THREE.Vector3(p[0], p[1] + 0.62, z)), 0.016, 40, 8), PAL.brass, null, 'brass'); for (let i = 0; i <= 8; i++) { const u = i / 8, x = (-gap + 1.75) + (gap * 2 - 3.4) * u, yy = y + 0.36 * Math.sin(Math.PI * Math.min(1, Math.max(0, (x + gap - 1.2) / (gap * 2 - 2.3)))) * 1.02; for (const z of [-0.48, 0.48]) k.add(G.cyl(0.01, 0.01, 0.56, 6), PAL.brass, xf(x, yy + 0.06, z), 'brass'); } }
   T.add(k.build());
   for (const [s, c, y] of [[-1, CORE, h + 0.02], [1, NEVM, h + 0.12]]) { const q = new THREE.Group(), a = new Builder(); a.add(turned([[0.98, 0], [0.98, 0.12], [0.9, 0.18]], 48, 12), PAL.stoneL, null, 'plaster'); a.add(hoop(0.9, 0.2, 0.02), PAL.brass, null, 'brass'); a.add(G.sph(0.07, 14, 10), PAL.brass, xf(0, 1.22, 0), 'brass'); const L = new Lamp({ r: 0.36, color: c, halo: 9 }), dome = new THREE.Mesh(new THREE.SphereGeometry(0.88, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), pane()); L.position.y = 0.52; dome.position.y = 0.2; dome.scale.y = 1.12; q.add(a.build(), L, dome); q.position.set(s * gap, y, 0); T.add(q); lamps.push(L.set(0.3)); }
-  T.position.set(TWINS.x, 0, TWINS.z); T.rotation.y = TWINS.ry; g.add(T); let lit = 0; const on = [0.3, 0.3], goal = [null, null];
-  return { group: g, twins: T, lamps, setLit(v) { lit = v; }, reset() { goal[0] = goal[1] = null; }, /** the light of one tower: 0 Core, 1 NEVM */ light(i, v) { goal[i] = v; },
-    update(dt) { for (let i = 0; i < 2; i++) { on[i] += ((goal[i] ?? 0.35 + lit * 0.6) - on[i]) * Math.min(1, dt * 3); lamps[i].set(on[i]); } } };
+  T.position.set(TWINS.x, 0, TWINS.z); T.rotation.y = TWINS.ry; g.add(T); let up = 0; const now = [0.3, 0.3], goal = [null, null];
+  return { group: g, twins: T, lamps, setLit(v) { up = v; }, reset() { goal[0] = goal[1] = null; }, /** the light of one tower: 0 Core, 1 NEVM */ light(i, v) { goal[i] = v; },
+    update(dt) { for (let i = 0; i < 2; i++) { now[i] += ((goal[i] ?? 0.35 + up * 0.6) - now[i]) * Math.min(1, dt * 3); lamps[i].set(now[i]); glass[i].emissiveIntensity = 0.10 + 0.5 * now[i]; } } };
 }
 export function crew(ctx, { ida = [-6.4, 0, -0.9, 0.7], noe = null } = {}) { const put = (v, p) => { v.position.set(p[0], p[1], p[2]); v.rotation.y = p[3]; ctx.add(v); return v; }, I = put(villager('#3f63c9', { hat: 'bun', scale: 1.4 }), ida), N = noe && put(villager('#8a55d6', { hat: 'hood', scale: 1.4 }), noe); return { ida: I, noe: N, all: [I, N].filter(Boolean) }; }
