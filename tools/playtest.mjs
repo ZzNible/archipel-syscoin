@@ -9,7 +9,7 @@ const only = A[0] && !A[0].startsWith('--') ? A[0].split(',') : ['all']; const l
 const from = +opt('from', 0), to = +opt('to', 999); let k = 0; const outName = `test-${tag}.html`; await build(outName); let fail = 0;
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const id of list) {
-  const dir = opt('out', `shots/${id}${mobile ? '-m' : ''}`); if (shots) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); }
+  const dir = opt('out', `shots/${id}${mobile ? W > H ? '-s' : '-m' : ''}`); if (shots) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); }
   const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: mobile, isMobile: mobile, deviceScaleFactor: 1 }), p = await cx.newPage(), errs = [], warns = [];
   p.on('console', m => { const t = m.text(); if (/GPU stall|swiftshader|GroupMarker/i.test(t)) return; if (m.type() === 'error') errs.push(t); else if (m.type() === 'warning') warns.push(t); }); p.on('pageerror', e => errs.push(String(e.stack || e)));
   await p.goto('file://' + path.resolve('dist/' + outName) + `?test=1&q=${opt('q', 'high')}&lang=${lang}${shots || has('render') ? '' : '&nr'}#${id}`); await p.waitForFunction('window.__game?.mode==="level"||window.__lastError', null, { timeout: 90000 });
