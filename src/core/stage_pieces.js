@@ -24,7 +24,7 @@ export class Print extends THREE.Group {
   constructor({ kind = 'sys', seed = 1, size = 0.8 } = {}) {
     super(); this.isPrint = true; this.kind = kind; this.seed = seed; this.size = size; const u = this.u = { uSeed: { value: seed }, uInk: { value: C(GLASS[kind][0]) }, uSeen: { value: 1 }, uGlow: { value: 0 }, uWide: { value: seed < 0 ? 0.42 : 0.415 } }; // a drawing told exactly fills its tile as inside a block
     const m = this.m = craft(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 1 }), { rim: 0.05, uni: u, key: 'print', pars: `uniform float uSeed, uSeen, uGlow, uWide; uniform vec3 uInk; ${PRINT_GLSL}\n${CUT_GLSL}`, surf: /* glsl */`
-      made(vColor.r > 0.45 ? vec3(0.625, 0.5, 0.0) : vColor.rgb, vON, sysV, diffuseColor.rgb, roughnessFactor, metalnessFactor, sysN);
+      made(vColor.r > 0.45 ? vec3(0.625, 0.5, 0.0) : vec3(0.25, vColor.gb), vON, sysV, diffuseColor.rgb, roughnessFactor, metalnessFactor, sysN);
       if (vColor.r > 0.45) { vec2 p_ = vRaw.xy/uWide; float w_ = fwidth(p_.x) + 1e-4, d_ = cutOf(p_, uSeed); vec2 e_ = vec2(max(0.012, w_), 0.0), g_ = vec2(cutOf(p_ + e_.xy, uSeed), cutOf(p_ + e_.yx, uSeed)) - d_; g_ /= max(length(g_), 1e-4);
         float in_ = smoothstep(w_, -w_, d_)*uSeen, fine_ = smoothstep(0.030, 0.008, w_), wire_ = smoothstep(w_, -w_, abs(d_ - 0.011) - 0.011)*uSeen*fine_, lip_ = smoothstep(0.034, 0.0, abs(d_ + 0.004))*uSeen*fine_;
         // enamel: deep where the cut is deep, thinner and brighter near its walls ; a thread of brass keeps it from the white
