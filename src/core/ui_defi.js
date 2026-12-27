@@ -43,11 +43,14 @@ export const Defi = {
   address() { if (!/^https?:/.test(location.href) || /claudeusercontent|localhost|127\.0\.0\.1/.test(location.host)) return ''; const q = new URLSearchParams(location.search); for (const k of ['embed', 'test', 'nr', 'q']) q.delete(k); const s = String(q); return location.origin + location.pathname + (s ? '?' + s : ''); },
   /** the address of this very game, or a code when the page cannot be linked to */
   dareText(d) { const L = this.L, at = this.address(); return fill(L.dareText, { t: d.title, n: this.num(d.points) }) + '\n' + (at ? `${at}#defi=${d.code}` : fill(L.dareCode, { c: d.code })); },
-  /** the share sheet on a phone, else the clipboard, else a field with the text ready to be copied by hand: a press always gives something */
+  /** the share sheet on a phone if it is wanted, else the clipboard, else hand(), which shows the text ready to be copied: a press always gives something. done('shared' | 'copied') */
+  send(txt, sheet, done, hand) {
+    const now = performance.now(), copy = () => this.copy(txt, () => done('copied'), hand); if (now - (this._sent ?? -1e4) < 700) return; /* the second half of a double tap */ this._sent = now; if (!sheet || !this.app.touch || !navigator.share) return copy();
+    try { navigator.share({ text: txt }).then(() => done('shared'), e => { if (e?.name !== 'AbortError') copy(); }); } catch { copy(); }
+  },
   dare(d, b) {
-    const w = b.querySelector('span') || b, old = this.L.dare, A = this.app, txt = this.dareText(d), done = () => { w.textContent = this.L.copied; A.audio?.play('good'); setTimeout(() => { if (w.isConnected) w.textContent = old; }, 1800); }, copy = () => this.copy(txt, done, () => this.byHand(b.closest('.foot'), txt));
-    if (!A.touch || !navigator.share) return copy();
-    try { navigator.share({ text: txt }).then(() => A.audio?.play('good'), e => { if (e?.name !== 'AbortError') copy(); }); } catch { copy(); }
+    const w = b.querySelector('span') || b, old = this.L.dare, txt = this.dareText(d);
+    this.send(txt, true, how => { this.app.audio?.play('good'); if (how !== 'copied') return; w.textContent = this.L.copied; setTimeout(() => { if (w.isConnected) w.textContent = old; }, 1800); }, () => this.byHand(b.closest('.foot'), txt));
   },
   /** the page may not write to the clipboard: the text itself, already selected */
   byHand(after, txt) {
