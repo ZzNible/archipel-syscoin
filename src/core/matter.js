@@ -43,12 +43,12 @@ const kit = () => { const u = { tA: { value: null }, uL: { value: 0 }, uPx: { va
 let size = 0, ready = null;
 /** asks the driver to compile the brushes while the rest of the game loads; await it, then bakeMatter() only has to paint */
 export async function prepareMatter(renderer) {
-  if (ready || size) return; const K = kit(), sc = new THREE.Scene(), geo = new THREE.PlaneGeometry(2, 2), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); for (const m of [...K.paint, K.slope, K.leaf]) { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; sc.add(o); }
+  if (ready || size || current().blind) return; const K = kit(), sc = new THREE.Scene(), geo = new THREE.PlaneGeometry(2, 2), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); for (const m of [...K.paint, K.slope, K.leaf]) { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; sc.add(o); }
   const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const wait = renderer.compileAsync(sc, cam); renderer.setRenderTarget(old); try { await Promise.race([wait, new Promise(ok => setTimeout(ok, 9000))]); } catch { /* the painting compiles what is missing */ } ready = K; geo.dispose(); rt.dispose();
 }
 /** paints everything for the quality in use; does nothing when it is already there. again: the graphics card has lost it */
 export function bakeMatter(renderer, again = false) {
-  const n = current().matter || 512; if (size === n && !again) return; size = n; const K = ready || kit(); ready = null;
+  const n = current().matter || 512; if (size === n && !again || current().blind) return; size = n; const K = ready || kit(); ready = null;
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear, sh = renderer.shadowMap.autoUpdate, make = () => { const t = new THREE.WebGLArrayRenderTarget(n, n, KEYS.length, { depthBuffer: false }); Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: n >= 512 ? 6 : n >= 384 ? 3 : 1, generateMipmaps: false }); return t; }, A = make(), B = make();
   renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; const o = new THREE.Mesh(geo), stroke = (rt, i) => { rt.texture.generateMipmaps = i === KEYS.length - 1; renderer.setRenderTarget(rt, i); renderer.render(o, cam); }, u = K.u; o.frustumCulled = false;
   K.paint.forEach((m, i) => { o.material = m; stroke(A, i); m.dispose(); });

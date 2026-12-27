@@ -13,5 +13,7 @@ export const Q = {
   medium: { pr: 1.35, prMax: 2.1, over: 1, mpx: 2.6, refl: 0.35, post: true, shadow: true, veg: 0.6, sh: 1024, far: 1024, msaa: 4, ao: 5, fxaa: false, bloom: 5, shafts: 6, dof: 12, sea: 112, ripples: 128, bed: 1, clouds: 12, cloudTex: 256, stars: 1700, aurora: 9, matter: 384, leaf: 192 },
   low: { pr: 1, prMax: 1.5, over: 1, mpx: 1.6, refl: 0, post: false, shadow: false, veg: 0.35, sh: 512, far: 0, msaa: 0, ao: 0, fxaa: false, bloom: 0, shafts: 0, dof: 0, sea: 72, ripples: 0, bed: 0, clouds: 9, cloudTex: 192, stars: 1000, aurora: 5, matter: 192, leaf: 128 },
 };
+/** a robot that only checks the rules never looks at the picture: what is painted at the start is tiny, or left out */
+const blind = new Map(), small = q => { let b = blind.get(q); if (!b) blind.set(q, b = { ...q, blind: true, cloudTex: 16 }); return b; };
 /** the level in use right now: the lens, the water, the sky and the light all follow it by themselves */
-export const current = () => Q[globalThis.__game?.quality] || Q.high;
+export const current = () => { const g = globalThis.__game, q = Q[g?.quality] || Q.high; return g?.blind ? small(q) : q; };
