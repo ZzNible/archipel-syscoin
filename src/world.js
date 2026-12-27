@@ -1,7 +1,7 @@
-// The archipelago: it puts together the relief, the plants, the quiet places and the wonders, and draws the chain of light
-// that links the islands. Shapes are in world_shape.js, ground in world_terrain.js, plants in world_flora.js,
+// The archipelago: it puts together the relief, the plants, the quiet places and the wonders. The thread of light that links the
+// islands is in flight_thread.js, shapes are in world_shape.js, ground in world_terrain.js, plants in world_flora.js,
 // houses and boats in world_build.js, the composition of each island in world_places.js.
-import { THREE, PAL, G, mat, glow } from './core/kit.js';
+import { THREE, mat } from './core/kit.js';
 import { fbm, clamp, lerp, smooth, rng, segDist } from './core/noise.js';
 import { SHAPES, PLAZA_Y, gridAt, ISLES, ISLET_POS, toWorld, toStage } from './world_shape.js';
 import { FINE, gridOf, groundMesh, vaultGeo, paintOf, stackGeo, boulders, mergeRocks } from './world_terrain.js';
@@ -36,11 +36,11 @@ function farRing(radius, h, seed, tone, soft) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, mat(tone, { unlit: true, side: THREE.DoubleSide })); m.frustumCulled = false; return m;
 }
 
-/** lone rocks and groups of sea stacks between the islands, one mesh per sector of the sea */
+/** a few lone rocks and sea stacks out at sea, one mesh per sector. The bay stays free: it belongs to the boat and to the thread of light */
 function seaRocks(W, detail) {
   const R = rng(99), sect = [[], [], [], [], [], []], put = (x, z, r, h, stack) => { const a = Math.floor(((Math.atan2(z, x) / 6.2832) + 1) % 1 * 6), s = Math.floor(R() * 900) + 1; if (stack) { const g = stackGeo(r, h, s, { seg: 20, rows: 14, waist: 0.3 }); g.translate(x, 0, z); sect[a].push(g); STACKS.push({ x, z, r: r * 0.95, h }); } else { sect[a].push(boulders([[x, h * 0.2 - 0.3, z, r, s, h / r]])); if (r > 1.2) STACKS.push({ x, z, r: r * 0.8, h: h * 0.6 }); } };
   const clear = (x, z, m) => { for (const k in PLACES) if (Math.hypot(PLACES[k][0] - x, PLACES[k][1] - z) < 34 + m) return false; for (const k in COURSE_GATES) { const L = COURSE_GATES[k]; for (let i = 1; i < L.length; i++) if (segDist(x, z, L[i - 1].x, L[i - 1].z, L[i].x, L[i].z)[0] < 10 + m) return false; } return true; }, free = (x, z, m) => { if (heightAt(x, z) > -7 || !clear(x, z, m)) return false; for (const k in ISLET_POS) if (Math.hypot(ISLET_POS[k][0] - x, ISLET_POS[k][1] - z) < 30 + m) return false; for (const k in ISLES) if (Math.hypot(ISLES[k].p[0] - x, ISLES[k].p[1] - z) < ISLES[k].r * 1.35 + m) return false; const q = toStage('phares', x, z); return !(q[1] < -40 && Math.abs(q[0]) < 95); };
-  for (let i = 0; i < 90 && sect.reduce((a, l) => a + l.length, 0) < 46; i++) { const a = R() * 6.28, r = 88 + R() * 190, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 0)) continue; const n = Math.floor(R() * 3), big = R() < 0.5; if (big) put(x, z, 2.2 + R() * 2.4, 6 + R() * 10, true); for (let j = 0; j < n + 1; j++) { const b = R() * 6.28, d = 3.5 + R() * 6; if (clear(x + Math.cos(b) * d, z + Math.sin(b) * d, 0)) put(x + Math.cos(b) * d, z + Math.sin(b) * d, 0.7 + R() * 1.7, 1 + R() * 2.4, big && j === 0 && R() < 0.6); } }
+  for (let i = 0; i < 90 && sect.reduce((a, l) => a + l.length, 0) < 28; i++) { const a = R() * 6.28, r = 134 + R() * 146, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!free(x, z, 0)) continue; const n = Math.floor(R() * 3), big = R() < 0.5; if (big) put(x, z, 2.2 + R() * 2.4, 6 + R() * 10, true); for (let j = 0; j < n + 1; j++) { const b = R() * 6.28, d = 3.5 + R() * 6; if (clear(x + Math.cos(b) * d, z + Math.sin(b) * d, 0)) put(x + Math.cos(b) * d, z + Math.sin(b) * d, 0.7 + R() * 1.7, 1 + R() * 2.4, big && j === 0 && R() < 0.6); } }
   for (const L of sect) if (L.length) { const m = new THREE.Mesh(mergeRocks(L), paintOf('mer', detail)); m.castShadow = m.receiveShadow = true; m.name = 'rocks'; W.group.add(m); }
 }
 
@@ -90,34 +90,4 @@ export function buildWorld(scene, quality) {
     boat.on = app.mode === 'fly' && !!P; if (boat.on) { boat.x = P.x; boat.y = P.y; boat.z = P.z; } W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
   };
   return W;
-}
-
-/**
- * The path of light between two completed islands: smooth white beads on one thin thread. It belongs to the journey: it steps aside during a chapter or a
- * challenge, where a second chain would read as part of the puzzle, and stays for the last chapter, whose ride follows it.
- */
-const cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), cp = new THREE.Vector3(), cs = new THREE.Vector3();
-export class LightChain {
-  constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); this.links = []; this.k = 1; /** null: decided by the game mode */ this.hush = null; }
-  /** rest(true) hides the chain, rest(false) shows it, rest() gives the choice back to the game mode */
-  rest(v = null) { this.hush = v; }
-  link(a, b, instant = false) {
-    const A = a.clone(), B = b.clone(), d = A.distanceTo(B), n = Math.max(6, Math.round(d / 7)), pts = [], dir = B.clone().sub(A).normalize();
-    A.addScaledVector(dir, 20); B.addScaledVector(dir, -20);
-    for (let i = 0; i <= n; i++) { const t = i / n, p = A.clone().lerp(B, t); p.y = lerp(A.y, B.y, t) + 5 + Math.sin(t * Math.PI) * d * 0.12; pts.push(p); }
-    const L = { t: instant ? 1 : 0, items: [] };
-    const geo = new THREE.SphereGeometry(0.42, 20, 14), m = new THREE.InstancedMesh(geo, mat('#eaf2ff', { emissive: PAL.sysLight, ei: 0.75 }), pts.length); m.frustumCulled = false; L.mesh = m; L.pts = pts;
-    const curve = new THREE.CatmullRomCurve3(pts), tube = new THREE.Mesh(new THREE.TubeGeometry(curve, n * 4, 0.035, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color('#dbe8ff').multiplyScalar(1.3), transparent: true, opacity: 0.8 })); L.tube = tube; tube.geometry.setDrawRange(0, 0);
-    const spark = glow(PAL.sysLight, 4.5, 0.7); L.spark = spark; L.curve = curve;
-    this.g.add(m, tube, spark); this.links.push(L); this.draw(L, 0, 0); return L;
-  }
-  clear() { for (const L of this.links) for (const o of [L.mesh, L.tube, L.spark]) { o.removeFromParent(); o.geometry?.dispose?.(); } this.links = []; }
-  update(dt, time) {
-    const g = globalThis.__game, off = this.hush ?? (g?.mode === 'level' && (g.level?.id !== 'observatoire' || !!g.ctx?.defi)); this.k = clamp(this.k + (off ? -dt * 2.2 : dt * 1.1)); this.g.visible = this.k > 0; if (this.g.visible) for (const L of this.links) this.draw(L, dt, time);
-  }
-  draw(L, dt, time) {
-    const w = smooth(0, 1, this.k); L.t = Math.min(1, L.t + dt * 0.35); const c = L.tube.geometry.index.count; L.tube.geometry.setDrawRange(0, Math.floor(c * L.t / 6) * 6); L.tube.material.opacity = 0.8 * w;
-    L.pts.forEach((p, i) => { const s = clamp(L.t * L.pts.length - i) * (1 + 0.06 * Math.sin(time * 1.4 + i)) * w; cm.compose(cp.set(p.x, p.y, p.z), cq, cs.setScalar(s)); L.mesh.setMatrixAt(i, cm); }); L.mesh.instanceMatrix.needsUpdate = true;
-    const u = L.t < 1 ? L.t : (time * 0.11 + L.pts[0].x * 0.01) % 1; L.curve.getPoint(Math.abs(u) % 1, L.spark.position); L.spark.material.opacity = 0.7 * w * Math.sin(Math.PI * clamp(Math.abs(u) % 1));
-  }
 }

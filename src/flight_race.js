@@ -1,8 +1,9 @@
-// Regattas: ring races around every island and one grand tour, with a countdown, medals and the ghost of your best run.
-import { THREE, PAL, G, Builder, xf, glowMat, lum, canvasTex, mesh } from './core/kit.js';
+// Regattas: races through rings around every island and one grand tour, with a countdown, medals and the ghost of your best run.
+// They start from the logbook or from the map: between two races nothing of them is left on the sea.
+import { THREE } from './core/kit.js';
 import { ISLES, ORDER, heightAt } from './world.js';
 import { patch } from './core/env.js';
-import { clamp, lerp, damp } from './core/noise.js';
+import { clamp, lerp } from './core/noise.js';
 import { ghostSkiff } from './flight_skiff.js';
 import { clock } from './flight_ui.js';
 
@@ -35,34 +36,29 @@ const GOLD = { forge: 23.5, phares: 29, ancre: 21, fourches: 24, jumeaux: 22.5, 
 /** seconds for gold and silver, deduced from the length and the bends of the course */
 export function parOf(gates, id) { let L = 0, turn = 0; for (let i = 1; i < gates.length; i++) { L += gates[i].p.distanceTo(gates[i - 1].p); turn += gates[i].d.angleTo(gates[i - 1].d); } const gold = GOLD[id] || Math.round((L / 40 + turn * 0.4) * 2) / 2; return { L, gold, silver: Math.round(gold * 1.3 * 2) / 2 }; }
 
-const NEXT = '#ffc65c', SOON = '#8fb4ff', LATER = '#5a6fc4';
+/** the ring to cross shines, the two behind it wait in the haze */
+const LIGHT = [1, 0.42, 0.16], ICE = '#8ec5ff';
 export class Regatta {
   constructor(app, given) {
     this.app = app; this.ids = [...ORDER, 'tour']; this.given = given; this.c = {}; this.g = new THREE.Group(); app.scene.add(this.g); this.on = false; const N = this.N = 30;
-    // rings: a wooden hoop with brass clasps and lanterns. Two draw calls for the whole course.
-    const b = new Builder(); b.add(G.tor(RING, 0.17, 7, 44), (x, y) => Math.floor(Math.atan2(y, x) / 0.393) % 2 ? '#fff0d8' : '#e2604c'); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; b.add(G.box(0.5, 0.5, 0.5), '#d9a44e', xf(Math.cos(a) * RING, Math.sin(a) * RING, 0, 0, 0, a)); } b.add(G.cone(0.34, 1.1, 5), '#d9a44e', xf(0, RING + 0.2, 0)); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const q = new THREE.Shape(); q.moveTo(0, 0); q.lineTo(s * 1.0, -0.24); q.lineTo(0, -0.5); q.closePath(); b.add(new THREE.ShapeGeometry(q), i % 2 ? '#fff0d8' : '#2f6bff', xf(s * (Math.cos(0.45 + i * 0.32) * (RING + 0.3)), Math.sin(0.45 + i * 0.32) * (RING + 0.3), 0)); }
-    const lit = b.build().userData.lit.geometry, gb = new Builder(); gb.glow(G.tor(RING - 0.32, 0.075, 5, 44), '#fff', xf(), 1); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; gb.glow(G.sph(0.24, 8, 6), '#fff', xf(Math.cos(a) * (RING - 0.1), Math.sin(a) * (RING - 0.1), 0), 1.2); } const glowG = gb.build().userData.glow.geometry;
-    this.hoop = new THREE.InstancedMesh(lit, patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { rim: 0.4 }), N); this.lamps = new THREE.InstancedMesh(glowG, patch(new THREE.MeshBasicMaterial({ vertexColors: true }), { rim: 0 }), N); for (const m of [this.hoop, this.lamps]) { m.frustumCulled = false; m.count = 0; m.userData.noPick = true; this.g.add(m); } this.lamps.setColorAt(0, new THREE.Color('#fff'));
-    // small arrows that flow along the way
-    this.M = 34; const sh = new THREE.Shape(); sh.moveTo(0, 0.55); sh.lineTo(0.55, -0.35); sh.lineTo(0, -0.05); sh.lineTo(-0.55, -0.35); sh.closePath(); this.way = new THREE.InstancedMesh(new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2).scale(1, 1, 1), glowMat('#ffe0a0', 1.5, 0.75), this.M); this.way.frustumCulled = false; this.way.visible = false; this.g.add(this.way);
-    this.ghost = ghostSkiff(); this.ghost.visible = false; this.g.add(this.ghost); this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.one = V3(1, 1, 1); this.col = new THREE.Color(); this.arrow = document.createElement('div'); this.arrow.style.cssText = 'position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px;display:none;background:#ffc65c;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);filter:drop-shadow(0 2px 6px #0b0e3a)'; app.flight.hud.el.append(this.arrow); this.signs = []; this.placeSigns();
+    // a gate: one slender hoop of porcelain, and inside it a hair of light. Two draw calls for the whole course
+    this.hoop = new THREE.InstancedMesh(new THREE.TorusGeometry(RING, 0.135, 14, 112), patch(new THREE.MeshStandardMaterial({ color: '#fbf7ee', roughness: 0.42 }), { rim: 0.15 }), N); this.lamps = new THREE.InstancedMesh(new THREE.TorusGeometry(RING - 0.21, 0.052, 8, 112), patch(new THREE.MeshBasicMaterial({ color: '#ffffff' }), { rim: 0 }), N); for (const m of [this.hoop, this.lamps]) { m.frustumCulled = false; m.count = 0; m.userData.noPick = true; this.g.add(m); } this.lamps.setColorAt(0, new THREE.Color('#fff'));
+    // the way from one ring to the next: small lights that run ahead, like bubbles on a current
+    this.M = 22; this.way = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 16, 12), patch(new THREE.MeshBasicMaterial({ color: new THREE.Color('#e6f3ff').multiplyScalar(1.35) }), { rim: 0 }), this.M); this.way.frustumCulled = false; this.way.visible = false; this.g.add(this.way);
+    this.ghost = ghostSkiff(); this.ghost.visible = false; this.g.add(this.ghost); this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.col = new THREE.Color(); this.arrow = document.createElement('div'); this.arrow.style.cssText = 'position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px;display:none;background:#fff;clip-path:polygon(50% 8%,94% 88%,50% 66%,6% 88%);filter:drop-shadow(0 2px 8px #0b2a5a66)'; app.flight.hud.el.append(this.arrow);
   }
   course(id) { return this.c[id] ||= (() => { const g = gatesOf(id, this.given), own = g.length === (id === 'tour' ? TOUR : COURSES[id] || []).length, par = parOf(g, own ? id : ''), curve = new THREE.CatmullRomCurve3(g.map(q => q.p)); curve.arcLengthDivisions = 400; return { id, g, ...par, curve, us: g.map((_, i) => i / (g.length - 1)) }; })(); }
   name(id) { return this.app.flight.t('r_' + id); }
-  /** the first ring of every course floats in the open, with a sign: come close to race */
-  placeSigns() { for (const s of this.signs) { s.g.removeFromParent(); s.spr.material.map.dispose(); s.spr.material.dispose(); } const F = this.app.flight; this.signs = this.ids.map(id => { const C = this.course(id), q = C.g[0], g = new THREE.Group(); g.position.copy(q.p); g.lookAt(q.p.clone().add(q.d)); const h = mesh(this.hoop.geometry, this.hoop.material, { receive: false }), l = new THREE.Mesh(this.lamps.geometry, this.signM ||= glowMat('#ff8f6a', 1.5)); g.add(h, l); const txt = F.t('race'), nm = this.name(id), t = canvasTex(512, 160, (x) => { x.fillStyle = '#1c1f52ea'; x.beginPath(); x.roundRect(6, 6, 500, 148, 34); x.fill(); x.fillStyle = '#ffcf8a'; x.textAlign = 'center'; x.font = '700 34px "Google Sans Flex Rounded", sans-serif'; x.fillText(txt, 256, 54); x.fillStyle = '#fff'; let s = 50; do { x.font = `800 ${s}px "Google Sans Flex Rounded", sans-serif`; s -= 2; } while (x.measureText(nm).width > 456 && s > 24); x.fillText(nm, 256, 116); }), spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); spr.scale.set(11, 3.44, 1); spr.position.y = RING + 3.6; g.add(spr); this.g.add(g); return { id, g, spr, p: q.p }; }); }
-  /** nearest start line: { id, d } */
-  near(p) { let b = null; for (const s of this.signs) { const d = p.distanceTo(s.p); if (!b || d < b.d) b = { id: s.id, d, p: s.p }; } return b; }
   medalOf(id, t) { const C = this.course(id); return t <= C.gold ? 3 : t <= C.silver ? 2 : 1; }
 
   // ---------- the mode itself ----------
   start(app, { id }) {
-    const F = app.flight, C = this.C = this.course(id), P = app.player; this.id = id; this.on = true; this.i = 0; this.t = 0; this.pen = 0; this.state = 'align'; this.rec = []; this.lastAt = 0; this.prev = P.pos.clone(); this.lost = false; this.signs.forEach(s => { s.g.visible = false; }); app.ui.actions(null); app.ambient.clearPath?.(); F.mail.hold = true;
+    const F = app.flight, C = this.C = this.course(id), P = app.player; this.id = id; this.on = true; this.i = 0; this.t = 0; this.pen = 0; this.state = 'align'; this.rec = []; this.lastAt = 0; this.prev = P.pos.clone(); this.lost = false; app.ui.actions(null); F.mail.hold = true;
     const g0 = C.g[0], from = g0.p.clone().addScaledVector(g0.d, -34); from.y = Math.max(g0.p.y - g0.d.y * 20, heightAt(from.x, from.z) + 6, 4); const yaw = Math.atan2(g0.d.x, g0.d.z); this.draw(0); F.hud.quest({ title: F.t('q_race', { n: this.name(id) }), text: F.t('timeOf', { a: clock(C.gold), b: clock(C.silver) }), n: 0, of: C.g.length }); app.ui.side([{ id: 'quit', label: F.t('quitRace'), on: () => app.stopMode() }]);
     this.gh = F.prog.v.ghost ? F.prog.ghost(id) : null; if (this.gh) F.hud.note({ title: F.t('ghost'), ms: 3200 }); P.gauge = 1;
     F.cine.dash(from, yaw, { look: g0.p }).then(ok => { if (!ok || !this.on || this.id !== id) return; this.state = 'count'; P.home = null; F.hud.countdown(3).then(() => { if (!this.on || this.state !== 'count') return; this.state = 'run'; P.home = null; P.speed = 22; this.go = 0; app.audio.start?.(); }); });
   }
-  stop() { const app = this.app, F = app.flight; this.on = false; this.state = null; this.hoop.count = this.lamps.count = 0; this.way.visible = false; this.ghost.visible = false; this.arrow.style.display = 'none'; this.signs.forEach(s => { s.g.visible = true; }); F.hud.timer(null); F.hud.quest(null); F.mail.hold = false; app.ui.actions(null); }
+  stop() { const app = this.app, F = app.flight; this.on = false; this.state = null; this.hoop.count = this.lamps.count = 0; this.way.visible = false; this.ghost.visible = false; this.arrow.style.display = 'none'; F.hud.timer(null); F.hud.quest(null); F.mail.hold = false; app.ui.actions(null); }
   /** true while the boat must wait (start line, result card) */
   get holds() { return this.on && this.state !== 'run'; }
   /** help for the helm: a light pull towards the next ring */
@@ -80,7 +76,7 @@ export class Regatta {
     const a = this._a ||= V3(), g = g0; a.subVectors(P.pos, g.p); const d1 = a.dot(g.d), r = Math.sqrt(Math.max(0, a.lengthSq() - d1 * d1)), d0 = this._b ? this._b : -1; this._b = d1; const since = this.t - this.lastAt; if ((d0 < 0 && d1 >= 0 && r < RING * 2.5 && Math.abs(d1) < 9) || a.length() < RING * 0.7) this.pass(g, r); else if (!this.lost && since > 7 && a.length() > 45 && (d1 > 14 || since > 12)) { this.lost = true; app.ui.actions([{ label: F.t('lost'), id: 'lost', on: () => this.back() }]); }
   }
   pass(g, r) {
-    const app = this.app, F = app.flight, P = app.player, ok = r < RING + 0.9; this.i++; this.lastAt = this.t; this._b = null; if (this.lost) { this.lost = false; app.ui.actions(null); } app.fx.ring(g.p, ok ? PAL.lamp : PAL.bad, { size: 9, normal: g.d.toArray(), dur: 0.55, width: 0.05 }); app.fx.burst(g.p, ok ? [PAL.lamp, '#fff4df'] : '#ffb7a8', 26, { speed: 10, life: 0.8, grav: -2, kind: 1, size: 0.6 });
+    const app = this.app, F = app.flight, P = app.player, ok = r < RING + 0.9; this.i++; this.lastAt = this.t; this._b = null; if (this.lost) { this.lost = false; app.ui.actions(null); } app.fx.ring(g.p, ok ? '#d8ecff' : '#ff9d97', { size: 8.4, normal: g.d.toArray(), dur: 0.5, width: 0.022 }); if (ok) app.fx.burst(g.p, ['#ffffff', ICE], 16, { speed: 9, life: 0.7, grav: -1, size: 0.34 });
     if (ok) { F.sfx('ring', null, { pitch: this.i }); app.audio.note?.(this.i % 7); P.refill(0.17); P.speed = Math.min(60, P.speed + 3.5); if (r < 1.9) F.hud.pop(F.t('perfect'), { kind: 'perfect' }); F.combo.add('gate', 25); } else { this.pen += 2; app.audio.play('bad'); F.hud.pop(F.t('miss'), { kind: 'miss' }); }
     F.hud.quest({ title: F.t('q_race', { n: this.name(this.id) }), text: F.t('q_race_t'), n: this.i, of: this.C.g.length }); if (this.i >= this.C.g.length) this.finish();
   }
@@ -95,13 +91,11 @@ export class Regatta {
     const a = await F.hud.medal({ rank: R, title: F.t('medal' + R), lines, best, actions: [{ id: 'again', label: F.t('again') }, { id: 'next', label: F.t('nextRace') }, { id: 'fly', label: F.t('freeFly'), kind: 'line' }] }); if (!this.on || this.id !== id) return; app.stopMode(); if (a === 'again') app.startMode('regatta', { id }); else if (a === 'next') app.startMode('regatta', { id: nx });
   }
   draw(t) {
-    const C = this.C, n = C.g.length, m = this.m4, q = this.q, Z = this._z ||= V3(0, 0, 1), s = this._s ||= V3(); this.hoop.count = this.lamps.count = Math.min(this.N, n); for (let i = 0; i < n && i < this.N; i++) { const g = C.g[i], k = i - this.i, v = k < 0 ? 0.0001 : k > 5 ? 0.0001 : 1 + (k === 0 ? Math.sin(t * 5) * 0.035 : 0); q.setFromRotationMatrix(this._r ||= new THREE.Matrix4()); m.lookAt(s.copy(g.p).add(g.d), g.p, THREE.Object3D.DEFAULT_UP); q.setFromRotationMatrix(m); m.compose(g.p, q, s.setScalar(v)); this.hoop.setMatrixAt(i, m); this.lamps.setMatrixAt(i, m); this.lamps.setColorAt(i, this.col.set(k === 0 ? NEXT : k === 1 ? SOON : LATER).multiplyScalar(k === 0 ? 2.5 + Math.sin(t * 5) * 0.5 : k === 1 ? 1.5 : 0.9)); } void Z; this.hoop.instanceMatrix.needsUpdate = this.lamps.instanceMatrix.needsUpdate = true; if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
-    // the way to the next two rings
-    const u0 = clamp((this.i - 0.75) / (n - 1)), u1 = clamp((this.i + 1) / (n - 1)); this.way.visible = u1 > u0; const p = this._p ||= V3(), d = this._d ||= V3(), P = this.app.player.pos; for (let i = 0; i < this.M; i++) { const u = u0 + (u1 - u0) * (((i + t * 1.6) % this.M) / this.M); C.curve.getPoint(u, p); C.curve.getTangent(u, d); p.y -= 1.2; const near = clamp((p.distanceTo(P) - 7) / 10), e = clamp((u - u0) / 0.012) * clamp((u1 - u) / 0.012); m.lookAt(s.copy(p).add(d), p, THREE.Object3D.DEFAULT_UP); q.setFromRotationMatrix(m); m.compose(p, q, s.setScalar(Math.max(0.0001, near * e * 0.8))); this.way.setMatrixAt(i, m); } this.way.instanceMatrix.needsUpdate = true;
+    const C = this.C, n = C.g.length, m = this.m4, q = this.q, s = this._s ||= V3(), P = this.app.player.pos; this.hoop.count = this.lamps.count = Math.min(this.N, n);
+    for (let i = 0; i < n && i < this.N; i++) { const g = C.g[i], k = i - this.i, v = k < 0 || k > 2 ? 0.0001 : 1; m.lookAt(s.copy(g.p).add(g.d), g.p, THREE.Object3D.DEFAULT_UP); q.setFromRotationMatrix(m); m.compose(g.p, q, s.setScalar(v)); this.hoop.setMatrixAt(i, m); this.lamps.setMatrixAt(i, m); this.lamps.setColorAt(i, this.col.set(k === 0 ? '#ffffff' : ICE).multiplyScalar(0.55 + 1.5 * (LIGHT[Math.max(0, k)] || 0) * (k === 0 ? 0.9 + 0.1 * Math.sin(t * 4) : 1))); } this.hoop.instanceMatrix.needsUpdate = this.lamps.instanceMatrix.needsUpdate = true; if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
+    // the way to the next ring, never in the face of the pilot
+    const u0 = clamp((this.i - 0.75) / (n - 1)), u1 = clamp((this.i + 0.04) / (n - 1)); this.way.visible = u1 > u0; const p = this._p ||= V3(); q.identity(); for (let i = 0; i < this.M; i++) { const e = ((i + t * 1.7) % this.M) / this.M; C.curve.getPoint(u0 + (u1 - u0) * e, p); p.y -= 1.4; m.compose(p, q, s.setScalar(Math.max(0.0001, clamp((p.distanceTo(P) - 6) / 9) * Math.sin(Math.PI * Math.min(1, e * 1.06)) * (0.6 + 0.4 * e)))); this.way.setMatrixAt(i, m); } this.way.instanceMatrix.needsUpdate = true;
     // an arrow at the edge of the screen when the next ring is out of view
     const g = C.g[this.i], ar = this.arrow; if (!g || this.state !== 'run') { ar.style.display = 'none'; return; } p.copy(g.p).applyMatrix4(this.app.camera.matrixWorldInverse); const back = p.z > 0; p.applyMatrix4(this.app.camera.projectionMatrix); if (!back && Math.abs(p.x) < 0.92 && Math.abs(p.y) < 0.92) { ar.style.display = 'none'; return; } let x = back ? -p.x : p.x, y = back ? -p.y : p.y; const L = Math.max(Math.abs(x), Math.abs(y), 1e-3); x /= L; y /= L; ar.style.display = ''; ar.style.transform = `translate(${((x * 0.8 + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - y * 0.66) / 2 * innerHeight).toFixed(0)}px) rotate(${Math.atan2(x * innerWidth, y * innerHeight).toFixed(2)}rad)`;
   }
-  /** between races: the signs turn towards you and fade with distance */
-  idle(t) { const P = this.app.player.pos, off = this.on || this.app.flight.green || this.app.mode !== 'fly'; for (const s of this.signs) { const d = s.p.distanceTo(P), v = !off && d < (this.app.quality === 'low' ? 110 : 260); s.g.visible = v; if (!v) continue; s.g.children[2].material.opacity = clamp((150 - d) / 40); s.g.children[2].visible = d < 150; s.g.scale.setScalar(1 + Math.sin(t * 2 + s.p.x) * 0.015); } }
 }
-export { damp, lum };
