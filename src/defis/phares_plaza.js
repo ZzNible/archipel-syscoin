@@ -9,12 +9,12 @@ export const PER = 5, NEED = 3, FULL = 2.75;
 /** how five lanterns share the circle around their lighthouse: [turn, distance] */
 export const FORM = { ring: [0, 1, 2, 3, 4].map(i => [i / 5, 1]), star: [0, 1, 2, 3, 4].map(i => [i / 5, i % 2 ? 0.80 : 1.16]), pair: [[0, 1], [0.13, 1], [0.44, 1.04], [0.57, 1.04], [0.78, 0.9]], arc: [[0, 1], [0.14, 1], [0.28, 1], [0.42, 1], [0.70, 1]] };
 
-/** one picture for each shape of screen. w = metres across the screen at the foot of the towers, R = radius of the light, sky = the block and its size, spots = the four lighthouses, lamp = height of a lantern, wide = how far the sea of play goes */
+/** one picture for each shape of screen. w = metres across the screen at the foot of the towers, R = radius of the light, ring = how far the lanterns circle from their lighthouse, sky = the block and its size, spots = the four lighthouses, lamp = height of a lantern, wide = how far the sea of play goes */
 const picture = () => {
   const W = innerWidth, H = innerHeight;
-  if (W / H < 0.95) return { fov: 40, pitch: 0.52, w: 12.4, look: [0, 4.4, 0], R: 1.85, dwell: 1, sky: [0, 8.3, -4.5], size: 2.4, max: 2, spots: [[-3.05, -4.6], [3.05, -4.6], [-3.05, 5], [3.05, 5]], lamp: 0.95, wide: 5.6, gale: 1.9, twin: 1.5 };
-  if (H < 520) return { fov: 34, pitch: 0.44, w: 25, look: [0, 2.7, 0], R: 1.6, dwell: 1.1, sky: [0, 4.75, -2], size: 2.1, max: 2, spots: [[-8.6, 0.7], [-3, -0.5], [3, -0.5], [8.6, 0.7]], lamp: 1.0, wide: 11, gale: 2.0, twin: 1.6 };
-  return { fov: 34, pitch: 0.42, w: 21.5, look: [0, 2.65, 0], R: 1.3, dwell: 0.95, sky: [0, 4.75, -2], size: 2.1, max: 3, spots: [[-7.5, 0.5], [-2.55, -0.5], [2.55, -0.5], [7.5, 0.5]], lamp: 0.78, wide: 9.8, gale: 1.7, twin: 1.4 };
+  if (W / H < 0.95) return { fov: 40, pitch: 0.52, w: 12.4, look: [0, 4.4, 0], R: 2.1, ring: 2.4, dwell: 0.95, sky: [0, 8.3, -4.5], size: 2.4, max: 2, spots: [[-3.05, -4.6], [3.05, -4.6], [-3.05, 5], [3.05, 5]], lamp: 0.95, wide: 5.6, gale: 1.9, twin: 1.5 };
+  if (H < 520) return { fov: 34, pitch: 0.44, w: 25, look: [0, 2.7, 0], R: 1.75, ring: 1.95, dwell: 0.95, sky: [0, 4.75, -2], size: 2.1, max: 2, spots: [[-8.6, 0.7], [-3, -0.5], [3, -0.5], [8.6, 0.7]], lamp: 1.0, wide: 11, gale: 2.0, twin: 1.6 };
+  return { fov: 34, pitch: 0.42, w: 21.5, look: [0, 2.65, 0], R: 1.5, ring: 1.65, dwell: 0.85, sky: [0, 4.75, -2], size: 2.1, max: 3, spots: [[-7.5, 0.5], [-2.55, -0.5], [2.55, -0.5], [7.5, 0.5]], lamp: 0.78, wide: 9.8, gale: 1.7, twin: 1.4 };
 };
 
 /** the light follows the finger (a little above it), the mouse or the arrows */
@@ -74,7 +74,7 @@ export function plaza(g, { on = {}, dwell = 0.4 } = {}) {
     [...A.blocks].reverse().forEach((q, j) => { if (!q.safe) { q.safe = 1; go(g.wait(j * 0.1).then(() => g.tween(0.4, k => { q.mint(k); q.lit((q === b ? 0.9 : 0.6) * (1 - k)); }, 'out'))); } }); };
 
   // ---------- every frame ----------
-  const place = L => { const q = S.G[L.f], [x, z] = P.spots[L.f], [u, d] = FORM[q.form][L.i % PER], a = u * TAU + q.a + q.w * S.t + q.amp * 0.55 * Math.sin(S.t * 0.62 + q.ph), r = P.R * 1.36 * d * q.k * (1 + 0.10 * q.amp * Math.sin(S.t * 0.8 + q.ph)); L.tx = x + Math.sin(a) * r; L.tz = z + Math.cos(a) * r; };
+  const place = L => { const q = S.G[L.f], [x, z] = P.spots[L.f], [u, d] = FORM[q.form][L.i % PER], a = u * TAU + q.a + q.w * S.t + q.amp * 0.55 * Math.sin(S.t * 0.62 + q.ph), r = P.ring * d * q.k * (1 + 0.10 * q.amp * Math.sin(S.t * 0.8 + q.ph)); L.tx = x + Math.sin(a) * r; L.tz = z + Math.cos(a) * r; };
   const light = L => {
     const F = S.groups[L.f]; L.lit = 1; L.pop = 1; F.lit++; on.light?.(L, F); { const a = L.p.clone().setY(P.lamp * 0.45), b = eye(L.f), v = V(0, 0, 0), o = V(0, 0, 0); go(g.tween(0.4, k => { v.lerpVectors(a, b, k).y += Math.sin(Math.PI * k) * 0.5; fx.emit(g.world(v, o), '#6dffd2', { size: P.lamp * 0.42, life: 0.26, k: 1.6 }); }, 'io')); } if (F.lit < NEED || F.done) return;
     F.done = true; const n = S.groups.filter(f => f.done).length, r = ring; g.sfx('lamp', { pitch: n }); towers[L.f].set(1); rays[L.f].on = 1; rays[L.f].at = 0; for (const o of S.L) if (o.f === L.f && !o.lit) { o.lit = 1; o.pop = 0.6; } if (n <= 3) go(g.wait(0.18).then(() => g.tween(0.35, k => { if (r === ring) r.set((n - 1 + k) / 3); }, 'io'))); on.group?.(L.f, n);
@@ -94,7 +94,7 @@ export function plaza(g, { on = {}, dwell = 0.4 } = {}) {
       place(L); const F = S.groups[L.f], o = lamps.spots[L.i]; L.x = L.was[0] + (L.tx - L.was[0]) * se; L.z = L.was[1] + (L.tz - L.was[1]) * se; L.pop = damp(L.pop, 0, 6, dt); o.position.set(L.x, 0, L.z); [L.sx, L.sy] = px(o.position); L.in = S.k > 0.7 && S.high < 0.5 && Math.hypot(L.x - S.aim.x, L.z - S.aim.z) < P.R;
       if (play && !F.done) { if (Math.abs(L.x - wx) < P.gale) { if (L.lit) { L.lit = 0; F.lit--; g.sfx('close'); if (!S.wind.hurt) { S.wind.hurt = 1; on.snuff?.(L); } } L.ch = Math.max(0, L.ch - dt * 3); } else if (!L.lit) { if (L.in) { L.ch += dt / (dwell * P.dwell); if (L.ch >= 1) { L.ch = 1; light(L); } } else L.ch = Math.max(0, L.ch - dt * 0.9); } }
       L.on = damp(L.on, L.lit ? 1 : L.ch * 0.55, 12, dt); const up = clamp(towers[L.f].up * 1.4 - 0.4 * (L.i % PER) / PER); o.scale.setScalar(Math.max(0.001, P.lamp * ease(up) * (1 + 0.22 * L.pop))); lamps.set(L.i, 'mint', L.on);
-    } lamps.place(); paths.forEach((m, i) => { const [x, z] = P.spots[i], F = S.groups[i], q = S.G[i]; m.position.set(x, 0.04, z); m.scale.setScalar(P.R * 1.36 * (q?.k || 1)); m.k = damp(m.k || 0, F?.done ? 1 : 0, 6, dt); m.material.color.setRGB(1 - 0.85 * m.k, 1 - 0.15 * m.k, 1 - 0.4 * m.k); m.material.opacity = ease(towers[i].up) * (0.42 + 0.4 * m.k); });
+    } lamps.place(); paths.forEach((m, i) => { const [x, z] = P.spots[i], F = S.groups[i], q = S.G[i]; m.position.set(x, 0.04, z); m.scale.setScalar(P.ring * (q?.k || 1)); m.k = damp(m.k || 0, F?.done ? 1 : 0, 6, dt); m.material.color.setRGB(1 - 0.85 * m.k, 1 - 0.15 * m.k, 1 - 0.4 * m.k); m.material.opacity = ease(towers[i].up) * (0.42 + 0.4 * m.k); });
   };
   const above = (dt, play) => {
     [S.sx, S.sy] = px(S.sky); const done = S.done = S.groups.filter(f => f.done).length, r = P.size * 0.5 * S.unit, near = Math.hypot(S.sx - S.ax, S.sy - S.ay) < r * 1.7, ready = S.ready = done >= 3 && !S.sealed && !S.busy, lit = ready && play && near; S.sealK = lit ? S.sealK + dt / 0.26 : Math.max(0, S.sealK - dt * 3);
