@@ -1,21 +1,25 @@
 // The forge: one tall bottle kiln of old brick at the edge of a paved plaza, and the person who keeps it. The lesson takes place in front.
 import { THREE, PAL, G, Builder, xf, glow, arch, villager, pure } from '../core/kit.js';
 import { patch } from '../core/env.js';
+import { matter, MATTER_GLSL } from '../core/matter.js';
 import { turned, door, hoop } from '../core/stage_set.js';
 
 export const KILN = { x: -8.8, z: -7.6, ry: 0.72 };
 /** The inside of the kiln, seen through its mouth: a deep vault lit by the embers. Nothing is modelled: the ray of the eye is followed to the wall it meets.
     r, h: half width and height of the straight sides; d: depth; k = how alive the fire is */
 function hearth(r, h, d) {
-  const uni = { uK: { value: 0.35 } }, m = patch(new THREE.MeshBasicMaterial(), { rim: 0, local: true, uni, key: 'hearth' + [r, h, d], extraVert: 'vON = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;', pars: 'uniform float uK;', extraFrag: /* glsl */`{
+  const uni = { uK: { value: 0.35 }, ...matter }, m = patch(new THREE.MeshBasicMaterial(), { rim: 0, local: true, uni, key: 'hearth' + [r, h, d], extraVert: 'vON = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;', pars: MATTER_GLSL + 'uniform float uK;', extraFrag: /* glsl */`{
     const float R = ${r.toFixed(2)}, H = ${h.toFixed(2)}, D = ${d.toFixed(2)}; vec3 o = vec3(vOP.xy, 0.0), e = normalize(vOP - vON), n = vec3(0.0, 1.0, 0.0), F = vec3(0.0, 0.42, -D*0.66); float t = 1e3, u;
     if (e.y < 0.0) t = -o.y/e.y;
     u = (-D - o.z)/e.z; if (u > 0.0 && u < t) { t = u; n = vec3(0.0, 0.0, 1.0); }
     u = (sign(e.x)*R - o.x)/e.x; if (u > 0.0 && u < t && o.y + e.y*u <= H) { t = u; n = vec3(-sign(e.x), 0.0, 0.0); }
     float a = dot(e.xy, e.xy), b = dot(vec2(o.x, o.y - H), e.xy), q = b*b - a*(dot(vec2(o.x, o.y - H), vec2(o.x, o.y - H)) - R*R); if (q > 0.0) { u = (-b + sqrt(q))/a; if (u > 0.0 && u < t && o.y + e.y*u > H) { t = u; n = vec3(-normalize(o.xy + e.xy*u - vec2(0.0, H)), 0.0); } }
-    vec3 p = o + e*t, l = F + vec3(0.0, 0.35, 0.0) - p; float w = 0.5 + 0.5*sin(uTime*1.7 + sin(uTime*0.9)*2.0), k = uK*(0.94 + 0.06*w), i = max(dot(n, normalize(l)), 0.0)/(0.35 + dot(l, l)*0.55);
-    vec3 c = vec3(0.55, 0.40, 0.33)*0.16 + mix(vec3(1.0, 0.42, 0.15), vec3(1.0, 0.72, 0.42), clamp(i*0.9, 0.0, 1.0))*i*2.2*k;                            // the vault, lit by the fire
-    float near = length((p - F).xz), em = texture2D(tNoise, p.xz*0.55 + vec2(0.0, uTime*0.006)).r; if (n.y > 0.5) c += vec3(1.0, 0.36, 0.10)*smoothstep(1.05, 0.15, near)*smoothstep(0.38, 0.74, em)*2.6*k;  // the embers on the floor
+    vec3 p = o + e*t, l = F + vec3(0.0, 0.35, 0.0) - p, T = vec3(0.0, 0.0, 1.0), B; vec2 w2; float w = 0.5 + 0.5*sin(uTime*1.7 + sin(uTime*0.9)*2.0), k = uK*(0.94 + 0.06*w), side = p.x < 0.0 ? -1.0 : 1.0;
+    if (n.y > 0.5) { w2 = p.xz; T = vec3(1.0, 0.0, 0.0); } else if (n.z > 0.5) { w2 = p.xy; T = vec3(1.0, 0.0, 0.0); } else w2 = vec2(p.z, p.y <= H ? p.y : H + R*atan(p.y - H, abs(p.x))); B = cross(n, T); if (B.y < 0.0) B = -B;
+    float px = (t + length(vOP - vON))*0.0011/max(0.2, abs(dot(e, n))); Mat m = matG(M_brick, w2/TILE_brick, vec2(px/TILE_brick, 0.0), vec2(0.0, px/TILE_brick)); vec3 nn = normalize(n + (T*m.n.x + B*m.n.y)*0.8); // old brick
+    float i = max(dot(nn, normalize(l)), 0.0)/(0.35 + dot(l, l)*0.55), soot = texture2D(tNoise, w2*0.12 + 0.3).r, black = clamp(0.35 + 0.30*p.y + (soot - 0.5)*1.2, 0.0, 1.0); vec3 alb = mix(m.c*1.3, vec3(0.030, 0.026, 0.024)*(0.7 + 0.6*m.h), black*0.82);
+    vec3 c = alb*vec3(0.30, 0.30, 0.34)*exp(p.z*0.7)*m.o + alb*mix(vec3(1.0, 0.40, 0.13), vec3(1.0, 0.66, 0.36), clamp(i*0.9, 0.0, 1.0))*i*13.0*k;                            // a little day comes in, the fire does the rest
+    float near = length((p - F).xz), em = texture2D(tNoise, p.xz*0.55 + vec2(0.0, uTime*0.006)).r, lump = texture2D(tNoise, p.xz*1.7 + 0.2).g; if (n.y > 0.5) { c = mix(c, vec3(0.016, 0.014, 0.013)*(0.6 + 1.4*lump), smoothstep(1.25, 0.8, near + (lump - 0.5)*0.5)); c += vec3(1.0, 0.30, 0.07)*smoothstep(1.05, 0.15, near)*smoothstep(0.40, 0.72, em*0.6 + lump*0.4)*3.4*k; }  // the embers on the floor
     float g = length(cross(F - o, e)); c += (vec3(1.0, 0.60, 0.26)*exp(-g*2.1) + vec3(1.0, 0.86, 0.62)*exp(-g*g*16.0)*0.8)*k*1.5; outgoingLight = c; }` });
   return Object.assign(m, { fire: uni.uK });
 }
@@ -32,12 +36,12 @@ export function landmark(I, app) {
   // its mouth: a porch of brick, an arch of bricks set on edge, a sill of worn stone
   const W = 1.42, H = 1.75, Z = 4.3;
   { const S = door(new THREE.Shape(), W + 0.5, H); S.holes.push(door(new THREE.Path(), W, H, 0.01)); k.add(new THREE.ExtrudeGeometry(S, { depth: Z + 0.34 - 3.1, bevelEnabled: false, curveSegments: 32 }), burnt, xf(0, 0.44, 3.1), 'brick');
-    const n = 27, rm = W + 0.24; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI, c = Math.cos(a), v = Math.sin(a), q = (i * 7 % 5) / 5; k.add(G.rbox(0.40, 0.155, 0.36, 0.02, 1), Object.assign(new THREE.Color('#8f5a45').lerp(soot, 0.30 + 0.35 * q * v), { pure: true }), xf(c * rm, 0.44 + H + v * rm, Z + 0.28 + q * 0.03, 0, 0, a), 'plain'); }
+    const n = 27, rm = W + 0.24; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI, c = Math.cos(a), v = Math.sin(a), q = (i * 7 % 5) / 5; k.add(G.rbox(0.44, 0.150, 0.36, 0.018, 1), Object.assign(new THREE.Color('#8f5a45').lerp(soot, 0.22 + 0.45 * q * v), { pure: true }), xf(c * rm, 0.44 + H + v * rm, Z + 0.185 + q * 0.022, 0, 0, a), 'stone'); }
     k.add(G.rbox(4.3, 0.46, 1.9, 0.05, 2), PAL.stone, xf(0, 0.23, Z + 0.05), 'stone'); k.add(G.rbox(3.4, 0.20, 0.8, 0.04, 2), PAL.stoneD, xf(0, 0.10, Z + 1.25), 'stone'); }
   // what the trade needs, against the wall, away from the lesson: coal, logs, a trough, tongs and a shovel
   { const rr = (i, s = 1) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
     for (let i = 0; i < 46; i++) { const a = rr(i) * Math.PI * 2, d = Math.sqrt(rr(i, 2)) * 1.05, h = Math.max(0, 0.62 - d * 0.62); k.add(G.rock(0.13 + rr(i, 3) * 0.13, i + 1), Object.assign(new THREE.Color('#23211f'), { pure: true }), xf(-4.9 + Math.sin(a) * d, h * rr(i, 4) + 0.06, 3.3 + Math.cos(a) * d, rr(i, 5) * 3, rr(i, 6) * 3), 'plain'); }
-    for (let r = 0; r < 4; r++) for (let i = 0; i < 6 - r; i++) k.add(G.cyl(0.15, 0.16, 1.5, 10), i % 3 ? '#7b6248' : '#8c7458', xf(4.4 + (i + r * 0.5) * 0.33, 0.17 + r * 0.285, 3.35, Math.PI / 2, 0, 0), 'bark').add(new THREE.CircleGeometry(0.145, 14), '#b8946a', xf(4.4 + (i + r * 0.5) * 0.33, 0.17 + r * 0.285, 4.86), 'wood');
+    const L = xf(4.55, 0, 1.15, 0, 1.22); for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - r; i++) { const u = r * 7 + i, d = 0.145 + rr(u, 7) * 0.025, x = (i - 2 + r * 0.5) * 0.335, y = 0.16 + r * 0.285, z = (rr(u, 8) - 0.5) * 0.14; k.add(G.cyl(d, d + 0.01, 1.35, 12), ['#7b6248', '#8c7458', '#6f5a44'][u % 3], L.clone().multiply(xf(x, y, z, Math.PI / 2, rr(u, 9) * 6, 0)), 'bark').add(new THREE.CircleGeometry(d - 0.008, 16), '#b08a60', L.clone().multiply(xf(x, y, z + 0.678)), 'wood'); }
     const T = xf(-3.15, 0, 5.0, 0, 0.35); k.add(G.rbox(1.5, 0.62, 0.74, 0.05, 2), PAL.stone, T.clone().multiply(xf(0, 0.31, 0)), 'stone'); k.add(G.box(1.24, 0.02, 0.5), pure('#24363a'), T.clone().multiply(xf(0, 0.60, 0)), 'crystal');
     for (const [x, t, c] of [[3.02, 0.16, PAL.iron], [3.32, 0.10, PAL.woodD]]) { k.add(G.cyl(0.028, 0.032, 2.0, 8), c, xf(x, 0.0, 4.35, -0.20, 0, t), c === PAL.iron ? 'iron' : 'wood'); k.add(G.rbox(0.26, 0.34, 0.05, 0.02, 1), PAL.iron, xf(x - Math.sin(t) * 2.05, 2.02, 4.35 - 0.41, -0.20, 0, t), 'iron'); } }
   kiln.add(k.build()); const fire = hearth(W, H, 3.4), mouth = new THREE.Mesh(new THREE.ShapeGeometry(door(new THREE.Shape(), W + 0.01, H), 32), fire), warm = glow('#ffb066', 7, 0.12); mouth.position.set(0, 0.44, Z); warm.position.set(0, 1.9, Z + 1.1); kiln.add(mouth, warm); kiln.position.set(KILN.x, 0, KILN.z); kiln.rotation.y = KILN.ry; g.add(kiln);

@@ -18,7 +18,7 @@ const GONE = { lamp: { bleue: 50, menthe: 80, rose: 80, violette: 110, aurore: 3
 export function clean(raw, { isles = [], langs = [], levels = [], looks = {} } = {}) {
   const s = table(raw), o = { stars: {}, seenIntro: !!s.seenIntro, shards: words(s.shards) };
   for (const k of isles) { const n = Math.round(Number(table(s.stars)[k])); if (n >= 1) o.stars[k] = Math.min(3, n); }
-  if (langs.includes(s.lang)) o.lang = s.lang; if (levels.includes(s.quality)) { o.quality = s.quality; if (s.manual) o.manual = true; } if (typeof s.sound === 'boolean') o.sound = s.sound; if (fine(s.born, 1e15)) o.born = s.born;
+  if (langs.includes(s.lang)) o.lang = s.lang; if (levels.includes(s.quality)) { o.quality = s.quality; if (s.manual) o.manual = true; } if (typeof s.sound === 'boolean') o.sound = s.sound; if (fine(s.sharp, 1)) o.sharp = s.sharp; if (fine(s.born, 1e15)) o.born = s.born;
   if (s.v2 === undefined || s.v2 === null) return o;
   const v = o.v2 = { ...table(s.v2) }, known = (cat, id) => !looks[cat] ? false : looks[cat].includes(id); for (const k of ['xp', 'coins', 'best']) if (!fine(v[k])) delete v[k];
   for (const k of ['easy', 'inv', 'ghost']) if (typeof v[k] !== 'boolean') delete v[k]; for (const k of ['tuto', 'lands']) if (v[k] !== undefined && !fine(v[k])) delete v[k];
