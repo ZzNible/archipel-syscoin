@@ -1,7 +1,7 @@
 // Matter: rock, meadow, sand, slabs, brick, planks... painted once by the graphics card when the game starts, then only read.
 // Each layer is a square that repeats without a seam. It gives a relief, a colour and a roughness; the slope and the shade in its hollows are measured from the relief.
-//   layer: { tile: metres covered by the square, relief: metres between its lowest and highest point, glsl }
-//   glsl:  void layer(vec2 p, out float h, out vec3 c, out float r)   p: 0..1 on the square ; h: height 0..1 ; c: colour as the eye sees it (sRGB) ; r: roughness 0..1
+//   layer: { tile: metres covered by the square, relief: metres between its lowest and highest point, rough: [in the hollows, on the tops], glsl }
+//   glsl:  void layer(vec2 p, out float h, out vec3 c)   p: 0..1 on the square ; h: height 0..1 ; c: colour as the eye sees it (sRGB)
 //          with the helpers of render_bake.js: gn(p*N, N, seed), fbmT(p*N, N, seed, octaves), cells(p*N, N, seed), h3(vec3) ; N whole, so that the square repeats
 // In a shader: put MATTER_GLSL before main(), give the uniforms of `matter`, then  Mat m = mat(M_brick, metres/TILE_brick)  or matTri(...) on a cliff. A material gets a picture sharp at two metres and calm at two hundred.
 import * as THREE from 'three';
@@ -28,12 +28,14 @@ vec4 course(vec2 w, float N, float jit, float M0, float M1, float s){ float y = 
 vec4 stones(vec2 p, float N, float s, float fill){ vec2 q = p*N, i = floor(q), f = q - i; vec4 o = vec4(0.0); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 d = vec2(x, y), k = wrap(i + d, N); vec3 a = h3(vec3(k, s)), b = h3(vec3(k, s + 1.0)); if (a.z > fill) continue; vec2 m = f - d - 0.2 - a.xy*0.6; float g = b.x*6.2831853, R = 0.24 + 0.26*b.y; m = vec2(m.x*cos(g) + m.y*sin(g), (m.y*cos(g) - m.x*sin(g))*1.35); float e = 1.0 - length(m)/R + 0.10*sin(atan(m.y, m.x)*3.0 + b.z*9.0); if (e > 0.0) { float z = sqrt(min(1.0, e*1.7))*(0.6 + 0.4*b.y); if (z > o.x) o = vec4(z, b.z, fract(b.x*7.7), 0.0); } } return o; }
 `;
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-const PAINT = l => `${HASH}${HELP} varying vec2 vUv;\n${l.glsl}\nvoid main(){ float h, r; vec3 c; layer(vUv, h, c, r); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.1)); /* what the eye sees, to the square root of the light */ gl_FragColor = vec4(c, clamp(h, 0.0, 1.0)); }`;
+const PAINT = l => `${HASH}${HELP} varying vec2 vUv;
+${l.glsl}
+void main(){ float h; vec3 c; layer(vUv, h, c); c = clamp(c, 0.0, 1.0); c = pow(c, vec3(1.1)); /* what the eye sees, to the square root of the light */ gl_FragColor = vec4(c, clamp(h, 0.0, 1.0)); }`;
 // the slope comes from the neighbours, the shade from how much higher the surroundings are, near and less near
-const SLOPE = l => `${HASH}${HELP} varying vec2 vUv; uniform highp sampler2DArray tA; uniform float uL, uPx;\n${l.glsl}\nfloat H(vec2 o){ return texture(tA, vec3(vUv + o*uPx, uL)).a; }
-  void main(){ float h, r; vec3 c; layer(vUv, h, c, r); vec2 g = vec2(H(vec2(1,0)) - H(vec2(-1,0)), H(vec2(0,1)) - H(vec2(0,-1)))*0.5; float k = ${(l.relief / l.tile).toFixed(5)}/uPx, s = 0.0; h = H(vec2(0)); g *= k;
-  for (int i = 0; i < 16; i++) { float a = float(i)*2.39996, d = (1.5 + float(i)*1.5); s += max(0.0, H(vec2(cos(a), sin(a))*d) - h)*k/d; }
-  gl_FragColor = vec4(-g/sqrt(1.0 + dot(g, g))*0.5 + 0.5, clamp(r, 0.03, 1.0), 1.0/(1.0 + s*0.32)); }`;
+const SLOPE = `varying vec2 vUv; uniform highp sampler2DArray tA; uniform float uL, uPx, uK; uniform vec2 uR; float H(vec2 o){ return texture(tA, vec3(vUv + o*uPx, uL)).a; }
+  void main(){ vec2 g = vec2(H(vec2(1,0)) - H(vec2(-1,0)), H(vec2(0,1)) - H(vec2(0,-1)))*0.5*uK; float s = 0.0, h = H(vec2(0));
+  for (int i = 0; i < 16; i++) { float a = float(i)*2.39996, d = 1.5 + float(i)*1.5; s += max(0.0, H(vec2(cos(a), sin(a))*d) - h)*uK/d; }
+  gl_FragColor = vec4(-g/sqrt(1.0 + dot(g, g))*0.5 + 0.5, clamp(mix(uR.x, uR.y, h), 0.03, 1.0), 1.0/(1.0 + s*0.32)); }`;
 
 let size = 0;
 /** paints everything for the quality in use; does nothing when it is already there. again: the graphics card has lost it */
@@ -41,8 +43,9 @@ export function bakeMatter(renderer, again = false) {
   const n = current().matter || 512; if (size === n && !again) return; size = n;
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear, sh = renderer.shadowMap.autoUpdate, make = () => { const t = new THREE.WebGLArrayRenderTarget(n, n, KEYS.length, { depthBuffer: false }); Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4, generateMipmaps: false }); return t; }, A = make(), B = make();
   renderer.shadowMap.autoUpdate = false; renderer.autoClear = true;
-  const pass = (rt, frag, uniforms) => KEYS.forEach((k, i) => { rt.texture.generateMipmaps = i === KEYS.length - 1; const m = new THREE.ShaderMaterial({ uniforms: uniforms(i), depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: VERT, fragmentShader: frag(LAYERS[k]) }), o = new THREE.Mesh(geo, m); o.frustumCulled = false; renderer.setRenderTarget(rt, i); renderer.render(o, cam); m.dispose(); });
-  pass(A, PAINT, () => ({})); pass(B, SLOPE, i => ({ tA: { value: A.texture }, uL: { value: i }, uPx: { value: 1 / n } }));
+  const brush = (frag, uniforms = {}) => new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: VERT, fragmentShader: frag }), o = new THREE.Mesh(geo), stroke = (rt, i) => { rt.texture.generateMipmaps = i === KEYS.length - 1; renderer.setRenderTarget(rt, i); renderer.render(o, cam); }; o.frustumCulled = false;
+  KEYS.forEach((k, i) => { o.material = brush(PAINT(LAYERS[k])); stroke(A, i); o.material.dispose(); });
+  const u = { tA: { value: A.texture }, uL: { value: 0 }, uPx: { value: 1 / n }, uK: { value: 1 }, uR: { value: new THREE.Vector2() } }; o.material = brush(SLOPE, u); KEYS.forEach((k, i) => { const l = LAYERS[k]; u.uL.value = i; u.uK.value = l.relief / l.tile * n; u.uR.value.set(...l.rough); stroke(B, i); }); o.material.dispose();
   renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = auto; geo.dispose(); for (const [u, t] of [[matter.uMA, A], [matter.uMB, B]]) { u.rt?.dispose(); u.rt = t; u.value = t.texture; }
 }
 
@@ -53,6 +56,10 @@ ${KEYS.map((k, i) => `const float M_${k} = ${i}.0, TILE_${k} = ${LAYERS[k].tile.
 // c colour of the light ; n slope along the two axes of the square ; r roughness ; o shade of the hollows ; h height
 struct Mat { vec3 c; vec2 n; float r, o, h; };
 Mat mat(float L, vec2 uv){ vec4 a = texture(uMA, vec3(uv, L)), b = texture(uMB, vec3(uv, L)); return Mat(a.rgb*a.rgb, b.xy*2.0 - 1.0, b.z, b.w, a.a); }
+/** the same with the size of a pixel on the square given: may be called inside a branch */
+Mat matG(float L, vec2 uv, vec2 dx, vec2 dy){ vec4 a = textureGrad(uMA, vec3(uv, L), dx, dy), b = textureGrad(uMB, vec3(uv, L), dx, dy); return Mat(a.rgb*a.rgb, b.xy*2.0 - 1.0, b.z, b.w, a.a); }
+/** the colour a matter takes when it is seen from very far: divide by it to keep only the detail */
+vec3 matFar(float L){ vec3 c = textureLod(uMA, vec3(0.5, 0.5, L), 12.0).rgb; return c*c; }
 Mat matMix(Mat a, Mat b, float k){ return Mat(mix(a.c, b.c, k), mix(a.n, b.n, k), mix(a.r, b.r, k), mix(a.o, b.o, k), mix(a.h, b.h, k)); }
 /** two matters meet like in nature: the higher one shows first (k 0..1, soft: width of the passage) */
 float matEdge(float ha, float hb, float k, float soft){ float a = ha + (1.0 - k)*1.6, b = hb + k*1.6; return smoothstep(-soft, soft, b - a); }

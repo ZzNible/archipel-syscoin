@@ -1,5 +1,6 @@
 // What may happen to a page while somebody plays: the graphics card takes its context back, the tab is left, another tab of the game saves, shaders are missing. Nothing here belongs to the game itself.
 import { bake } from './render_bake.js';
+import { bakeMatter } from './matter.js';
 import { current } from './quality.js';
 import { KEY } from './save.js';
 import { THREE } from './kit.js';
@@ -30,7 +31,7 @@ export function guard(app, store) {
   dom.addEventListener('webglcontextrestored', () => setTimeout(() => {
     if (r.getContext().isContextLost()) return; // gone again
     const P = app.post; P.all = P.mats = P.old = app.sea.ripples = null; /* what they held on the card is already gone */
-    try { bake(r, true); app.env._farAge = 99; app.resize(); app.lost = false; warm(app); } catch (e) { console.error(e); }
+    try { bake(r, true); bakeMatter(r, true); app.env._farAge = 99; app.resize(); app.lost = false; warm(app); } catch (e) { console.error(e); }
     app.lost = false; app.clock = performance.now(); app._ad = null; veil?.remove(); veil = null; if (playing(app)) app.ui.pause();
   }, 40));
   // ---------- the player leaves the page in the middle of a challenge: the clock waits for the return ----------

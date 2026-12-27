@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { uniforms, SKY_GLSL, HAZE_GLSL, GUST_GLSL } from './env.js';
 import { clamp, smooth } from './noise.js';
 import { maps, bake } from './render_bake.js';
+import { bakeMatter } from './matter.js';
 import { current } from './quality.js';
 import { Ripples } from './render_ripples.js';
 
@@ -26,7 +27,7 @@ function disc(n) {
 
 export class Sea {
   constructor(renderer, env, depthTex, extent) {
-    this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5; this.extent = extent; this.depth = depthTex; bake(renderer);
+    this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5; this.extent = extent; this.depth = depthTex; bake(renderer); bakeMatter(renderer);
     this.rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 0 });
     this.cam = new THREE.PerspectiveCamera(); this.texM = new THREE.Matrix4(); this.eye = new THREE.Vector3(); this.ripples = null; this.boat = { k: 0, v: new THREE.Vector4() };
     this.u = {
@@ -138,7 +139,7 @@ export class Sea {
   splash(x, z, radius = 2, strength = 1) { this.ripples?.drop(x, z, radius, strength); }
   /** once per frame, whatever the quality */
   prepare(camera) {
-    const q = current(), t = uniforms.uTime.value, dt = clamp(t - (this._t ?? t), 0, 0.12); this._t = t; bake(this.renderer);
+    const q = current(), t = uniforms.uTime.value, dt = clamp(t - (this._t ?? t), 0, 0.12); this._t = t; bake(this.renderer); bakeMatter(this.renderer);
     camera.getWorldPosition(this.eye); this.env.view = camera; this.u.uSwell.value = 1 + uniforms.uStorm.value * 1.3 + uniforms.uGust.value.w * 0.18; this.u.uAmbK.value = this.env.hemi.intensity * 0.78; this.u.uBed.value = q.bed; this.u.uAmb.value = this.env.hemi.color;
     if (q.sea !== this._n) { this._n = q.sea; this.mesh.geometry.dispose(); this.mesh.geometry = disc(q.sea); }
     const f = this.env.far, m = f?.visible ? f.shadow.map?.depthTexture : null; this.u.uShade.value = m ? 1 : 0; this.u.tShade.value = m || noShade; if (m) { this.u.uShadeM.value.copy(f.shadow.matrix); }

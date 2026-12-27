@@ -1,8 +1,9 @@
-// Materials of the landscape: soft ground, pale stone in clean layers, leaves, grass and running water. No image file: one small noise tile,
-// computed at start-up, makes the tones breathe. Quiet on purpose: broad tones hardly different from one another, and a few thin lines.
+// Materials of the landscape: ground, cliffs, leaves, grass and running water. No image file: the grain of rock, turf, sand and earth is painted
+// at start-up (matter.js); one small noise tile makes the tones vary over metres, so that no two places look the same.
 import * as THREE from 'three';
 import { patch, uniforms, SKY_GLSL, HAZE_GLSL } from './core/env.js';
 import { noiseTile } from './core/noise.js';
+import { matter, MATTER_GLSL } from './core/matter.js';
 
 let tile; export const noiseTex = () => { if (!tile) { tile = new THREE.DataTexture(noiseTile(256), 256, 256, THREE.RGBAFormat); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.minFilter = THREE.LinearMipmapLinearFilter; tile.magFilter = THREE.LinearFilter; tile.generateMipmaps = true; tile.anisotropy = 4; tile.needsUpdate = true; } return tile; };
 /** wind shared by every leaf: x, z = direction, y = phase of the travelling gust, w = strength. boat: x, y, z, how hard it blows the grass aside */
@@ -25,37 +26,45 @@ function extend(m, key, uni, { vp = '', v = '', fp = '', color = '', normal = ''
 }
 
 // ---------- ground and rocks ----------
-/** the greens of PAINT are what the eye should see in full light: the matter itself is darker than that */
-export const MEADOW = 0.70;
-const GROUND_V = 'attribute vec4 aM; varying vec4 vM; varying vec3 vTW; varying float vNy;';
+/** the tones of PAINT are what the eye should see at noon; the grain comes from the painted matters */
+export const MEADOW = 1;
+const GROUND_V = 'attribute vec4 aM; varying vec4 vM; varying float vNy;';
+/** detail: 2 = cliffs with two sizes of relief, 1 = one, 0 = the least that still shows stone and grass */
 export function groundMat(p, detail = 1) {
-  const c = h => ({ value: new THREE.Color(h) }), g = h => ({ value: new THREE.Color(h).multiplyScalar(p.snow === 1 ? 0.95 : MEADOW) }), uni = { ...own(), uGa: g(p.grass[0]), uGb: g(p.grass[1]), uGc: g(p.grass[2] || p.grass[0]), uRa: c(p.rock[0]), uRb: c(p.rock[1]), uSa: c(p.sand), uPa: c(p.path), uFx: { value: new THREE.Vector4(p.snow || 999, p.bed ?? 0.58, p.glow ? 1 : 0, p.moss ?? 0.3) }, uGl: c(p.glow || '#000') };
-  const m = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: p.side || THREE.FrontSide }), { rim: 0.14 });
-  return extend(m, 'ground' + detail, uni, {
-    vp: GROUND_V, v: 'vM = aM; vTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vNy = normal.y;',
-    fp: `varying vec4 vM; varying vec3 vTW; varying float vNy; uniform sampler2D uNz; uniform vec3 uGa, uGb, uGc, uRa, uRb, uSa, uPa, uGl; uniform vec4 uFx; uniform float uNightW, uTimeW; float gR, gBed, gG;`,
-    color: `{
-      vec2 g = vTW.xz; vec4 n1 = texture2D(uNz, g * 0.0137), n2 = texture2D(uNz, vec2(g.x * 0.8 - g.y * 0.6, g.x * 0.6 + g.y * 0.8) * 0.046 + n1.rg * 0.10);
-      float fine = ${detail ? 'texture2D(uNz, vec2(g.x * 0.42 + g.y * 0.91, g.x * 0.91 - g.y * 0.42) * 0.21).a' : '0.5'}, soft = n2.r - 0.5;
-      gR = smoothstep(0.34, 0.60, vM.x + soft * 0.20); float kS = smoothstep(0.34, 0.66, vM.y + soft * 0.24);
-      // meadow: one green that breathes between three close tones
-      vec3 cg = mix(uGa, uGb, smoothstep(0.26, 0.74, n1.r * 0.7 + n2.g * 0.3)); cg = mix(cg, uGc, smoothstep(0.50, 0.86, n1.g * 0.8 + n2.r * 0.2) * 0.6); cg *= 0.94 + 0.12 * fine; cg = mix(cg, uGc, vM.z * 0.6);
-      // sand: one tone, darker where the water has just left
-      vec3 cs = uSa * (0.96 + 0.05 * n2.g + 0.04 * fine); cs *= mix(vec3(1.0), vec3(0.82, 0.80, 0.77), smoothstep(0.62, 0.20, vTW.y + (n2.g - 0.5) * 0.4));
-      // stone: wide beds that melt into one another, and now and then one thin line between two of them
-      float side = 1.0 - smoothstep(0.55, 0.92, vNy), u = (vTW.y + (n1.g - 0.5) * 5.0 + soft * 0.5) * uFx.y, id = floor(u), f = u - id, w = max(fwidth(u), 1e-4), nearK = 1.0 - smoothstep(0.12, 0.40, w), rare = smoothstep(0.50, 0.62, texture2D(uNz, vec2(0.67, (f < 0.5 ? id : id + 1.0) * 0.2137)).r);
-      vec3 cr = mix(uRb, uRa, 0.50 + 0.50 * smoothstep(0.30, 0.68, texture2D(uNz, vec2(0.31, u * 0.093)).r)); cr *= 0.98 + 0.04 * fine;
-      cr *= 1.0 - 0.09 * (1.0 - smoothstep(0.0, w * 1.2 + 0.02, min(f, 1.0 - f))) * nearK * side * rare; gBed = (f - 0.5) * 0.07 * nearK * side; cr = mix(cr, cr * 1.05 + 0.012, smoothstep(0.45, 0.85, vNy));
-      cr = mix(cr, uGb, smoothstep(0.62, 0.86, vNy + soft * 0.25) * uFx.w * step(1.4, vTW.y)); 
-      vec3 cc = mix(cg, cs, kS); gG = (1.0 - kS) * (1.0 - gR); cc *= 1.0 - 0.10 * gR * (1.0 - gR) * 4.0 * (1.0 - kS); cc = mix(cc, cr, gR);
-      // worn ways: pale and soft, no stones
-      float pe = max(fwidth(vM.w), 0.03), kP = smoothstep(0.5 - pe, 0.5 + pe, vM.w + soft * 0.05); cc = mix(cc, uPa * (0.96 + 0.06 * fine), kP * 0.9); gR *= 1.0 - kP; gG *= 1.0 - kP;
-      cc = mix(cc, vec3(0.90, 0.93, 0.98), smoothstep(uFx.x, uFx.x + 6.0, vTW.y + soft * 5.0) * smoothstep(0.34, 0.70, vNy + soft * 0.15));
-      diffuseColor.rgb *= cc; }`,
-    normal: 'normal = normalize(normal + (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * gBed * gR);',
-    // velvet: seen at a low angle, short grass is lighter
-    light: `{ float gz = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); outgoingLight *= 1.0 + 0.24 * gG * gz * gz; } ${detail ? 'if (uFx.z > 0.5) { vec4 q = texture2D(uNz, vTW.xz * 0.11); outgoingLight += uGl * smoothstep(0.72, 0.88, q.r) * smoothstep(0.55, 0.8, q.g) * 0.35 * uNightW * (0.7 + 0.3 * sin(uTimeW * 0.7 + q.b * 30.0)) * gG; }' : ''}`,
-  });
+  const c = h => ({ value: new THREE.Color(h) }), uni = { ...own(), ...matter, uGa: c(p.grass[0]), uGb: c(p.grass[1]), uGc: c(p.grass[2] || p.grass[0]), uRa: c(p.rock[0]), uRb: c(p.rock[1]), uSa: c(p.sand), uPa: c(p.path), uFx: { value: new THREE.Vector4(p.snow || 999, p.bed ?? 0.58, p.glow ? 1 : 0, p.moss ?? 0.3) }, uGl: c(p.glow || '#000') };
+  const m = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: p.side || THREE.FrontSide }), { rim: 0.05, key: 'ground' + detail, uni,
+    pars: `${MATTER_GLSL} varying vec4 vM; varying float vNy; uniform sampler2D uNz; uniform vec3 uGa, uGb, uGc, uRa, uRb, uSa, uPa, uGl; uniform vec4 uFx; uniform float uNightW, uTimeW;`,
+    surf: `
+      vec3 P = vWP, Px = dFdx(P), Py = dFdy(P); vec2 g = P.xz; vec4 n1 = texture2D(uNz, g*0.0137), n2 = texture2D(uNz, vec2(g.x*0.8 - g.y*0.6, g.x*0.6 + g.y*0.8)*0.046 + n1.rg*0.10), n3 = texture2D(uNz, vec2(g.x*0.6 + g.y*0.8, g.y*0.6 - g.x*0.8)*0.19 + n1.ba*0.2);
+      float soft = n2.r - 0.5, mid = n3.r - 0.5, near = 1.0 - smoothstep(40.0, 160.0, sysD);
+      float kR = smoothstep(0.30, 0.62, vM.x + soft*0.34 + mid*0.20), kS = smoothstep(0.28, 0.72, vM.y + soft*0.34 + mid*0.16)*(1.0 - 0.6*kR), kP = smoothstep(0.34, 0.66, vM.w + soft*0.26 + mid*0.22);
+      Mat M = Mat(vec3(0.3), vec2(0.0), 0.95, 1.0, 0.5); float turf = (1.0 - kS)*(1.0 - kP), bump = 1.0;
+      if (kR < 0.999) {
+        if (kS < 0.999) { // meadow: three tones, dry on the humps, deep green in the hollows, clumps one step wide
+          M = matG(M_grass, g/TILE_grass, Px.xz/TILE_grass, Py.xz/TILE_grass); ${detail ? 'vec2 g2 = vec2(g.x*0.83 + g.y*0.56, g.y*0.83 - g.x*0.56)*0.61 + 0.37; Mat M2 = matG(M_grass, g2/TILE_grass, Px.xz*0.61/TILE_grass, Py.xz*0.61/TILE_grass); M = matMix(M, M2, smoothstep(0.35, 0.65, n2.b + (M2.h - M.h)*0.3));' : ''}
+          vec3 t = mix(uGa, uGb, smoothstep(0.24, 0.76, n1.r*0.6 + n2.g*0.4)); t = mix(t, uGc, smoothstep(0.52, 0.80, n1.g*0.6 + n2.r*0.4)*0.75 + vM.z*0.6); t *= (0.80 + 0.40*n3.g)*(0.88 + 0.24*n2.b); M.c = mix(matFar(M_grass), M.c, 1.0)/matFar(M_grass)*t;
+        }
+        if (kS > 0.001) { Mat A = matG(M_sand, g/TILE_sand, Px.xz/TILE_sand, Py.xz/TILE_sand); A.c = A.c/matFar(M_sand)*uSa*(0.90 + 0.12*n2.g + 0.10*n3.r); M = matMix(M, A, kS > 0.999 ? 1.0 : matEdge(M.h*0.8, A.h, kS, 0.16)); }
+        if (kP > 0.001) { Mat A = matG(M_earth, g/TILE_earth, Px.xz/TILE_earth, Py.xz/TILE_earth); A.c = A.c/matFar(M_earth)*uPa*(0.86 + 0.28*n3.g); M = matMix(M, A, kP > 0.999 ? 1.0 : matEdge(M.h*0.9, A.h, kP, 0.14)); }
+      }
+      vec3 N0 = sysN, nn = normalize(N0 + vec3(M.n.x, 0.0, M.n.y)*0.95); float wet = smoothstep(1.15, 0.45, P.y + soft*0.7);
+      if (kR > 0.001) { // cliffs: beds that undulate, blocks, holes. Two sizes of the same relief, so that a wall is never a wallpaper
+        vec3 w = pow(abs(N0), vec3(6.0)); w /= w.x + w.y + w.z; float y = P.y + (n1.g - 0.5)*5.0 + soft*0.7; vec3 q = vec3(P.x, y, P.z)/TILE_rock, qx = Px/TILE_rock, qy = Py/TILE_rock; Mat R = Mat(vec3(0.0), vec2(0.0), 0.0, 0.0, 0.0); vec3 rn = vec3(0.0);
+        if (w.x > 0.03) { Mat a = matG(M_rock, q.zy, qx.zy, qy.zy); ${detail > 1 ? 'Mat b = matG(M_rock, q.zy*0.29 + 0.4, qx.zy*0.29, qy.zy*0.29); a.c *= mix(vec3(1.0), b.c/matFar(M_rock), 0.55); a.n += b.n*0.75; a.o *= b.o;' : ''} R.c += a.c*w.x; R.o += a.o*w.x; R.h += a.h*w.x; R.r += a.r*w.x; rn += vec3(0.0, a.n.y, a.n.x)*w.x; }
+        if (w.z > 0.03) { Mat a = matG(M_rock, q.xy, qx.xy, qy.xy); ${detail > 1 ? 'Mat b = matG(M_rock, q.xy*0.29 + 0.4, qx.xy*0.29, qy.xy*0.29); a.c *= mix(vec3(1.0), b.c/matFar(M_rock), 0.55); a.n += b.n*0.75; a.o *= b.o;' : ''} R.c += a.c*w.z; R.o += a.o*w.z; R.h += a.h*w.z; R.r += a.r*w.z; rn += vec3(a.n.x, a.n.y, 0.0)*w.z; }
+        if (w.y > 0.03) { Mat a = matG(M_slab, g/(TILE_slab*2.2), Px.xz/(TILE_slab*2.2), Py.xz/(TILE_slab*2.2)); a.c *= matFar(M_rock)/matFar(M_slab); R.c += a.c*w.y; R.o += a.o*w.y; R.h += a.h*w.y; R.r += a.r*w.y; rn += vec3(a.n.x, 0.0, a.n.y)*w.y*1.6; }
+        float s = max(w.x*step(0.03, w.x) + w.y*step(0.03, w.y) + w.z*step(0.03, w.z), 0.2); R.c /= s; R.o /= s; R.h /= s; R.r /= s; rn = normalize(N0 + rn*1.05/s);
+        float band = texture2D(uNz, vec2(0.31, y*uFx.y*0.085)).r; vec3 t = mix(uRb, uRa, smoothstep(0.26, 0.70, band*0.7 + n1.b*0.3)); R.c = R.c/matFar(M_rock)*t*(0.84 + 0.32*n2.g);
+        // rain leaves grey tears below the ledges, algae darken the foot, moss and grass hold where water stays
+        float tear = texture2D(uNz, vec2((P.x + P.z)*0.21, P.y*0.018)).g; R.c *= 1.0 - 0.34*smoothstep(0.50, 0.78, tear)*(1.0 - smoothstep(0.35, 0.8, abs(rn.y))); float tide = smoothstep(1.7, 0.5, P.y + soft*1.3 + mid*0.6); R.c *= mix(vec3(1.0), vec3(0.36, 0.38, 0.31), tide); R.r = mix(R.r, 0.42, tide);
+        float grow = smoothstep(0.58, 0.80, rn.y + mid*0.35 + soft*0.2)*uFx.w*2.2*smoothstep(1.4, 2.6, P.y); if (grow > 0.01) { Mat a = matG(M_moss, g/TILE_moss, Px.xz/TILE_moss, Py.xz/TILE_moss); a.c = a.c/matFar(M_moss)*mix(uGb, uGa, n3.g)*0.85; float e = clamp(grow, 0.0, 1.0); R = matMix(R, a, e); }
+        float e = kR > 0.999 ? 1.0 : matEdge(M.h*0.55, R.h, kR, 0.10); if (kR < 0.999) R.c *= 1.0 - 0.45*(1.0 - smoothstep(0.55, 1.0, e))*step(0.01, e); /* the foot of a stone sits in its own shade */ M = matMix(M, R, e); nn = normalize(mix(nn, rn, e)); turf *= 1.0 - e;
+      }
+      M.c = mix(M.c, vec3(0.80, 0.84, 0.90), smoothstep(uFx.x, uFx.x + 6.0, P.y + soft*5.0)*smoothstep(0.30, 0.62, nn.y + mid*0.2));
+      M.c *= mix(vec3(1.0), vec3(0.50, 0.46, 0.40), wet*(1.0 - kR)); M.r = mix(M.r, 0.30, wet*0.85*(1.0 - kR));
+      sysN = nn; roughnessFactor = M.r; float gz = 1.0 - clamp(abs(dot(N0, sysV)), 0.0, 1.0); diffuseColor.rgb *= M.c*mix(1.0, M.o, 0.85)*(1.0 + 0.30*turf*gz*gz);
+      ${detail ? 'if (uFx.z > 0.5) { vec4 q = texture2D(uNz, P.xz*0.11); totalEmissiveRadiance += uGl*smoothstep(0.72, 0.88, q.r)*smoothstep(0.55, 0.8, q.g)*0.35*uNightW*(0.7 + 0.3*sin(uTimeW*0.7 + q.b*30.0))*turf; }' : ''}` });
+  return extend(m, 'ground' + detail, {}, { vp: GROUND_V, v: 'vM = aM; vNy = normal.y;' });
 }
 
 // ---------- leaves ----------
