@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { PAL, xf, rng } from './core/kit.js';
 import { uniforms, SKY_GLSL, HAZE_GLSL } from './core/env.js';
 import { clamp, lerp, smooth, damp, noise3 } from './core/noise.js';
-import { ISLET_POS, ISLES, pol, toWorld, SHAPES } from './world_shape.js';
+import { ISLET_POS, ISLES, pol, toWorld, SHAPES, CRATER } from './world_shape.js';
 import { groundMesh, vaultGeo, paintOf, archGeo, stackGeo, boulders, mergeRocks, rockAttrs, ico, turn, topOf } from './world_terrain.js';
 import { plantGeo, Sprig } from './world_flora.js';
 import { leafMat } from './world_mat.js';
@@ -28,7 +28,7 @@ export const WONDERS = [
   wonder('arcenciel', 'genesis', 9, () => here.rainbow || null, ['La chute aux sept couleurs', 'Passe derrière le rideau d’eau : l’arc-en-ciel a deux côtés.'], ['The fall of seven colours', 'Fly behind the curtain of water: the rainbow has two sides.']),
   wonder('glace', null, 9, V(ISLET_POS.winter[0] + 1, 5, ISLET_POS.winter[1] - 3), ['La grotte de glace', 'Un petit hiver s’est perdu ici et il a décidé de rester.'], ['The ice cave', 'A small winter got lost here and decided to stay.']),
   wonder('ilot', null, 10, V(P.islet[0], 50, P.islet[1]), ['L’îlot qui flotte', 'Personne ne sait ce qui le tient. Sa cascade n’atteint jamais la mer.'], ['The floating islet', 'Nobody knows what holds it up. Its waterfall never reaches the sea.']),
-  wonder('cratere', 'forge', 10, st3('forge', 0, 31, -33), ['Le cœur du volcan', 'Survole-le vite : l’air chaud te soulève.'], ['The heart of the volcano', 'Fly over it quickly: the hot air lifts you.']),
+  wonder('cratere', 'forge', 10, st3('forge', CRATER[0], CRATER[2] + 3, CRATER[1]), ['Le cœur du volcan', 'Survole-le vite : l’air chaud te soulève.'], ['The heart of the volcano', 'Fly over it quickly: the hot air lifts you.']),
   wonder('orgues', 'forge', 9, st3('forge', 43, 4, -11.5), ['Les orgues de pierre', 'La lave a refroidi en colonnes. Les vagues jouent dessus.'], ['The stone organ', 'The lava cooled into columns. The waves play on them.']),
   wonder('porte', null, 14, V(P.gate[0], 16, P.gate[1]), ['La porte du large', 'La plus grande arche de l’archipel. On passe dessous en faisant un vœu.'], ['The gate to the open sea', 'The tallest arch in the archipelago. People fly under it and make a wish.']),
   wonder('canyon', 'fourches', 9, st3('fourches', -10, 9, -34), ['Le canyon des murmures', 'Un pont de corde, des lanternes, et l’écho qui répond en retard.'], ['The canyon of whispers', 'A rope bridge, lanterns, and an echo that answers late.']),
@@ -45,16 +45,16 @@ export const WONDERS = [
   wonder('torii', 'pali', 7, st3('pali', -43, 4.5, 27), ['La porte de l’eau', 'À marée haute, elle flotte. À marée basse aussi, dit-on.'], ['The water gate', 'At high tide it floats. At low tide too, they say.']),
 ];
 /** columns of rising air, for whoever flies: x, z, radius, top */
-export const UPDRAFTS = [...[[0, 0, 4.5, 34], [8, 3, 3.5, 27], [-6, 6, 3.5, 24]].map(([x, z, r, top]) => ({ x: P.pipes[0] + x, z: P.pipes[1] + z, r, top })), (() => { const [x, z] = toWorld('forge', 0, -33); return { x, z, r: 9, top: 62 }; })()];
+export const UPDRAFTS = [...[[0, 0, 4.5, 34], [8, 3, 3.5, 27], [-6, 6, 3.5, 24]].map(([x, z, r, top]) => ({ x: P.pipes[0] + x, z: P.pipes[1] + z, r, top })), (() => { const [x, z] = toWorld('forge', CRATER[0], CRATER[1]); return { x, z, r: 8, top: 54 }; })()];
 /** places for the shards of knowledge, two per island: [x, height above the sea, z] in stage coordinates */
 export const SPOTS = {
-  forge: [[28, 9, -52], [-36, 11, 6]], phares: [[36, 6.5, -31], [-50, 8, 16]], ancre: [[40, 12, -36], [-9, 33, -31]], fourches: [[-26, 7, -31.5], [24, 6.5, -30]],
+  forge: [[49, 9, -54], [-36, 11, 6]], phares: [[36, 6.5, -31], [-50, 8, 16]], ancre: [[40, 12, -36], [-9, 33, -31]], fourches: [[-26, 7, -31.5], [24, 6.5, -30]],
   jumeaux: [[-25, 27, -27], [22, 15, -36]], genesis: [[42, 7.5, -28], [-33, 16, -10]], pali: [[-27.5, 6.5, -38.5], [28, 11, 3]], observatoire: [[-30, 6, -54], [72, 9, 30]],
 };
 
 // ---------- courses ----------
 const RACE = { // [x, y, z] on the stage of the island
-  forge: [[10, 14, 60], [34, 9, 50], [53, 8, 31], [60, 8, 8], [54, 11, -13], [44, 10, -34], [28, 8, -51.5], [8, 12, -64], [-14, 22, -64], [-31, 34, -52], [-33, 46, -30], [-14, 54, -26], [8, 54, -32], [30, 42, -28], [50, 26, -12], [60, 14, 10], [50, 9, 36], [26, 8, 58], [0, 6, 66], [-28, 7, 56], [-46, 12, 34], [-52, 16, 6], [-54, 16, -20], [-42, 12, -68], [-10, 9, -80], [26, 8, -74]],
+  forge: [[10, 14, 60], [34, 9, 50], [53, 8, 31], [60, 8, 8], [66, 11, -13], [63, 10, -36], [49, 8, -53.5], [26, 12, -68], [-8, 20, -68], [-34, 30, -60], [-44, 40, -38], [-26, 45, -28], [2, 44, -30], [30, 36, -26], [52, 24, -10], [60, 14, 10], [50, 9, 36], [26, 8, 58], [0, 6, 66], [-28, 7, 56], [-46, 12, 34], [-52, 16, 6], [-54, 16, -20], [-42, 12, -68], [-10, 9, -80], [26, 8, -74]],
   phares: [[4, 13, 62], [-18, 9, 50], [-36, 7, 44], [-52, 7, 38], [-66, 7, 18], [-69, 10, -6], [-52, 13, -25], [-26, 14, -41], [2, 12, -50], [22, 8, -46], [36, 7, -31], [50, 13, -13], [62, 9, 6], [60, 7, 28], [40, 8, 46], [16, 8, 58], [-8, 7, 60], [-30, 8, 56], [-54, 9, 50], [-74, 8, 26], [-80, 12, -8], [-66, 16, -38], [-34, 18, -56], [4, 20, -62], [40, 17, -54], [64, 12, -28], [74, 9, 6], [60, 8, 40], [30, 9, 62]],
   ancre: [[6, 14, 60], [34, 10, 46], [52, 9, 24], [60, 11, 0], [54, 12, -20], [39.5, 12, -36.5], [28, 13, -56], [4, 20, -58], [-22, 30, -48], [-34, 27.5, -26], [-44, 24, -4], [-52, 15, 18], [-50, 8, 42], [-28, 6, 58], [2, 6, 62], [30, 7, 54], [52, 9, 34], [66, 14, 6], [68, 20, -28], [54, 30, -58], [22, 33, -56], [-10, 35, -44], [-36, 27.5, -26], [-52, 21, -4], [-58, 10, 26], [-32, 8, 56]],
   fourches: [[10, 12, 62], [40, 10, 46], [58, 9, 18], [60, 8, -8], [47, 6.4, -17.5], [30, 6.4, -27.8], [14, 6.4, -31.8], [-4, 6.4, -33.4], [-20, 6.4, -33], [-35, 6.4, -26.5], [-50, 7, -14], [-61, 9, 8], [-54, 11, 34], [-32, 9, 54], [-4, 7, 64], [28, 7, 62], [54, 9, 42], [68, 13, 14], [62, 22, -22], [38, 34, -46], [4, 38, -54], [-32, 32, -50], [-60, 20, -32], [-70, 11, 2], [-50, 8, 44]],
@@ -64,7 +64,7 @@ const RACE = { // [x, y, z] on the stage of the island
   observatoire: [[12, 15, 92], [44, 13, 82], [76, 11, 66], [98, 11, 38], [100, 11, 6], [88, 8.5, -16], [66, 6.5, -32], [46, 6, -46], [22, 6, -55], [-4, 6, -56.5], [-30, 6, -54], [-52, 6, -45], [-72, 7, -30], [-90, 9, -10], [-86, 9, 14], [-72.5, 6.8, 35], [-58, 11, 54], [-36, 17, 66], [-12, 22, 64], [18, 26, 58], [44, 30, 42], [54, 34, 14], [48, 44, -16], [18, 54, -36], [-16, 55, -34], [-46, 44, -14], [-56, 30, 14], [-48, 22, 46], [-12, 18, 82], [30, 13, 92]],
 };
 /** the great tour: the story from the first island to the last, through its canyons, its reefs and its arch */
-const TOUR = () => { const w = (d, r, y) => { const p = pol(d, r); return [p[0], y, p[1]]; }, S = (k, ...L) => L.map(q => { const v = st3(k, ...q); return [v.x, v.y, v.z]; }); return [w(52, 146, 14), w(44, 186, 10), w(35, 226, 8), ...S('forge', [46, 9.5, -32], [28, 8, -51.5], [9, 9, -70]), w(4, 222, 9), w(-7, 204, 8),
+const TOUR = () => { const w = (d, r, y) => { const p = pol(d, r); return [p[0], y, p[1]]; }, S = (k, ...L) => L.map(q => { const v = st3(k, ...q); return [v.x, v.y, v.z]; }); return [w(52, 146, 14), w(44, 186, 10), w(35, 226, 8), ...S('forge', [66, 9.5, -35], [49, 8, -53.5], [31, 9, -72]), w(4, 222, 9), w(-7, 204, 8),
   ...S('fourches', [60, 7.5, -8], [47, 6.4, -17.5], [14, 6.4, -31.8], [-20, 6.4, -33], [-50, 7, -14]), ...S('phares', [24, 8.5, -60], [36, 7, -31], [50, 10, -11], [61, 9, 9], [58, 8, 32]), w(-102, 132, 9), w(-106, 166, 10), w(-111, 206, 10),
   w(-122, 226, 9), w(-134, 232, 10), w(-147, 246, 12), [P.gate[0], 12, P.gate[1]], w(-162, 206, 10), ...S('genesis', [52, 8, 6], [42, 7.5, -28.5], [31, 9, -48], [14, 13, -58]), w(149, 197, 12), ...S('ancre', [50, 11, -14], [39.5, 12, -36.5], [27, 13, -56]), w(119, 238, 12), w(105, 233, 9), w(93, 234, 8),
   ...S('pali', [-27.5, 6.6, -38.5]), w(71, 211, 8), ...S('pali', [-43, 5.6, 27]), w(66, 138, 9), ...S('observatoire', [-86, 9, -14], [-72, 7, -30], [-52, 6, -45], [-30, 6, -54], [-4, 6, -56.5], [22, 6, -55], [46, 6, -46], [88, 8.5, -16], [102, 11, 8]), w(-124, 112, 11), w(-98, 112, 12), w(-70, 114, 13)]; };

@@ -154,7 +154,7 @@ export class Env {
   /** turns the key light so that the stage of a chapter is lit from the side, whatever the direction it faces */
   pose(front) {
     const u = uniforms, want = (d) => { if (front == null) return 0; let e = Math.atan2(d.x, d.z) - front; e = Math.atan2(Math.sin(e), Math.cos(e)); // 0 = the light comes from behind the player
-      const s = e < 0 ? -1 : 1, g = clamp(Math.abs(e), 0.62, 1.55); return clamp(s * g - e, -1.45, 1.45); };
+      const g = 1.2, a = g - e; return Math.atan2(Math.sin(a), Math.cos(a)); };
     return [want(u.uSunDir.value), want(u.uMoonDir.value)];
   }
   update(dt, focus) {
@@ -228,8 +228,8 @@ const CLOUDSH = `float sysCloud(vec2 p){ return uCloudOff.w > 0.0 ? 1.0 - uCloud
 const SHADOW = /* glsl */`
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
 float sysTap(sampler2DShadow m, vec3 c, float r, float phi){ float s = 0.0; for (int i=0;i<9;i++) s += texture(m, vec3(c.xy + vogelDiskSample(i, 9, phi)*r, c.z)); return s/9.0; }
-float sysShadow(){
-  float phi = interleavedGradientNoise(gl_FragCoord.xy)*PI2; vec3 a = vDirectionalShadowCoord[0].xyz; a.z += directionalLightShadows[0].shadowBias;
+float sysShadow(float turn){
+  float phi = interleavedGradientNoise(gl_FragCoord.xy)*PI2; vec3 a = vDirectionalShadowCoord[0].xyz; a.z += directionalLightShadows[0].shadowBias - turn/410.0;
   vec2 e = abs(a.xy-0.5)*2.0; float near = (1.0-smoothstep(0.84,0.98,max(e.x,e.y))) * step(a.z,1.0), s0 = 1.0, s1 = 1.0;
   if (near > 0.0) s0 = sysTap(directionalShadowMap[0], a, directionalLightShadows[0].shadowRadius/directionalLightShadows[0].shadowMapSize.x, phi);
   #if NUM_DIR_LIGHT_SHADOWS > 1
@@ -243,7 +243,8 @@ const LFB = (() => { const s = THREE.ShaderChunk.lights_fragment_begin, a = s.in
   return lamps + `#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
   { DirectionalLight sun = directionalLights[ 0 ]; getDirectionalLightInfo( sun, directLight );
     #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-      if ( receiveShadow ) sysSh = dot(normal, directLight.direction) > 0.0 ? sysShadow() : 0.0;
+      // a round thing goes softly into its own shade: a little past the edge of the light, its own thickness (metres, more and more) does not count as a shadow
+      if ( receiveShadow ) { float nl = dot(normal, directLight.direction); sysSh = nl > -0.42 ? sysShadow(clamp(0.35 - nl*9.0, 0.0, 3.2)) : 0.0; }
     #endif
     sysSh *= sysCloud(vWP.xz); directLight.color *= sysSh;
     RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight ); }

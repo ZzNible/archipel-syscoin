@@ -6,6 +6,7 @@ import { PAL, xf } from './core/kit.js';
 import { clamp, lerp, smooth, noise2 } from './core/noise.js';
 import { Site, G, at, lathe, prism, WOOD, STONE, WHITE, CABLE } from './world_build.js';
 import { archGeo, stackGeo, boulders, mergeRocks, paintOf } from './world_terrain.js';
+import { CRATER } from './world_shape.js';
 import { lavaMat, leafMat } from './world_mat.js';
 import { plant } from './world_flora.js';
 
@@ -23,13 +24,13 @@ function crystals(st, x, z, n, c0, c1, s = 1, y = null) { for (let i = 0; i < n;
 const PLACES = {
   forge(st) {
     // the heart of the volcano and the thin river of fire that reaches the sea, behind the mountain
-    const S = st.G.streams[0], bed = S.q.map((q, i) => [q[0], Math.max(-0.4, S.y[i] - S.dig + 0.75), q[1]]); lava(st, [[0, 28, -33, 7.6]], [[bed, 1.7]]); st.W.lamps.push([...st.world(0, 31, -33).toArray(), 26, '#ffb489']); st.W.pools.push([st.world(0, 28.4, -33), V(0, 1, 0), 11, '#ff9a62']); for (let i = 3; i < bed.length; i += 4) st.W.pools.push([st.world(bed[i][0], Math.max(0.2, bed[i][1]) + 0.6, bed[i][2]), V(0, 1, 0), 4.5, '#ff9a62']);
-    st.smoke(0, 36, -33, 4.4); const e = st.world(-34, 0, -56); st.W.motes.push({ kind: 'steam', x: e.x, y: 0, z: e.z, r: 5, n: 14, h: 12, color: '#fffaf4' });
+    const S = st.G.streams[0], bed = S.q.map((q, i) => [q[0], Math.max(-0.4, S.y[i] - S.dig + 0.75), q[1]]); const [cx, cz, cy] = CRATER; lava(st, [[cx, cy, cz, 6.2]], [[bed, 1.7]]); st.W.lamps.push([...st.world(cx, cy + 3, cz).toArray(), 22, '#ffb489']); st.W.pools.push([st.world(cx, cy + 0.4, cz), V(0, 1, 0), 9, '#ff9a62']); for (let i = 3; i < bed.length; i += 4) st.W.pools.push([st.world(bed[i][0], Math.max(0.2, bed[i][1]) + 0.6, bed[i][2]), V(0, 1, 0), 4.5, '#ff9a62']);
+    st.smoke(cx, cy + 7, cz, 3.6); const e = st.world(-50, 0, -55); st.W.motes.push({ kind: 'steam', x: e.x, y: 0, z: e.z, r: 5, n: 14, h: 12, color: '#fffaf4' });
     // three warm springs that pour into one another
     for (const [x, z, r, y] of st.G.S.ponds) { st.pond(x, z, r, y, '#6fc7c4'); const p = st.world(x, y, z); st.W.motes.push({ kind: 'steam', x: p.x, y, z: p.z, r: r * 0.8, n: 5, h: 4, color: '#fffaf4' }); } st.fall(-28.9, 8.35, -3.8, 6.3, 0.9, -0.7, 0.7, { out: 0.5 }); st.fall(-33.5, 6.25, 1.9, 3.75, 0.9, -0.6, 0.8, { out: 0.6 });
     // the stone organ: six-sided columns that walk into the sea, lower and lower
     for (let i = 0; i < 108; i++) { const k = i / 108, row = i % 6 - 2.5, o = Math.floor(i / 6) % 2, x = 31 + k * 24 + o * 0.5, z = -10 - (x - 32) * 0.24 + row * 1.32 + o * 0.66, h = Math.max(0.35, 2.9 * smooth(1.06, 0.1, k) * (1 - (row / 3.4) ** 2 * 0.7) + noise2(i * 1.7, 3) * 0.55), y0 = Math.max(-1.6, st.H(x, z) - 1); st.add(prism(0.77, h + 1.4), (px, py) => C('#d3c8bd').lerp(C('#efe8dc'), clamp((py - y0) / (h + 1.4)) ** 1.5), xf(x, y0, z, 0, (i % 5) * 0.03), null, 'plaster'); } st.keep(33, -10, 5).keep(40, -11, 5).keep(48, -12, 5);
-    rocks(st, [archGeo([[14.5, -3, -41, 6.5], [17.5, 7, -45, 4.7], [21.5, 14.5, -49, 3.5], [28, 18.5, -53, 2.7], [35, 14, -56, 2.6], [38, 4, -57.5, 3], [38.5, -4, -58, 4.2]], 4), stackGeo(2.6, 9, 12).translate(-62, 0, 12), boulders([[33, 0.1, 32, 1.7, 4], [36, 0, 35, 1.1, 5], [-45, 0.2, 14, 1.8, 6], [55, 0, -8, 1.4, 9]])]);
+    rocks(st, [archGeo([[35.5, -3, -43, 6.5], [38.5, 7, -47, 4.7], [42.5, 14.5, -51, 3.5], [49, 18.5, -55, 2.7], [56, 14, -58, 2.6], [59, 4, -59.5, 3], [59.5, -4, -60, 4.2]], 4), stackGeo(2.6, 9, 12).translate(-62, 0, 12), boulders([[33, 0.1, 32, 1.7, 4], [36, 0, 35, 1.1, 5], [-45, 0.2, 14, 1.8, 6], [55, 0, -8, 1.4, 9]])]);
   },
   phares(st) {
     // the smallest lighthouse in the world, and its cat

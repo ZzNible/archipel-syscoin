@@ -7,7 +7,7 @@ import { text, where } from './forge_text.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Z = V(0, 0, 1);
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, kiln = ctx.isle.landmark, say = (k, who = 'ferro') => ctx.say(k, { who }); S.steps = 4; S.calm(0.6, { r0: 9 }); crew(ctx);
+  const S = stage(ctx), port = ctx.portrait, kiln = ctx.isle.landmark, say = (k, who = 'ferro') => ctx.say(k, { who }); S.steps = 4; S.calm(); crew(ctx);
 
   // 1. the key signs the pearl
   let P = S.board({ at: [0, 2.7, 2], tall: 155, wide: 220 }); const pearl = S.pearl({ r: 0.31 }), home = P([50, 32], [60, 50]), key = S.key({ size: 0.62 }), q0 = new THREE.Quaternion().setFromAxisAngle(Z, port ? Math.PI / 2 : 0), q1 = new THREE.Quaternion(), turn = a => key.quaternion.copy(q0).multiply(q1.setFromAxisAngle(X, a));

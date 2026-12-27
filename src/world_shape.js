@@ -20,12 +20,14 @@ const poly = (x, z, P) => { let b = 1e9, bi = 0, bk = 0; for (let i = 0; i < P.l
  * paths   : worn ways [half width, [x, z]...].   ponds: [x, z, radius, level].   pads: flat ground for a house [x, z, r]
  * streams : [half width, depth, [x, z]...]
  */
+/** the volcano of the first island, back left, so that it frames the lesson: x, z, height of the fire */
+export const CRATER = [-20, -31, 24.4];
 export const SHAPES = {
-  forge: { R: 44, seed: 3, plaza: 15, coast: 0.86, rough: 0.1, lobes: [[180, 46, 9], [60, 22, 5], [-50, 22, 2], [0, 14, 4]], coves: [[-24, 40, 13], [22, 44, 11], [44, -26, 9]], spits: [[32, -8, 53, -13, 5, 2.2], [-32, 18, -41, 33, 3.4, 1.1], [2, 36, 4, 50, 3.4, 1]], beach: 11, shelf: 9,
+  forge: { R: 44, seed: 3, plaza: 15, coast: 0.86, rough: 0.1, lobes: [[-150, 44, 11], [60, 22, 5], [-50, 22, 2], [0, 14, 4]], coves: [[-24, 40, 13], [22, 44, 11], [44, -26, 9]], spits: [[32, -8, 53, -13, 5, 2.2], [-32, 18, -41, 33, 3.4, 1.1], [2, 36, 4, 50, 3.4, 1]], beach: 11, shelf: 9,
     cliff: (x, z) => smooth(-14, -32, z), relief: (x, z, n) => {
-      const d = hyp(x, z + 33), a = Math.atan2(z + 33, x), c = clamp(1 - d / 31), ribs = noise2(a * 3.2 + 5, d * 0.05) * 2.6; let v = Math.pow(c, 1.32) * 53 + ribs * Math.sin(Math.PI * clamp(c * 1.25)) ;
-      const lip = 7.4 + noise2(a * 1.4, 9) * 1.3; v = d < lip + 2 ? lerp(v, 20.5, smooth(lip + 0.4, lip - 3.2, d)) : v; return v + hill(x, z, -31, -1, 14, 4.5, 1) + n * 2; },
-    streams: [[2.1, 2.2, [-6, -38], [-12, -43], [-19, -46], [-27, -50], [-36, -58]]], ponds: [[-26, -6, 3.6, 8.4], [-31.5, -1.2, 3.8, 6.3], [-36, 5.4, 3.6, 3.7]], terr: [2.2, (x, z) => smooth(12, 3, hyp(x + 31, z + 1)) * 0.8],
+      const [X, Z] = CRATER, d = hyp(x - X, z - Z), a = Math.atan2(z - Z, x - X), c = clamp(1 - d / 27), ribs = noise2(a * 3.2 + 5, d * 0.05) * 2.6; let v = Math.pow(c, 1.32) * 40 + ribs * Math.sin(Math.PI * clamp(c * 1.25)) ;
+      const lip = 6 + noise2(a * 1.4, 9) * 1.1; v = d < lip + 2 ? lerp(v, 16.5, smooth(lip + 0.4, lip - 3.2, d)) : v; return v + hill(x, z, -31, -1, 14, 4.5, 1) + n * 2; },
+    streams: [[2.1, 2.2, [-26, -36], [-31, -41], [-37, -45], [-44, -50], [-53, -58]]], ponds: [[-26, -6, 3.6, 8.4], [-31.5, -1.2, 3.8, 6.3], [-36, 5.4, 3.6, 3.7]], terr: [2.2, (x, z) => smooth(12, 3, hyp(x + 31, z + 1)) * 0.8],
     paths: [[1.2, [13, 6], [20, 8], [27, 9], [34, 14], [38, 21]], [0.9, [-13, 5], [-20, 7], [-27, 5]], [1.1, [0, 15], [2, 24], [-2, 33]]], pads: [[25, 4, 3], [31, 5.5, 3], [27, 15, 3.2], [35, 9, 2.6]] },
 
   phares: { R: 42, seed: 11, plaza: 17, coast: 0.82, rough: 0.12, lobes: [[150, 22, 8], [-60, 22, -4], [30, 16, 5], [-140, 24, 5], [90, 16, 4]], coves: [[-40, 2, 13], [36, 22, 12], [2, -46, 11]], spits: [[-22, 34, -46, 30, 3.2, 1.3], [-46, 30, -57, 12, 3.4, 1.7], [-57, 12, -58, -9, 3, 1.4], [36, 4, 52, 4, 3.2, 1.3], [52, 4, 58, -10, 3.4, 1.7], [30, 34, 42, 33, 2.6, 1]], beach: 15, shelf: 26, lagoon: 3,
@@ -100,6 +102,8 @@ export const ISLETS = {
 function stats(S) { // positions along a path, with a smoothed height for each
   return P => { const out = []; for (let i = 0; i < P.length - 1; i++) { const L = hyp(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), n = Math.max(1, Math.round(L / 1.6)); for (let k = 0; k < n; k++) out.push([lerp(P[i][0], P[i + 1][0], k / n), lerp(P[i][1], P[i + 1][1], k / n)]); } out.push(P[P.length - 1]); void S; return out; };
 }
+/** Behind a lesson the land stays low: the eye of the player (20 m in front of the plaza) meets a meadow, the sea and the sky. 1 in the middle of that window, 0 on its sides, where the hills frame it. S.view = its two sides, as slopes from that eye */
+export const opening = (S, x, z) => { if (S.wild) return 0; const [a, b] = S.view || [-0.16, 0.30], t = x / (22 - z); return smooth(-S.plaza * 0.4, -S.plaza - 4, z) * smooth(a - 0.17, a, t) * smooth(b + 0.17, b, t); };
 /** the island before paths, ponds and houses touch it. Returns metres above the sea. d (optional) receives the distance to the coast */
 export function rawHeight(S, x, z, o) {
   const r = hyp(x, z), py = S.py || PLAZA_Y; if (!S.wild && r < S.plaza - 0.5) { if (o) o.d = S.R; return py - 0.05; }
@@ -110,6 +114,7 @@ export function rawHeight(S, x, z, o) {
   const cl = S.cliff(x, z), out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.045 + s, z * 0.045 - s, 2);
   let h = (S.base ?? (S.py ? 5 : PLAZA_Y * 0.84)) + S.relief(x, z, n, out) * out;
   if (S.terr) { const k = S.terr[1](x, z); if (k > 0.01) h = lerp(h, terrace(h + noise2(x * 0.06 + 3, z * 0.06) * 1.2, S.terr[0]), k * (S.wild ? 1 : smooth(S.plaza + 2, S.plaza + 9, r))); }
+  { const k = opening(S, x, z); if (k > 0) h = lerp(h, Math.min(h, py - 0.55 - 0.085 * Math.max(0, r - S.plaza) + n * 0.5), k); }
   if (D > 0) { const low = Math.min(0.22 + D * 0.1, sh) + noise2(x * 0.2, z * 0.2) * 0.12 * clamp(D), w = lerp(S.beach, 2.6, cl); h = lerp(low, h, smooth(lerp(1.6, 0.1, cl), w + 1.5, main)); h = Math.min(h, D * lerp(0.9, 9, cl) + 0.05); }
   else { const q = -D, L = lerp(S.shelf, 4, cl); h = S.lagoon ? -lerp(Math.min(q * 0.85, S.lagoon + noise2(x * 0.1, z * 0.1) * 0.5), 9.5, smooth(S.shelf * 0.62, S.shelf * 1.25, q)) : -9.5 * (1 - Math.exp(-q / L)) * lerp(1, 1.05, cl); }
   if (S.pass && z > 0) h = Math.min(h, lerp(-2.2, Math.max(h, -2.2), smooth(S.pass * 0.7, S.pass * 1.4, Math.abs(x + noise2(z * 0.3, s) * 0.8)))); // a way in for the sea

@@ -157,7 +157,7 @@ const MAIN = /* glsl */`
       float d = max(length(U), 1e-3), R = H.x, m = R * 0.9; vec2 rq = U / d, tq = vec2(-rq.y, rq.x); float pr = length(vec2(dot(dx, rq), dot(dy, rq))) + 1e-4, pt = length(vec2(dot(dx, tq), dot(dy, tq))) + 1e-4; // metres per pixel along the radius and along the ring: seen at a low angle the two are very different
       float ln = sLine(d - R * 0.968, 0.045, pr), k = sLine(d - m, 0.045, pr) + sLine(d - R * 0.62, 0.040, pr) + sLine(d - R * 0.60, 0.026, pr) * 0.8 + sLine(d - R * 0.30, 0.040, pr), an = atan(U.y, U.x) * 15.2788745 + 0.5, id = floor(an), at = (fract(an) - 0.5) * d / 15.2788745;
       float major = step(mod(id + 0.5, 8.0), 1.0), from = mix(R * 0.936, R * 0.912, major); k += sLine(at, 0.034, pt) * smoothstep(from - pr, from + pr, d) * (1.0 - smoothstep(R * 0.956 - pr, R * 0.956 + pr, d)) * mix(0.6, 1.0, major);
-      col *= (0.975 + 0.05 * A.r) * (1.0 - 0.05 * smoothstep(m - 0.02 - pr, m + 0.02 + pr, d)) * (1.0 - 0.025 * smoothstep(R * 0.30 - pr, R * 0.30 + pr, d)); col *= 1.0 - 0.24 * min(k, 1.0);
+      col *= (0.975 + 0.05 * A.r) * (1.0 - 0.05 * smoothstep(m - 0.02 - pr, m + 0.02 + pr, d)) * (1.0 - 0.025 * smoothstep(R * 0.30 - pr, R * 0.30 + pr, d)); col *= 1.0 - 0.34 * min(k, 1.0); ln = max(ln, sLine(d - R * 0.36, 0.036, pr)); // the second ring of brass goes round the lesson
       col = mix(col, vec3(0.60, 0.44, 0.23), ln * 0.7); sMetal = ln * 0.8; sSpec = 0.15 + ln * 0.5; sPow = 22.0; sSky = 0.07 + 0.25 * ln; bw = 0.0; e = 1.0;
     } else if (wood) { // light oak: long quiet fibres
       col *= 0.95 + 0.10 * A.a; col = mix(col, col * vec3(0.86, 0.80, 0.73), smoothstep(0.52, 0.88, D.a) * 0.42 * mid); sSpec = 0.08; sPow = 18.0;

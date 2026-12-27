@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, clamp, lerp, smooth, noise2, noise3 } from './core/noise.js';
-import { gridAt, wayAt, SHAPES } from './world_shape.js';
+import { gridAt, wayAt, SHAPES, opening } from './world_shape.js';
 import { gridOf, groundColor, PAINT, FINE } from './world_terrain.js';
 import { leafMat, grassMat } from './world_mat.js';
 
@@ -84,7 +84,7 @@ export const GARDEN = {
   observatoire: { trees: { spruce: [40, 0.75, 1.3, 2, 26], oak: [16, 0.75, 1.1, 1.9, 13] }, small: { bush: [22, 0.6, 1.2, 1.8], rock: [20, 0.6, 1.9, 0.4, 34] }, flowers: { daisy: [12, 14, 3], lavender: [6, 14, 2.6] }, grass: 1 },
 };
 /** never plant a tall thing between the cameras of the chapters and the plaza */
-export const clearH = (S, x, z) => { const a = Math.atan2(x, z) * 180 / Math.PI, r = Math.hypot(x, z); return a > -58 && a < 46 ? Math.max(0.9, (r - S.plaza - 5) * (S.py ? 0.1 : 0.18)) : 99; };
+export const clearH = (S, x, z) => { if (opening(S, x, z) > 0.5) return 1.2; /* behind the lesson: the sea and the sky */ const a = Math.atan2(x, z) * 180 / Math.PI, r = Math.hypot(x, z); return a > -58 && a < 46 ? Math.max(0.9, (r - S.plaza - 5) * (S.py ? 0.1 : 0.18)) : 99; };
 
 /** plants one island. occ: circles already taken [x, z, r]; extra: plants asked by the composition */
 export function plant(k, isle, W, level, { occ = [], extra = [] } = {}) {

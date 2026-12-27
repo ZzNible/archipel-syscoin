@@ -18,12 +18,13 @@ const crosses = (B, q, x, y) => { const cx = (B.l + B.r) / 2, cy = (B.t + B.b) /
 export const Tags = {
   /**
    * obj: the object it follows, or pos in the space `space`. dy: height of its home above the object (world units), dx: shift in pixels.
-   * o: { side: 'left' | 'right' | 'up' | 'down' (home beside the object instead of above), prio (number, the highest stay when there are too many), line: false (never a hairline) or true (always) }
+   * o: { side: 'left' | 'right' | 'up' | 'down' (home beside the object instead of above), prio (number, the highest stay when there are too many), line: false (never a hairline) or true (always),
+   *      r (radius of the object in metres: with `side`, the label stands just outside it) }
    * Returns a handle that belongs to the chapter: e, obj, pos, space, dx, dy, on, set(text), cls(classes), show(yes), remove(). What is known about its place on the screen is kept apart, in this.tags.
    */
   tag(obj, pos, space, text, cls = '', dx = 0, dy = 0, o = {}) {
     const e = document.createElement('div'), s = document.createElement('span'), i = document.createElement('i'), side = SIDE[o.side]; e.className = `tag ${cls}`; e.style.display = 'none'; s.innerHTML = rich(text); e.append(i, s); this.tagsEl.append(e);
-    const T = { e, i, side, line: o.line, txt: text, stale: true, rank: o.prio ?? rank(cls), n: this._tn = (this._tn || 0) + 1, w: 0, h: 0, /** place held now, as a shift from its home */ at: null, ox: 0, oy: 0, lit: false, free: 0, held: 0 };
+    const T = { e, i, side, r: o.r || 0, line: o.line, txt: text, stale: true, rank: o.prio ?? rank(cls), n: this._tn = (this._tn || 0) + 1, w: 0, h: 0, /** place held now, as a shift from its home */ at: null, ox: 0, oy: 0, lit: false, free: 0, held: 0 };
     const H = T.H = {
       e, obj, pos, space, dx, dy, on: true, set: t => { if (t === T.txt) return; T.txt = t; s.innerHTML = rich(t); T.stale = true; }, show: v => { H.on = v; },
       cls: c => { const n = `tag ${c}${T.lit ? ' on' : ''}`; if (e.className !== n) { e.className = n; T.rank = o.prio ?? rank(c); T.stale = true; } }, remove: () => { if (!this.tags.delete(T)) return; if (this.calm || !T.lit) return e.remove(); e.classList.remove('on'); setTimeout(() => e.remove(), 200); },
@@ -43,11 +44,13 @@ export const Tags = {
       }
       T.vis = ok; if (!ok) { this.fadeTag(T, false, now); continue; }
       if (T.stale) { T.stale = false; if (T.e.style.display) T.e.style.display = ''; T.w = T.e.offsetWidth; T.h = T.e.offsetHeight; }
-      if (T.side) { const [sx, sy] = T.side; T.hx = T.ax + sx * (T.w / 2 + 24); T.hy = T.ay + sy * (T.h / 2 + 24); } T.hx += H.dx; L.push(T);
+      if (T.side) { const [sx, sy] = T.side, far = T.r ? this.pxTag(cam, H, T.r) + 12 : 24; T.hx = T.ax + sx * (T.w / 2 + far); T.hy = T.ay + sy * (T.h / 2 + far); } T.hx += H.dx; L.push(T);
     }
     L.sort((a, b) => b.rank - a.rank || b.n - a.n); const put = [...this._walls], most = this.most || (this.app.ctx?.defi ? 8 : 3); let n = 0;
     for (const T of L) { const ok = n < most && this.findTag(T, put, w, h, now); if (ok) n++; this.fadeTag(T, ok, now); if (ok) this.drawTag(T, w, h, now, dt); }
   },
+  /** how many pixels a length (metres) takes at the place of this object */
+  pxTag(cam, H, r) { if (H.obj) H.obj.getWorldPosition(up); else up.copy(H.pos).applyMatrix4(H.space.matrixWorld); up.applyMatrix4(cam.matrixWorldInverse); return r * cam.projectionMatrix.elements[5] * innerHeight / 2 / Math.max(0.1, -up.z); },
   /** is this place free? Returns its box, kept inside the screen */
   boxTag(T, ox, oy, put, pad, w, h) {
     const x = clamp(T.hx + ox, EDGE + T.w / 2, w - EDGE - T.w / 2), y = clamp(T.hy + oy, EDGE + T.h / 2, h - EDGE - T.h / 2), B = { l: x - T.w / 2, r: x + T.w / 2, t: y - T.h / 2, b: y + T.h / 2 }; for (const q of put) if (B.l < q.r + pad && B.r > q.l - pad && B.t < q.b + pad && B.b > q.t - pad) return null; return B;

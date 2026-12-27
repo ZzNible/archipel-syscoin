@@ -43,7 +43,7 @@ export const PLAY = {
   /** the whole screen is the button (finger, mouse, Space, Enter) */
   _wide({ onDown, onMove, onUp, at }) { const c = this.ctx, pad = this.add(new THREE.Object3D()), old = c.onKey; if (at) pad.position.copy(this.where(at)); const h = c.item(pad, { tol: 1e5, cursor: 'pointer', onDown, onMove, onUp }); h.pad = pad; c.onKey = k => { if (k !== ' ' && k !== 'Enter' || c.ui.dlg || document.querySelector('#card')) return false; onDown?.(null); c.wait(h.long || 0.05).then(() => onUp?.(null), () => {}); return true; }; const off = h.off; h.off = () => { off(); c.onKey = old; pad.removeFromParent(); }; return h; },
   /** pulls something to a place. to: a block (goes in by the top), an object, a point or { obj, radius } ; no: [[place, 'text key'], ...] places that refuse ; miss: said when it is let go nowhere for the second time */
-  async slide(o, to, { key, vars, icon = 'slide', no = [], miss, radius = 0, tol = 60, land = true, onOver, delay, keep = false } = {}) {
+  async slide(o, to, { key, vars, icon = 'drag', no = [], miss, radius = 0, tol = 60, land = true, onOver, delay, keep = false } = {}) {
     const c = this.ctx, spot = t => { if (t.isBlock) { const a = new THREE.Object3D(); a.position.set(0, t.size * 0.1, 0); t.add(a); a.home = t; a.temp = true; return a; } if (t.isObject3D) return t; const a = this.add(new THREE.Object3D()); a.position.copy(this.where(t)); a.temp = true; return a; }, goal = to.obj ? to : { obj: to }, T = [{ obj: spot(goal.obj), ok: true }, ...no.map(([p, w]) => ({ obj: spot(p), why: w }))]; if (key) this.goal(key, icon, vars);
     for (const t of T) t.radius = radius || goal.radius || Math.max(70, 0.9 * (t.obj.home?.size || 1.2) * this.px(this.where(t.obj)) * 0.75);
     const G = this.show('slide', [() => this.where(o), () => this.where(T[0].obj)], { delay, trim: [(o.r || (o.size || 0.6) / 2) + 0.12, goal.obj.isBlock ? goal.obj.size * 0.30 : (goal.obj.r || 0) + 0.10] }), was = c.onKey; let h, far = 0; const float = c.on((dt, t) => { if (h?.enabled && !h.dragging && o.ball) o.ball.position.y = Math.sin(t * 2.1) * 0.05; });
@@ -63,7 +63,7 @@ export const PLAY = {
    * A strike: a ring closes on the thing, touch when it meets the outline. Too early or too late: it says so and starts again, a little slower and wider.
    * Resolves with the precision, 0 to 1. onHit(precision) and onMiss(early) let the scene answer.
    */
-  async beat(o, { key, vars, icon = 'time', time = 1.35, open = 0.2, r, miss, at, onMiss, reps = 1, onHit } = {}) {
+  async beat(o, { key, vars, icon = 'tap', time = 1.35, open = 0.2, r, miss, at, onMiss, reps = 1, onHit } = {}) {
     const c = this.ctx, R = r || (o.size || 1) * 0.86, A = this.add(new Aim(R)), slow = c.app.reduced ? 1.35 : 1; if (key) this.goal(key, icon, vars); let k = 1.15, tries = 0, idle = 0, hits = 0, live = true, sum = 0, auto = false; A.show(0); const G = this.show('tap', [() => this.where(at || o).add(new THREE.Vector3(0, -R * 0.35, 0))], { delay: 5.5, every: 3 }); let seen = 0;
     return c._p(done => {
       const wide = () => Math.min(0.42, open + tries * 0.05), hit = () => { if (!live) return; idle = 0; if (Math.abs(k) <= wide()) { const p = clamp(1 - Math.max(0, Math.abs(k) - 0.06) / wide()); sum += p; hits++; c.sfx(p > 0.75 ? 'great' : 'good', { pitch: hits * 2 }); onHit?.(p, hits); if (hits >= reps) { live = false; h.off(); G.off(); c.hint = null; const off = c.on(dt => { seen = damp(seen, 0, 12, dt); A.show(seen); if (seen < 0.01) { off(); A.removeFromParent(); A.dispose(); } }); if (key) c.objective(null); done(sum / reps); } else k = 1.15; } else { tries++; c.sfx('bad', { pitch: -2 }); c.mistakes += tries > 2 ? 0 : 0.5; onMiss?.(k > 0); if (miss) c.toast(Array.isArray(miss) ? miss[k > 0 ? 0 : 1] : miss, { kind: 'bad' }); k = 1.15; } };
@@ -74,7 +74,7 @@ export const PLAY = {
    * A strike on a dial: a needle turns around the thing, touch while it is in the target. After each miss the target grows by half; after three, the needle lingers in it.
    * time = seconds for one turn, arc = part of the ring that is the target, target = where it is (turns, 0 = top). Resolves with the precision, 0 to 1. The dial stays in S.dial until S.undial().
    */
-  async strike(o, { key, vars, icon = 'time', time = 2.4, arc = 0.2, target = 0.62, r, at, miss, onMiss } = {}) {
+  async strike(o, { key, vars, icon = 'tap', time = 2.4, arc = 0.2, target = 0.62, r, at, miss, onMiss } = {}) {
     const c = this.ctx, R = r || (o.size || 1) * 0.92, A = this.dial = this.add(new Dial(R)), slow = c.app.reduced ? 1.4 : 1; if (key) this.goal(key, icon, vars); let a = 0, w = arc / 2, tries = 0, live = true, seen = 0, draw = 0, auto = false; A.show(0).draw(0); const G = this.show('tap', [() => this.where(at || o).add(new THREE.Vector3(0, -R * 0.2, 0))], { delay: 6, every: 3 }), off = () => Math.abs(((a - target) % 1 + 1.5) % 1 - 0.5);
     return c._p(done => {
       const hit = () => { if (!live || draw < 0.9) return; const d = off(); if (d <= w + 0.012) { live = false; h.off(); G.off(); c.hint = null; const p = clamp(1 - Math.max(0, d - 0.02) / w); if (key) c.objective(null); done(p); } else { tries++; c.sfx('drop'); c.mistakes += tries > 2 ? 0 : 0.5; onMiss?.(tries); if (miss) c.toast(miss, { kind: 'bad' }); w = Math.min(0.26, w * 1.5); } };
@@ -84,7 +84,7 @@ export const PLAY = {
   /** the dial opens and leaves */
   async undial(dur = 0.4) { const A = this.dial; if (!A) return; this.dial = null; await this.ctx.tween(dur, k => { A.hit(k); A.material.uniforms.uK.value = 1 - k; }, 'out'); A.removeFromParent(); A.dispose(); },
   /** draws a line with the finger, from the first point to the last. px = thickness of the ink on the screen. Returns the line that was drawn */
-  async trace(points, { key, vars, icon = 'trace', px = 12, color = '#2f7dff', tol = 54, onTick, delay = 1.1 } = {}) {
+  async trace(points, { key, vars, icon = 'swipe', px = 12, color = '#2f7dff', tol = 54, onTick, delay = 1.1 } = {}) {
     const c = this.ctx, curve = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal'), N = 96, P = curve.getSpacedPoints(N), m = 1 / this.px(P[N >> 1]), bed = this.thread(points, { color: '#1f6bff', width: 4.6 * m, seg: 220, dots: 17 * m }), ink = this.thread(points, { color, core: color, width: px * m / 2, seg: 260, pen: 1 }); for (const l of [bed, ink]) l.material.depthTest = false; bed.renderOrder = 5; ink.renderOrder = 6; ink.go(0); if (key) this.goal(key, icon, vars); let k = 0, on = false, live = true, show = 0; const G = this.show('trace', P.filter((_, i) => i % 4 === 0), { delay }), w = new THREE.Vector3(); c.on(dt => { if (bed.parent) { show = damp(show, live ? 1 : 0, 6, dt); bed.k(show); } });
     const near = i => { c.stage.localToWorld(w.copy(P[i])).project(c.app.camera); return Math.hypot((w.x * 0.5 + 0.5) * innerWidth - c.pointer.x, (0.5 - w.y * 0.5) * innerHeight - c.pointer.y); };
     await c._p(done => {
