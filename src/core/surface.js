@@ -33,7 +33,7 @@ function guess(color, geo) {
 
 // ---------- pieces: where is a point on its piece? ----------
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), TAU = Math.PI * 2;
-const FREE = 1000; // "no edge on this side"
+export const FREE = 1000; // "no edge on this side"
 /**
  * Computes the two attributes of a piece. `src`: the primitive as created (type, parameters, groups), `g`: the same, not indexed, before it is moved by m.
  * Modes (aS.w): 2 rectangle, 3 wraps around u, 4 wraps around v.
@@ -60,6 +60,10 @@ export function annotate(src, g, m, kind, seed) {
     L *= sc; H *= sc; soft = t === 'SphereGeometry' && p.widthSegments < 6 ? 0 : 255; const sw = t === 'TorusGeometry' || t === 'TubeGeometry' ? false : grain; for (let i = 0; i < n; i++) { const x = (uv.getX(i) - 0.5) * L, y = (uv.getY(i) - 0.5) * H; if (sw) put(i, y, x, FREE, FREE, 2, soft); else put(i, x, y, FREE, FREE, 2, soft); } return { S, U };
   }
   if (uv && (t === 'CircleGeometry' || t === 'RingGeometry')) { const r = (p.radius ?? p.outerRadius) * sc; for (let i = 0; i < n; i++) put(i, (uv.getX(i) - 0.5) * 2 * r, (uv.getY(i) - 0.5) * 2 * r, -r, -r, 2, 0); return { S, U }; }
+  if (src.userData.free) { // a sculpted form: read from the side each triangle looks at, in metres, without any edge
+    const N = g.attributes.normal; for (let i = 0; i + 2 < n; i += 3) { const ax = Math.abs(N.getX(i) + N.getX(i + 1) + N.getX(i + 2)), ay = Math.abs(N.getY(i) + N.getY(i + 1) + N.getY(i + 2)), az = Math.abs(N.getZ(i) + N.getZ(i + 1) + N.getZ(i + 2)), q = ay > ax * 1.3 && ay > az * 1.3 ? 1 : ax > az ? 0 : 2;
+      for (let j = i; j < i + 3; j++) { const x = P.getX(j) * sx, y = P.getY(j) * sy, z = P.getZ(j) * sz, u = q === 0 ? z : x, v = q === 1 ? z : y; if (grain) put(j, v, u, FREE, FREE, 2, 255); else put(j, u, v, FREE, FREE, 2, 255); } } return { S, U };
+  }
   // flat faces: along the two natural axes of each face
   if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox, cx = (B.min.x + B.max.x) / 2, cy = (B.min.y + B.max.y) / 2, cz = (B.min.z + B.max.z) / 2, hx = (B.max.x - B.min.x) / 2 * sx, hy = (B.max.y - B.min.y) / 2 * sy, hz = (B.max.z - B.min.z) / 2 * sz; soft = t === 'RoundedBoxGeometry' ? 255 : 0;
   for (let i = 0; i + 2 < n; i += 3) {
@@ -70,6 +74,8 @@ export function annotate(src, g, m, kind, seed) {
   }
   return { S, U };
 }
+/** a tube told along and around: matters with a grain follow it, the others wrap it upright */
+export const lay = (aU, kind) => { if (GRAIN.has(kind)) return aU; const U = aU.slice(); for (let i = 0; i < U.length; i += 4) { U[i] = aU[i + 1]; U[i + 1] = aU[i]; } return U; };
 export function writeSurface(g, a) { g.setAttribute('aS', new THREE.BufferAttribute(a.S, 4)); g.setAttribute('aU', new THREE.BufferAttribute(a.U, 4)); return g; }
 /** gives any single geometry its coordinates (used for props made of one mesh) */
 export function dress(geo, like = KIND.plain) { // `like` only orients the grain: the matter itself is told by the material

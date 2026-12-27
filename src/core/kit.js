@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { patch, uniforms } from './env.js';
 import { current } from './quality.js';
 import { rng, noise3 } from './noise.js';
-import { surface, annotate, writeSurface, dress, kindOf, KIND, PAVING, noiseTile } from './surface.js';
+import { surface, annotate, writeSurface, dress, kindOf, KIND, PAVING, lay, noiseTile } from './surface.js';
 import { person } from './people.js';
 
 export { THREE, rng, surface, KIND };
@@ -115,7 +115,7 @@ export class Builder {
     const lit = list === this.g; let kd = 0, g = geo.index ? geo.toNonIndexed() : geo.clone(), s = null; const fn = typeof color === 'function', n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position;
     if (lit) { // which matter, and where each point lies on its piece
       let id = kind == null ? 0 : typeof kind === 'number' ? kind : KIND[kind] ?? 0; if (kind == null) { if (fn) { const o = Math.floor(n / 2); id = kindOf(color(p.getX(o), p.getY(o), p.getZ(o), o), geo); if ((id === KIND.brass && !/^(Box|Cylinder|Torus|Tube|Extrude|RoundedBox|Lathe|Shape)/.test(geo.type)) || id === KIND.tile) id = KIND.stone; } else id = kindOf(color, geo); }
-      kd = id; const seed = (this.n++ * 37 + 11) % 256; if (geo.userData.aU) { const S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { S[i * 4] = id; S[i * 4 + 1] = seed; S[i * 4 + 2] = geo.userData.style || 0; S[i * 4 + 3] = 2; } s = { S, U: geo.userData.aU }; } else s = annotate(geo, g, m, id, seed);
+      kd = id; const seed = (this.n++ * 37 + 11) % 256; if (geo.userData.aU) { const S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { S[i * 4] = id; S[i * 4 + 1] = seed; S[i * 4 + 2] = geo.userData.style || 0; S[i * 4 + 3] = 2; } s = { S, U: geo.userData.along ? lay(geo.userData.aU, id) : geo.userData.aU }; } else s = annotate(geo, g, m, id, seed);
     }
     if (m) g.applyMatrix4(m);
     for (const q of Object.keys(g.attributes)) if (q !== 'position' && q !== 'normal') g.deleteAttribute(q);
