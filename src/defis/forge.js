@@ -7,14 +7,14 @@ import { Swing } from './forge_dial.js';
 
 const text = {
   fr: {
-    _title: 'Une frappe, deux mondes', _rule: 'Un seul calcul peut accrocher un bloc à **deux chaînes**.',
-    _how: 'Clique, ou tape Espace, quand l’aiguille est dans le **bleu**. Au cœur **orange**, Bitcoin gagne un bloc aussi.', _how_touch: 'Touche l’écran quand l’aiguille est dans le **bleu**. Au cœur **orange**, Bitcoin gagne un bloc aussi.',
+    _title: 'Une frappe, deux mondes', _rule: 'Accroche un maximum de [[block|blocs]] : un seul calcul peut servir **deux chaînes**.',
+    _how: 'Clic ou Espace quand l’aiguille est dans le **bleu**. Au cœur **orange** : deux blocs !', _how_touch: 'Touche l’écran quand l’aiguille est dans le **bleu**. Au cœur **orange** : deux blocs !',
     _learn: 'Un même calcul, deux [[target|cibles]] : celle de [[bitcoin|Bitcoin]] est bien plus étroite. Dans une vraie mine, seul le hasard décide, et Syscoin ajuste sa cible tous les 144 blocs. Ici, c’est tous les 8.',
     high: 'Hors de la cible : ce calcul ne compte pas.', slow: 'Attends que l’aiguille entre dans le **bleu**.', both: 'Deux chaînes !', harder: 'Cible plus étroite', easier: 'Cible plus large', aside: 'Le cœur se décale', sys: 'Syscoin', btc: 'Bitcoin',
   },
   en: {
-    _title: 'One strike, two worlds', _rule: 'A single computation can hook a block onto **two chains**.',
-    _how: 'Click, or press Space, when the needle is in the **blue**. In the **orange** heart, Bitcoin gets a block too.', _how_touch: 'Tap the screen when the needle is in the **blue**. In the **orange** heart, Bitcoin gets a block too.',
+    _title: 'One strike, two worlds', _rule: 'Hook on as many [[block|blocks]] as you can: one computation can serve **two chains**.',
+    _how: 'Click or press Space when the needle is in the **blue**. **Orange** heart: two blocks!', _how_touch: 'Tap the screen when the needle is in the **blue**. **Orange** heart: two blocks!',
     _learn: 'One computation, two [[target|targets]]: [[bitcoin|Bitcoin]]’s is far narrower. In a real mine, chance alone decides, and Syscoin adjusts its target every 144 blocks. Here, it’s every 8.',
     high: 'Off target: this computation doesn’t count.', slow: 'Wait until the needle enters the **blue**.', both: 'Two chains!', harder: 'Narrower target', easier: 'Wider target', aside: 'The heart moves aside', sys: 'Syscoin', btc: 'Bitcoin',
   },
@@ -30,7 +30,7 @@ class Forge {
   constructor(g) {
     const S = this.S = stage(g), port = this.port = g.portrait, flat = this.flat = !port && innerHeight < 480; this.g = g; this.kiln = g.isle.landmark; this.spare = []; this.n = 0; this.t = 0; this.hit = 9; this.from = 1; this.tall = 2999;
     const P = this.P = S.board({ at: port ? [0, 3.7, 0.8] : [5.4, 3.05, 0.8], tall: 76, wide: 92 }), a = port ? 0.86 : 1.15, b = port ? 1.0 : 1.34;
-    this.home = P([50, 60], [50, 53]); this.R = 1.88; this.dial = S.add(new Swing(this.R, SWING + 0.09)); this.dial.position.copy(this.home); this.dial.draw(0); this.top = this.home.clone().add(V(0, SIDE / 2, 0)); this.lift = port ? 0.46 : 0.5; this.under = this.home.clone().add(V(0, -this.R - P.m(port ? 44 : 42), 0));
+    this.home = P([50, 60], [50, 53]); this.R = 1.88; this.dial = S.add(new Swing(this.R, SWING + 0.09)); this.dial.position.copy(this.home); this.dial.draw(0); this.top = this.home.clone().add(V(0, SIDE / 2, 0)); this.lift = port ? 0.46 : 0.5; this.under = this.home.clone().add(V(0, -this.R - P.m(port ? 50 : 48), 0));
     const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
     this.sys = row('sys', a, 17, 20, port ? 205 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 205 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
     this.wing = ['#4c97ff', '#ff9a3c'].map(color => { const l = S.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color, width: 0.05, tail: 0.5 })); l.k(0); return l; });
@@ -38,23 +38,23 @@ class Forge {
   }
   get look() { return this.port ? { y0: 0.125, y1: 0.80 } : this.flat ? { y0: 0.14, y1: 0.97 } : { y0: 0.125, y1: 0.86 }; }
   /** a block of clear glass, new or used before */
-  block() { const b = this.spare.pop() || this.S.block({ kind: 'clear', size: SIDE, pays: 0 }), i = this.n++; b.eyes?.removeFromParent(); b.eyes = null; b.u.uAxis.value.set(0, 0, 0); b.tint('clear', 1); b.clear(1).lit(0); b.gone = 0; b.free = false; b.fade(0); b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.show(3 + i % 3, false); this.S.g.add(b); return b; }
+  block() { const b = this.spare.pop() || this.S.block({ kind: 'clear', size: SIDE, pays: 0 }), i = this.n++; b.eyes?.removeFromParent(); b.eyes = null; b.u.uAxis.value.set(0, 0, 0); b.tint('clear', 1); b.clear(1).lit(0).heavy(0); b.gone = 0; b.free = false; b.fade(0); b.rotation.set(0, 0, 0); b.scale.setScalar(1); b.show(3 + i % 3, false); this.S.g.add(b); return b; }
   drop(b) { b.fade(1); b.removeFromParent(); this.spare.push(b); }
   /** takes its number, its colour and its place at the end of a chain */
-  seat(b, c, fly) { c._make(b); b.free = !!fly; if (!fly) { b.tint(c.kind, 1); b.clear(0); b.scale.setScalar(c.size / SIDE); if (c === this.sys) b.number(this.S.num(b.i)); } return b; }
+  seat(b, c, fly) { c._make(b); b.free = !!fly; if (!fly) { b.tint(c.kind, 1); b.clear(0); b.scale.setScalar(c.size / SIDE); } b.number(c === this.sys ? this.S.num(b.i) : ''); return b; }
   /** the next block comes forward from the light */
-  next() { const b = this.cur = this.block(), a = V(0, 0.25, -4.2); b.number(this.S.num(this.tall)); b.live = false; b.fade(0.99); return quiet(this.g.tween(0.2, k => { b.position.copy(this.home).addScaledVector(a, 1 - k); b.scale.setScalar(0.72 + 0.28 * k); b.fade(0.99 * (1 - k)); if (k > 0.8) b.live = true; }, 'out')); }
+  async next(wait = 0) { if (wait) await this.g.wait(wait); const b = this.cur = this.block(), a = V(0, 0.25, -4.2); b.number(this.S.num(this.tall)); b.live = false; b.fade(0.99); await this.g.tween(0.2, k => { b.position.copy(this.home).addScaledVector(a, 1 - k); b.scale.setScalar(0.72 + 0.28 * k); b.fade(0.99 * (1 - k)); if (k > 0.8) b.live = true; }, 'out'); }
   /** the hammer falls. q: 2 both chains, 1 the blue one, 0 none */
   strike(q, a) { const b = this.cur, g = this.g; this.cur = null; if (q) this.tall++; this.from = this.height; this.hit = 0; this.dial.mark(a, q); return quiet(g.wait(0.05).then(() => { b.lit(0.9); if (!q) return this.lose(b); this.kiln.blow?.(q * 0.45); const twin = q > 1 ? this.block() : null; if (twin) { twin.position.copy(this.home).z -= 0.06; twin.tint('btc', 1); twin.clear(0); } this.fly(b, this.sys, -1, twin ? 0.9 : 0.5); if (twin) this.fly(twin, this.btc, 1, 0.9); })); }
   /** leaves the middle, follows one wide curve, and hooks to the end of its chain while the chain goes down by one */
   fly(b, c, s, light) {
-    const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 1.15, end.y + 0.1, a.z + 0.7) : V(a.x + s * 1.9, end.y + 1.0, a.z + 0.5), curve = new THREE.QuadraticBezierCurve3(a, m, end), l = this.wing[blue ? 0 : 1], still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i); l.set(curve.getSpacedPoints(8));
-    quiet(g.tween(0.2, k => { old.gone = k; }, 'lin').then(() => { c.blocks.splice(c.blocks.indexOf(old), 1); this.drop(old); }));
-    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * k); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * Math.min(1, t * 1.3)); if (blue) { const q = clamp(t * 3.2); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - 0.6); l.k(light * (1 - t * t)); }, 'io').then(() => {
+    const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 0.95, end.y + 0.35, a.z + 0.7) : V(a.x + s * 1.9, end.y + 1.0, a.z + 0.5), curve = new THREE.QuadraticBezierCurve3(a.add(V(light > 0.6 ? s * 0.3 : 0, 0, 0)), m, end), l = this.wing[blue ? 0 : 1], still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i); l.set(curve.getSpacedPoints(8));
+    quiet(g.tween(0.14, k => { old.gone = k; }, 'lin').then(() => { c.blocks.splice(c.blocks.indexOf(old), 1); this.drop(old); }));
+    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * Math.sqrt(k)); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 7); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - 0.6); l.k(light * (1 - t * t)); }, t => 1 - (1 - t) ** 2.2).then(() => {
       b.free = false; b.rotation.z = 0; g.sfx('drop'); this.on?.(blue ? 'sys' : 'btc'); return g.tween(0.34, k => { b.lit(0.5 * (1 - k)); c.line.pulse(1 - k); }, 'out'); }).then(() => c.line.pulse(-1)));
   }
   /** a computation that does not count: grey glass, it tilts and sinks out of sight */
-  lose(b) { const s = this.n % 2 ? 1 : -1; return this.g.tween(0.62, (k, t) => { b.tint('old', clamp(t * 4)); b.clear(1 - clamp(t * 4)); b.lit(0.4 * (1 - clamp(t * 4))); b.position.copy(this.home).add(V(s * 0.25 * k, -1.7 * k, -2.4 * k)); b.rotation.z = -s * 0.75 * k; b.fade(clamp((t - 0.35) / 0.6) * 0.99); }, 'sine').then(() => this.drop(b)); }
+  lose(b) { const s = this.n % 2 ? 1 : -1; return this.g.tween(0.6, (k, t) => { const q = clamp(t * 6); b.tint('old', q); b.clear(1 - q); b.u.uDense.value = 1 + 1.5 * q; b.position.copy(this.home).add(V(s * 0.3 * k, -2.0 * k, -1.6 * k)); b.rotation.z = -s * 0.6 * k; b.fade(clamp((t - 0.4) / 0.5) * 0.99); }, t => t * t * (1.6 - 0.6 * t)).then(() => this.drop(b)); }
   tick(dt) {
     const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.copy(this.top).y += this.lift * k; this.ham.up = k;
   }
@@ -66,7 +66,7 @@ export const defi = {
     const F = g.F = new Forge(g), S = F.S; S.calm(); S.steps = 0; g.burst = g.ring = () => {}; g.messages({ port: 78, wide: 'low', flat: 'low' });
     const T = g.dial = { c: 0, s: START, e: 0, b: START * HEART[0], n: -SWING, v: 0 }; F.dial.set(T.n, 0, T, 0, 0, 0); g.count = { sys: 0, btc: 0 }; g.signs = [F.sys, F.btc].map(c => g.tag(V(c.at.x, c.floor, c.at.z), `${g.t(c.kind)} 0`, { cls: `num ${c.kind}`, side: 'down', line: false }));
     F.on = k => { g.count[k]++; g.signs[k === 'sys' ? 0 : 1].set(`${g.t(k)} ${g.count[k]}`); };
-    quiet(F.sys.show(0.7)); quiet(F.btc.show(0.7)); F.P.look({ dur: 1.5, pitch: 0.1, fov: 22, area: F.look }); F.next(); quiet(g.wait(0.5).then(() => g.tween(0.7, k => F.dial.draw(k), 'io')));
+    quiet(F.sys.show(0.7)); quiet(F.btc.show(0.7)); F.P.look({ dur: 1.5, pitch: 0.1, fov: 22, area: F.look }); quiet(F.next()); quiet(g.wait(0.5).then(() => g.tween(0.7, k => F.dial.draw(k), 'io')));
   },
   async run(g) {
     const { F, dial: T } = g, still = g.app.reduced;
@@ -76,11 +76,11 @@ export const defi = {
     /** what was under the needle when the finger came down (2 heart, 1 blue, 0 nothing), and at which angle? Screens and fingers are late by a few hundredths of a second: the blue forgives a lot, the heart very little */
     const read = () => { let q = 0, a = T.n, best = 9; for (let i = 0; i <= 11; i++) { const t = 0.01 - 0.005 * i, x = ang(ph + PI / P * t), h = Math.abs(x - T.c - T.e), z = h <= T.b && t < 0.001 && t > -0.021 ? 2 : Math.abs(x - T.c) <= T.s ? 1 : 0; if (z > q || z === q && h < best) { q = z; best = h; a = x; } } return [q, a]; };
     /** the target goes softly to its new width and place. The heart always stays inside the blue */
-    const move = (s, c = B.c) => { Object.assign(A, { c: T.c, s: T.s, e: T.e, b: T.b }); B.s = s; B.c = c; B.b = Math.max(THIN, s * (HEART[0] + (HEART[1] - HEART[0]) * clamp(g.elapsed / 25))); B.e = apart * (s - B.b) * 0.86; turn = 0; lock = null; };
+    const move = (s, c = B.c) => { Object.assign(A, { c: T.c, s: T.s, e: T.e, b: T.b }); B.s = s; B.c = c; B.b = Math.max(THIN, s * (HEART[0] + (HEART[1] - HEART[0]) * clamp(g.elapsed / 25))); B.e = apart * (s - B.b) * 0.7; turn = 0; lock = null; };
     /** the network looks at how long the last blocks took (since = in swings of the needle), then moves the target. Returns the word to say */
     const adjust = () => { const f = clamp(since / (EVERY * 1.3), 0.8, 1.25), hard = f < 1, s = hard ? Math.max(LEAST, B.s * Math.min(f, 0.9)) : Math.min(MOST, B.s * Math.max(f, 1.1)); blocks = since = 0; step++; if (apart) apart = -apart; const word = Math.abs(s - B.s) < 0.01 ? null : hard ? 'harder' : 'easier'; move(s, g.k > 0.42 ? centre[step % 16] * 0.36 * clamp(g.k * 1.3) : 0); if (word) { g.sfx('lock'); F.dial.flash(); } return word; };
     const strike = () => {
-      if (!F.cur?.live || cool > 0) return; const [q, a] = read(), at = F.under; cool = 0.12; idle = 0; lock = null; g.sfx('hammer'); quiet(F.strike(q, a)); if (!still && q) g.cam.shake(q > 1 ? 0.1 : 0.05); F.next();
+      if (!F.cur?.live || cool > 0) return; const [q, a] = read(), at = F.under; cool = 0.12; idle = 0; lock = null; g.sfx('hammer'); quiet(F.strike(q, a)); if (!still && q) g.cam.shake(q > 1 ? 0.1 : 0.05); quiet(F.next(q ? 0 : 0.32)); /* a lost block is seen leaving before the next one comes */
       if (!q) { g.miss('high', { at }); if (g.row === 3) quiet(g.wait(0.9).then(() => g.toast('slow'))); return; }
       blocks++; let word = null; if (blocks >= EVERY) word = adjust(); else if (!apart && g.elapsed > ASIDE) { apart = side0; move(B.s); word = 'aside'; F.dial.flash(); } if (!word && q > 1 && !g.perfects) word = 'both';
       g.hit(q > 1 ? 'perfect' : 'good', { at, base: q > 1 ? WORTH : 100, word, quiet: true }); const i = Math.min(9, g.combo); quiet(g.wait(0.04).then(() => { g.sfx('ring', { pitch: i }); if (q > 1) return g.wait(0.1).then(() => g.sfx('great', { pitch: i + 2 })); }));
