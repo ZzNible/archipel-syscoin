@@ -58,7 +58,7 @@ function draw(g) {
 
 /** a sheet, or a padlock: what comes, is compared, and leaves. `mark` underlines a row in red */
 class Card extends THREE.Group {
-  constructor(size, mine) { super(); this.k = size; this.sheet = new Sheet(['', ''], { tint: mine ? '#dfeaff' : '#fdfdfc', K: 300, rule: false, spot: mine ? 0 : 0.17 }); this.lock = new Padlock({ kind: 'print', seen: 1 }); this.lock.position.y = 0.10; this.add(this.sheet, this.lock); this.visible = false; }
+  constructor(size, mine) { super(); this.k = size; this.sheet = new Sheet(['', ''], { tint: mine ? '#d6e4ff' : '#fdfdfc', K: 300, rule: false, spot: mine ? 0 : 0.17 }); this.lock = new Padlock({ kind: 'print', seen: 1 }); this.lock.position.y = 0.10; this.add(this.sheet, this.lock); this.visible = false; }
   set(v) { this.isLock = typeof v === 'number'; this.sheet.visible = !this.isLock; this.lock.visible = this.isLock; if (this.isLock) { this.lock.draw(v).show(1); this.lock.turn.rotation.y = 0; } else { const three = v.length > 2, S = this.sheet; S.type = three ? 0.255 : 0.30; S.lead = three ? 0.325 : 0.375; S.write(v); S.bad(0, 0); S.gold(0); S.ok(0); S.fold(0); S.fade(0); } this.rotation.set(0, 0, 0); this.scale.setScalar(this.k); return this; }
   mark(i, k = 1) { if (!this.isLock && i != null) this.sheet.bad(i, k); } glad(k) { if (this.isLock) this.lock.warm(k); else { this.sheet.gold(k); this.sheet.ok(k); } }
   /** where the pearl signs */
@@ -69,7 +69,7 @@ export const defi = {
   id: 'pali', status: 'mainnet', statuses: ['mainnet', 'integration'], gesture: 'swipe', seconds: 75, medals: [4000, 10000, 15500], text,
   async setup(g) {
     const S = g.S = stage(g), port = g.portrait, flat = !port && innerHeight < 480, P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }), R = g.room = { P, port }; S.calm(); crew(g); g.messages('low');
-    const w = P.m(port ? 318 : flat ? 470 : 430), k = R.k = w / 3.12; R.left = P([50, 19], flat ? [27, 36] : [29, 38]); R.right = P([50, 60], flat ? [73, 36] : [71, 38]); R.far = P.m(port ? 420 : 620); R.pr = P.m(port ? 15 : flat ? 20 : 19); const y = P([50, 91], flat ? [50, 86] : [50, 82]).y, dx = P.m(port ? 92 : 118); R.no = V(R.right.x - dx, y, 1); R.yes = V(R.right.x + dx, y, 1);
+    const w = P.m(port ? 318 : flat ? 470 : 430), k = R.k = w / 3.12; R.left = P([50, 17], flat ? [27, 36] : [29, 38]); R.right = P([50, 65], flat ? [73, 36] : [71, 38]); R.far = P.m(port ? 420 : 620); R.pr = P.m(port ? 15 : flat ? 20 : 19); const y = P([50, 104], flat ? [50, 86] : [50, 82]).y, dx = P.m(port ? 92 : 118); R.no = V(R.right.x - dx, y, 1); R.yes = V(R.right.x + dx, y, 1);
     R.a = [0, 1].map(() => S.add(new Card(k, true))); R.b = [0, 1].map(() => S.add(new Card(k, false))); R.pearl = S.pearl({ r: R.pr }); R.rest = V(R.right.x, y, 1.1); R.pearl.position.copy(R.rest); g.offs.push(() => [...R.a, ...R.b].forEach(c => { c.sheet.dispose(); c.lock.dispose(); }));
     R.line = S.add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0), new THREE.MeshBasicMaterial({ color: '#2f6bff', transparent: true, opacity: 0.85, depthWrite: false }))); R.line.visible = false; R.next = draw(g); const xy = g._xy; g._xy = at => { const p = xy.call(g, at), m = Math.min(130, innerWidth * 0.31); p.x = clamp(p.x, m, innerWidth - m); return p; };
     await P.look({ dur: 1.6, area: port ? { y0: 0.125, y1: 0.80 } : flat ? { y0: 0.235, y1: 0.9 } : { y0: 0.13, y1: 0.86 } });
@@ -77,7 +77,7 @@ export const defi = {
 
   async run(g) {
     const R = g.room, { S, P } = { S: g.S, P: R.P }, k = R.k, half = 0.70 * k, pin = (p, key, side, cls) => { const o = S.add(new THREE.Object3D()); o.position.copy(p); const T = g.tag(o, g.t(key), { cls, line: false, ...(side ? { side, r: half } : {}) }); return { o, T }; };
-    pin(R.left, 'agreed', 'up', ''); pin(R.right, 'asked', 'up', ''); const no = pin(R.no, 'no', null, 'bad'), yes = pin(R.yes, 'yes', null, 'good'); let cur = null, lean = 0, frame = false, ai = 0, bi = 0; const told = {};
+    pin(R.left, 'agreed', 'up', ''); pin(R.right, 'asked', 'up', ''); const no = pin(R.no, 'no', null, 'big bad'), yes = pin(R.yes, 'yes', null, 'big good'); let cur = null, lean = 0, frame = false, ai = 0, bi = 0; const told = {};
     const answer = d => { if (!cur || cur.over || cur.t < LANDED || (d !== 'left' && d !== 'right')) return; cur.over = true; cur.done(d); };
     g.gesture(answer, { swipe: true }); for (const [q, d] of [[no, 'left'], [yes, 'right']]) g.pick(q.o, () => answer(d), { hover: false, tol: 44 });
     const pearl = R.pearl, rest = () => { pearl.visible = true; pearl.position.copy(R.rest); pearl.sign(0); quiet(g.tween(0.16, q => pearl.scale.setScalar(0.3 + 0.7 * q), 'back')); };
