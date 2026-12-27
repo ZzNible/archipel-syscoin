@@ -24,7 +24,7 @@ const REACH = 'button:not([disabled]),a[href],input,textarea';
 const later = (f, ms) => setTimeout(f, ms), TEXT = Object.fromEntries(Object.keys(UI).map(l => [l, { ...WORDS[l], ...UI[l] }]));
 /** names of keys, drawn as key caps in the flying lesson */
 const KEYS = /ZQSD|WASD|Flèches|Arrow keys|Espace|Space|Maj|Shift|Entrée|Enter|[←→↑↓]/g, cap = (k, c = '') => `<kbd class="${c}">${k}</kbd>`;
-const capOf = m => /ZQSD|WASD/.test(m) ? [...m].map(c => cap(c)).join('') : /^(Fl|Arr)/.test(m) ? [...'↑↓←→'].map(c => cap(c)).join('') : cap(m, m.length > 1 ? 'lg' : '');
+const capOf = m => /ZQSD|WASD/.test(m) ? [...m].map(c => cap(c)).join('') : /^(Fl|Arr)/.test(m) ? [...'↑↓←→'].map(c => cap(c)).join('') : cap(m, m.length > 1 ? 'word' : '');
 
 export class Interface {
   constructor(app) {
