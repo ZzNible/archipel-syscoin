@@ -1,7 +1,7 @@
 // The archipelago: it puts together the relief, the plants, the quiet places and the wonders. The thread of light that links the
 // islands is in flight_thread.js, shapes are in world_shape.js, ground in world_terrain.js, plants in world_flora.js,
 // houses and boats in world_build.js, the composition of each island in world_places.js.
-import { THREE, mat } from './core/kit.js';
+import { THREE } from './core/kit.js';
 import { fbm, clamp, lerp, smooth, rng, segDist } from './core/noise.js';
 import { SHAPES, PLAZA_Y, gridAt, ISLES, ISLET_POS, toWorld, toStage } from './world_shape.js';
 import { FINE, gridOf, groundMesh, vaultGeo, paintOf, stackGeo, boulders, mergeRocks } from './world_terrain.js';
