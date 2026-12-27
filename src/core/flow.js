@@ -117,7 +117,8 @@ export class Ctx {
   narrate(key, { who = 'nova', vars } = {}) { const s = this.t(key, vars); this.ui.say(s, this.speaker(who), null); this._speak(who, s, false); }
   hush() { this.ui.hush(); this._quiet(); }
   speaker(w) { if (w === 'nova') return { name: 'Nova', color: '#1f5eff' }; const c = this.level.cast?.[w] || {}; return { name: c[this.lang] || c.fr || w, color: c.color || '#8a4b2f' }; }
-  objective(key, vars) { this.ui.objective(key ? this.t(key, vars) : null); }
+  /** the instruction. o: { icon, n, of } when the gesture or the step cannot be guessed (see ui_lesson.js) */
+  objective(key, vars, o) { this.ui.objective(key ? this.t(key, vars) : null, o); }
   /** where the messages unroll from now on, see Interface.messages */
   messages(at) { this.ui.messages(at); }
   toast(key, { kind = '', vars } = {}) { this.ui.toast(this.t(key, vars), kind); }
@@ -176,8 +177,8 @@ export class Ctx {
   /** point of the horizontal plane y = h (stage coordinates) under the pointer */
   pointerOnPlane(y = 0, normal = [0, 1, 0]) { const inp = this.app.input, r = inp.setRay().ray, o = this.stage.worldToLocal(r.origin.clone()), d = r.direction.clone().transformDirection(new THREE.Matrix4().copy(this.stage.matrixWorld).invert()), n = new THREE.Vector3(...normal), k = (y - o.dot(n)) / d.dot(n); return k > 0 ? o.addScaledVector(d, k) : null; }
   get pointer() { return this.app.input.ptr; }
-  /** DOM label glued to a 3D object or a stage position. cls: '' | 'big' | 'num' | 'good' | 'bad' | 'btc' | 'sys' | 'nevm' | 'zk' | 'ghost' */
-  tag(target, text, { cls = '', dy = 0, dx = 0 } = {}) { const T = this.ui.tag(target.isObject3D ? target : null, target.isObject3D ? null : V(target), this.stage, text, cls, dx, dy); this.offs.push(() => T.remove()); return T; }
+  /** DOM label glued to a 3D object or a stage position. cls: '' | 'big' | 'num' | 'good' | 'bad' | 'btc' | 'sys' | 'nevm' | 'zk' | 'pay' | 'ghost'. Also side, prio and line, see ui_tags.js: labels never overlap, and the three that matter most are shown */
+  tag(target, text, { cls = '', dy = 0, dx = 0, ...o } = {}) { const T = this.ui.tag(target.isObject3D ? target : null, target.isObject3D ? null : V(target), this.stage, text, cls, dx, dy, o); this.offs.push(() => T.remove()); return T; }
   world(obj) { return obj.isObject3D ? obj.getWorldPosition(new THREE.Vector3()) : this.stage.localToWorld(V(obj)); }
   burst(at, color, n, o) { const p = this.world(at); this.fx.burst(p, color, n, o); if ((n ?? 40) >= 24) this._spark(p, color, Math.min(5, 1.2 + (n ?? 40) * 0.035)); }
   /** the flash at the start of a burst: closes on itself for an instant, then opens */

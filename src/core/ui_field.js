@@ -1,5 +1,5 @@
-// "For real": the checks kept in the notebook, the door to the other illustrated guide, what a finished chapter leads to, and the quay of a game opened inside another page. Mixed into Interface.
-import { FIELD, JAG, checkOf } from '../content/field.js';
+// "For real": the checks kept in the notebook, the door to the other illustrated guide, and the quay of a game opened inside another page. Mixed into Interface.
+import { FIELD, JAG } from '../content/field.js';
 import { icon } from './ui_art.js';
 import { esc, rich, line, fill } from './ui_text.js';
 const host = u => u.replace(/^https?:\/\//, '').replace(/[/?#].*/, '');
@@ -19,19 +19,13 @@ export const Field = {
       ${f.cmd ? f.cmd.split('\n').map(x => `<div class="cmd"><code>${esc(x)}</code><button data-copy="${esc(x)}">${icon('copy')}<span>${L.copyCmd}</span></button></div>`).join('') : ''}${f.url ? `<a class="btn op" href="${esc(f.url)}" target="_blank" rel="noopener">${fill(L.openAt, { s: esc(host(f.url)) })}${icon('out')}</a>` : ''}${(f.more || []).map(m => `<a class="src" href="${esc(m.url)}" target="_blank" rel="noopener">${icon('out')}<span>${esc(m[l] || m.fr)}</span></a>`).join('')}
       <p class="exm"><b>${L.seeIt}</b>${rich(T.see)}</p><div class="lns">${this.line(f.isle, 'map', esc(this.name(f.isle)), L.toIsle, { at: 'isle' })}${this.jag(f.isle)}</div>${this.source(f.src)}</article>`;
   },
-  /** under the last card of a chapter: the challenge of the island, the check to do for real, the same idea told by somebody else */
-  further(id) {
-    const L = this.L, A = this.app, T = this.defiText(id), f = !A.embed && checkOf(id); if (!T && !f) return '';
-    return `<section class="fur lns">${T ? this.dareTicket(id, T) : ''}${f ? `<button class="ln" data-field="${f.id}" data-snd="page">${icon('lens')}<span><b>${L.fieldTitle}</b><small>${id === 'ancre' ? line(L.fieldNo) /* the link that this island teaches cannot be observed yet: said first */ : esc(f[A.lang].t)}</small></span>${icon('chev', 'to')}</button>${this.jag(id)}` : ''}</section>`;
-  },
-  dareTicket(id, T) { const L = this.L; return `<button class="ln" data-id="defi" data-snd="page">${icon('medal')}<span><b>${esc(T._title)}</b><small>${this.record(id).plays ? this.nextGoal(id) : L.sameMove}</small></span>${icon('chev', 'to')}</button>`; },
   // ---------- inside another page ----------
   /** the one way out of a game opened in a frame: the whole archipelago, in a new tab */
   fullLink(id, cls = '') { const L = this.L, at = this.address() || location.href.split('#')[0].replace(/([?&])embed(=[^&]*)?&?/, '$1').replace(/[?&]$/, ''); return `<a class="${cls}" href="${esc(at)}${id ? '#' + id : ''}" target="_blank" rel="noopener" aria-label="${L.fullGame}. ${L.fullGameD}">`; },
   /** between two games in a frame: play again, try the challenge, or open the whole game */
   harbor(id) {
     const L = this.L, A = this.app, T = A.levels[id].text[A.lang], D = this.defiText(id), n = A.progress.stars[id] || 0;
-    this.show('top', false); const c = this.card(`<p class="kk">${L.unofficial}</p><h2>${esc(T._name)}</h2><p class="sub">${esc(T._teach)}</p><button class="btn full" data-e="isle" data-af>${n ? L.replayStory : L.playStory}${icon('next')}</button><div class="lns">${D ? this.line('defi', 'medal', line(D._title), this.M.defisD, { at: 'e' }) : ''}${this.fullLink(id, 'ln')}${icon('map')}<span><b>${L.fullGame}</b><small>${L.fullGameD}</small></span>${icon('out', 'to')}</a></div>`, { close: false, cls: 'mn low hbr quiet' });
+    this.show('top', false); const c = this.card(`<p class="kk">${L.unofficial}</p><h2>${esc(T._name)}</h2><p class="sub">${esc(T._teach)}</p><button class="btn full" data-e="isle" data-af>${n ? L.replayStory : L.playStory}${icon('next')}</button><div class="lns">${D ? this.line('defi', 'medal', line(D._title), this.M.defisD, { at: 'e' }) : ''}${this.fullLink(id, 'ln')}${icon('map')}<span><b>${L.fullGame}</b><small>${L.fullGameD}</small></span>${icon('out', 'to')}</a></div>`, { close: false, cls: 'mn dock hbr quiet' });
     c.addEventListener('click', e => { const k = e.target.closest('[data-e]')?.dataset.e; if (!k) return; this.closeCard(); this.show('top', true); if (k === 'defi') A.startDefi(id); else A.startLevel(id); }); return c;
   },
 };

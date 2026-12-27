@@ -8,7 +8,7 @@ const linksOf = {}; for (const id in CODEX) linksOf[id] = [...(CODEX[id].fr.d + 
 const near = id => [...new Set([...linksOf[id], ...Object.keys(CODEX).filter(k => linksOf[k].includes(id)), ...Object.keys(CODEX).filter(k => k !== id && CODEX[k].cat === CODEX[id].cat)])].slice(0, 6);
 
 /** words of the notebook */
-const W = { fr: { all: 'Tous les états', n: '{n} fiches', n1: '1 fiche', toFind: 'Encore {n} à trouver en volant', got: 'acquise' }, en: { all: 'Every status', n: '{n} entries', n1: '1 entry', toFind: '{n} more to find while flying', got: 'learned' } };
+const W = { fr: { all: 'Tous les états', n: '{n}\u00a0fiches', n1: '1\u00a0fiche', toFind: 'Encore {n} à trouver en volant', got: 'acquise' }, en: { all: 'Every status', n: '{n}\u00a0entries', n1: '1\u00a0entry', toFind: '{n} more to find while flying', got: 'learned' } };
 
 export const Book = {
   /** a word was opened somewhere: it leaves a light mark in the notebook */
