@@ -103,8 +103,8 @@ export async function defend(ctx, xp, G) {
   async function finale() {
     ui.unsay(); ui.xpQuiet?.(true); ctx.offs.push(() => ui.xpQuiet?.(false)); last = true; xp.touched = 0; ctx.narrate('c2'); ctx.sfx('thunder'); env.stormTarget = 1; const K = A.locks[0], b5 = A.blocks.at(-1), b1 = A.blocks[0];
     const big = port ? 3.7 : 5.3, gap = big * 1.3, end = lockAt.y + size * 0.5 + big * 0.5 + 0.05, x = lockAt.x, B = [0, 1].map(i => S.block({ kind: 'bad', heavy: 1, size: big / 1.16, pays: 5, seed: 61 + i * 5 })), line = S.add(new Thread([[0, 0, 0], [0, 1, 0]], { ...RED, width: big * 0.036 })), z = -big * 0.32; let h = big * (port ? 1.7 : 1.75);
-    const place = () => { B.forEach((b, i) => b.position.set(x, end + h + i * gap, z)); line.set([B[0].position, V(x, end + h + gap * 1.8, z)]); }; place(); B.forEach(b => b.thread('y')); await ctx.wait(calm ? 0.6 : 1.0);
-    const rumble = ctx.on(() => { if (!calm) app.rig.shakeK = Math.max(app.rig.shakeK, 0.012); }), h0 = h; let quiet = false; await ctx.tween(calm ? 6.4 : 7.0, (_, t) => { h = h0 * (1 - (t * 0.86 + 0.14 * (1 - (1 - t) ** 3))); place(); if (t > 0.86 && !quiet) { quiet = true; ctx.hush(); xp.silence(true); } }, 'lin'); rumble();
+    const place = () => { B.forEach((b, i) => b.position.set(x, end + h + i * gap, z)); line.set([B[0].position, V(x, end + h + gap * 1.8, z)]); }; place(); B.forEach(b => b.thread('y')); await ctx.wait(1.2);
+    const rumble = ctx.on(() => { if (!calm) app.rig.shakeK = Math.max(app.rig.shakeK, 0.012); }), h0 = h; let quiet = false; await ctx.tween(7.8, (_, t) => { h = h0 * (1 - (t * 0.86 + 0.14 * (1 - (1 - t) ** 3))); place(); if (t > 0.9 && !quiet) { quiet = true; ctx.hush(); xp.silence(true); } }, 'lin'); rumble();
     // it touches the lock. Silence
     ctx.sfx('tap'); if (!calm) cam.shake(0.10); go(ctx.tween(0.75, k => { K.m.emissiveIntensity = 0.42 + 0.9 * k; B[0].lit(0.10 * k); }, 'out')); await ctx.wait(0.85); last = false;
     // our pearl answers: its light climbs from block to block, and opens in one golden wave
