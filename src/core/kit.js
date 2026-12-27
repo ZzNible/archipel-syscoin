@@ -8,6 +8,7 @@ import { current } from './quality.js';
 import { rng, noise3 } from './noise.js';
 import { surface, annotate, writeSurface, dress, kindOf, KIND, PAVING, lay, noiseTile } from './surface.js';
 import { person } from './people.js';
+import { house, dock, lantern } from './masonry.js';
 
 export { THREE, rng, surface, KIND };
 
@@ -36,6 +37,8 @@ export const matFlat = () => once('flat', () => surface(patch(new THREE.MeshLamb
 export const matSway = () => once('sway', () => surface(patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { sway: 0.03, rim: 0.1 })));
 /** Unlit vertex colours, values above 1 feed the bloom. */
 export const matGlow = () => once('glow', () => patch(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }), { rim: 0 }));
+/** window panes: by day dark glass that mirrors the sky, by night the warm light of the room */
+export const matPane = () => once('pane', () => patch(new THREE.MeshBasicMaterial({ vertexColors: true }), { rim: 0, key: 'pane', extraFrag: `{ if (dot(sysN, sysV) > 0.0) sysN = -sysN; float nk = smoothstep(0.30, 0.85, uNight), fr = 0.04 + 0.96*pow(1.0 - clamp(-dot(sysN, sysV), 0.0, 1.0), 5.0); vec3 rf = reflect(sysV, sysN); rf.y = abs(rf.y) + 0.03; vec3 day = vec3(0.012, 0.014, 0.017) + vColor.rgb*0.045 + skyBase(normalize(rf))*(0.10 + fr*0.9); outgoingLight = mix(day, vColor.rgb*1.05, nk); }` }));
 export function mat(color, o = {}) { return once(JSON.stringify([color, o]), () => newMat(color, o)); }
 /**
  * Same as mat() but never shared: use it when the material is animated. kind: 'wood' | 'stone' | 'brass'... forces the matter, null = guessed from the colour.
@@ -110,7 +113,7 @@ export const G = {
 
 /** Merge many coloured primitives into one mesh (one draw call). */
 export class Builder {
-  constructor(seed = 0, room = 1) { this.g = []; this.e = []; this.n = seed; this.room = room; }
+  constructor(seed = 0, room = 1) { this.g = []; this.e = []; this.w = []; this.n = seed; this.room = room; }
   _add(list, geo, color, m, k = 1, kind = null) {
     const lit = list === this.g; let kd = 0, g = geo.index ? geo.toNonIndexed() : geo.clone(), s = null; const fn = typeof color === 'function', n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position;
     if (lit) { // which matter, and where each point lies on its piece
@@ -128,11 +131,14 @@ export class Builder {
   add(geo, color, m, kind = null) { return this._add(this.g, geo, color, m, 1, kind); }
   /** glowing primitive */
   glow(geo, color, m, k = 1.7) { return this._add(this.e, geo, color, m, k); }
+  /** glass of a window, see matPane */
+  pane(geo, color, m) { return this._add(this.w, geo, color, m, 1); }
   build({ cast = true, receive = true, material } = {}) {
     const grp = new THREE.Group();
     if (this.g.length) { for (const g of this.g) { if (g.userData.s) writeSurface(g, g.userData.s); g.userData = {}; } const me = new THREE.Mesh(mergeGeometries(this.g), material || matFlat()); me.castShadow = cast; me.receiveShadow = receive; grp.add(me); grp.userData.lit = me; }
     if (this.e.length) { const me = new THREE.Mesh(mergeGeometries(this.e), matGlow()); grp.add(me); grp.userData.glow = me; }
-    this.g = []; this.e = []; return grp;
+    if (this.w.length) { const me = new THREE.Mesh(mergeGeometries(this.w), matPane()); grp.add(me); grp.userData.pane = me; }
+    this.g = []; this.e = []; this.w = []; return grp;
   }
 }
 export function mesh(geo, material, { cast = true, receive = true, pos, rot, scale } = {}) {
@@ -275,28 +281,16 @@ export function banner(b, w, h, color, m, { hem = '#e6b565', tail = true, fold =
   b.add(new THREE.CylinderGeometry(0.035, 0.035, w + 0.24, 8).rotateZ(Math.PI / 2), PAL.woodD, m, 'wood'); for (const s of [-1, 1]) b.add(G.sph(0.065, 8, 6), hem, (m ? m.clone() : new THREE.Matrix4()).multiply(xf(s * (w / 2 + 0.13), 0, 0)), 'brass'); return b;
 }
 /** a soft gable: two thin slopes that meet, w wide, h high, d deep. The foot of the slopes is at y = 0 */
-const gable = (w, h, d, t = 0.1) => { const s = new THREE.Shape(), a = w / 2, k = t * Math.hypot(a, h) / a; s.moveTo(-a, 0); s.quadraticCurveTo(-a - 0.04, k * 0.5, -a, k * 0.8); s.lineTo(-a * 0.10, h * 0.90 + k); s.quadraticCurveTo(0, h + k, a * 0.10, h * 0.90 + k); s.lineTo(a, k * 0.8); s.quadraticCurveTo(a + 0.04, k * 0.5, a, 0); s.lineTo(0, h); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2, curveSegments: 5 }).translate(0, 0, -d / 2); };
 export const arch = {
-  /** a small white house: porcelain walls, a soft pale roof, one oak door, one warm window */
-  house(b, x, y, z, ry = 0, s = 1, roof = PAL.roof, wall = PAL.plaster) {
-    const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z).scale(new THREE.Vector3(s, s, s)), at = m => M.clone().multiply(m), D = new THREE.Color(roof).lerp(_c.set(PAL.roof), 0.6), W = new THREE.Color(wall).lerp(_c.set(PAL.plaster), 0.75), side = new THREE.Shape([[-1.12, 0], [1.12, 0], [0, 1.0]].map(p => new THREE.Vector2(...p)));
-    b.add(G.rbox(2.56, 0.7, 2.16, 0.08), PAL.stoneL, at(xf(0, -0.32, 0)), 'stone'); b.add(G.rbox(2.36, 1.75, 1.96, 0.1), W, at(xf(0, 0.78, 0)), 'plaster'); b.add(new THREE.ExtrudeGeometry(side, { depth: 1.9, bevelEnabled: false }).translate(0, 0, -0.95), W, at(xf(0, 1.6, 0)), 'plaster');
-    b.add(gable(2.86, 1.16, 2.3), D, at(xf(0, 1.55, 0)), 'plaster'); b.add(G.rbox(0.56, 1.08, 0.08, 0.035), PAL.wood, at(xf(-0.48, 0.5, 0.97)), 'wood'); b.add(G.sph(0.03, 8, 6), PAL.brass, at(xf(-0.3, 0.5, 1.02)), 'brass'); b.add(G.rbox(0.8, 0.12, 0.34, 0.04), PAL.stoneL, at(xf(-0.48, -0.06, 1.12)), 'stone');
-    const win = (m, w = 0.42, h = 0.56) => { b.add(G.rbox(w + 0.12, h + 0.12, 0.05, 0.02), PAL.plaster, m, 'plaster'); b.glow(G.rbox(w, h, 0.05, 0.02), PAL.lamp, m.clone().multiply(xf(0, 0, 0.012)), 1.05); }; win(at(xf(0.5, 0.86, 0.97))); win(at(xf(1.17, 0.86, 0, 0, Math.PI / 2)), 0.5); win(at(xf(-1.17, 0.86, 0.1, 0, -Math.PI / 2)), 0.5);
-    b.glow(new THREE.CircleGeometry(0.15, 18), PAL.lamp, at(xf(0, 1.98, 0.956)), 1.05);
-  },
-  /** a low garden light: a slim pale foot, a small globe of frosted glass. h is the height of the tall lamps it replaces */
-  lamp(b, x, y, z, h = 2.2, col = PAL.lamp) {
-    const H = 0.26 + h * 0.16; b.add(G.cyl(0.045, 0.075, H, 10), PAL.stoneL, xf(x, y, z), 'plaster'); b.add(G.cyl(0.075, 0.05, 0.035, 10), PAL.brass, xf(x, y + H - 0.01, z), 'brass'); b.glow(G.sph(0.105, 14, 10), new THREE.Color(col).lerp(_c.set(PAL.lamp), 0.7), xf(x, y + H + 0.11, z), 1.25);
-  },
+  /** a small house of lime and stone under old slates, its door towards +z */
+  house(b, x, y, z, ry = 0, s = 1, roof = PAL.roof, wall = PAL.plaster) { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z).scale(new THREE.Vector3(s, s, s)); house(b, M, { tone: roof, wall, seed: Math.round(Math.abs(x * 3 + z)) % 97 }); },
+  /** a garden lantern. h is the height of the tall lamps it replaces */
+  lamp(b, x, y, z, h = 2.2, col = PAL.lamp) { lantern(b, xf(x, y, z, 0, x * 1.7 + z, 0), 0.26 + h * 0.16, new THREE.Color(col).lerp(_c.set(PAL.lamp), 0.7)); },
   /** the plaza of an island, its top at y: worn paving that the meadow invades from the rim. style: 'rings', 'slabs', 'herringbone' (bricks), 'deck' (boards), 'gravel' (raked), drawn by surface.js. c1 leans its tone a little */
   plaza(b, r, y = 0, c1 = PAL.stoneL, style = 'rings') { const g = disc(r), c = new THREE.Color({ herringbone: '#94644d', deck: PAL.wood, gravel: '#c4bdae' }[style] || PAL.stoneL).lerp(tone(_c.set(c1)), 0.12); g.userData.style = PAVING[style] || 0; c.pure = true; b.add(g, c, xf(0, y, 0), 'plaza'); },
   /** a flight of thin pale steps going down */
   stairs(b, x, y, z, ry, n, w = 3, c = PAL.stoneL) { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), k = new THREE.Color(c).lerp(_c.set(PAL.stoneL), 0.7); for (let i = 0; i < n; i++) b.add(G.rbox(w, 0.36, 0.72, 0.045), k, M.clone().multiply(xf(0, -(i + 1) * 0.3 + 0.12, i * 0.55 + 0.03)), 'floor'); },
-  /** a landing stage of light oak on slim posts */
-  dock(b, x, y, z, ry, len = 9, w = 2.2) {
-    const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), at = m => M.clone().multiply(m), n = Math.max(2, Math.round(len / 1.1)); for (let i = 0; i < n; i++) b.add(G.rbox(w, 0.1, len / n - 0.03, 0.03), i % 2 ? PAL.wood : '#d3b28a', at(xf(0, 0, (i + 0.5) * len / n - 0.27)), 'wood');
-    for (const s of [-1, 1]) { b.add(G.box(0.1, 0.12, len - 0.1), PAL.woodD, at(xf(s * w * 0.42, -0.1, len / 2 - 0.27)), 'wood'); for (let i = 0; i <= len; i += Math.max(3, len - 0.7)) b.add(G.cyl(0.075, 0.085, 3.3, 12), PAL.stoneL, at(xf(s * w * 0.47, -2.75, i)), 'plaster'); }
-  },
+  /** a landing stage of old boards, from (x, y, z) towards ry */
+  dock(b, x, y, z, ry, len = 9, w = 2.2) { dock(b, new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z).multiply(xf(0, 0, -0.27)), len, w, { seed: Math.round(Math.abs(x + z * 5)) % 97 }); },
 };
 
