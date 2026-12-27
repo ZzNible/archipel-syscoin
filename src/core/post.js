@@ -3,6 +3,7 @@
 //   post.focus(point | null, { range, blur })  sharp zone around a point of the world; null = back to normal: all sharp in flight,
 //                    a sharp stage in front of a soft horizon in the chapters (post.miniature = false removes every softness, at once and at every quality, until true or until the player leaves the place)
 //   post.speed(k)    0..1, streaks at the edges      post.pulse(k, point?)  a short wave of light for a success, from the centre or from a point of the world
+//   post.dry = true  a storm without the rain on the lens: the lesson draws its own, far behind the blocks
 //   post.look(id)    'sea' | 'title' | 'storm' | an island: the colours of the film, blended smoothly. 'storm' also darkens the sky and starts the rain on the sea.
 //   post.grade.uniforms.uFlash.value   white flash (thunder)
 import * as THREE from 'three';
@@ -136,7 +137,7 @@ export class Post {
     const moon = U.uNight.value > 0.62, dir = moon ? U.uMoonDir.value : U.uSunDir.value, v = this._v.copy(dir).multiplyScalar(1000).add(c.getWorldPosition(this._w ||= new THREE.Vector3())), ahead = c.getWorldDirection(this._d ||= new THREE.Vector3()).dot(dir); let k = 0; if (q.shafts && ahead > 0.1) { v.project(c); const o = Math.max(Math.abs(v.x), Math.abs(v.y)); k = clamp((1.55 - o) / 0.6) * (moon ? 0.42 : 1) * this.wsh * (1 - U.uStorm.value * 0.7) * (moon ? 1 : clamp(1.15 - U.uNight.value * 1.3)); }
     if (k > 0.01) { const u = this.mSh.uniforms; u.uSun.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0, 0); u.tC.value = this.half.texture; u.uFirst.value = 1; this.draw(this.mSh, this.sh[0]); u.tC.value = this.sh[0].texture; u.uFirst.value = 0; this.draw(this.mSh, this.sh[1]); fu.uShaftC.value.copy(moon ? this._m ||= new THREE.Color('#9fb8ff') : U.uSunCol.value).multiplyScalar(1.05 * k); }
     const dof = q.dof && s.uFocus.value.w > 0.015; if (dof) this.draw(this.mDof, this.dof);
-    fu.uOn.value.set(q.ao ? 1 : 0, dof ? 1 : 0, k > 0.01 ? 1 : 0, this.reduced ? 0 : U.uStorm.value); this.draw(this.mFinal, q.fxaa ? this.ldr : null); if (q.fxaa) this.draw(this.mFx, null); r.setRenderTarget(null); r.shadowMap.autoUpdate = old; this.sweep();
+    fu.uOn.value.set(q.ao ? 1 : 0, dof ? 1 : 0, k > 0.01 ? 1 : 0, this.reduced || this.dry ? 0 : U.uStorm.value); this.draw(this.mFinal, q.fxaa ? this.ldr : null); if (q.fxaa) this.draw(this.mFx, null); r.setRenderTarget(null); r.shadowMap.autoUpdate = old; this.sweep();
   }
 }
 export { LOOKS };

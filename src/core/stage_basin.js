@@ -2,7 +2,7 @@
 //   const b = S.basin({ r: 1.3 }); b.position.set(...)      origin = the middle of the water. b.r = its radius, b.h = its depth under the water
 //   b.fill(k)  water 0..1       b.glow(k)  light in the water       b.swirl(k)  the light turns       b.lines(k)  lines of data spread from the middle, 0..1
 //   b.drop(point, strength)     rings of waves start where something touches the water (point in the space of the stage)
-//   b.num('90')                 a number engraved on its front, '' = none
+//   b.num('90')                 a number engraved on its front, '' = none ; new Basin({ digits: 1.5 }) = larger figures
 import { THREE } from './kit.js';
 import { uniforms, SKY_GLSL, HAZE_GLSL } from './env.js';
 import { GLASS, C, once } from './stage_base.js';
@@ -14,7 +14,7 @@ const bowl = () => once('basin-bowl', () => new THREE.LatheGeometry([...new THRE
 const disc = () => once('basin-water', () => new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2));
 const VERT = /* glsl */`varying vec3 vO, vN, vWP; void main(){ vO = position; vec4 w = modelMatrix*vec4(position, 1.0); vWP = w.xyz; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`;
 const HEAD = /* glsl */`${SKY_GLSL}\n${HAZE_GLSL}
-varying vec3 vO, vN, vWP; uniform vec3 uA, uB, uC, uKeyDir, uKeyCol; uniform float uGlow, uSwirl, uLines, uFade, uNumK; uniform sampler2D uNum; uniform vec4 uDrop[${DROPS}];
+varying vec3 vO, vN, vWP; uniform vec3 uA, uB, uC, uKeyDir, uKeyCol; uniform float uGlow, uSwirl, uLines, uFade, uNumK, uNumS; uniform sampler2D uNum; uniform vec4 uDrop[${DROPS}];
 float h11(float s){ return fract(sin(s*91.7 + 12.3)*43758.5453); }
 vec3 mirror(vec3 r){ return skyBase(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))); }`;
 const FOOT = /* glsl */`float dist = distance(cameraPosition, vWP); vec4 hz = sysHaze(v, dist, cameraPosition.y); c = mix(c, hz.rgb, hz.w*(1.0 - uCalm.w*0.9)); gl_FragColor = vec4(min(c, vec3(8.0)), 1.0 - uFade);
@@ -29,7 +29,7 @@ void main(){
   float far = pow(clamp(-dot(a, k), 0.0, 1.0), 2.5); body += (uA*0.6 + uC*0.35)*far*smoothstep(0.05, 0.75, y)*0.34*mix(0.45, 1.0, day); body += uC*smoothstep(0.80, 1.0, y)*0.20; body += (uA*0.95 + uC*0.30)*uGlow*(0.14 + 0.62*smoothstep(0.10, 0.95, y));
   float fz = 0.035 + 0.62*pow(1.0 - nv, 3.2); vec3 c = mix(body, mirror(rf), fz);
   // the number, engraved on the front
-  if (uNumK > 0.0 && vO.z > 0.0) { vec2 uv = vec2(vO.x/0.98 + 0.5, (vO.y + 0.252)/0.212); if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) c = mix(c, vec3(0.99), texture2D(uNum, uv).a*0.95*uNumK); }
+  if (uNumK > 0.0 && vO.z > 0.0) { vec2 uv = vec2(vO.x/(0.98*uNumS) + 0.5, (vO.y + 0.146)/(0.212*uNumS) + 0.5); if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) c = mix(c, vec3(0.99), texture2D(uNum, uv).a*0.95*uNumK); }
   // the rim: white porcelain, one clean edge between the two
   float w = fwidth(vO.y) + 1e-4, rim = smoothstep(-0.016 - w, -0.016 + w, vO.y); vec3 white = vec3(0.93, 0.945, 0.96)*mix(vec3(0.62, 0.68, 0.80), vec3(1.05, 1.03, 1.0), sun)*mix(0.62, 1.0, day); white = mix(white, mirror(rf), 0.05 + 0.30*pow(1.0 - nv, 3.0)); if (vO.y < 0.052 && length(vO.xz) < 0.955) white = mix(white, uA*0.9 + 0.1, 0.35 + 0.35*uGlow); c = mix(c, white, rim);
   c += mix(vec3(1.0), uKeyCol, 0.5)*pow(max(dot(rf, uKeyDir), 0.0), 260.0)*1.3*mix(0.4, 1.0, day);
@@ -55,10 +55,10 @@ const none = () => once('basin-nonum', () => { const t = new THREE.DataTexture(n
 function engrave(s) { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.font = '640 104px "Google Sans Flex Rounded", sans-serif'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 256, 68); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
 
 export class Basin extends THREE.Group {
-  constructor({ r = 1.3, kind = 'sys', fill = 1 } = {}) {
+  constructor({ r = 1.3, kind = 'sys', fill = 1, digits = 1 } = {}) {
     super(); const T = GLASS[kind].map(C); this.r = r; this.h = H * r; this.isBasin = true; this.q = new THREE.Vector3();
-    const u = this.u = { ...uniforms, uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uGlow: { value: 0 }, uSwirl: { value: 0 }, uLines: { value: 0 }, uFade: { value: 0 }, uNum: { value: none() }, uNumK: { value: 0 }, uDrop: { value: Array.from({ length: DROPS }, () => new THREE.Vector4()) } };
-    this.glass = new THREE.Mesh(bowl(), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: BOWL })); this.water = new THREE.Mesh(disc(), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: SURF }));
+    const u = this.u = { ...uniforms, uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uGlow: { value: 0 }, uSwirl: { value: 0 }, uLines: { value: 0 }, uFade: { value: 0 }, uNum: { value: none() }, uNumK: { value: 0 }, uNumS: { value: 1 }, uDrop: { value: Array.from({ length: DROPS }, () => new THREE.Vector4()) } };
+    u.uNumS.value = digits; this.glass = new THREE.Mesh(bowl(), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: BOWL })); this.water = new THREE.Mesh(disc(), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: SURF }));
     this.glass.scale.setScalar(r); this.glass.castShadow = true; this.add(this.glass, this.water); this.fill(fill);
   }
   /** the water rises from the foot (0) to just under the rim (1) */

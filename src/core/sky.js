@@ -84,7 +84,7 @@ function makeClouds() {
       c = mix(c, shade*0.95 + vec3(0.42,0.54,0.74)*(l*0.22 + top*top*0.10), moon);
       // silver lining: thin edges let the light through when it stands behind
       float thin = 1.0-smoothstep(0.04, 0.38, t.a), i4 = into*into*into*into; c += mix(uSunCol*1.1*(1.0-uNight), vec3(0.50,0.62,0.92)*0.25, moon)*thin*i4*i4*0.7 + mix(uSunCol*(1.0-uNight), vec3(0.0), moon)*i4*0.05;
-      c = mix(c, shade*0.62, uStorm*0.75); vec3 back = skyBase(normalize(vec3(V.x, max(V.y,0.02), V.z))); c = mix(c, back, clamp(vK.x + smoothstep(150.0, 0.0, vP.y)*0.6 + 0.35*uCalm.w, 0.0, 1.0));
+      c = mix(c, shade*0.62, uStorm*0.75); vec3 back = skyBase(normalize(vec3(V.x, max(V.y,0.02), V.z))); c = mix(c, max(c, back*1.035), (1.0-uStorm)*(1.0-0.8*uNight)); /* by day a cloud is never darker than the sky behind it: no grey smudge */ c = mix(c, back, clamp(vK.x + smoothstep(150.0, 0.0, vP.y)*0.6 + 0.35*uCalm.w, 0.0, 1.0));
       gl_FragColor = vec4(c, a*(0.94-0.34*uNight)*(1.0-0.45*uCalm.w));
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
