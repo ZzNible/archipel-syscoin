@@ -23,17 +23,19 @@ export async function mine(ctx, xp) {
   await ctx.say('a2'); await sent;
 
   // the strike
-  const ham = S.hammer({ size: 0.95 }), top = theirs.position.clone().add(V(0, 0.93, 0)); ham.rotation.y = Math.PI; const at = top.clone().add(V(0.05, 0.84, 0)); ham.position.copy(at).y += 2.4; ctx.sfx('whoosh', { d: 0.4 }); go(ctx.tween(0.55, k => { ham.position.copy(at).y += 2.4 * (1 - k); }, 'out')); await ctx.wait(0.35);
+  const ham = S.hammer({ size: 0.95 }), top = theirs.position.clone().add(V(0, 0.83, 0)); ham.rotation.y = Math.PI; const at = top.clone().add(V(0.05, 0.94, 0)); ham.position.copy(at).y += 2.4; ctx.sfx('whoosh', { d: 0.4 }); go(ctx.tween(0.55, k => { ham.position.copy(at).y += 2.4 * (1 - k); }, 'out')); await ctx.wait(0.35);
   const off = xp.helped(ctx); await S.strike(theirs, { key: 'o1', miss: 'miss', r: 1.42, delay: 3.4, onMiss: () => go(ham.strike(top, null, { soft: true })) }); off(); ctx.ui.unsay?.(); xp.buzz(18);
   let done; ham.rest = null; await ham.strike(top, () => {
-    ctx.sfx('hammer'); if (!calm) ctx.cam.shake(0.32); kiln.blow?.(1); theirs.lit(1); go(S.undial(0.5)); go(ring(ctx, S.g, top, 0.3, 2.6)); go(ring(ctx, S.g, b.position.clone().setZ(1.5), 0.8, 1.9, 0.24)); done = both();
+    ctx.sfx('hammer'); if (!calm) ctx.cam.shake(0.32); kiln.blow?.(1); go(ctx.tween(0.9, k => theirs.lit(0.75 * (1 - k)), 'out')); go(S.undial(0.5)); go(ring(ctx, S.g, top, 0.3, 2.6)); go(ring(ctx, S.g, b.position.clone().setZ(1.5), 0.8, 1.9, 0.24)); done = both();
   }, { back: false });
   /** one light, from the fingerprint to our block: the same computation is worth two */
   async function both() {
-    const a = theirs.slot().setZ(theirs.position.z + 0.95), z = b.position.clone().add(V(0.76, 0.1, 0.4)), way = S.thread([a, a.clone().lerp(z, 0.5).add(V(0, 0.55, 0.35)), z], { color: '#2f7dff', width: 0.06, seg: 40 }); way.renderOrder = 6; way.go(0); go(ctx.tween(0.26, k => { way.go(k); way.pulse(k); }, 'out').then(() => ctx.tween(1.6, k => way.k(1 - k), 'in')));
-    await ctx.wait(calm ? 0.1 : 0.2); b.lit(1); ctx.sfx('ring', { pitch: 5 }); await Promise.all([A.hook(b, { slide: false }), B.hook(theirs, { slide: false, sound: 'ring' })]);
+    const a = theirs.slot().setZ(theirs.position.z + 0.98), z = b.position.clone().add(V(0.5, 0.3, 0.72)), at = [a, a.clone().lerp(z, 0.5).add(V(0, 0.95, 0.5)), z], way = S.thread(at, { color: '#2f7dff', width: 0.085, seg: 48, tail: 0.5 }), core = S.thread(at, { color: '#ffffff', core: '#ffffff', width: 0.03, seg: 48, tail: 0.4 }), bead = glow('#a9d0ff', 1.5, 0); S.add(bead); for (const [l, o] of [[way, 6], [core, 7]]) { l.material.depthTest = false; l.renderOrder = o; l.go(0); } bead.renderOrder = 8;
+    const c = new THREE.CatmullRomCurve3(at, false, 'centripetal'); await ctx.tween(calm ? 0.34 : 0.26, k => { way.go(k); core.go(k); c.getPointAt(k, bead.position); bead.material.opacity = 0.9 * Math.min(1, k * 5); }, 'io'); go(ctx.tween(0.5, k => { bead.material.opacity = 0.9 * (1 - k); }, 'out').then(() => bead.removeFromParent())); go(ctx.tween(0.9, k => { way.k(1 - k); core.k(1 - k); }, 'io'));
+    // both hooks close in the same instant, and the same light runs down the two chains
+    ctx.sfx('ring', { pitch: 5 }); go(ctx.tween(1, k => b.lit(0.7 * (1 - k)), 'out')); go(ctx.wait(0.3).then(() => { ctx.sfx('lock'); return ctx.tween(1, k => { for (const q of [A.blocks[0], B.blocks[0]]) q.lit(0.6 * (1 - k)); }, 'out'); })); await Promise.all([A.hook(b, { slide: false, dur: 0.42 }), B.hook(theirs, { slide: false, dur: 0.42, sound: 'ring' })]);
   }
-  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 112], [54, 106])); ctx.glee(0.5); await done; go(S.leave(ham)); for (const c of [A, B]) go(ctx.tween(0.7, k => c.blocks[0].lit(0.4 * Math.sin(k * Math.PI)))); await ctx.wait(0.3); await ctx.say('a3'); S.unlabel();
+  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 112], [54, 106])); ctx.glee(0.5); await done; go(S.leave(ham)); await ctx.wait(0.7); await ctx.say('a3'); S.unlabel();
 }
 /** one fine ring that opens from a point and is gone, always as thin on the screen, with a breath of light in its middle */
 export function ring(c, parent, at, r0, r1, wait = 0, { color = '#ffffff', core = 0.7, dur = 0.7, px = 1.6 } = {}) {
