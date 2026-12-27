@@ -13,7 +13,7 @@ export const text = {
     a1: 'Pour vérifier un paiement en bitcoins, il faut un **repère** chez Bitcoin. Ici, c’est un bloc orange.',
     a2: 'À la Forge, notre empreinte allait chez Bitcoin. Ici, le mineur grave celle d’un bloc orange sur le nôtre.',
     o1: 'Jette l’ancre sur la même empreinte',
-    e1: 'L’ancre glisse : ce n’est pas le même dessin. Compare encore les deux.',
+    e1: 'L’ancre glisse : ce n’est pas la même empreinte. Compare encore les deux.',
     a3: 'Elle tient. Ce repère, proposé par le mineur, s’appelle [[btcprev|BTCPREV]].',
 
     a4: 'Un mineur peut mentir. Chaque Sentry vérifie donc, avec son propre nœud Bitcoin.',
@@ -51,7 +51,7 @@ export const text = {
     a1: 'To check a payment in bitcoin, you first need a **landmark** in Bitcoin. Here, it’s an orange block.',
     a2: 'At the Forge, our fingerprint went to Bitcoin. Here, the miner puts an orange block’s on our block.',
     o1: 'Drop the anchor on the matching fingerprint',
-    e1: 'The anchor slips: that’s not the same pattern. Compare the two again.',
+    e1: 'The anchor slips: that’s not the same fingerprint. Compare the two again.',
     a3: 'It holds. This landmark, put forward by the miner, is called [[btcprev|BTCPREV]].',
 
     a4: 'A miner can lie. So every Sentry checks, with its own Bitcoin node.',
