@@ -10,7 +10,8 @@ import { clamp, damp, lerp, smooth } from './core/noise.js';
 import { track } from './core/lamps.js';
 import { sitter } from './core/people.js';
 import { birdGeo, flyMat } from './life_shapes.js';
-import { V3, C, TAU, span, fine, N, Form, boatMat, hullGeo, foilGeo, skin, BEND, DRY, MAST, HORSE, BOW, FLOOR, Z0, BRASS, OAK, ROPE } from './flight_hull.js';
+import { V3, C, TAU, span, fine, N, Form, boatMat, hullGeo, skin, BEND, DRY, MAST, HORSE, BOW, FLOOR, Z0, BRASS, OAK, ROPE } from './flight_hull.js';
+import { ribsGeo, silkGeo, silkMat, TIP } from './flight_wings.js';
 
 // ---------- what the player can choose at the boatyard ----------
 /** paint: [the lower planks, the line, the two upper planks, 1 if those are bare wood under varnish] */
@@ -129,11 +130,11 @@ function payment(M) {
   }; g.hold(0, true); return g;
 }
 
-let shapes = null; const shape = () => shapes ||= { hull: hullGeo(), foil: [foilGeo(1), foilGeo(-1)], lantern: lanternGeo() };
+let shapes = null; const shape = () => shapes ||= { hull: hullGeo(), ribs: [ribsGeo(1), ribsGeo(-1)], silk: [silkGeo(1), silkGeo(-1)], lantern: lanternGeo() };
 
 export function skiff() {
   const g = new THREE.Group(), uni = { uHullLow: { value: C('#a9713b') }, uHullLine: { value: C('#c9a052') }, uHullUp: { value: C('#7d4524') }, uHullOak: { value: 1 } }, M = boatMat(uni), S = shape(), hull = mesh(S.hull, M); g.add(hull);
-  const foils = [1, -1].map(s => { const p = new THREE.Group(), m = mesh(S.foil[s > 0 ? 0 : 1], M, { receive: false }); p.position.set(s * 0.72, -0.06, 0.18); p.add(m); g.add(p); return { p, s, L: 2.05, m }; });
+  const wings = [1, -1].map(s => { const p = new THREE.Group(), i = s > 0 ? 0 : 1; p.position.set(s * 0.855, 0.155, 0.10); p.rotation.order = 'YZX'; p.add(mesh(S.ribs[i], M, { receive: false }), mesh(S.silk[i], silkMat(), { receive: false })); g.add(p); return { p, s, tip: TIP }; });
   // the sail: its luff is held by the mast, its head by the gaff, the rest follows the wind a little late
   const NS = N(20), NC = N(14), SS = span(NS), CC = span(NC), pos = new Float32Array((NS + 1) * (NC + 1) * 3), uv = [], cs = [], ix = []; SS.forEach((s, i) => CC.forEach((c, j) => { uv.push(c * chord(s) / SAIL.w, ((SAIL.y1 - SAIL.y0) * s + lift(s) * c) / SAIL.H); cs.push(c, s); if (i && j) { const d = i * (NC + 1) + j; ix.push(d - NC - 2, d - NC - 1, d - 1, d - NC - 1, d, d - 1); } }));
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.setAttribute('aC', new THREE.Float32BufferAttribute(cs, 2)); sg.setIndex(ix); const sail = mesh(sg, clothMat(sailTex('luciole'))); sail.frustumCulled = false; g.add(sail);
@@ -143,9 +144,9 @@ export function skiff() {
     ...Array.from({ length: k > 0.4 ? REEF * 2 : 0 }, () => ({ n: 3, s: 4, r: u => 0.0062 * (1 - 0.35 * u), k: [ROPE, 1.05, 0], L: 0.22 }))]); g.add(rig.mesh); const HEAD_ = MAST.getPoint(0.965), MID = MAST.getPoint(0.80);
   const pay = payment(M); pay.position.set(0, BOW.y, BOW.z); g.add(pay); g.pay = pay; const light = new THREE.PointLight('#ffbe63', 0, 9, 1.8); light.position.set(0, BOW.y + 0.55, BOW.z - 0.25); g.add(track(light));
   const P = pilot(); P.g.position.set(-0.02, FLOOR, -1.2); g.add(P.g); g.pilot = P;
-  // sockets used by the trails and the parcel; tips: where the foils cut the air
-  g.tips = foils; const tail = new THREE.Group(); tail.position.set(0, 0.1, Z0 - 0.1); g.add(tail); g.tail = tail; const cargo = new THREE.Group(); cargo.position.set(0, 0.24, 1.18); g.add(cargo); g.cargo = cargo;
-  const w = { a: 0.3, v: 0, side: 1, belly: 1, out: 1, flex: 0, t: 0, ease: 0 }, q = V3(), a = V3(), b = V3(), e0 = V3(), e1 = V3(); let T_ = 0, SP = 0, WI = 1;
+  // sockets used by the trails and the parcel; tips: where the wings cut the air
+  g.tips = wings; const tail = new THREE.Group(); tail.position.set(0, 0.1, Z0 - 0.1); g.add(tail); g.tail = tail; const cargo = new THREE.Group(); cargo.position.set(0, 0.24, 1.18); g.add(cargo); g.cargo = cargo;
+  const w = { a: 0.3, v: 0, side: 1, belly: 1, out: 1, flex: 0, beat: 0, ph: 0, t: 0, ease: 0 }, q = V3(), a = V3(), b = V3(), e0 = V3(), e1 = V3(); let T_ = 0, SP = 0, WI = 1;
   /** where the point (s up the mast, c along the cloth) is now */
   const cloth = (s, c, o) => { luff(lerp(SAIL.y0, SAIL.y1, s), o); const ch = chord(s), th = w.a + w.belly * 0.16 * s + Math.sin(T_ * 2.3 - s * 2.4) * 0.014, sn = Math.sin(th), co = Math.cos(th), e = 0.045 + c * ch, n = w.belly * ch * (0.135 - 0.02 * s) * Math.sin(Math.PI * Math.pow(c, 0.72)) * (1 - 0.35 * smooth(0.80, 1, s)) + Math.sin(c * 8 - T_ * (5 + SP * 5) + s * 4) * 0.014 * c * c * WI * (1 - Math.pow(s, 6)); o.x += sn * e + co * n; o.y += lift(s) * c + 0.05 * (1 - s) ** 6 * Math.sin(Math.PI * c); o.z += sn * n - co * e; return o; };
   const trim = () => { let j = 0; for (const s of SS) for (const c of CC) { cloth(s, c, q); pos[j++] = q.x; pos[j++] = q.y; pos[j++] = q.z; } sg.attributes.position.needsUpdate = true; sg.computeVertexNormals(); };
@@ -160,8 +161,9 @@ export function skiff() {
     const dt = clamp(t - w.t, 0, 0.1); w.t = t; const turn = F.turn || 0, climb = F.climb || 0, bo = F.boost || 0, dock = F.dock || 0;
     // the sail swings to the outside of the turn, with the weight of real cloth: a spring, a little overshoot, no jump
     if (Math.abs(turn) > 0.22) w.side = turn > 0 ? -1 : 1; const goal = w.side * (0.40 + Math.abs(turn) * 0.22 + dock * 0.08 - bo * 0.12), r = Math.min(dt, 0.05); w.v += ((goal - w.a) * 17 - w.v * 4.4) * r; w.a += w.v * r; w.belly = damp(w.belly, clamp(w.a * 4, -1, 1) * (0.72 + 0.28 * sp + bo * 0.2), 5, dt); w.ease = damp(w.ease, clamp(1.1 - sp * 2.4 + dock), 2, dt); T_ = t; SP = sp; WI = uniforms.uWind.value * (1.1 - 0.5 * sp); trim(); haul(sp, turn);
-    // the foils come out of the hull when it flies and slide back in when it floats
-    w.out = damp(w.out, dock ? 0 : 1, 3.2, dt); w.flex = damp(w.flex, climb * 0.12 + bo * 0.05 + (F.bump || 0) * 0.2, 5, dt); for (const f of foils) { f.p.visible = w.out > 0.02; f.p.scale.set(Math.max(w.out, 0.02), lerp(0.35, 1, w.out), lerp(0.7, 1, w.out)); f.p.rotation.set(-climb * 0.10 - turn * f.s * 0.10, f.s * bo * 0.16, f.s * (0.02 + w.flex + Math.sin(t * 1.5) * 0.012) - turn * 0.05); }
+    // the wings open when it flies and fold along the rail when it rests ; a slow breath at cruising speed, real beats when it climbs or hurries
+    w.out = damp(w.out, dock ? 0 : 1, 2.6, dt); w.flex = damp(w.flex, clamp(climb * 0.10 + bo * 0.05 + (F.bump || 0) * 0.2, -0.25, 0.3), 5, dt); w.beat = damp(w.beat, 0.035 + 0.13 * clamp(Math.max(bo, climb * 1.2)), 3, dt); w.ph += dt * (2.0 + 5.5 * clamp(Math.max(bo, climb)) + sp * 1.2);
+    const open = w.out * w.out * (3 - 2 * w.out), up = Math.sin(w.ph) * w.beat * open; for (const f of wings) f.p.rotation.set(-climb * 0.10 * open - up * 0.35, f.s * ((1 - open) * 1.36 + bo * 0.20), f.s * (lerp(0.30, 0.02, open) + w.flex + up) - turn * 0.09 * open);
     pay.animate(t, dt); light.intensity = (0.25 + 3.2 * uniforms.uNight.value) * (1 - 0.3 * pay.state.b); P.animate(t, dt, sp, F);
   };
   /** changes the looks: { sail, hull } */

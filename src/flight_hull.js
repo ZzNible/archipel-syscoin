@@ -176,15 +176,6 @@ export function hullGeo() {
   return F.build();
 }
 
-/** a foil: one blade of dark forged steel that leaves the hull, dips to the water and lifts its tip like a wing. Root at the origin, tip towards +x (or -x for the other side) */
-export function foilGeo(side = 1) {
-  const F = new Form(), cv = new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0.52, -0.33, -0.05), V3(1.02, -0.60, -0.12), V3(1.42, -0.62, -0.20), V3(1.78, -0.26, -0.28), V3(2.05, 0.46, -0.34)], false, 'centripetal'), n = N(30), S = span(n).map(t => ({ p: cv.getPointAt(t), g: cv.getTangentAt(t) })), chord = t => lerp(0.36, 0.20, smooth(0, 0.7, t)) * Math.pow(Math.max(0.02, 1 - Math.pow(t, 6)), 0.6), sec = [[0.5, 0], [0.42, 0.30], [0.25, 0.48], [0, 0.5], [-0.28, 0.28], [-0.5, 0.02], [-0.28, -0.16], [0, -0.26], [0.25, -0.26], [0.42, -0.18], [0.5, 0]];
-  F.grid(span(n), span(sec.length - 1), (t, v) => { const q = S[Math.round(t * n)], w = chord(t), [a, b] = sec[Math.round(v * (sec.length - 1))], th = 0.012 + w * 0.105, nx = -q.g.y, ny = q.g.x, l = Math.hypot(nx, ny) || 1; return V3((q.p.x + nx / l * b * th * 1.6) * side, q.p.y + ny / l * b * th * 1.6, q.p.z + a * w); }, (t, v, p) => { const w = chord(t), a = sec[Math.round(v * (sec.length - 1))][0]; return [BLADE, 1, side > 0 ? 3 : 8, t * 2.6, (a + 0.5) * w, 0]; }, { wrap: true, out: (p, t, v) => { const q = S[Math.round(t * n)], b = sec[Math.round(v * (sec.length - 1))]; return _d.set(-q.g.y * b[1] * side, q.g.x * b[1], b[0] * 0.3); } });
-  // a rib of bronze where the blade is riveted to its arm
-  for (const t of [0.12, 0.50]) { const i = Math.round(t * n), q = S[i], w = chord(t); F.geo(box(0.026, 0.036 + w * 0.10, w * 0.84, 0.008), new THREE.Matrix4().compose(V3(q.p.x * side, q.p.y, q.p.z + 0.01), new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), Math.atan2(q.g.y, q.g.x) * side), V3(1, 1, 1)), [BRASS, 0.9]); }
-  return F.build();
-}
-
 let shared = null;
 /** the same matter for everything else that floats or flies: mailboxes, crates, hoops, other boats */
 const plain = () => boatMat({ uHullLow: { value: C('#a5703c') }, uHullLine: { value: C('#c9a052') }, uHullUp: { value: C('#e2d8c2') }, uHullOak: { value: 0 } });
