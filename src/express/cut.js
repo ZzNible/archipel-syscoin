@@ -1,5 +1,5 @@
 // Third move, at the watch post: SLICE. Chains that have rewritten history leave the dark ship; blue blocks that keep ours go by. Then comes a heavier one, and the lock alone stops it.
-import { THREE, PAL, G, Builder, xf, matGlow } from '../core/kit.js';
+import { THREE, PAL, G, Builder, xf, matGlow, glow as halo } from '../core/kit.js';
 import { clamp, damp, lerp } from '../core/noise.js';
 import { cubes, waterAt, GOLD } from '../levels/phares_lens.js';
 import { V3, BLUE, rings } from './post.js';
@@ -42,11 +42,11 @@ export async function defend(ctx, xp, W) {
 
   // ---------- the storm rises, the dark ship comes ----------
   /** the stage of the fight for this shape of screen, in parts of it; cube: its size in pixels */
-  const field = () => W.P.tall ? { cube: W.w * 0.113, ship: [0.79, 0.445], x: [0.9, 0.1], y: [0.485, 0.71], len: 0.4 * W.w } : W.P.low ? { cube: W.h * 0.1, ship: [0.2, 0.485], x: [0.08, 0.92], y: [0.56, 0.86], len: 0.36 * W.h } : { cube: W.h * 0.078, ship: [0.84, 0.462], x: [0.87, 0.13], y: [0.53, 0.8], len: 0.32 * W.h };
-  let sail = 0, flee = 0; const horn = [0, 0];
+  const field = () => W.P.tall ? { cube: W.w * 0.113, ship: [0.8, W.P.hz + 0.088], x: [0.9, 0.1], y: [0.485, 0.71], len: 0.44 * W.w } : W.P.low ? { cube: W.h * 0.1, ship: [0.185, W.P.hz + 0.085], x: [0.08, 0.92], y: [0.56, 0.86], len: 0.42 * W.h } : { cube: W.h * 0.078, ship: [0.8, W.P.hz + 0.09], x: [0.87, 0.13], y: [0.53, 0.8], len: 0.36 * W.h };
+  let sail = 0, flee = 0; const horn = [0, 0], mist = halo(RED, 52, 0); ship.add(mist); // a red haze behind the masts, so that the dark hull stands out
   W.each(dt => {
     if (flee) flee += dt; ship.visible = sail > 0.01 && flee < 5; if (!ship.visible) return; const F = field(), side = F.ship[0] > 0.5 ? 1 : -1, t = ctx.time, q = W.eye.sea(F.ship[0] + side * (0.4 * (1 - ease(sail)) + flee * flee * 0.05), F.ship[1], A), len = F.len * W.eye.px(q.d) / 30;
-    ship.position.set(q.x, waterAt(app, q.x, q.z) - 0.6 * len - flee * 0.3, q.z); ship.scale.setScalar(len); ship.rotation.set(Math.sin(t * 1.1) * 0.05, (side > 0) === !flee ? Math.PI : 0, Math.sin(t * 0.9) * 0.06); fake.visible = !flee; fake.position.set(0.4, 13 + Math.sin(t * 2) * 0.4, 0); fake.scale.setScalar(8.6); fake.rotation.y = -ship.rotation.y; fake.setGlow(0.75 + 0.25 * Math.sin(t * 6)); ship.updateMatrixWorld(); stage.worldToLocal(fake.getWorldPosition(B)); [horn[0], horn[1]] = W.toScreen(B); horn[0] /= W.w; horn[1] /= W.h;
+    ship.position.set(q.x, waterAt(app, q.x, q.z) - 0.6 * len - flee * 0.3, q.z); ship.scale.setScalar(len); ship.rotation.set(Math.sin(t * 1.1) * 0.05, (side > 0) === !flee ? Math.PI : 0, Math.sin(t * 0.9) * 0.06); mist.position.set(0, 13, ship.rotation.y ? 6 : -6); mist.material.opacity = flee ? Math.max(0, 0.6 - flee * 0.5) : 0.6 * ease(sail) * (0.92 + 0.08 * Math.sin(t * 3)); fake.visible = !flee; fake.position.set(0.4, 14 + Math.sin(t * 2) * 0.4, 0); fake.scale.setScalar(7); fake.rotation.y = -ship.rotation.y; fake.setGlow(0.75 + 0.25 * Math.sin(t * 6)); ship.updateMatrixWorld(); stage.worldToLocal(fake.getWorldPosition(B)); [horn[0], horn[1]] = W.toScreen(B); horn[0] /= W.w; horn[1] /= W.h;
   });
   W.hand.update = () => W.hand; W.hand.x = W.w * 0.5; W.hand.y = W.h * 0.62; W.rest = 0.2; W.wind = null; app.post?.look?.('storm'); env.target = 1; env.stormTarget = 1; ctx.offs.push(() => { env.stormTarget = 0; }); ctx.audio.setMood(1); W.beam.u.uP.value.x = 1; W.rays.forEach(r => { r.u.uP.value.x = 0.5; }); W.vega.emote('surprise');
   const flash = () => { if (calm) return ctx.sfx('thunder'); const u = rnd(0.12, 0.88); W.bolt.strike(W.eye.at(u, -0.02, 420), W.eye.at(u + rnd(-0.04, 0.04), W.P.hz, 420), { w: 1.7, flash: 0.06 }); };

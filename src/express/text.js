@@ -39,7 +39,7 @@ export const text = {
 /** what is written around the game: the three moves, the title, the last card */
 export const words = {
   fr: {
-    steps: ['Miner', 'Verrouiller', 'Défendre'], sound: 'Son', quit: 'Quitter', leave: 'Tu pourras recommencer quand tu veux.', kick: 'Paiement de 80 SYS',
+    steps: ['Miner', 'Verrouiller', 'Défendre'], sound: 'Son', quit: 'Quitter', leave: 'Tu pourras recommencer quand tu veux.',
     end: 'Paiement définitif', why: 'Assez de Sentries ont signé son bloc. Désormais, les nœuds refusent toute histoire qui l’oublie.', zero: 'Tu n’as touché à rien pendant l’attaque finale : ton nœud a tout refusé seul.',
     time: 'Ton temps : {t}', best: 'ton meilleur : {t}', min: '{m} min {s}', sec: '{s} s',
     pts: ['**Miné avec Bitcoin.** Un même calcul peut servir aux deux réseaux.', '**Verrouillé par les Sentries.** Trois groupes sur quatre ont signé le bloc.', '**Défendu par les nœuds.** Un nœud qui applique le verrou refuse toute histoire sans ce bloc, même avec plus de travail.'],
@@ -49,7 +49,7 @@ export const words = {
     open: 'Version express', openD: 'Un paiement, trois gestes, 2 min',
   },
   en: {
-    steps: ['Mine', 'Lock', 'Defend'], sound: 'Sound', quit: 'Leave', leave: 'You can start again whenever you like.', kick: 'A payment of 80 SYS',
+    steps: ['Mine', 'Lock', 'Defend'], sound: 'Sound', quit: 'Leave', leave: 'You can start again whenever you like.',
     end: 'Payment final', why: 'Enough Sentries signed its block. From now on, the nodes refuse any history that leaves it out.', zero: 'You touched nothing during the final attack: your node refused it all by itself.',
     time: 'Your time: {t}', best: 'your best: {t}', min: '{m} min {s} s', sec: '{s} s',
     pts: ['**Mined with Bitcoin.** The same work can serve both networks.', '**Locked by the Sentries.** Three groups out of four signed the block.', '**Defended by the nodes.** A node that enforces the lock refuses any history without this block, even with more work behind it.'],

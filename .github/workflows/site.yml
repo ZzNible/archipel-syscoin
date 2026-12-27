@@ -47,7 +47,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { chapters: "forge,phares", screens: "title,forge,phares,defi=forge,defi=phares" }
+          - { chapters: "express", screens: "title,express" }
+          - { chapters: "forge,phares", screens: "forge,phares,defi=forge,defi=phares" }
           - { chapters: "ancre,fourches", screens: "ancre,fourches,defi=ancre,defi=fourches" }
           - { chapters: "jumeaux,genesis", screens: "jumeaux,genesis,defi=jumeaux,defi=genesis" }
           - { chapters: "pali,observatoire", screens: "pali,observatoire,defi=pali,defi=observatoire" }
@@ -95,7 +96,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -s site/index.html && test -s site/card.jpg
+          test -s site/index.html && test -s site/card.jpg && test -s site/express/index.html
           rsync -a --delete --exclude=.git site/ live/
           cd live
           git add -A

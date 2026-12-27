@@ -23,6 +23,7 @@ export function clean(raw, { isles = [], langs = [], levels = [], looks = {} } =
   if ('wear' in v) v.wear = keep(v.wear, (id, c) => Object.hasOwn(looks, c) && known(c, id)); if ('read' in v) v.read = words(v.read); if ('set' in v) v.set = keep(v.set, (x, k) => !Object.hasOwn(SET, k) || SET[k](x));
   if ('race' in v) v.race = keep(v.race, r => fine(table(r).t) && r.t > 0 && (r.m === undefined || fine(r.m, 3))); if ('mail' in v) v.mail = keep(v.mail, n => fine(n, 9)); if ('photo' in v) v.photo = keep(v.photo, n => !!n);
   if ('defis' in v) v.defis = Object.fromEntries(Object.entries(table(v.defis)).filter(([, d]) => d && typeof d === 'object' && !Array.isArray(d)).map(([k, d]) => [k, { ...d, best: fine(d.best) ? d.best : 0, medal: fine(d.medal, 3) ? Math.floor(d.medal) : 0, plays: fine(d.plays) ? d.plays : 0 }]));
+  if ('express' in v) { const x = table(v.express), n = fine(x.n) ? Math.floor(x.n) : 0; if (n) v.express = { n, best: fine(x.best) && x.best >= 1 ? x.best : 3600 }; else delete v.express; }
   if ('daily' in v) { const d = table(v.daily); if (fine(d.day) && fine(d.best ?? 0) && fine(d.streak ?? 0)) v.daily = { ...d }; else delete v.daily; }
   return o;
 }
@@ -42,6 +43,7 @@ export function mergeV2(a, b, base = null) {
   for (const t of ['mail', 'photo']) if (b[t]) { a[t] ||= {}; for (const k in b[t]) a[t][k] = top(+a[t][k], +b[t][k]); }
   if (b.defis) { a.defis ||= {}; for (const k in b.defis) { const x = a.defis[k] ||= { best: 0, medal: 0, plays: 0 }, y = b.defis[k]; x.best = top(x.best, y.best); x.medal = top(x.medal, y.medal); x.plays = sum(x.plays, y.plays, table(table(o.defis)[k]).plays); } }
   if (b.daily) { const x = a.daily, y = b.daily; if (!x || !(x.day >= y.day)) a.daily = { ...y }; else if (x.day === y.day) { x.best = top(x.best, y.best); x.streak = top(x.streak, y.streak); } }
+  if (b.express) { const x = a.express, y = b.express; a.express = x ? { n: sum(x.n, y.n, table(o.express).n), best: Math.min(x.best, y.best) } : { ...y }; }
   for (const k in b) if (a[k] === undefined) a[k] = b[k]; return a; // a field that only the other version of the game knows
 }
 /** the same for the whole progress. True when an island or a shard was won on the other side */
