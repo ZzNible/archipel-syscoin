@@ -12,7 +12,7 @@ const text = {
     b_keep: 'Garder', b_adv: 'Avancer', early: 'Vote lancé d’avance : il ne peut plus changer.',
     l_ok: 'Chaîne saine', l_orphan: 'Branche abandonnée', l_rival: 'Rivale trop proche', l_ghost: 'Bloc inventé, hors de la chaîne', l_far: 'Trop loin derrière', l_back: 'Plus ancien que le repère', l_old: 'Bitcoin ne répond plus', l_stub: 'Rivale loin derrière', l_long: 'En retard, mais pas trop', l_young: 'Encore récent',
     l_grow: 'La rivale se rapproche', l_fade: 'La rivale décroche', l_news: 'Un nouveau bloc arrive', l_tick: 'L’heure tourne', l_flip: 'La rivale passe devant',
-    lag: 'Retard : {n} blocs (36 au plus)', age: 'Dernier bloc : {h} h {m} (2 h au plus)', gap: 'Écart : {n} blocs', gap1: 'Écart : 1 bloc', gap0: 'À égalité', lead: 'Elle est devant',
+    lag: 'Retard : {n} blocs (max 36)', age: 'Dernier bloc : {h} h {m} (max 2 h)', gap: 'Écart : {n} blocs', gap1: 'Écart : 1 bloc', gap0: 'À égalité', lead: 'Elle est devant',
     orphan: 'Branche abandonnée : il fallait **garder**.', ghost: 'Ce bloc n’existe pas dans Bitcoin : il fallait **garder**.', rival: 'Rivale à 2 blocs ou moins : il fallait **garder**.', old: 'Plus de 2 h sans bloc Bitcoin : il fallait **garder**.', far: 'Plus de 36 blocs de retard : il fallait **garder**.', back: 'Un repère ne recule jamais : il fallait **garder**.',
     safe: 'Prudent : rien de perdu, le repère attend.', stub: 'Prudent. À 3 blocs ou plus, une rivale ne gêne plus.', long: 'Prudent. Jusqu’à 36 blocs de retard, tout va bien.', young: 'Prudent. Moins de 2 h, c’est encore récent.', late: 'Trop tard : cette voix ne compte pas.',
   },
@@ -21,7 +21,7 @@ const text = {
     b_keep: 'Keep', b_adv: 'Advance', early: 'Vote cast early: it can no longer change.',
     l_ok: 'Healthy chain', l_orphan: 'Abandoned branch', l_rival: 'Rival too close', l_ghost: 'Made-up block, off the chain', l_far: 'Too far behind', l_back: 'Older than the landmark', l_old: 'Bitcoin has gone quiet', l_stub: 'Rival far behind', l_long: 'Behind, but not too far', l_young: 'Still recent',
     l_grow: 'The rival is catching up', l_fade: 'The rival drops back', l_news: 'A new block is coming', l_tick: 'Time is passing', l_flip: 'The rival takes the lead',
-    lag: '{n} blocks behind (36 at most)', age: 'Last block: {h} h {m} (2 h at most)', gap: 'Gap: {n} blocks', gap1: 'Gap: 1 block', gap0: 'Level', lead: 'It is ahead',
+    lag: '{n} blocks behind (max 36)', age: 'Last block: {h} h {m} ago (max 2 h)', gap: 'Gap: {n} blocks', gap1: 'Gap: 1 block', gap0: 'Level', lead: 'It is ahead',
     orphan: 'Abandoned branch: you had to **keep**.', ghost: 'This block is not in Bitcoin: you had to **keep**.', rival: 'Rival 2 blocks behind or less: you had to **keep**.', old: 'Over 2 h without a Bitcoin block: you had to **keep**.', far: 'More than 36 blocks behind: you had to **keep**.', back: 'A landmark never goes back: you had to **keep**.',
     safe: 'Careful: nothing lost, the landmark waits.', stub: 'Careful. 3 blocks behind or more, a rival is no threat.', long: 'Careful. Up to 36 blocks behind is fine.', young: 'Careful. Under 2 h is still recent.', late: 'Too late: this vote does not count.',
   },
@@ -61,7 +61,7 @@ export const defi = {
     const a = g.int(0, 1) + 4; sky.set({ ref: 100, cand: { h: 103, on: 'a' }, a: { tip: 100 + a }, b: null, age: 12 }, 0.5); g.btop = 100 + a; g.ref = 100; await g.wait(1.2);
   },
   async run(g) {
-    const sky = g.sky, P = g.pads, port = g.portrait, flat = !port && innerHeight < 480, spotA = sky.P([50, 102], [60, flat ? 109 : 112]), spotB = sky.P([50, 110], [60, flat ? 122 : 121.5]); /* the two words always come at the same place, under the chain: the figure, then the name of the case */ P.dim(1, 1); let n = 0, cur = null, t = 0, T = 3, busy = false, last = [], tags = [], told = false; const seen = new Set(), clear = () => { tags.forEach(x => x.remove()); tags = []; };
+    const sky = g.sky, P = g.pads, port = g.portrait, flat = !port && innerHeight < 480, spotA = sky.P([50, 105], [50, flat ? 108 : 115]), spotB = sky.P([50, 116], [50, flat ? 119 : 123.5]); /* the two words always come at the same place, under the chain: the figure, then the name of the case */ P.dim(1, 1); let n = 0, cur = null, t = 0, T = 3, busy = false, last = [], tags = [], told = false; const seen = new Set(), clear = () => { tags.forEach(x => x.remove()); tags = []; };
     // what comes next: first the plain cases with their name, then numbers and decoys, then things that change under your eyes, then a sprint
     const pick = () => {
       const k = g.k; if (n < 4) return ['ok', 'orphan', 'ok', 'rival'][n]; const sprint = g.left < 9.5; let bag;
@@ -73,9 +73,9 @@ export const defi = {
     const next = (gap = 0, swap = false) => {
       if (!g.live) return; const kind = pick(); last.push(kind); cur = situation(g, kind, g.ref, g.btop, g.k > 0.55 ? 1 : 0); cur.id = ++n; sky.armed = false; T = beat(); const first = !seen.has(kind); if (first) T += 0.75; /* time to read its name and its limit */ if (g.helping) T += 0.6; if (first && kind === 'rival') cur.s.b.tip = cur.s.a.tip; /* the first rival is level: the plainest one, and far from the ring */ seen.add(kind); t = -gap; cur.read = Math.min(0.42, T * 0.26); cur.voted = false; cur.tick = 0;
       sky.set(cur.s, Math.min(0.46, T * 0.27), swap); g.btop = cur.s.a.tip; g.sfx('whoosh', { d: 0.4 }); clear(); if (!told) g.fresh(); else cur.hush = 0.9; told = false; /* a word about the last block never stays until the next answer */ const s = cur.s; cur.info = s.tag === 'lag' ? () => g.t('lag', { n: s.a.tip - s.cand.h }) : s.tag === 'age' ? () => { const m = Math.round(sky.age); return g.t('age', { h: Math.floor(m / 60), m: String(m % 60).padStart(2, '0') }); } : s.b && s.cand.on === 'a' ? () => { const d = s.a.tip - s.b.tip; return d > 1 ? g.t('gap', { n: d }) : g.t(d === 1 ? 'gap1' : d === 0 ? 'gap0' : 'lead'); } : null;
-      if (cur.info) tags.push(cur.fig = g.tag(spotA, cur.info(), { cls: 'num', line: false })); if (first) tags.push(g.tag(cur.info ? spotB : spotA, g.t('l_' + kind), { cls: ADV.test(kind) ? 'good' : 'bad', line: false }));
+      if (cur.info) tags.push(cur.fig = g.tag(spotA, cur.info(), { cls: 'num', line: false })); if (first) tags.push(g.tag(cur.info || flat ? spotB : spotA, g.t('l_' + kind), { cls: ADV.test(kind) ? 'good' : 'bad', line: false }));
       const v = verdict({ ...s, a: { tip: s.a.tip + cur.live.filter(e => e[1] === 'a').reduce((q, e) => q + e[2], 0) }, b: s.b && { ...s.b, tip: s.b.tip + cur.live.filter(e => e[1] === 'b').reduce((q, e) => q + e[2], 0) }, age: cur.live.some(e => e[1] === 'a') ? 0 : s.age + cur.live.filter(e => e[1] === 'age').reduce((q, e) => q + e[2], 0) }); cur.good = v === 'ok'; cur.ready = cur.live.length ? T - cur.live[cur.live.length - 1][0] + 0.08 : cur.read;
-      if (n < 4 || g.helping) P.want(cur.good ? 1.08 : 1, cur.good ? 1 : 1.08); else P.want(1, 1);
+      if (n < 4 || g.helping) P.want(cur.good ? 1.05 : 1, cur.good ? 1 : 1.05); else P.want(1, 1);
     };
     /** at: when the finger came down, if it was a finger. A vote is judged on the press, whatever the time the finger stays */
     const vote = async (dir, now = false, at = t) => {
@@ -91,7 +91,7 @@ export const defi = {
     const press = new Map(), down = e => { if (cur && !g.paused) press.set(e.clientX + ',' + e.clientY, { t, id: cur.id, on: true }); while (press.size > 8) press.delete(press.keys().next().value); }, up = () => { for (const p of press.values()) p.on = false; }, dom = g.app.input.dom; dom.addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up); g.offs.push(() => { dom.removeEventListener('pointerdown', down); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); });
     g.gesture((d, p) => { const q = press.get(p.x + ',' + p.y); if (q && cur && q.id !== cur.id) return; vote(d, false, q ? Math.max(q.t, t - 0.16) : t).catch(() => {}); }, { sides: true, swipe: true }); next(0.1);
     g.on(dt => {
-      if (!g.live || !cur) return; if (busy) { sky.clock(0, 0); g.hint = { wait: true }; return; } t += dt; const s = cur.s; g.env.target = lerp(0.44, 0.74, g.k);
+      if (!g.live || !cur) return; if (busy) { sky.clock(0, 0); g.hint = { wait: true }; return; } t += dt; const s = cur.s; g.env.target = lerp(0.44, 0.58, g.k);
       if (cur.hush && t > cur.hush) { cur.hush = 0; g.fresh(); }
       if (!cur.voted) {
         const k = clamp((t - cur.read * 0.6) / (T - cur.read * 0.6)); sky.clock(k, t > -0.05 ? 1 : 0); const beat5 = Math.floor(k * 5 + 0.001); if (beat5 > cur.tick && k < 1) { cur.tick = beat5; g.sfx('tick', { pitch: beat5 - 1 }); }
