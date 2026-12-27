@@ -43,23 +43,19 @@ const RIP = `${HASH} varying vec2 vUv; float hh(vec2 u){ float h = 0.0; for(int 
   vec2 w = u + vec2(fbmT(u*4.0,4.0,11.0,3), fbmT(u*4.0,4.0,12.0,3))*0.06; vec2 c = cells(w*9.0,9.0,30.0), d = cells(w*21.0,21.0,31.0); float lace = max(1.0-smoothstep(0.02,0.30,c.y-c.x), (1.0-smoothstep(0.02,0.34,d.y-d.x))*0.72); lace = clamp(lace*0.8 + fbmT(u*7.0,7.0,33.0,4)*0.75, 0.0, 1.0);
   gl_FragColor = vec4(clamp(g*0.052+0.5,0.0,1.0), clamp(h*0.22+0.5,0.0,1.0), lace); }`;
 
-// ---------- clouds: heaps of round puffs carrying smaller puffs, first as a relief, then as normals and folds ----------
+// ---------- clouds: a few large round puffs melted together, first as a relief, then as normals and folds. No small billows: a cloud is one soft shape ----------
 const RELIEF = `${HASH} varying vec2 vUv; uniform vec2 uTiles;
   float zz = 0.0, ff = -1.0;
   float smax(float a, float b, float k){ float h = max(k-abs(a-b),0.0)/k; return max(a,b)+h*h*k*0.25; }
-  void puff(vec2 p, vec2 c, float R, float z0){ vec2 d = p-c; float L = length(d); ff = smax(ff, R-L, 0.035); if (L < R) zz = smax(zz, z0 + sqrt(R*R-L*L), 0.03); }
-  float caps(vec2 p, float s, float id){ float d = cells(p*s, 4096.0, id).x; return sqrt(max(0.0, 1.0-d*d*1.25)); }
-  void main(){ vec2 t = vUv*uTiles, i = floor(t), q = fract(t); float id = i.x + i.y*uTiles.x; q = vec2(q.x*2.0-1.0, q.y); vec3 K = h3(vec3(id, 3.0, 9.0)); float kind = mod(id, 4.0); // tower, wide, small, long bank
-    float W = kind<0.5 ? 0.58 : kind<1.5 ? 0.74 : kind<2.5 ? 0.46 : 0.80, H = kind<0.5 ? 0.66 : kind<1.5 ? 0.46 : kind<2.5 ? 0.32 : 0.21, top = (K.x-0.5)*0.8, base = 0.13;
-    vec2 p = q + vec2(fbmT(q*3.0+id*3.1,4096.0,7.0+id,3), fbmT(q*3.0+9.0+id*1.7,4096.0,17.0+id,3))*0.030;
-    for (int a=0;a<11;a++){ vec3 r = h3(vec3(float(a), id, 5.0)); float u = (float(a)+0.5)/11.0*2.0-1.0 + (r.x-0.5)*0.14, e = exp(-pow(abs(u-top)/0.46,2.6))*0.68 + 0.34*pow(max(0.0,1.0-u*u),0.7)*(0.55+0.6*sin(u*5.0+K.z*6.3)*sin(u*2.0+K.y*6.3)); e = max(e,0.03)*mix(0.74,1.0,r.y);
-      float R = mix(0.085,0.165,r.z)*mix(0.62,1.15,e)*(kind>2.5?0.74:kind>1.5?0.78:1.0); vec2 c = vec2(u*W, base + R*0.35 + e*H*mix(0.6,1.0,r.y)); if (abs(p.x-c.x) > R*2.5) continue;
-      // a column of puffs down to the base, so that a cloud never floats in pieces
-      for (int k=0;k<4;k++){ float g = float(k)/3.0; vec3 s = h3(vec3(float(a), float(k)+id*8.0, 6.0)); vec2 cc = vec2(c.x + (s.x-0.5)*R*1.1*g, mix(c.y, base+R*0.3, g)); float RR = R*mix(0.92,1.22,g*0.7+s.y*0.3); puff(p, cc, RR, 0.02+g*0.05+s.z*0.04);
-        for (int j=0;j<5;j++){ vec3 m = h3(vec3(float(a*5+j), float(k)+id*8.0, 8.0)); float an = mix(-0.5, 3.64, (float(j)+m.x)/5.0), d = RR*mix(0.55,0.98,m.y); puff(p, cc+vec2(cos(an),sin(an))*d, RR*mix(0.30,0.52,m.z), 0.03+g*0.05+s.z*0.04+sqrt(max(0.0,RR*RR-d*d))*0.8); } } }
-    float b1 = caps(p, 13.0, 40.0+id), b2 = caps(p, 29.0, 41.0+id); ff += (b1-0.62)*0.032 + (b2-0.62)*0.012; zz += b1*0.022 + b2*0.008;
-    float w = fbmT(q*7.0+id*5.0,4096.0,27.0,4); float under = (q.y-base+w*0.030)*0.8; ff = min(ff, under); zz *= smoothstep(-0.02,0.10,under+0.03); vec2 ed = smoothstep(vec2(0.0),vec2(0.05),vec2(1.0-abs(q.x),1.0-q.y));
-    gl_FragColor = vec4(zz*step(0.0,ff+0.02), clamp(ff/0.11,-1.0,1.0)*0.5+0.5, 0.0, 1.0)*vec4(1.0,min(ed.x,ed.y),1.0,1.0); }`;
+  void puff(vec2 p, vec2 c, float R, float z0){ vec2 d = p-c; float L = length(d); ff = smax(ff, R-L, 0.09); if (L < R) zz = smax(zz, z0 + sqrt(R*R-L*L), 0.07); }
+  void main(){ vec2 t = vUv*uTiles, i = floor(t), q = fract(t); float id = i.x + i.y*uTiles.x; q = vec2(q.x*2.0-1.0, q.y); vec3 K = h3(vec3(id, 3.0, 9.0)); float kind = mod(id, 4.0); // heap, wide, small, long bank
+    float W = kind<0.5 ? 0.56 : kind<1.5 ? 0.70 : kind<2.5 ? 0.42 : 0.78, H = kind<0.5 ? 0.46 : kind<1.5 ? 0.32 : kind<2.5 ? 0.22 : 0.13, top = (K.x-0.5)*0.7, base = 0.15;
+    vec2 p = q + vec2(gn(q*2.0+id*3.1,4096.0,7.0+id), gn(q*2.0+9.0+id*1.7,4096.0,17.0+id))*0.022;
+    for (int a=0;a<9;a++){ vec3 r = h3(vec3(float(a), id, 5.0)); float u = (float(a)+0.5)/9.0*2.0-1.0 + (r.x-0.5)*0.12, edge = pow(max(0.0,1.0-u*u),0.6), e = max(exp(-pow(abs(u-top)/0.42,2.2))*mix(0.72,1.0,r.y), 0.34*edge*(0.6+0.8*r.y));
+      float R = mix(0.10,0.17,r.z)*mix(0.55,1.12,e)*(kind>2.5?0.72:kind>1.5?0.80:1.0); vec2 c = vec2(u*W, base + R*0.45 + e*H);
+      for (int k=0;k<3;k++){ float g = float(k)*0.5; vec3 s = h3(vec3(float(a), float(k)+id*8.0, 6.0)); puff(p, vec2(c.x + (s.x-0.5)*R*0.9*g, mix(c.y, base+R*0.40, g)), R*mix(0.95,1.30,g*0.7+s.y*0.3), 0.02+g*0.07+s.z*0.05); } }
+    float w = gn(q*3.0+id*5.0,4096.0,27.0), under = (q.y-base+w*0.012)*0.62; ff = min(ff, under); zz *= smoothstep(-0.02,0.12,under+0.03); vec2 ed = smoothstep(vec2(0.0),vec2(0.10),vec2(1.0-abs(q.x),1.0-q.y));
+    gl_FragColor = vec4(zz*step(0.0,ff+0.02), clamp(ff/0.13,-1.0,1.0)*0.5+0.5, 0.0, 1.0)*vec4(1.0,min(ed.x,ed.y),1.0,1.0); }`;
 const CLOUD = /* glsl */`varying vec2 vUv; uniform sampler2D tR; uniform vec2 uPx;
   float z(vec2 u, float l){ return textureLod(tR, u, l).r; }
   vec2 grad(float l, float e){ vec2 d = uPx*e; return vec2(z(vUv-vec2(d.x,0.0),l)-z(vUv+vec2(d.x,0.0),l), z(vUv-vec2(0.0,d.y),l)-z(vUv+vec2(0.0,d.y),l))/(2.0*e*uPx.y); }

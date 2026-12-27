@@ -68,13 +68,13 @@ export const uniforms = {
 // The night falls as the chapters are completed. The mood is carried by the sky and the haze; what lights the objects stays almost white at every hour.
 // ki, hi: strength of the key and of the sky; fs, fa: tint of the sky light on the sun side and away from it; bo: bounce of the ground
 const KEYS = [
-  { t: 0.00, top: '#4790dd', mid: '#97c8ef', low: '#cfe6f3', hor: '#fdf1dc', anti: '#c3dcef', sun: '#fff0cf', key: '#fff3e0', ki: 3.9, hs: '#d6e5ff', hg: '#b9b5a6', hi: 1.80, fs: '#fff3e4', fa: '#d3e2ff', bo: '#e8d5b0', bk: 0.36, el: 30, night: 0.00, fog: 0.0021, sea: '#2391b0', shal: '#8fe3d8' },
-  { t: 0.17, top: '#3f86d4', mid: '#9ecaee', low: '#e6e7e4', hor: '#ffe6bf', anti: '#c9d8ea', sun: '#ffe0a8', key: '#ffeccb', ki: 3.9, hs: '#d2e1ff', hg: '#b5ac9b', hi: 1.75, fs: '#ffeeda', fa: '#cfdfff', bo: '#e8cda2', bk: 0.36, el: 20, night: 0.02, fog: 0.0021, sea: '#2189ab', shal: '#86ddd2' },
-  { t: 0.32, top: '#3d78c2', mid: '#a3c4e4', low: '#ffe0b8', hor: '#ffcf8f', anti: '#cfd2e0', sun: '#ffc278', key: '#ffdcae', ki: 3.8, hs: '#cddcfb', hg: '#ae9f90', hi: 1.70, fs: '#ffe6c8', fa: '#cbdafa', bo: '#e6be90', bk: 0.35, el: 12, night: 0.08, fog: 0.0021, sea: '#1f7ea2', shal: '#7ad2c9' },
-  { t: 0.47, top: '#34639f', mid: '#98b0d8', low: '#f7c9bd', hor: '#ffc6a0', anti: '#b3b9d6', sun: '#ffa988', key: '#ffd6c0', ki: 3.5, hs: '#c4d2f6', hg: '#9a949c', hi: 1.65, fs: '#ffe0d4', fa: '#c3d1f6', bo: '#d9b4a2', bk: 0.32, el: 4, night: 0.28, fog: 0.0021, sea: '#21719a', shal: '#72c2c6' },
-  { t: 0.64, top: '#1d437f', mid: '#4f7dbb', low: '#a9bbd6', hor: '#f3d0b8', anti: '#6f93c4', sun: '#e8a48c', key: '#dde8ff', ki: 3.0, hs: '#aac2f4', hg: '#76829c', hi: 1.60, fs: '#e4e2ee', fa: '#b3c8f8', bo: '#8f9bb8', bk: 0.28, el: -4, night: 0.62, fog: 0.0020, sea: '#185a8a', shal: '#519fb4' },
-  { t: 0.84, top: '#0f2a5c', mid: '#2a5c9c', low: '#6d9bc8', hor: '#c3d3de', anti: '#4577ae', sun: '#7a7796', key: '#d3e1ff', ki: 3.0, hs: '#98b3f0', hg: '#5a6b90', hi: 1.60, fs: '#d4dff4', fa: '#a9c0f7', bo: '#6d86ae', bk: 0.26, el: -10, night: 0.90, fog: 0.0019, sea: '#11416f', shal: '#3f8fa8' },
-  { t: 1.00, top: '#081a3e', mid: '#1a4076', low: '#3f74a6', hor: '#93b7d3', anti: '#2f6296', sun: '#2f3f6c', key: '#dbe6ff', ki: 3.1, hs: '#8ba8ea', hg: '#4a5c86', hi: 1.60, fs: '#c3d2f2', fa: '#a0b9f4', bo: '#587199', bk: 0.24, el: -16, night: 1.00, fog: 0.0018, sea: '#0d3054', shal: '#327f98' },
+  { t: 0.00, top: '#3f8ade', mid: '#8dc5f3', low: '#cbe5f5', hor: '#fdf2df', anti: '#bfdcf0', sun: '#fff0cf', key: '#fff2dd', ki: 3.45, hs: '#e4ecfa', hg: '#c9c3b4', hi: 2.30, fs: '#fff4e8', fa: '#e6edf8', bo: '#e8d5b0', bk: 0.34, el: 30, night: 0.00, fog: 0.0020, sea: '#2391b0', shal: '#8fe3d8' },
+  { t: 0.17, top: '#3b84d6', mid: '#98c8f0', low: '#e6e9e6', hor: '#ffe6bf', anti: '#c6d8eb', sun: '#ffe0a8', key: '#ffebc8', ki: 3.5, hs: '#e3eaf8', hg: '#c7bca9', hi: 2.35, fs: '#ffefdc', fa: '#e4ebf6', bo: '#e8cda2', bk: 0.34, el: 20, night: 0.02, fog: 0.0020, sea: '#2189ab', shal: '#86ddd2' },
+  { t: 0.32, top: '#3a7ac6', mid: '#a0c5e8', low: '#ffe2bd', hor: '#ffd196', anti: '#cdd4e2', sun: '#ffc47c', key: '#ffddae', ki: 3.6, hs: '#e2e8f4', hg: '#c3b29f', hi: 2.45, fs: '#ffe9cf', fa: '#e2e8f2', bo: '#e6be90', bk: 0.34, el: 12, night: 0.08, fog: 0.0020, sea: '#1f7ea2', shal: '#7ad2c9' },
+  { t: 0.47, top: '#33679f', mid: '#9cbcde', low: '#f9d4c4', hor: '#ffcfa9', anti: '#b6c6dc', sun: '#ffb28e', key: '#ffdac4', ki: 3.3, hs: '#dfe6f2', hg: '#b7aca6', hi: 2.80, fs: '#ffe8dc', fa: '#dfe6f2', bo: '#dcbca8', bk: 0.32, el: 4, night: 0.28, fog: 0.0020, sea: '#21719a', shal: '#72c2c6' },
+  { t: 0.64, top: '#1c4882', mid: '#5089c3', low: '#b4ccdb', hor: '#f7dec5', anti: '#7099c5', sun: '#eeb896', key: '#e6edfb', ki: 3.0, hs: '#d5e0f1', hg: '#9ea6b0', hi: 2.60, fs: '#ebecee', fa: '#dbe4f0', bo: '#98a3b6', bk: 0.29, el: -4, night: 0.62, fog: 0.0019, sea: '#185a8a', shal: '#519fb4' },
+  { t: 0.84, top: '#0f2d5f', mid: '#2a61a2', low: '#6f9fca', hor: '#c6d6df', anti: '#457cb2', sun: '#7a7f96', key: '#dfe8f9', ki: 3.0, hs: '#c3d4ec', hg: '#8090a8', hi: 2.35, fs: '#e2e8f0', fa: '#d3dfee', bo: '#6d86ae', bk: 0.27, el: -10, night: 0.90, fog: 0.0018, sea: '#11416f', shal: '#3f8fa8' },
+  { t: 1.00, top: '#081c42', mid: '#19457c', low: '#3f78aa', hor: '#95bad4', anti: '#2e6599', sun: '#33486c', key: '#dde7f8', ki: 3.15, hs: '#b8cce8', hg: '#6c81a0', hi: 2.15, fs: '#d8e1ee', fa: '#cddbec', bo: '#587199', bk: 0.25, el: -16, night: 1.00, fog: 0.0017, sea: '#0d3054', shal: '#327f98' },
 ];
 /** what a chapter begins with: the plaza and a little more stays clear, the hills behind it soften, the other islands are only light */
 const CALM = { pad: 3, soft: 34, k: 0.5 };
@@ -92,11 +92,11 @@ export class Env {
     this.hemi = new THREE.HemisphereLight('#fff', '#334', 1);
     this.key.castShadow = true;
     const s = this.key.shadow;
-    s.mapSize.set(2048, 2048); s.camera.near = 10; s.camera.far = 420; s.bias = -0.0004; s.radius = 2.2;
+    s.mapSize.set(2048, 2048); s.camera.near = 10; s.camera.far = 420; s.bias = -0.0004;
     this.span = 80; this.setShadowSpan(80);
     // the whole archipelago in one wide shadow map, redrawn only when the sun moves (no light of its own)
     this.far = new THREE.DirectionalLight('#fff', 0); this.far.name = 'far'; this.far.castShadow = true;
-    const f = this.far.shadow; f.mapSize.set(2048, 2048); f.autoUpdate = false; f.needsUpdate = true; f.bias = -0.0012; f.normalBias = 0.55; f.radius = 1.5; f.camera.near = 10; f.camera.far = 900; f.camera.left = f.camera.bottom = -262; f.camera.right = f.camera.top = 262; f.camera.updateProjectionMatrix();
+    const f = this.far.shadow; f.mapSize.set(2048, 2048); f.autoUpdate = false; f.needsUpdate = true; f.bias = -0.0012; f.normalBias = 0.55; f.radius = 2.1; f.camera.near = 10; f.camera.far = 900; f.camera.left = f.camera.bottom = -262; f.camera.right = f.camera.top = 262; f.camera.updateProjectionMatrix();
     coarse(f.getFrustum()); scene.add(this.key, this.key.target, this.far, this.far.target, this.hemi);
     this.seaDeep = C('#1d5a86'); this.seaShal = C('#53c0b8');
     this.focus = new THREE.Vector3();
@@ -108,7 +108,7 @@ export class Env {
   setShadowSpan(r) {
     this.span = r; const q = current(), c = this.key.shadow.camera, s = q.far && r > 60 ? 66 : r; // beyond, the wide shadow map takes over
     c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.updateProjectionMatrix();
-    this.key.shadow.normalBias = 1.6 * 2 * s / this.key.shadow.mapSize.x; this.key.shadow.needsUpdate = true;
+    const tx = 2 * s / this.key.shadow.mapSize.x; this.key.shadow.radius = clamp(0.15 / tx, 1.6, 7); /* the edge of a shadow is about thirty centimetres wide, whatever the map */ this.key.shadow.normalBias = 1.6 * tx; this.key.shadow.needsUpdate = true;
   }
   mix(out, ka, kb, name, f) { this._a.set(ka[name]); this._b.set(kb[name]); out.copy(this._a).lerp(this._b, f); }
   apply(t) {
@@ -137,7 +137,7 @@ export class Env {
     const sx = Math.sin(ka) * Math.cos(lift), sy = Math.sin(lift), sz = -Math.cos(ka) * Math.cos(lift);
     const md = u.uMoonDir.value, ct = Math.cos(this.turn2 || 0), sn = Math.sin(this.turn2 || 0), mx = md.x * ct - md.z * sn, mz = md.x * sn + md.z * ct;
     this.keyDir.set(lerp(sx, mx, m), lerp(sy, md.y + 0.15, m), lerp(sz, mz, m)).normalize();
-    const st2 = clamp((this.lift - 0.33) / 0.23); this.key.intensity *= 1 + 0.32 * st2; this.hemi.intensity *= 1 - 0.14 * st2; // on a stage: more contrast between light and shade
+    const st2 = clamp((this.lift - 0.33) / 0.23); this.key.intensity *= 1 + 0.18 * st2; // on a stage, a little more light
     u.uKeyCol.value.copy(this.key.color).multiplyScalar(this.key.intensity);
     this.t = t;
   }
@@ -167,7 +167,7 @@ export class Env {
     if (dirty) this.apply(this.t + (this.target - this.t) * ease(0.55));
     // gusts travel over the grass, the sails and the sea; their direction turns slowly
     const T = u.uTime.value, a = 0.62 + Math.sin(T * 0.021) * 0.5, gs = u.uGust.value; this.gust = clamp(0.34 + 0.5 * Math.sin(T * 0.23) * Math.sin(T * 0.071 + 1.3) + 0.22 * Math.sin(T * 0.53 + 0.7) + this.storm * 0.55);
-    gs.set(Math.cos(a), Math.sin(a), gs.z + d * (0.9 + this.gust * 0.9), this.gust); const co = u.uCloudOff.value; co.x -= gs.x * d * 3.2; co.y -= gs.y * d * 3.2; co.w = q.post ? lerp(0.46, 0.30, u.uNight.value) : 0;
+    gs.set(Math.cos(a), Math.sin(a), gs.z + d * (0.9 + this.gust * 0.9), this.gust); const co = u.uCloudOff.value; co.x -= gs.x * d * 3.2; co.y -= gs.y * d * 3.2; co.w = q.post ? lerp(0.20, 0.12, u.uNight.value) * (1 - u.uCalm.value.w) : 0; // hardly there, and gone during a lesson
     this.shadows(d, focus, q);
   }
   /** shadow frames move by whole texels of the light's own grid: nothing swims when the camera moves */
@@ -217,7 +217,7 @@ vec4 sysAir(vec3 v, float dist, float y0){
 /** 0..1: how much the point p of the world melts. The mist lies on the ground: what rises above it stays a little clearer */
 float sysCalm(vec3 p){ if (uCalm.w < 0.002) return 0.0; return uCalm.w * smoothstep(uCalmR.x, uCalmR.y, distance(p.xz, uCalm.xz)) * (1.0 - 0.22*smoothstep(6.0, 34.0, p.y)); }
 /** colours leave first, then the contrast; a pale silhouette of the thing is left in the colour l of the light */
-vec3 sysMelt(vec3 c, vec3 l, float q){ const vec3 w = vec3(0.2126, 0.7152, 0.0722); float a = dot(c, w), b = max(dot(l, w), 1e-3); vec3 t = l * mix(1.0, clamp(a/b, 0.0, 1.5), 0.42); c = mix(c, mix(vec3(a), l*a/b, 0.6), min(q*1.25, 1.0)*0.7); return mix(c, t, q); }
+vec3 sysMelt(vec3 c, vec3 l, float q){ const vec3 w = vec3(0.2126, 0.7152, 0.0722); float a = dot(c, w), b = max(dot(l, w), 1e-3); vec3 t = l * mix(1.0, clamp(a/b, 0.0, 1.5), 0.32); c = mix(c, mix(vec3(a), l*a/b, 0.6), min(q*1.25, 1.0)*0.7); return mix(c, t, q); }
 vec4 sysHaze(vec3 v, float dist, float y0){ vec4 h = sysAir(v, dist, y0); h.w = 1.0 - (1.0 - h.w)*(1.0 - sysCalm(cameraPosition + v*dist)*0.86); return h; }`;
 /** 0..1: a gust passing over the point p (world xz). Needs uGust. */
 export const GUST_GLSL = /* glsl */`
@@ -227,7 +227,7 @@ float gustAt(vec2 p){ float s = dot(p, uGust.xy)*0.052 - uGust.z, x = dot(p, vec
 const CLOUDSH = `float sysCloud(vec2 p){ return uCloudOff.w > 0.0 ? 1.0 - uCloudOff.w*smoothstep(0.50,0.66,texture2D(tNoise,(p+uCloudOff.xy)*uCloudOff.z).r) : 1.0; }`;
 const SHADOW = /* glsl */`
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-float sysTap(sampler2DShadow m, vec3 c, float r, float phi){ float s = 0.0; for (int i=0;i<6;i++) s += texture(m, vec3(c.xy + vogelDiskSample(i, 6, phi)*r, c.z)); return s/6.0; }
+float sysTap(sampler2DShadow m, vec3 c, float r, float phi){ float s = 0.0; for (int i=0;i<9;i++) s += texture(m, vec3(c.xy + vogelDiskSample(i, 9, phi)*r, c.z)); return s/9.0; }
 float sysShadow(){
   float phi = interleavedGradientNoise(gl_FragCoord.xy)*PI2; vec3 a = vDirectionalShadowCoord[0].xyz; a.z += directionalLightShadows[0].shadowBias;
   vec2 e = abs(a.xy-0.5)*2.0; float near = (1.0-smoothstep(0.84,0.98,max(e.x,e.y))) * step(a.z,1.0), s0 = 1.0, s1 = 1.0;
@@ -312,7 +312,7 @@ export function patch(mat, { sway = 0, rim = 0.22, extraVert = '', extraFrag = '
         { ${surf} }
         sysN = normalize(sysN); normal = normalize((viewMatrix * vec4(sysN, 0.0)).xyz);` : ''}
         { // the tide leaves a dark, glossy line on sand, rocks and posts
-          float wet = smoothstep(0.95, 0.30, vWP.y + (texture2D(tNoise, vWP.xz*0.06).r-0.5)*0.9); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.70,0.69,0.67), wet); ${std ? 'roughnessFactor *= 1.0-0.55*wet;' : ''} }`)
+          float wet = smoothstep(0.95, 0.30, vWP.y + (texture2D(tNoise, vWP.xz*0.06).r-0.5)*0.9); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80,0.79,0.77), wet); ${std ? 'roughnessFactor *= 1.0-0.55*wet;' : ''} }`)
       .replace('#include <lights_fragment_begin>', LFB)
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n${FILL}`);
     if (lit && !std && surf) fs = fs.replace('#include <aomap_fragment>', `#include <aomap_fragment>

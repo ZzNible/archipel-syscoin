@@ -18,7 +18,7 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
           // the galaxy, seamless because it is unrolled along its own equator
           const vec3 K = vec3(0.6196,0.5055,-0.6005), A = vec3(-0.6716,0.7269,-0.0811) ; vec3 ax = normalize(cross(K, A)), t2 = cross(ax, K);
           float lon = atan(dot(d,t2), dot(d,K)), lat = asin(clamp(dot(d,ax),-1.0,1.0)); vec3 g = textureLod(tMilky, vec2(lon/6.2831853 + 0.3024, lat/1.5707963 + 0.5), 0.0).rgb;
-          g *= g; g = mix(vec3(dot(g, vec3(0.3333))), g, 0.35); c += g * (0.20+0.26*dot(g,vec3(0.3333))) * night * smoothstep(0.05, 0.45, d.y) * vec3(0.86,0.96,1.14);
+          g *= g; g = mix(vec3(dot(g, vec3(0.3333))), g, 0.35); c += g * (0.10+0.22*dot(g,vec3(0.3333))) * night * smoothstep(0.10, 0.55, d.y) * vec3(0.86,0.96,1.14);
           // dust of stars, denser in the bright arms
           vec2 sg = vec2(lon*cos(lat)*190.0, lat*190.0), si = floor(sg); float sh = fract(sin(dot(si, vec2(127.1,311.7)))*43758.5453), s2 = fract(sh*917.3); vec2 so = fract(sg)-0.5-(vec2(s2, fract(sh*331.7))-0.5)*0.6; float gl = g.r+g.g+g.b;
           c += mix(vec3(0.80,0.90,1.0), vec3(1.0,0.95,0.88), s2) * step(0.982-0.16*min(gl,1.0), sh) * exp(-dot(so,so)*42.0) * (0.05+0.34*s2*s2+0.12*min(gl,1.0)) * night * smoothstep(0.02,0.25,d.y);
@@ -58,10 +58,10 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
 
 // ---------- clouds ----------
 /** the composition: [angle in degrees, distance, height of the base, width, picture 0..7, mirrored, haze]. The sun sets near -144 degrees. Long low banks far away, a few small clouds above them, a lot of empty sky */
-const HERO = [[-121, 1560, 26, 900, 5, 0, 0.62], [-58, 1650, 20, 940, 4, 1, 0.62], [12, 1600, 24, 900, 5, 1, 0.62], [84, 1650, 18, 980, 4, 0, 0.62], [152, 1700, 22, 900, 1, 1, 0.64], [-158, 1020, 236, 340, 3, 1, 0.34], [-96, 960, 214, 300, 7, 1, 0.32], [38, 980, 246, 320, 2, 0, 0.34], [118, 1000, 226, 300, 3, 0, 0.34]];
+const HERO = [[-121, 1560, 26, 900, 5, 0, 0.62], [-58, 1650, 20, 940, 4, 1, 0.62], [12, 1600, 24, 900, 5, 1, 0.62], [84, 1650, 18, 980, 4, 0, 0.62], [152, 1700, 22, 900, 1, 1, 0.64], [-162, 1020, 236, 620, 1, 1, 0.40], [-92, 1060, 226, 560, 4, 1, 0.42], [36, 1040, 250, 640, 5, 0, 0.42], [112, 1080, 232, 560, 1, 0, 0.42]];
 function field(n) {
   const R = rng(23), L = [], G = 2.39996; for (const h of HERO) L.push([...h]);
-  for (let i = 0; L.length < Math.max(n, HERO.length); i++) L.push([(i * G * 57.29578 + 24 + R() * 14) % 360, 760 + R() * 420, 190 + R() * 130, 170 + R() * 130, [2, 3, 7, 1][(R() * 4) | 0], R() < 0.5 ? 1 : 0, 0.32 + R() * 0.12]);
+  for (let i = 0; L.length < Math.max(n, HERO.length); i++) L.push([(i * G * 57.29578 + 24 + R() * 14) % 360, 900 + R() * 420, 230 + R() * 150, 380 + R() * 240, [0, 4, 5, 1][(R() * 4) | 0], R() < 0.5 ? 1 : 0, 0.42 + R() * 0.12]);
   const keep = n < HERO.length ? L.slice(0, n) : L; keep.sort((a, b) => b[1] - a[1]); // painted from the farthest to the nearest, once for all: nothing pops
   const a = new Float32Array(keep.length * 4), b = new Float32Array(keep.length * 4); keep.forEach((c, i) => { a.set([c[0] * Math.PI / 180, c[1], c[2], c[3]], i * 4); b.set([c[4], c[5] ? -1 : 1, c[6], i * 0.37 % 1], i * 4); }); return { a, b, n: keep.length };
 }
@@ -73,9 +73,9 @@ function makeClouds() {
       vP = c + vR*position.x*aA.w*0.5*aB.y + vU*(position.y-0.13)*aA.w*0.5; vR *= aB.y; vec2 t = uv; vUv = (t*vec2(0.992,0.985)+vec2(0.004,0.0075) + vec2(mod(aB.x,4.0), floor(aB.x/4.0)))*vec2(0.25,0.5); vQ = vec2(position.x, position.y) + aB.w*7.0; vK = vec2(aB.z, aB.w);
       gl_Position = projectionMatrix*viewMatrix*vec4(vP,1.0); }`,
     fragmentShader: /* glsl */`${SKY_GLSL} varying vec2 vUv, vQ; varying vec3 vP, vR, vU, vF; varying vec2 vK; uniform sampler2D tCloud, tNoise; uniform float uStorm; uniform vec4 uCalm;
-    void main(){ vec4 t = texture2D(tCloud, vUv); if (t.a < 0.004) discard;
+    void main(){ vec4 t = texture2D(tCloud, vUv, 1.2); if (t.a < 0.004) discard; // a coarse level of the picture: rounder, softer
       // the outline breathes slowly
-      float n = texture2D(tNoise, vQ*0.55 + vec2(uTime*0.0021, uTime*0.0012)).g; float a = smoothstep(0.015, 0.34, t.a - (1.0-t.a)*(n-0.30)*0.42);
+      float n = texture2D(tNoise, vQ*0.55 + vec2(uTime*0.0021, uTime*0.0012)).g; float a = smoothstep(0.0, 0.92, t.a - (1.0-t.a)*(n-0.30)*0.12);
       vec2 g = t.xy*2.0-1.0; vec3 N = normalize(vR*g.x + vU*g.y + vF*sqrt(max(0.05, 1.0-dot(g,g)))), V = normalize(vP-cameraPosition);
       float moon = smoothstep(0.45, 0.72, uNight); vec3 S = normalize(uSunDir - vec3(0.0, 0.10+0.10*uNight, 0.0)), L = normalize(mix(S, uMoonDir, moon)); float l = dot(N, L)*0.5+0.5, into = max(dot(V, L), 0.0);
       l = smoothstep(0.14, 1.0, l*(0.80+0.26*t.b) + 0.05*(t.b-0.5)); float top = N.y*0.5+0.5;

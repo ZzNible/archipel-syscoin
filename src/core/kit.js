@@ -66,10 +66,11 @@ export function glowMat(hex, k = 1.8, opacity = 1) {
  */
 const CEIL = [[0, 0.050], [40, 0.050], [62, 0.052], [85, 0.060], [112, 0.075], [140, 0.082], [190, 0.075], [225, 0.055], [262, 0.044], [300, 0.034], [340, 0.050], [360, 0.050]], LEAN = {};
 const ceil = h => { let i = 0; while (CEIL[i + 1][0] < h) i++; const [a, x] = CEIL[i], [b, y] = CEIL[i + 1]; return x + (y - x) * (h - a) / (b - a); };
-export function tone(c, kind = 0) {
+/** room: more than 1 lets a colour keep more of its strength (the clothes of the characters, by which they are recognised) */
+export function tone(c, kind = 0, room = 1) {
   const r = c.r, g = c.g, b = c.b, l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
   let L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s, C = Math.hypot(A, B), h = Math.atan2(B, A) * 180 / Math.PI; if (h < 0) h += 360;
-  const grey = Math.max(0, 1 - Math.abs(((h - 298 + 540) % 360) - 180) / 40) * Math.max(0, 1 - Math.max(0, C - 0.05) / 0.09), top = ceil(h); // violet greys only: a true violet stays one, paler
+  const grey = Math.max(0, 1 - Math.abs(((h - 298 + 540) % 360) - 180) / 40) * Math.max(0, 1 - Math.max(0, C - 0.05) / 0.09), top = ceil(h) * room; // violet greys only: a true violet stays one, paler
   L = 0.25 + 0.75 * Math.pow(Math.max(L, 0), 0.88); L += (0.90 - L) * 0.12 * grey; C = top * (1 - Math.exp(-C / top)); A = Math.cos(h * Math.PI / 180) * C * (1 - grey) + 0.004 * grey; B = Math.sin(h * Math.PI / 180) * C * (1 - grey) + 0.016 * grey;
   const l2 = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m2 = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s2 = (L - 0.0894841775 * A - 1.291485548 * B) ** 3, q = v => Math.min(1, Math.max(0, v));
   c.setRGB(q(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2), q(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2), q(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.707614701 * s2), THREE.LinearSRGBColorSpace);
@@ -87,20 +88,20 @@ export const G = {
   slab: (w = 1, h = 1, d = 1) => new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0),
   cyl: (rt = 1, rb = 1, h = 1, s = 10) => new THREE.CylinderGeometry(rt, rb, h, sides(s, Math.max(rt, rb))).translate(0, h / 2, 0),
   cone: (r = 1, h = 1, s = 8) => new THREE.ConeGeometry(r, h, sides(s, r)).translate(0, h / 2, 0),
-  sph: (r = 1, s = 10, t = 8) => fine() ? new THREE.SphereGeometry(r, Math.max(s, r > 0.3 ? 24 : r > 0.08 ? 14 : s), Math.max(t, r > 0.3 ? 16 : r > 0.08 ? 10 : t)) : new THREE.SphereGeometry(r, s, t),
+  sph: (r = 1, s = 10, t = 8) => fine() ? new THREE.SphereGeometry(r, Math.max(s, r > 1 ? 26 : r > 0.3 ? 20 : r > 0.08 ? 12 : s), Math.max(t, r > 1 ? 16 : r > 0.3 ? 12 : r > 0.08 ? 8 : t)) : new THREE.SphereGeometry(r, s, t),
   dome: (r = 1, s = 20, t = 8) => new THREE.SphereGeometry(r, sides(s, r), fine() ? Math.max(t, 12) : t, 0, Math.PI * 2, 0, Math.PI / 2),
   /** a smooth ball. d: how fine */
-  ico: (r = 1, d = 0) => new THREE.IcosahedronGeometry(r, Math.max(d, r < 0.12 ? 1 : fine() ? (r > 0.3 ? 4 : 2) : 2)),
+  ico: (r = 1, d = 0) => new THREE.IcosahedronGeometry(r, Math.max(d, fine() ? (r > 1 ? 4 : r > 0.35 ? 3 : r > 0.12 ? 2 : 1) : r > 0.35 ? 2 : 1)),
   oct: (r = 1) => new THREE.OctahedronGeometry(r, 0),
-  tor: (r = 1, t = 0.1, s = 6, n = 32) => new THREE.TorusGeometry(r, t, fine() && t > 0.03 && s > 4 ? Math.max(s, 10) : s, fine() && r > 0.8 && n > 12 ? Math.max(n, 56) : n),
+  tor: (r = 1, t = 0.1, s = 6, n = 32) => new THREE.TorusGeometry(r, t, fine() && t > 0.03 && s > 4 ? Math.max(s, 8) : s, fine() && r > 0.8 && n > 12 ? Math.max(n, 48) : n),
   ring: (a, b, n = 48) => new THREE.RingGeometry(a, b, n).rotateX(-Math.PI / 2),
   arch: (w, h, d, t) => { // flat arch with a semicircular opening
     const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(-w / 2, h); s.lineTo(w / 2, h); s.lineTo(w / 2, 0);
     s.lineTo(w / 2 - t, 0); const r = w / 2 - t; s.lineTo(r, h - t - r); s.absarc(0, h - t - r, r, 0, Math.PI, false); s.lineTo(-r, 0); s.closePath();
     return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -d / 2);
   },
-  /** a pebble: round, polished, never twice the same */
-  rock: (r = 1, seed = 1, d = 1) => { const g = new THREE.IcosahedronGeometry(1, Math.min(r < 0.3 ? 2 : fine() ? 4 : 2, d + 3)); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-3), p = q.attributes.position, k = seed * 3.7;
+  /** a pebble: round, polished, never twice the same. How fine it is follows its size */
+  rock: (r = 1, seed = 1) => { const g = new THREE.IcosahedronGeometry(1, fine() ? (r > 1 ? 4 : r > 0.4 ? 3 : 2) : r > 0.5 ? 2 : 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-3), p = q.attributes.position, k = seed * 3.7;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = r * (0.92 + 0.24 * noise3(x * 0.8 + k, y * 0.8, z * 0.8 - k)); p.setXYZ(i, x * s * 1.05, y * s * 0.8, z * s * 0.95); } q.computeVertexNormals(); return q; },
   /** rounded box with soft normals, centred */
   rbox: (w, h, d, r = 0.12, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, r),
@@ -109,7 +110,7 @@ export const G = {
 
 /** Merge many coloured primitives into one mesh (one draw call). */
 export class Builder {
-  constructor(seed = 0) { this.g = []; this.e = []; this.n = seed; }
+  constructor(seed = 0, room = 1) { this.g = []; this.e = []; this.n = seed; this.room = room; }
   _add(list, geo, color, m, k = 1, kind = null) {
     const lit = list === this.g; let kd = 0, g = geo.index ? geo.toNonIndexed() : geo.clone(), s = null; const fn = typeof color === 'function', n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position;
     if (lit) { // which matter, and where each point lies on its piece
@@ -119,8 +120,8 @@ export class Builder {
     if (m) g.applyMatrix4(m);
     for (const q of Object.keys(g.attributes)) if (q !== 'position' && q !== 'normal') g.deleteAttribute(q);
     if (!g.attributes.normal) g.computeVertexNormals();
-    if (fn) { for (let i = 0; i < n; i++) { const q = color(p.getX(i), p.getY(i), p.getZ(i), i); _c.set(q); if (lit && !told(q, _c)) tone(_c, kd); a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
-    else { _c.set(color); if (lit && !told(color, _c)) tone(_c, kd); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
+    if (fn) { for (let i = 0; i < n; i++) { const q = color(p.getX(i), p.getY(i), p.getZ(i), i); _c.set(q); if (lit && !told(q, _c)) tone(_c, kd, this.room); a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
+    else { _c.set(color); if (lit && !told(color, _c)) tone(_c, kd, this.room); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData = { s }; list.push(g); return this;
   }
   /** lit primitive. kind: name of the matter ('stone', 'wood', 'plaster', 'tile', 'brass', 'iron', 'cloth', 'paper', 'leaf', 'leather', 'straw', 'rope', 'floor', 'plain'), guessed from the colour when left out. pure(colour) keeps a colour as it is */

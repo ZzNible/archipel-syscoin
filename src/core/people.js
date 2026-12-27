@@ -22,7 +22,7 @@ const B = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
 
 /** collects coloured parts and the bone (or the blend of two bones) that carries each of them */
 class Body {
-  constructor(lite) { D = lite ? 0.8 : 1.3; if (!surfaceLevel()) D *= 0.62; this.b = new Builder(3); this.lite = lite; this.bones = []; }
+  constructor(lite) { D = (lite ? 0.55 : 0.8) * [0.75, 1, 1.28][surfaceLevel()]; this.b = new Builder(3, 1.5); this.lite = lite; this.bones = []; }
   add(bone, geo, color, m, kind = 'cloth', blend = null) { this.b.add(geo, color, m, kind); this.bones.push([B[bone], blend && B[blend[0]], blend?.[1]]); return this; }
   geometry() {
     const L = this.b.g; L.forEach((g, i) => {
@@ -73,7 +73,7 @@ const beard = (o, c, { len = 0.17, full = 1, moustache = true } = {}) => {
   if (moustache) for (const i of [-1, 1]) o.add('head', ell(0.078, 0.032, 0.032, 8, 5), mixc(c, '#ffffff', 0.1), xf(i * 0.062, HY - 0.112, HR * 0.965, 0, i * 0.35, i * -0.3), 'hair');
 };
 function legs(o, pant, boot, { r = 0.082, w = 1 } = {}) {
-  for (const [i, n] of [[1, 'legL'], [-1, 'legR']]) { const x = i * 0.105 * w; o.add(n, limb(V3(x, 0.42, 0), V3(x, 0.14, 0), r * 1.05, r * 0.86, 8), pant); o.add(n, cyl(r * 1.12, r * 0.98, 0.13, 9).translate(x, 0.165, 0), boot, null, 'leather'); o.add(n, tor(r * 1.08, 0.017, 5, 10).rotateX(Math.PI / 2), mixc(boot, '#ffe0b0', 0.25), xf(x, 0.225, 0), 'leather'); o.add(n, ell(0.088, 0.083, 0.135, 10, 7), boot, xf(x, 0.074, 0.045), 'leather'); o.add(n, G.rbox(0.165, 0.04, 0.255, 0.018, 1), dark(boot, 0.5), xf(x, 0.02, 0.04), 'leather'); }
+  for (const [i, n] of [[1, 'legL'], [-1, 'legR']]) { const x = i * 0.105 * w; o.add(n, limb(V3(x, 0.42, 0), V3(x, 0.14, 0), r * 1.05, r * 0.86, 8), pant); o.add(n, cyl(r * 1.12, r * 0.98, 0.13, 9).translate(x, 0.165, 0), boot, null, 'leather'); o.add(n, tor(r * 1.08, 0.017, 5, 10).rotateX(Math.PI / 2), mixc(boot, '#ffe0b0', 0.25), xf(x, 0.225, 0), 'leather'); o.add(n, ell(0.088, 0.083, 0.135, 10, 7), boot, xf(x, 0.074, 0.045), 'leather'); o.add(n, cyl(1, 1.04, 0.034, 14).scale(0.088, 1, 0.134), dark(boot, 0.4), xf(x, 0.018, 0.044), 'leather'); }
 }
 /** coat, tunic or robe: a chest and a skirt with folds that follows the hips with a delay */
 function coat(o, c, { hem = 0.2, flare = 0.36, w = 1, fold = 0.06, trim = null, belt = null, buckle = '#e6b565', open = false } = {}) {

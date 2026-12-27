@@ -3,7 +3,7 @@
 // Coordinates are those of the stage (x right, z towards the arriving boat); y is measured from the sea.
 import * as THREE from 'three';
 import { PAL, xf } from './core/kit.js';
-import { clamp, lerp, noise2 } from './core/noise.js';
+import { clamp, lerp, smooth, noise2 } from './core/noise.js';
 import { Site, G, at, lathe, prism, WOOD, STONE, WHITE, CABLE } from './world_build.js';
 import { archGeo, stackGeo, boulders, mergeRocks, paintOf } from './world_terrain.js';
 import { lavaMat, leafMat } from './world_mat.js';
@@ -28,7 +28,7 @@ const PLACES = {
     // three warm springs that pour into one another
     for (const [x, z, r, y] of st.G.S.ponds) { st.pond(x, z, r, y, '#6fc7c4'); const p = st.world(x, y, z); st.W.motes.push({ kind: 'steam', x: p.x, y, z: p.z, r: r * 0.8, n: 5, h: 4, color: '#fffaf4' }); } st.fall(-28.9, 8.35, -3.8, 6.3, 0.9, -0.7, 0.7, { out: 0.5 }); st.fall(-33.5, 6.25, 1.9, 3.75, 0.9, -0.6, 0.8, { out: 0.6 });
     // the stone organ: six-sided columns that walk into the sea, lower and lower
-    for (let i = 0; i < 132; i++) { const k = i / 132, row = i % 6 - 2.5, o = Math.floor(i / 6) % 2, x = 28 + k * 27 + o * 0.5, z = -9.5 - (x - 32) * 0.24 + row * 1.32 + o * 0.66, h = Math.max(0.5, 5.8 * (1 - k * 0.72) * (1 - Math.abs(row) * 0.14) + noise2(i * 1.7, 3) * 1.4), y0 = Math.max(-1.6, st.H(x, z) - 1); st.add(prism(0.77, h + 1.4), (px, py) => C('#c3b6ad').lerp(C('#e9e0d5'), clamp((py - y0) / (h + 1.4)) ** 1.5), xf(x, y0, z, 0, (i % 5) * 0.03), null, 'plaster'); } st.keep(33, -10, 5).keep(40, -11, 5).keep(48, -12, 5);
+    for (let i = 0; i < 108; i++) { const k = i / 108, row = i % 6 - 2.5, o = Math.floor(i / 6) % 2, x = 31 + k * 24 + o * 0.5, z = -10 - (x - 32) * 0.24 + row * 1.32 + o * 0.66, h = Math.max(0.35, 2.9 * smooth(1.06, 0.1, k) * (1 - (row / 3.4) ** 2 * 0.7) + noise2(i * 1.7, 3) * 0.55), y0 = Math.max(-1.6, st.H(x, z) - 1); st.add(prism(0.77, h + 1.4), (px, py) => C('#d3c8bd').lerp(C('#efe8dc'), clamp((py - y0) / (h + 1.4)) ** 1.5), xf(x, y0, z, 0, (i % 5) * 0.03), null, 'plaster'); } st.keep(33, -10, 5).keep(40, -11, 5).keep(48, -12, 5);
     rocks(st, [archGeo([[14.5, -3, -41, 6.5], [17.5, 7, -45, 4.7], [21.5, 14.5, -49, 3.5], [28, 18.5, -53, 2.7], [35, 14, -56, 2.6], [38, 4, -57.5, 3], [38.5, -4, -58, 4.2]], 4), stackGeo(2.6, 9, 12).translate(-62, 0, 12), boulders([[33, 0.1, 32, 1.7, 4], [36, 0, 35, 1.1, 5], [-45, 0.2, 14, 1.8, 6], [55, 0, -8, 1.4, 9]])]);
   },
   phares(st) {
@@ -88,7 +88,7 @@ const PLACES = {
   },
   observatoire(st) {
     // three white houses above a small harbour, a beacon at the end of the bay
-    st.house(44, 44, -2.6, 1.15).house(52, 40, -2.2, 1.25).house(57, 28, -1.6, 1.1); st.jetty(61, 38.6, 1.05, 14, { tee: 8, w: 2.3 }); st.boat(72.5, 39.6, 0.4, 'sail'); st.boat(66, 47.4, 1, 'row'); st.person(70, 43.8, 1.1, '#9fb6cf', { hat: 'straw', lantern: false }, 1.12); st.beacon(82, 40.4, 1.5);
+    st.house(42, 48, -2.6, 1.1).house(54, 38, -2.1, 1.2).house(61, 25, -1.6, 1.05); st.jetty(61, 38.6, 1.05, 14, { tee: 8, w: 2.3 }); st.boat(72.5, 39.6, 0.4, 'sail'); st.boat(66, 47.4, 1, 'row'); st.person(70, 43.8, 1.1, '#9fb6cf', { hat: 'straw', lantern: false }, 1.12); st.beacon(82, 40.4, 1.5);
     // cascades on the western side
     st.stream(0, { speed: 1.4, steep: true }); for (const [x, z, r, y] of st.G.S.ponds) st.pond(x, z, r, y, '#62b0bf'); { const p = st.G.S.ponds; for (let i = 0; i < 2; i++) { const a = p[i], b = p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), ex = a[0] + dx / l * a[2] * 1.05, ez = a[1] + dz / l * a[2] * 1.05; st.fall(ex, a[3] + 0.15, ez, Math.max(b[3], st.H(ex + dx / l * 3, ez + dz / l * 3) - 0.3), 1.8, dx, dz, { out: 2.4 }); } }
     // the swallows' tunnel: pale crystals under the mountain
