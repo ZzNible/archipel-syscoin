@@ -19,7 +19,7 @@ export class Climb {
     const b = this.b = S.add(new Block({ size: OURS, pays: 1, ours: true, seed: 5 })); b.thread('y'); b.position.set(0, this.base, this.z); this.home = S.add(new THREE.Object3D()); this.home.position.copy(b.position).y += 1.25; this.line = S.thread([[0, 0, 0], [1, 0, 0]], { width: 0.045, color: '#4c97ff', tail: 0.25 }); this.up = S.thread([[0, 0, 0], [1, 0, 0]], { width: 0.045, color: '#4c97ff', head: 0.18 });
     // where the pearls are caught: two thin rings, one on each side
     this.X = port ? 1.42 : 1.7; const rm = this.rm = lit('#4b95ff', 0.6, { transparent: true }); this.rings = [-1, 1].map(s => { const r = S.add(new THREE.Mesh(once('fk-ring', () => new THREE.TorusGeometry(0.40, 0.017, 12, 72)), rm)); r.position.set(s * this.X, this.base, this.z); r.castShadow = false; r.mark = S.add(new THREE.Object3D()); r.mark.position.copy(r.position).y -= 0.8; return r; }); this.ringK = 1;
-    this.beads = Array.from({ length: 10 }, () => { const p = S.pearl({ ours: false, r: 0.23 }); p.visible = false; return p; }); this.pool = []; this.old = []; this.fly = []; g.on(dt => this.tick(dt));
+    this.beads = Array.from({ length: 10 }, () => { const p = S.pearl({ ours: false, r: 0.26 }); p.visible = false; return p; }); this.pool = []; this.old = []; this.fly = []; g.on(dt => this.tick(dt));
   }
 
   // ---------- the branches ----------
