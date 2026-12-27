@@ -6,15 +6,15 @@ import { once } from '../core/stage_base.js';
 const FACE = /* glsl */`uniform float uR; varying vec2 vP; void main(){ vP = position.xy; vec4 m = modelViewMatrix*vec4(0.0, 0.0, 0.0, 1.0); m.xy += position.xy*uR*1.4; gl_Position = projectionMatrix*m; }`;
 /** All angles in radians, 0 = straight down, positive to the right. The orange arc is thicker than the blue one, with a white edge: it can be told apart by its size and its place, not only by its colour */
 export class Swing extends THREE.Mesh {
-  /** r = radius in metres, wide = how far the track goes on each side */
-  constructor(r = 1, wide = 1.3) {
-    super(once('forge-swing', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uR: { value: r }, uWide: { value: wide }, uN: { value: 0 }, uT: { value: new THREE.Vector4(0, 0.4, 0, 0.1) }, uIn: { value: new THREE.Vector2() }, uMark: { value: new THREE.Vector3(0, 0, 9) }, uCall: { value: 0 }, uFlash: { value: 0 }, uDraw: { value: 0 }, uK: { value: 1 }, uV: { value: 0 } }, vertexShader: FACE, fragmentShader: /* glsl */`uniform float uWide, uN, uCall, uFlash, uDraw, uK, uV; uniform vec4 uT; uniform vec2 uIn; uniform vec3 uMark; varying vec2 vP;
+  /** r = radius in metres, wide = how far the track goes on each side, bold = thicker lines for a small screen */
+  constructor(r = 1, wide = 1.3, bold = 1) {
+    super(once('forge-swing', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { uR: { value: r }, uWide: { value: wide }, uN: { value: 0 }, uT: { value: new THREE.Vector4(0, 0.4, 0, 0.1) }, uIn: { value: new THREE.Vector2() }, uMark: { value: new THREE.Vector3(0, 0, 9) }, uCall: { value: 0 }, uFlash: { value: 0 }, uDraw: { value: 0 }, uK: { value: 1 }, uV: { value: 0 }, uB: { value: bold } }, vertexShader: FACE, fragmentShader: /* glsl */`uniform float uWide, uN, uCall, uFlash, uDraw, uK, uV, uB; uniform vec4 uT; uniform vec2 uIn; uniform vec3 uMark; varying vec2 vP;
     float arc(float a, float r, float c, float h, float th){ float q = min(h, th)*0.92; vec2 d = vec2(abs(a - c) - h, abs(r - 1.0) - th) + q; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - q; }
     float ray(vec2 p, float a, float r0, float r1){ vec2 u = vec2(sin(a), -cos(a)); float s = clamp(dot(p, u), r0, r1); return length(p - u*s); }
     void main(){ vec2 p = vP*1.4; float r = length(p), f = fwidth(r)*0.9 + 1e-4, a = atan(p.x, -p.y), W = uWide*uDraw; vec3 blue = vec3(0.012, 0.150, 1.0), amber = vec3(0.94, 0.170, 0.004), night = vec3(0.006, 0.018, 0.075), c = night; float A = 0.0, k;
       #define OVER(col, m) k = (m); c = mix(c, col, k/max(k + A*(1.0 - k), 1e-4)); A = k + A*(1.0 - k)
       #define FILL(d) smoothstep(f, -f, d)
-      float track = arc(a, r, 0.0, W, 0.011), wide = arc(a, r, uT.x, uT.y*uDraw, 0.046 + 0.012*uFlash), heart = arc(a, r, uT.z, uT.w*uDraw, 0.076 + 0.014*uFlash), nd = ray(p, uN, 0.66, 1.17), fine = 0.004 + 0.012*smoothstep(0.62, 1.10, r), old = uMark.z;
+      float track = arc(a, r, 0.0, W, 0.011*uB), wide = arc(a, r, uT.x, uT.y*uDraw, 0.046*uB + 0.012*uFlash), heart = arc(a, r, uT.z, uT.w*uDraw, 0.076*uB + 0.014*uFlash), nd = ray(p, uN, 0.66, 1.17), fine = uB*(0.004 + 0.012*smoothstep(0.62, 1.10, r)), old = uMark.z;
       A = exp(-pow(max(track, 0.0)*13.0, 1.5))*0.30 + exp(-pow(max(min(wide, heart), 0.0)*15.0, 1.6))*0.10; A = min(A, 0.34);
       OVER(vec3(1.0), FILL(track)*0.96);
       OVER(vec3(1.0), FILL(wide - 0.013)); OVER(mix(blue, vec3(0.10, 0.42, 1.0), 0.55*uIn.x + 0.6*uFlash + 0.7*uCall), FILL(wide));
