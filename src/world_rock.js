@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { clamp, lerp, smooth, noise2, noise3, fbm, rng } from './core/noise.js';
 
+const len = (a, b, c) => Math.sqrt(a * a + b * b + c * c);
 const hash = (x, y, z) => { let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(z | 0, 1440662683); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 
 // ---------- how the rock is broken ----------
@@ -15,14 +16,14 @@ export const seen = { shade: 1, fresh: 0 };
  * how far the skin of the rock stands out of a smooth cliff at one point, in metres, about -1.3 .. 0.45. Blocks between two cracks move together.
  * seed: another place, other cracks. big: size of the blocks (1 = four to seven metres)
  */
-export function face(x, y, z, seed = 1, big = 1) {
+export function face(x, y, z, seed = 1, big = 1, fine = true) {
   const yy = y + x * 0.055 - z * 0.035 + noise2(x * 0.035 + seed, z * 0.035) * 1.6, i = clamp(Math.floor((yy + 14) * 4), 0, BED.id.length - 1), bed = BED.id[i];
   const wx = noise3(x * 0.16, y * 0.09, z * 0.16 + seed), wz = noise3(x * 0.16 + 40, y * 0.09 + seed, z * 0.16), a = 0.35 + seed * 0.7, c = Math.cos(a), s = Math.sin(a), u = (x * c + z * s) / (5.4 * big) + wx * 0.34, v = (z * c - x * s) / (4.3 * big) + wz * 0.34;
   const iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv, tall = bed >> 1; // a block goes through two beds
   let d = (hash(iu + seed * 31, iv, tall) - 0.55) * 0.95 + (hash(iu, iv + seed * 17, bed) - 0.5) * 0.28 + BED.out[i], shade = 1;
   const eu = Math.min(fu, 1 - fu) * 5.4 * big, ev = Math.min(fv, 1 - fv) * 4.3 * big, nu = fu < 0.5 ? iu : iu + 1, nv = fv < 0.5 ? iv : iv + 1; // chimneys: some cracks are open, over a part of their height
   const cu = hash(nu, 7 + seed, tall >> 1) < 0.42 ? smooth(0.75, 0.1, eu) : 0, cv = hash(nv, 9 + seed, tall >> 1) < 0.42 ? smooth(0.75, 0.1, ev) : 0, crack = Math.max(cu, cv); d -= crack * 0.85; shade -= crack * 0.42;
-  const wide = noise3(x * 0.085 + seed, y * 0.05, z * 0.085), scar = smooth(0.42, 0.56, noise3(x * 0.11 + 9, y * 0.13 + seed, z * 0.11)); d = lerp(d, -0.62, scar * 0.85) + wide * 0.75 + noise3(x * 0.55, y * 0.55, z * 0.55) * 0.20;
+  const wide = noise3(x * 0.085 + seed, y * 0.05, z * 0.085), scar = wide > -0.1 ? smooth(0.42, 0.56, noise3(x * 0.11 + 9, y * 0.13 + seed, z * 0.11)) * smooth(-0.1, 0.05, wide) : 0; d = lerp(d, -0.62, scar * 0.85) + wide * 0.75 + (fine ? noise3(x * 0.55, y * 0.55, z * 0.55) * 0.20 : 0);
   const notch = smooth(-0.6, 0.35, y) * smooth(2.3, 1.1, y); d -= notch * 0.55; shade -= notch * 0.2; if (y < 0) d += Math.min(0.7, -y * 0.5);
   seen.shade = clamp(shade + clamp((d + 0.25) * 0.34, -0.28, 0.12), 0.35, 1.1); seen.fresh = scar * smooth(2.5, 4, y); return clamp(d - 0.12, -1.35, 0.42);
 }
@@ -31,11 +32,11 @@ export function face(x, y, z, seed = 1, big = 1) {
 /** splits the corners where the faces turn by more than an edge. pos: numbers, idx: triangles -> { pos, nor, idx, from } (from: which old point each new one comes from) */
 export function crease(pos, idx, edge = 0.74) {
   const n = pos.length / 3, F = idx.length / 3, fn = new Float32Array(F * 3), ar = new Float32Array(F), start = new Int32Array(n + 1);
-  for (let f = 0; f < F; f++) { const a = idx[f * 3] * 3, b = idx[f * 3 + 1] * 3, c = idx[f * 3 + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1e-9; fn[f * 3] = x / l; fn[f * 3 + 1] = y / l; fn[f * 3 + 2] = z / l; ar[f] = l; }
+  for (let f = 0; f < F; f++) { const a = idx[f * 3] * 3, b = idx[f * 3 + 1] * 3, c = idx[f * 3 + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = len(x, y, z) || 1e-9; fn[f * 3] = x / l; fn[f * 3 + 1] = y / l; fn[f * 3 + 2] = z / l; ar[f] = l; }
   for (let i = 0; i < idx.length; i++) start[idx[i] + 1]++; for (let i = 0; i < n; i++) start[i + 1] += start[i]; const fill = start.slice(), at = new Int32Array(idx.length); for (let i = 0; i < idx.length; i++) at[fill[idx[i]]++] = i;
   const P = [], N = [], from = [], out = new Uint32Array(idx.length), gx = [], gy = [], gz = [];
-  for (let v = 0; v < n; v++) { let k = 0; const base = from.length; for (let q = start[v]; q < start[v + 1]; q++) { const i = at[q], f = (i / 3 | 0) * 3, w = ar[f / 3]; let g = -1, best = edge; for (let e = 0; e < k; e++) { const l = Math.hypot(gx[e], gy[e], gz[e]) || 1, d = (gx[e] * fn[f] + gy[e] * fn[f + 1] + gz[e] * fn[f + 2]) / l; if (d > best) { best = d; g = e; } } if (g < 0) { g = k++; gx[g] = gy[g] = gz[g] = 0; } gx[g] += fn[f] * w; gy[g] += fn[f + 1] * w; gz[g] += fn[f + 2] * w; out[i] = base + g; }
-    for (let e = 0; e < k; e++) { const l = Math.hypot(gx[e], gy[e], gz[e]) || 1; P.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); N.push(gx[e] / l, gy[e] / l, gz[e] / l); from.push(v); } }
+  for (let v = 0; v < n; v++) { let k = 0; const base = from.length; for (let q = start[v]; q < start[v + 1]; q++) { const i = at[q], f = (i / 3 | 0) * 3, w = ar[f / 3]; let g = -1, best = edge; for (let e = 0; e < k; e++) { const l = len(gx[e], gy[e], gz[e]) || 1, d = (gx[e] * fn[f] + gy[e] * fn[f + 1] + gz[e] * fn[f + 2]) / l; if (d > best) { best = d; g = e; } } if (g < 0) { g = k++; gx[g] = gy[g] = gz[g] = 0; } gx[g] += fn[f] * w; gy[g] += fn[f + 1] * w; gz[g] += fn[f + 2] * w; out[i] = base + g; }
+    for (let e = 0; e < k; e++) { const l = len(gx[e], gy[e], gz[e]) || 1; P.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); N.push(gx[e] / l, gy[e] / l, gz[e] / l); from.push(v); } }
   return { pos: P, nor: N, idx: out, from };
 }
 /** the geometry of a rock out of its points: sharp edges, stone, a little turf on what looks up. shade: one number per point */
@@ -45,13 +46,14 @@ export function carve(pos, idx, shade, { cap = 0.5, edge = 0.74, turf = 2.2 } = 
   g.setAttribute('position', new THREE.Float32BufferAttribute(q.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.nor, 3)); g.setAttribute('aM', new THREE.BufferAttribute(M, 4)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(q.idx, 1)); return g;
 }
 
+const ROOM = { v: new Float32Array(1 << 17) };
 /**
  * the skin where f = 0 (negative inside), read column after column. c: size of a cell ; col(x, z, i, j): [lowest, highest] height to look at, or null where there is nothing ; below that everything is rock, above everything is air
  */
 export function net(c, x0, z0, nx, nz, col, f) {
-  const W = nx + 1, K0 = new Int32Array(W * (nz + 1)), Kn = new Int32Array(W * (nz + 1)), O = new Int32Array(W * (nz + 1)), val = []; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const q = j * W + i, x = x0 + i * c, z = z0 + j * c, r = col(x, z, i, j); if (!r) continue; const a = Math.floor(r[0] / c), b = Math.ceil(r[1] / c); K0[q] = a; Kn[q] = b - a + 1; O[q] = val.length; for (let k = a; k <= b; k++) val.push(f(x, k * c, z, q)); }
-  const V = (q, k) => { const t = k - K0[q]; return t < 0 ? -1 : t >= Kn[q] ? 1 : val[O[q] + t]; }, I0 = new Int32Array(nx * nz), In = new Int32Array(nx * nz), IO = new Int32Array(nx * nz), id = [], pos = [], idx = [], cells = [], v = new Float32Array(8);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = j * W + i, Q = [q, q + 1, q + W, q + W + 1]; if (!Kn[Q[0]] || !Kn[Q[1]] || !Kn[Q[2]] || !Kn[Q[3]]) continue; const a = Math.min(K0[Q[0]], K0[Q[1]], K0[Q[2]], K0[Q[3]]) - 1, b = Math.max(K0[Q[0]] + Kn[Q[0]], K0[Q[1]] + Kn[Q[1]], K0[Q[2]] + Kn[Q[2]], K0[Q[3]] + Kn[Q[3]]), o = j * nx + i; I0[o] = a; In[o] = b - a + 1; IO[o] = id.length;
+  const W = nx + 1, K0 = new Int32Array(W * (nz + 1)), Kn = new Int32Array(W * (nz + 1)), O = new Int32Array(W * (nz + 1)), T = ROOM; let val = T.v, top = 0; for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const q = j * W + i, x = x0 + i * c, z = z0 + j * c, r = col(x, z, i, j); if (!r) continue; const a = Math.floor(r[0] / c), b = Math.ceil(r[1] / c); K0[q] = a; Kn[q] = b - a + 1; O[q] = top; if (top + b - a + 1 > val.length) { const w = new Float32Array(val.length * 2); w.set(val); T.v = val = w; } for (let k = a; k <= b; k++) val[top++] = f(x, k * c, z, q); }
+  const V = (q, k) => { const t = k - K0[q]; return t < 0 ? -1 : t >= Kn[q] ? 1 : val[O[q] + t]; }, I0 = new Int32Array(nx * nz), In = new Int32Array(nx * nz), IO = new Int32Array(nx * nz), id = [], pos = [], idx = [], cells = [], v = new Float32Array(8), Q = new Int32Array(4);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = j * W + i; if (!Kn[q] || !Kn[q + 1] || !Kn[q + W] || !Kn[q + W + 1]) continue; Q[0] = q; Q[1] = q + 1; Q[2] = q + W; Q[3] = q + W + 1; const a = Math.min(K0[Q[0]], K0[Q[1]], K0[Q[2]], K0[Q[3]]) - 1, b = Math.max(K0[Q[0]] + Kn[Q[0]], K0[Q[1]] + Kn[Q[1]], K0[Q[2]] + Kn[Q[2]], K0[Q[3]] + Kn[Q[3]]), o = j * nx + i; I0[o] = a; In[o] = b - a + 1; IO[o] = id.length;
     for (let k = a; k <= b; k++) { let m = 0; for (let e = 0; e < 8; e++) { v[e] = V(Q[(e & 1) + (e >> 2) * 2], k + (e >> 1 & 1)); if (v[e] < 0) m |= 1 << e; } if (m === 0 || m === 255) { id.push(-1); continue; }
       let x = 0, y = 0, z = 0, n = 0; for (const [p, r] of EDGES) if ((v[p] < 0) !== (v[r] < 0)) { const t = v[p] / (v[p] - v[r]); x += (p & 1) + ((r & 1) - (p & 1)) * t; y += (p >> 1 & 1) + ((r >> 1 & 1) - (p >> 1 & 1)) * t; z += (p >> 2) + ((r >> 2) - (p >> 2)) * t; n++; }
       id.push(pos.length / 3); pos.push(x0 + (i + x / n) * c, (k + y / n) * c, z0 + (j + z / n) * c); cells.push(i, k, j); } }
@@ -66,8 +68,8 @@ const ball = {}, sphere = d => ball[d] ||= (() => { const g = new THREE.Icosahed
 /** a block broken out of the cliff: flat faces that meet at blunt edges, some corners knocked off. d: how fine. Its points and triangles are pushed into `out` { pos, idx, shade } */
 export function block(out, x, y, z, s, seed, sy = 0.8, d = 2) {
   const { P, I } = sphere(d), R = rng(seed * 7919 + 13), pl = [], a0 = R() * 6.283, base = out.pos.length / 3; // first the six faces of a brick, out of square, then a few blows on its corners
-  for (let i = 0; i < 6; i++) { const t = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][i], e = () => (R() - 0.5) * 0.5, n = [t[0] + e(), t[1] + e() * 0.7, t[2] + e()], l = Math.hypot(...n); pl.push([n[0] / l, n[1] / l, n[2] / l, [0.92, 0.92, 0.70, 0.70, 0.74, 0.74][i] * (0.82 + R() * 0.3)]); }
-  for (let i = 0; i < 7; i++) { const a = R() * 6.283, h = R() * 1.5 - 0.6, l = Math.hypot(1, h); pl.push([Math.cos(a) / l, h / l, Math.sin(a) / l, 0.80 + R() * 0.24]); }
+  for (let i = 0; i < 6; i++) { const t = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][i], e = () => (R() - 0.5) * 0.5, n = [t[0] + e(), t[1] + e() * 0.7, t[2] + e()], l = len(...n); pl.push([n[0] / l, n[1] / l, n[2] / l, [0.92, 0.92, 0.70, 0.70, 0.74, 0.74][i] * (0.82 + R() * 0.3)]); }
+  for (let i = 0; i < 7; i++) { const a = R() * 6.283, h = R() * 1.5 - 0.6, l = len(1, h, 0); pl.push([Math.cos(a) / l, h / l, Math.sin(a) / l, 0.80 + R() * 0.24]); }
   const c = Math.cos(a0), sn = Math.sin(a0), tilt = (R() - 0.5) * 0.5; for (let i = 0; i < P.length; i += 3) { let k = 2; for (const q of pl) { const e = P[i] * q[0] + P[i + 1] * q[1] + P[i + 2] * q[2]; if (e > 0.05) k = Math.min(k, q[3] / e); } k *= s * 1.12 * (1 + 0.05 * noise3(P[i] * 3 + seed, P[i + 1] * 3, P[i + 2] * 3)); const px = P[i] * k, py = (P[i + 1] * k + px * tilt * 0.6) * sy / 0.8, pz = P[i + 2] * k; out.pos.push(x + px * c + pz * sn, y + py, z + pz * c - px * sn); out.shade.push(lerp(0.62, 1, smooth(-0.55, 0.15, P[i + 1])) * (0.92 + 0.12 * R())); }
   for (const i of I) out.idx.push(base + i); return out;
 }
@@ -76,7 +78,7 @@ export function block(out, x, y, z, s, seed, sy = 0.8, d = 2) {
 /** where the rock shows: 0 turf .. 1 cliff, on the grid of the island, and how much the ground leans (1 = flat) */
 export function bare(G, over) {
   if (G.bare) return G.bare; const { H, N, cell, ext, S } = G, lean = new Float32Array(N * N).fill(1), A = new Float32Array(N * N), B = new Float32Array(N * N), P0 = (S.plaza || -9) + 1.5, at = i => -ext + i * cell;
-  for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { const q = j * N + i; if (H[q] < -7) continue; const x = at(i), z = at(j), r = Math.hypot(x, z); if (r < P0) continue; const gx = (H[q + 1] - H[q - 1]) / (2 * cell), gz = (H[q + N] - H[q - N]) / (2 * cell), ny = lean[q] = 1 / Math.hypot(gx, 1, gz); let b = smooth(0.80, 0.62, ny); if (over) b = Math.max(b, over(x, z, H[q]));
+  for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { const q = j * N + i; if (H[q] < -7) continue; const x = at(i), z = at(j), r = len(x, 0, z); if (r < P0) continue; const gx = (H[q + 1] - H[q - 1]) / (2 * cell), gz = (H[q + N] - H[q - N]) / (2 * cell), ny = lean[q] = 1 / len(gx, 1, gz); let b = smooth(0.80, 0.62, ny); if (over) b = Math.max(b, over(x, z, H[q]));
     if (b < 0.5 && r > P0 + 3.5 && H[q] > 1.5 && G.calm[q] === 0) { const o = smooth(0.21, 0.29, fbm(x * 0.13 + S.seed, z * 0.13 - 4, 2)) * smooth(0.985, 0.94, ny); b = Math.max(b, o * 0.62); } A[q] = b * (G.calm[q] ? 0.3 : 1) * smooth(P0, P0 + 2, r) * (1 - smooth(0.25, 0.6, G.way[q])); }
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const q = j * N + i; B[q] = Math.max(A[q] * 0.999, (A[q - 1] + A[q + 1] + A[q - N] + A[q + N]) * 0.25, Math.max(A[q - 1], A[q + 1], A[q - N], A[q + N]) * 0.72); }
   return G.bare = { rock: B, lean };
@@ -88,17 +90,17 @@ export function crust(G, c, { wild = 1, big = 1 } = {}) {
   const { S } = G, B = G.bare, n = Math.ceil(G.ext * 2 / c), W = n + 1, HH = new Float32Array(W * W), LL = new Float32Array(W * W), RR = new Float32Array(W * W), near = new Uint8Array(W * W), x0 = -G.ext + 0.001, seed = S.seed % 13 + 1;
   for (let j = 1; j < n; j++) for (let i = 1; i < n; i++) { const q = j * W + i, r = read(B.rock, G, x0 + i * c, x0 + j * c); if (r < 0.03) continue; RR[q] = r; near[q] = 1; }
   const col = (x, z, i, j) => { const q = j * W + i; if (!near[q] && !(i && j && i < n && j < n && (near[q - 1] || near[q + 1] || near[q - W] || near[q + W] || near[q - W - 1] || near[q + W + 1] || near[q - W + 1] || near[q + W - 1]))) return null; const h = HH[q] = Math.max(-5, read(G.H, G, x, z)), l = LL[q] = clamp(read(B.lean, G, x, z), 0.16, 1);  return [h - 2.3 * wild / l - c, h + 0.6 / l + c]; };
-  const f = (x, y, z, q) => { const r = RR[q], w = smooth(0.15, 0.8, r); return (y - HH[q]) * LL[q] - face(x, y, z, seed, big) * lerp(0.45, wild, w) + lerp(0.75, 0, smooth(0.04, 0.55, r)) - (1 - w) * 0.12; };
+  const f = (x, y, z, q) => { const b = (y - HH[q]) * LL[q]; if (b > 0.62 || b < -2.2) return b; const r = RR[q], w = smooth(0.15, 0.8, r); return b - face(x, y, z, seed, big, c < 1.7) * lerp(0.45, wild, w) + lerp(0.75, 0, smooth(0.04, 0.55, r)) - (1 - w) * 0.12; };
   const g = net(c, x0, x0, n, n, col, f), shade = new Float32Array(g.pos.length / 3); for (let i = 0; i < shade.length; i++) { face(g.pos[i * 3], g.pos[i * 3 + 1], g.pos[i * 3 + 2], seed, big); const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2]; shade[i] = seen.shade * (1 + seen.fresh * 0.45) * lerp(0.66, 1, smooth(-0.1, 0.35, y - read(G.H, G, x, z) + (1 - clamp(read(B.lean, G, x, z) * 1.15)) * 2)); } g.shade = shade;
   // what lies under the turf or deep in the sea is thrown away
-  const deep = new Uint8Array(shade.length); for (let i = 0; i < deep.length; i++) { const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2]; if (y < -1.8 || read(B.rock, G, x, z) < 0.42 && y < read(G.H, G, x, z) - 0.22) deep[i] = 1; }
+  const deep = new Uint8Array(shade.length); for (let i = 0; i < deep.length; i++) { const x = g.pos[i * 3], y = g.pos[i * 3 + 1], z = g.pos[i * 3 + 2]; if (y < -1.8 || read(B.rock, G, x, z) < 0.42 && (read(G.H, G, x, z) - y) * read(B.lean, G, x, z) > 0.30) deep[i] = 1; }
   const keep = []; for (let i = 0; i < g.idx.length; i += 3) if (!(deep[g.idx[i]] && deep[g.idx[i + 1]] && deep[g.idx[i + 2]])) keep.push(g.idx[i], g.idx[i + 1], g.idx[i + 2]); g.idx = keep; return g;
 }
 /** what has fallen: blocks at the foot of the cliffs, on the land and in the shallows, and smaller ones along the beaches. far: only the largest */
 export function debris(G, count, fine) {
   const { H, N, cell, ext, S } = G, R = rng(S.seed * 313 + 5), B = G.bare.rock, out = { pos: [], idx: [], shade: [] }, big = { pos: [], idx: [], shade: [] }, e = Math.round(2.6 / cell), at = i => -ext + i * cell, foot = [], shore = [];
-  for (let j = e; j < N - e; j += 2) for (let i = e; i < N - e; i += 2) { const q = j * N + i, h = H[q]; if (h < -1.1 || h > 22 || B[q] > 0.5 || G.calm[q] || G.way[q] > 0.2 || G.top && G.top[q] > -50) continue; const x = at(i), z = at(j); if (S.plaza && Math.hypot(x, z) < S.plaza + 5) continue; const up = Math.max(H[q - e], H[q + e], H[q - e * N], H[q + e * N]) - h; if (up > 2.2) foot.push([x, z, h, up]); else if (h > -0.5 && h < 0.75) shore.push([x, z, h, 0]); }
-  const drop = (x, z, s) => { const u = Math.round((x + ext) / cell), v = Math.round((z + ext) / cell); if (u < 1 || v < 1 || u >= N - 1 || v >= N - 1) return; const h = H[v * N + u]; if (h < -2 || G.calm[v * N + u] || G.way[v * N + u] > 0.2) return; const sd = Math.floor(R() * 9000) + 1, sy = 0.6 + R() * 0.3; block(out, x, h + s * (0.16 + R() * 0.2), z, s, sd, sy, s > 0.95 ? fine : s > 0.45 ? 1 : 0); if (s > 0.8) block(big, x, h + s * 0.25, z, s, sd, sy, 1); };
+  for (let j = e; j < N - e; j += 2) for (let i = e; i < N - e; i += 2) { const q = j * N + i, h = H[q]; if (h < -1.1 || h > 22 || B[q] > 0.5 || G.calm[q] || G.way[q] > 0.2 || G.top && G.top[q] > -50) continue; const x = at(i), z = at(j); if (S.plaza && len(x, 0, z) < S.plaza + 5) continue; const up = Math.max(H[q - e], H[q + e], H[q - e * N], H[q + e * N]) - h; if (up > 2.2) foot.push([x, z, h, up]); else if (h > -0.5 && h < 0.75) shore.push([x, z, h, 0]); }
+  const drop = (x, z, s) => { const u = Math.round((x + ext) / cell), v = Math.round((z + ext) / cell); if (u < 1 || v < 1 || u >= N - 1 || v >= N - 1) return; const h = H[v * N + u]; if (h < -2 || G.calm[v * N + u] || G.way[v * N + u] > 0.2) return; const sd = Math.floor(R() * 9000) + 1, sy = 0.6 + R() * 0.3; block(out, x, h + s * (0.16 + R() * 0.2), z, s, sd, sy, s > 1.1 ? fine : s > 0.55 ? 1 : 0); if (s > 0.85) block(big, x, h + s * 0.25, z, s, sd, sy, 1); };
   for (let i = 0; i < count && foot.length; i++) { const [x, z, , up] = foot[Math.floor(R() * foot.length)], s = 0.35 + Math.pow(R(), 2.2) * Math.min(1.5, up * 0.28); drop(x, z, s); for (let k = Math.floor(R() * 4); k > 0; k--) { const a = R() * 6.283, d = s * (1.1 + R() * 1.1); drop(x + Math.cos(a) * d, z + Math.sin(a) * d, s * (0.22 + R() * 0.3)); } }
   for (let i = 0; i < count * 0.35 && shore.length; i++) { const [x, z] = shore[Math.floor(R() * shore.length)], s = 0.22 + Math.pow(R(), 3) * 0.75; drop(x, z, s); for (let k = Math.floor(R() * 4); k > 0; k--) { const a = R() * 6.283, d = s * 1.3 + R() * 0.9; drop(x + Math.cos(a) * d, z + Math.sin(a) * d, s * (0.3 + R() * 0.4)); } }
   return [out, big];
