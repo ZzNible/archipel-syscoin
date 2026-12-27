@@ -17,7 +17,7 @@ export const text = {
     a3: 'Elle tient. Ce repère, proposé par le mineur, s’appelle [[btcprev|BTCPREV]].',
 
     a4: 'Un mineur peut mentir. Chaque Sentry vérifie donc, avec son propre nœud Bitcoin.',
-    a5: 'À toi de jouer au Sentry. Le bloc proposé est dans la chaîne Bitcoin, au-dessus de l’ancien repère.',
+    a5: 'À toi de jouer au Sentry. Le bloc proposé est dans la chaîne Bitcoin, après l’ancien repère.',
     o2: 'Vote : avancer le repère, ou garder l’ancien ?',
     l1: 'Avancer',
     l2: 'Garder',
@@ -55,7 +55,7 @@ export const text = {
     a3: 'It holds. This landmark, put forward by the miner, is called [[btcprev|BTCPREV]].',
 
     a4: 'A miner can lie. So every Sentry checks, with its own Bitcoin node.',
-    a5: 'Your turn to be a Sentry. The proposed block is in the Bitcoin chain, above the old landmark.',
+    a5: 'Your turn to be a Sentry. The proposed block is in the Bitcoin chain, after the old landmark.',
     o2: 'Vote: advance, or keep the old landmark?',
     l1: 'Advance',
     l2: 'Keep',

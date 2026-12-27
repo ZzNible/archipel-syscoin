@@ -42,7 +42,7 @@ export const text = {
 
     o6: 'Appuie, et relâche au troisième phare',
     e9: 'Pas encore. Il faut trois phares sur quatre.',
-    v9: 'Verrouillé : notre perle, et tout ce qu’il y a dessous.',
+    v9: 'Verrouillé : notre paiement, et tous les blocs d’avant.',
     v10: 'Voilà la branche plus lourde… Refusée. Un verrou passe avant le travail.',
 
     v11: 'J’ai promis. Plus personne ne peut effacer ton paiement : à toi d’ouvrir la coupole.',
@@ -82,7 +82,7 @@ export const text = {
     v4: 'Here’s our block’s violet twin. Its fingerprint was already in our block before the hammer fell.',
     v5: 'The greenhouse and the anchor? They do other jobs. A simple payment doesn’t need them.',
 
-    v6: 'One block already sits on top of your payment. Shall I open?',
+    v6: 'One block has already come after your payment. Shall I open?',
     o4: 'Answer Astra: open, or wait?',
     l1: 'Open',
     l2: 'Wait',
@@ -97,7 +97,7 @@ export const text = {
 
     o6: 'Press, and let go at the third lighthouse',
     e9: 'Not yet. It takes three lighthouses out of four.',
-    v9: 'Locked: our pearl, and everything below it.',
+    v9: 'Locked: our payment, and every block before it.',
     v10: 'Here comes the heavier branch… Refused. A lock outranks work.',
 
     v11: 'A promise is a promise. Nobody can erase your payment now: go ahead, open the dome.',

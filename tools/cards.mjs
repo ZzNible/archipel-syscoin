@@ -9,6 +9,7 @@ const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable
 for (const k of which) {
   const p = await (await b.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 })).newPage(); p.on('pageerror', e => console.log('ERR', e.stack));
   await p.goto('file://' + path.resolve('dist/' + nm) + `?test=1&q=high&lang=fr${k === 'express' ? '#express' : ''}`); await p.waitForFunction('window.__game?.clock||window.__lastError', null, { timeout: 90000 });
+  if (k === 'express') await p.evaluate(() => Object.defineProperty(__game.ui, 'clearing', { configurable: true, get: () => [0.52, 0.99, 0.02, 0.98, 0.9] })); /* the scene moves beside the words */
   await p.evaluate(t => new Promise(r => { const g = __game, t0 = g.time; g.noRender = true; const f = () => { const d = g.ui.dlg; if (d?.done) g.ui.$('#dlg')?.click(); if (g.time - t0 >= t) r(); else requestAnimationFrame(f); }; f(); }), +opt('at', k === 'card' ? 3 : 9));
   await p.evaluate(([h, fr, en, small, js]) => {
     const g = __game; if (js) (0, eval)(js); const s = document.createElement('style'), d = document.createElement('div'); d.id = 'lk'; d.innerHTML = `<b>${h.replace(', ', ',<br>').replace('Archipel ', 'Archipel<br>')}</b><p>${fr}</p><p>${en}</p><small>${small}</small>`;
