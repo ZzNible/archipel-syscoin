@@ -1,7 +1,8 @@
 // Block mail: a parcel goes from one island to another, and tells a true thing about what travels there. The logbook asks for it: only then does its buoy
 // come out of the water, and it goes back down when the parcel is on board. Never more than one mailbox on the sea.
-import { THREE, G, Builder, xf, mesh } from './core/kit.js';
-import { patch } from './core/env.js';
+import { THREE, mesh } from './core/kit.js';
+import { mailboxGeo, parcelGeo } from './flight_things.js';
+import { thingMat } from './flight_hull.js';
 import { ISLES, ORDER, heightAt } from './world.js';
 import { MAIL } from './flight_text.js';
 import { damp } from './core/noise.js';
@@ -10,19 +11,11 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 
 /** the mail buoy of an island: on the water, near its landing side */
 export function buoyAt(k) { const I = ISLES[k]; for (const da of [-38, 38, -52, 52, -24, 24, -70, 70]) for (const q of [1.12, 1.22, 1.34]) { const a = (I.face + da) * RAD, x = I.p[0] + Math.cos(a) * I.r * q, z = I.p[1] + Math.sin(a) * I.r * q; let h = -10; for (let i = 0; i < 8; i++) h = Math.max(h, heightAt(x + Math.cos(i * 0.785) * 5, z + Math.sin(i * 0.785) * 5)); if (h < -1.2) return V3(x, 0, z); } const a = I.face * RAD; return V3(I.p[0] + Math.cos(a) * I.r * 1.4, 0, I.p[1] + Math.sin(a) * I.r * 1.4); }
 
-/** a floating mailbox, five metres high: a round porcelain float, a post of light oak, a white box with one blue line */
-function buoy() {
-  const b = new Builder(), P = [[0, -0.75], [1.1, -0.7], [1.72, -0.35], [1.9, 0.05], [1.74, 0.34], [1.2, 0.5], [0.5, 0.56], [0, 0.58]].map(q => new THREE.Vector2(...q)); b.add(new THREE.LatheGeometry(new THREE.SplineCurve(P).getPoints(26), 44), '#f8f3e9'); b.add(new THREE.TorusGeometry(1.86, 0.05, 10, 56).rotateX(Math.PI / 2), '#4a93ff', xf(0, 0.12, 0));
-  b.add(new THREE.CylinderGeometry(0.075, 0.1, 2.5, 20), '#d9b98c', xf(0, 1.75, 0)); b.add(G.rbox(1.02, 0.86, 1.34, 0.2, 5), '#fdfaf3', xf(0, 3.3, 0)); b.add(G.rbox(0.6, 0.075, 0.05, 0.022, 3), '#4a93ff', xf(0, 3.42, 0.665)); return b.build().userData.lit.geometry;
-}
-/** a parcel: a small box of pale wood, one white band */
-function parcel() { const b = new Builder(); b.add(G.rbox(1.05, 0.84, 1.05, 0.13, 5), '#e6cda3'); b.add(G.rbox(1.075, 0.865, 0.2, 0.09, 4), '#fdfaf3'); return b.build().userData.lit.geometry; }
-
 export class Mail {
   constructor(app) {
-    this.app = app; this.g = new THREE.Group(); app.scene.add(this.g); this.hold = false; this.load = null; /** the island whose parcel was asked for */ this.wait = null; this.at = {}; for (const k of ORDER) this.at[k] = buoyAt(k); const M = this.M = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), { rim: 0.12 }), box = parcel();
+    this.app = app; this.g = new THREE.Group(); app.scene.add(this.g); this.hold = false; this.load = null; /** the island whose parcel was asked for */ this.wait = null; this.at = {}; for (const k of ORDER) this.at[k] = buoyAt(k); const M = this.M = thingMat(), box = parcelGeo();
     // two mailboxes are enough: the one that gives, the one that receives
-    const geo = buoy(); this.buoys = [0, 1].map(() => { const m = mesh(geo, M, {}); m.visible = false; m.userData.noPick = true; this.g.add(m); return { m, k: 0, on: null, key: null }; }); this.box = mesh(box, M, { receive: false }); this.box.visible = false; this.g.add(this.box);
+    const geo = mailboxGeo(); this.buoys = [0, 1].map(() => { const m = mesh(geo, M, {}); m.visible = false; m.userData.noPick = true; this.g.add(m); return { m, k: 0, on: null, key: null }; }); this.box = mesh(box, M, { receive: false }); this.box.visible = false; this.g.add(this.box);
     this.cargo = mesh(box, M, { receive: false }); this.cargo.scale.setScalar(0.5); this.cargo.position.y = 0.1; this.cargo.visible = false; app.player.g.cargo.add(this.cargo);
   }
   /** the mail starts once a first island is lit: nothing to deliver to a chain that sleeps, and one thing to learn at a time */

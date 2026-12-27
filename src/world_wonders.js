@@ -11,6 +11,8 @@ import { leafMat } from './world_mat.js';
 import { Site, G, at, lathe, WOOD, STONE, WHITE, CABLE } from './world_build.js';
 import { crystals } from './world_places.js';
 import { rainbow } from './world_life.js';
+import { bottle } from './flight_things.js';
+import { thingMat } from './flight_hull.js';
 import { STACKS } from './world.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h), TAU = Math.PI * 2, here = {};
@@ -132,7 +134,7 @@ export function buildWonders(W, level) { grove = W.forest; all = W; W.wonders = 
   }
   // ----- the bottle -----
   {
-    const g = setIn(W, 'bouteille', P.bottle[0], 0, P.bottle[1]), prof = [[0, -2.4], [0.78, -2.35], [0.86, -2.1], [0.86, 0.6], [0.8, 0.95], [0.6, 1.32], [0.38, 1.6], [0.3, 1.95], [0.28, 2.35], [0.36, 2.4], [0.36, 2.62], [0.26, 2.64]].map(q => new THREE.Vector2(q[0], q[1])), glass = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), mistMat('#bfeee2', 0.9, 0.62)), k = new Site('tiny', new THREE.Group(), W, level); glass.name = 'verre'; k.b.add(G.cyl(0.25, 0.22, 0.55, 20), WOOD, xf(0, 2.45, 0), 'wood'); k.b.add(G.cyl(0.36, 0.36, 2.2, 28), PAL.paper, xf(0, -1.7, 0), 'paper'); k.b.add(G.tor(0.375, 0.035, 8, 36).rotateX(Math.PI / 2), PAL.brass, xf(0, -0.6, 0), 'brass'); const b = k.b.build(); const t = new THREE.Group(); t.add(b, glass); t.scale.setScalar(1.5); g.add(t); W.ups.push((dt, T, app) => { const y = app.sea?.heightAt?.(g.position.x, g.position.z) ?? 0; g.position.set(P.bottle[0] + Math.sin(T * 0.05) * 9, y + 0.55 + Math.sin(T * 0.8) * 0.16, P.bottle[1] + Math.cos(T * 0.037) * 9); g.rotation.y = T * 0.06; t.rotation.set(1.05 + Math.sin(T * 0.9) * 0.1, 0, Math.sin(T * 0.7) * 0.16); here.bottle = g.position.clone().setY(1.6); }); W.halos = [[P.bottle, 1.5]]; cull(W, g, 12, 170);
+    const g = setIn(W, 'bouteille', P.bottle[0], 0, P.bottle[1]), t = bottle(thingMat()); t.scale.setScalar(1.15); g.add(t); W.ups.push((dt, T, app) => { const y = app.sea?.heightAt?.(g.position.x, g.position.z) ?? 0; g.position.set(P.bottle[0] + Math.sin(T * 0.05) * 9, y + 0.10 + Math.sin(T * 0.8) * 0.12, P.bottle[1] + Math.cos(T * 0.037) * 9); g.rotation.y = T * 0.06; t.rotation.set(1.30 + Math.sin(T * 0.9) * 0.07, 0, Math.sin(T * 0.7) * 0.16); here.bottle = g.position.clone().setY(1.6); }); W.halos = [[P.bottle, 1.5]]; cull(W, g, 12, 170);
   }
   // ----- the ship of mist -----
   {

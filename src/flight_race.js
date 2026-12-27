@@ -3,6 +3,8 @@
 import { THREE } from './core/kit.js';
 import { ISLES, ORDER, heightAt } from './world.js';
 import { patch } from './core/env.js';
+import { hoopGeo } from './flight_things.js';
+import { thingMat } from './flight_hull.js';
 import { clamp, lerp } from './core/noise.js';
 import { ghostSkiff } from './flight_skiff.js';
 import { clock } from './flight_ui.js';
@@ -41,8 +43,8 @@ const LIGHT = [1, 0.42, 0.16], ICE = '#8ec5ff';
 export class Regatta {
   constructor(app, given) {
     this.app = app; this.ids = [...ORDER, 'tour']; this.given = given; this.c = {}; this.g = new THREE.Group(); app.scene.add(this.g); this.on = false; const N = this.N = 30;
-    // a gate: one slender hoop of porcelain, and inside it a hair of light. Two draw calls for the whole course
-    this.hoop = new THREE.InstancedMesh(new THREE.TorusGeometry(RING, 0.135, 14, 112), patch(new THREE.MeshStandardMaterial({ color: '#fbf7ee', roughness: 0.42 }), { rim: 0.15 }), N); this.lamps = new THREE.InstancedMesh(new THREE.TorusGeometry(RING - 0.21, 0.052, 8, 112), patch(new THREE.MeshBasicMaterial({ color: '#ffffff' }), { rim: 0 }), N); for (const m of [this.hoop, this.lamps]) { m.frustumCulled = false; m.count = 0; m.userData.noPick = true; this.g.add(m); } this.lamps.setColorAt(0, new THREE.Color('#fff'));
+    // a gate: one hoop of ash wound with pale rope, small pennants on it, and inside it a hair of light. Two draw calls for the whole course
+    this.hoop = new THREE.InstancedMesh(hoopGeo(RING), thingMat(), N); this.lamps = new THREE.InstancedMesh(new THREE.TorusGeometry(RING - 0.21, 0.045, 6, 96), patch(new THREE.MeshBasicMaterial({ color: '#ffffff' }), { rim: 0 }), N); for (const m of [this.hoop, this.lamps]) { m.frustumCulled = false; m.count = 0; m.userData.noPick = true; this.g.add(m); } this.lamps.setColorAt(0, new THREE.Color('#fff'));
     // the way from one ring to the next: small lights that run ahead, like bubbles on a current
     this.M = 22; this.way = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 16, 12), patch(new THREE.MeshBasicMaterial({ color: new THREE.Color('#e6f3ff').multiplyScalar(1.35) }), { rim: 0 }), this.M); this.way.frustumCulled = false; this.way.visible = false; this.g.add(this.way);
     this.ghost = ghostSkiff(); this.ghost.visible = false; this.g.add(this.ghost); this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.col = new THREE.Color(); this.arrow = document.createElement('div'); this.arrow.style.cssText = 'position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px;display:none;background:#fff;clip-path:polygon(50% 8%,94% 88%,50% 66%,6% 88%);filter:drop-shadow(0 2px 8px #0b2a5a66)'; app.flight.hud.el.append(this.arrow);
