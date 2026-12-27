@@ -19,8 +19,8 @@ export class Swing extends THREE.Mesh {
       OVER(vec3(1.0), FILL(track)*0.98*end);
       OVER(vec3(1.0), FILL(wide - 0.013)); OVER(mix(blue, vec3(0.10, 0.42, 1.0), 0.55*uIn.x + 0.6*uFlash + 0.7*uCall), FILL(wide));
       OVER(vec3(1.0), FILL(heart - 0.017)); OVER(mix(amber, vec3(1.0, 0.34, 0.03), 0.70*uIn.y + 0.4*uFlash), FILL(heart));
-      // the light that the needle leaves behind it
-      float back = (uN - a)*sign(uV), len = 0.05 + 0.030*abs(uV); OVER(vec3(1.0), smoothstep(len, 0.0, back)*step(0.0, back)*FILL(abs(r - 1.0) - 0.028)*0.55);
+      // the light that the needle leaves behind it: none when it rests
+      float back = (uN - a)*sign(uV), len = 0.05 + 0.030*abs(uV); OVER(vec3(1.0), smoothstep(len, 0.0, back)*step(0.0, back)*FILL(abs(r - 1.0) - 0.028)*0.55*step(1e-3, abs(uV)));
       // where the last strike fell: a stroke that stays a moment, and a wave that leaves the arc
       if (old < 1.0) { vec3 mc = uMark.y > 1.5 ? amber : uMark.y > 0.5 ? blue : vec3(0.16, 0.19, 0.26); float g = 1.0 - old, m = ray(p, uMark.x, 0.90, 1.10); if (uMark.y > 0.5) { float w = abs(r - 1.0 - 0.05 - 0.11*(1.0 - g*g)) - 0.012*g; OVER(mc, FILL(w)*smoothstep(uT.y*1.15, uT.y*0.5, abs(a - uT.x))*g*0.9); } OVER(vec3(1.0), FILL(m - 0.024)*g); OVER(mc, FILL(m - 0.012)*g); }
       OVER(vec3(1.0), FILL(nd - fine - 0.011)); OVER(night, FILL(nd - fine)); A *= uK; if (A < 0.004) discard; gl_FragColor = vec4(c, A); }` }));
