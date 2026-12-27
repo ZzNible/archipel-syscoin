@@ -2,17 +2,21 @@
 import { bake } from './render_bake.js';
 import { current } from './quality.js';
 import { KEY } from './save.js';
+import { THREE } from './kit.js';
+import { Block, Lock } from './stage.js';
 
 /** words that only this file shows */
 export const WORDS = {
-  fr: { lost: 'L’image revient dans un instant', lostText: 'L’appareil a repris la carte graphique pour autre chose. Ta partie t’attend, rien n’est perdu.', reload: 'Recharger la page', langLive: 'La partie recommencera. Touche encore pour changer de langue.', pad: 'Sur une île, il faut une souris ou un doigt. **Y** montre le geste, et **Y** encore le fait pour toi.' },
-  en: { lost: 'The picture will be back in a moment', lostText: 'Your device has taken the graphics card back for something else. Your game is waiting, nothing is lost.', reload: 'Reload the page', langLive: 'The game will start again. Tap once more to change the language.', pad: 'On an island you need a mouse or a finger. **Y** shows the move, and **Y** again does it for you.' },
+  fr: { lost: 'L’image revient dans un instant', lostText: 'L’appareil a repris la carte graphique pour autre chose. Ta partie t’attend, rien n’est perdu.', reload: 'Recharger la page', langLive: 'La partie recommencera. Touche encore pour changer de langue.', pad: '**A** fait le geste, les flèches choisissent. **Y** montre quoi faire.' },
+  en: { lost: 'The picture will be back in a moment', lostText: 'Your device has taken the graphics card back for something else. Your game is waiting, nothing is lost.', reload: 'Reload the page', langLive: 'The game will start again. Tap once more to change the language.', pad: '**A** does the move, the arrows choose. **Y** shows what to do.' },
 };
 
+/** a piece of glass or a lock that fades is drawn by a second copy of its shader: these are never seen, they only keep both copies ready */
+let spare = null; const pair = () => { const g = spare = new THREE.Group(), b = new Block(), l = new Lock(); g.add(new Block(), b.fade(0.5), l.set(1).clip(1).fade(0.5)); return g; };
 /** prepares the shaders of everything in the scene, for the picture they will really be drawn into: the lens works on a picture of its own, which needs other shaders than the screen */
 export function warm(app) {
   const r = app.renderer, P = app.post, q = current(); if (app.noRender || app.lost || r.getContext().isContextLost()) return;
-  const old = r.getRenderTarget(), lens = P.on && q.post; if (lens && (!P.all || P.q !== q)) P.build(q); app.lamps?.level(); if (lens) r.setRenderTarget(P.rt); try { r.compile(app.scene, app.camera); } finally { r.setRenderTarget(old); }
+  const old = r.getRenderTarget(), lens = P.on && q.post; if (lens && (!P.all || P.q !== q)) P.build(q); app.lamps?.level(); if (lens) r.setRenderTarget(P.rt); try { r.compile(app.scene, app.camera); r.compile(spare || pair(), app.camera, app.scene); } finally { r.setRenderTarget(old); }
 }
 
 /** a challenge is being played, or counts down */

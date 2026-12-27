@@ -112,7 +112,7 @@ export class Block extends THREE.Group {
   /** an open block: its lid waits above it, a little tilted. 1 = open, 0 = closed */
   open(k = 1) { if (!this.lid) { if (k <= 0) return this; const l = this.lid = new THREE.Mesh(once('st-lid', () => new RoundedBoxGeometry(1, 0.10, 1, 5, 0.05)), once('st-lidm', () => patch(new THREE.MeshLambertMaterial({ color: '#dcebff', transparent: true, depthWrite: false }), { rim: 0, local: true, key: 'lid', extraFrag: `{ float nv = clamp(abs(dot(sysN, sysV)), 0.0, 1.0), fz = pow(1.0 - nv, 2.0); vec3 rf = reflect(sysV, sysN), sk = skyBase(normalize(vec3(rf.x, abs(rf.y) + 0.05, rf.z))); float e = smoothstep(0.90, 0.40, max(abs(vON.x), max(abs(vON.y), abs(vON.z)))), hl = pow(max(dot(rf, uKeyDir), 0.0), 120.0); outgoingLight = mix(vec3(0.72, 0.86, 1.05)*mix(0.55, 1.0, 1.0 - uNight), sk, 0.35 + 0.4*fz) + vec3(0.10, 0.22, 0.42)*e + uKeyCol*hl*0.35; diffuseColor.a = clamp(0.30 + 0.30*fz + 0.55*e + hl, 0.0, 0.95); }` }))); l.renderOrder = 3; this.add(l); } const s = this.size, e = clamp(k); this.lid.visible = e > 0.004; this.lid.scale.setScalar(s * 1.002); this.lid.position.set(0.12 * s * e, s * (0.45 + 0.44 * e), -0.10 * s * e); this.lid.rotation.set(0.16 * e, 0, -0.16 * e); return this; }
   /** 0 = there, 1 = gone in the light */
-  fade(k) { this.u.uFade.value = clamp(k); const on = k > 0.002; if (this.m.transparent !== on) { this.m.transparent = on; this.m.needsUpdate = true; } this.visible = k < 0.995; if (this.eyes) this.eyes.visible = k < 0.4; return this; }
+  fade(k) { this.u.uFade.value = clamp(k); const on = k > 0.002; this.m.transparent = on; /* the same shader draws both: nothing to prepare again */ this.visible = k < 0.995; if (this.eyes) this.eyes.visible = k < 0.4; return this; }
   /** colour between two kinds of glass */
   tint(kind, k = 1) { const from = (this.from ||= GLASS[this.glass].map(C)), to = GLASS[kind].map(C); ['uA', 'uB', 'uC'].forEach((q, i) => this.u[q].value.lerpColors(from[i], to[i], k)); if (k >= 1) { this.glass = kind; this.from = null; } return this; }
   /** the thread goes through: axis 'x' or 'y' */
@@ -131,7 +131,9 @@ export class Lock extends THREE.Group {
   /** 0 = open, 1 = the ring is complete (it grows from the back towards the clasp) */
   set(k) { this.u.value = clamp(k); this.ring.visible = k > 0.002; return this; }
   clip(k) { this.clasp.visible = k > 0.01; this.clasp.scale.setScalar(Math.max(0.001, k) * this.R); return this; }
-  dispose() { this.m.dispose(); this.clasp.material.dispose(); }
+  /** 0 = there, 1 = gone */
+  fade(k) { for (const m of [this.m, this.clasp.material, this.clasp.children[0].material]) { if (!m.transparent) { m.transparent = true; m.needsUpdate = true; } m.opacity = 1 - clamp(k); } this.visible = k < 0.995; return this; }
+  dispose() { this.m.dispose(); this.clasp.material.dispose(); this.clasp.children[0].material.dispose(); }
 }
 
 // ---------- payments ----------
@@ -209,7 +211,7 @@ export class Chain extends THREE.Group {
 
 // ---------- the stage of a chapter ----------
 export class Stage {
-  constructor(ctx) { this.ctx = ctx; this.g = new THREE.Group(); ctx.add(this.g); this.tags = []; this.safe = null; this.floor = 0; this.shades = new Set(); this.under = new THREE.Group(); ctx.app.scene.add(this.under); ctx.on(() => this._shade()); ctx.offs.push(() => { this.g.traverse(o => o !== this.g && o.dispose && (o.isBlock || o.isThread || o.isLock || o.isPrint || o.isLanterns || o.isKey || o.isPearl || o.isHammer) ? o.dispose() : 0); for (const q of this.shades) q.material.dispose(); this.under.removeFromParent(); }); }
+  constructor(ctx) { this.ctx = ctx; this.g = new THREE.Group(); ctx.add(this.g); this.tags = []; this.safe = null; this.floor = 0; this.shades = new Set(); this.under = new THREE.Group(); ctx.app.scene.add(this.under); ctx.on(() => this._shade()); ctx.offs.push(() => { this.g.traverse(o => o !== this.g && o.dispose && (o.isBlock || o.isThread || o.isLock || o.isPrint || o.isLanterns || o.isKey || o.isPearl || o.isHammer || o.isBasin) ? o.dispose() : 0); for (const q of this.shades) q.material.dispose(); this.under.removeFromParent(); }); }
   /** the light that falls through a block on the ground (S.floor = its height on the stage, null = no ground) */
   cast(b) { for (const q of this.shades) if (q.b === b) return b; const q = new Shade(b); this.shades.add(q); this.under.add(q); return b; }
   _shade() { if (this.floor == null) { this.under.visible = false; return; } this.under.visible = true; const y = this.ctx.stage.localToWorld(new THREE.Vector3(0, this.floor, 0)).y; for (const q of this.shades) if (!q.tick(y)) { q.removeFromParent(); q.material.dispose(); this.shades.delete(q); } }
@@ -246,7 +248,7 @@ export class Stage {
     const rig = this.ctx.app.rig, P = this.corners(what, pad), solve = () => {
       const a = { ...this.area(), ...area }, asp = this.ctx.app.camera.aspect, ty = Math.tan(fov * Math.PI / 360), tx = ty * asp, b = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)), r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), u = new THREE.Vector3().crossVectors(b, r), mid = (p, q) => [(p + q) / 2 - (q - p) / 2 * fill, (p + q) / 2 + (q - p) / 2 * fill], [x0, x1] = mid(a.x0, a.x1), [y0, y1] = mid(a.y0, a.y1), X = [2 * x0 - 1, 2 * x1 - 1], U = [1 - 2 * y1, 1 - 2 * y0], Q = P.map(p => [p.dot(r), p.dot(u), p.dot(b)]);
       const room = (D, i, k, L) => { let lo = -1e9, hi = 1e9; for (const q of Q) { const d = D - q[2]; if (d < 0.5) return null; lo = Math.max(lo, q[i] - L[1] * k * d); hi = Math.min(hi, q[i] - L[0] * k * d); } return [lo, hi]; }; let lo = 0.5, hi = 400; for (let i = 0; i < 44; i++) { const D = (lo + hi) / 2, h = room(D, 0, tx, X), v = room(D, 1, ty, U); if (h && v && h[0] <= h[1] && v[0] <= v[1]) hi = D; else lo = D; } const D = Math.max(hi, min, Math.max(...Q.map(q => q[2])) + 1.5 / (2 * Math.min(tx, ty) * big)), h = room(D, 0, tx, X), v = room(D, 1, ty, U), cx = (h[0] + h[1]) / 2, cy = (v[0] + v[1]) / 2, zm = Q.reduce((s, q) => s + q[2], 0) / Q.length, eye = r.clone().multiplyScalar(cx).addScaledVector(u, cy).addScaledVector(b, D); return { pos: eye, look: eye.clone().addScaledVector(b, -(D - zm)), fov }; };
-    const f = solve(), box = { solve, safe: true }; if (soft) { const m = P.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(P.length), r = Math.max(...P.map(p => Math.abs(p.z - m.z))); this.ctx.app.post?.focus?.(this.ctx.stage.localToWorld(m), { range: 3.4 + r, blur: soft }); } return this.ctx.cam._go(f.pos, f.look, f.fov, 0, dur, ease, box);
+    const f = solve(), box = { solve, safe: true }; this.ctx.dir.rest = null; if (soft) { const m = P.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(P.length), r = Math.max(...P.map(p => Math.abs(p.z - m.z))); const at = this.ctx.stage.localToWorld(m), o = { range: 3.4 + r, blur: soft }; this.ctx.dir.rest = [at, o]; this.ctx.app.post?.focus?.(at, o); } return this.ctx.cam._go(f.pos, f.look, f.fov, 0, dur, ease, box);
   }
   /**
    * A picture composed like on the storyboard: places in % of the free area of the screen (x to the right, y down), one pair for a phone held upright, one for a wide screen.

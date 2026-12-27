@@ -16,9 +16,6 @@ export const HULLS = { bois: ['#d9b588', '#c6a260', '#f8f4ec', 1], ivoire: ['#ef
 /** the wake: a thin line of foam, and what flies out of it. n: how much of it */
 export const TRAILS = { lueurs: { kind: 0, c: ['#ffffff', '#eef8fb'], add: 0, grav: -1.6, size: 0.09, n: 0.45, k: 1 }, bulles: { kind: 2, c: ['#e4f5fb', '#ffffff', '#cfeef0'], grav: 0.6, size: 0.3, n: 0.5, k: 1 }, feuilles: { kind: 5, c: ['#a9c487', '#c7d9a4', '#8fb08a'], add: 0, grav: -0.8, size: 0.27, spin: 3, n: 0.45, k: 1 }, petales: { kind: 3, c: ['#f8d5d2', '#ffffff', '#f1b9b6'], add: 0, grav: -0.7, size: 0.26, spin: 3, n: 0.5, k: 1 }, papier: { kind: 7, c: ['#ffffff', '#dcecf6', '#f3ead9'], add: 0, grav: -1, size: 0.19, spin: 6, n: 0.45, k: 1 }, etoiles: { kind: 1, c: ['#ffffff', '#dbe8ff'], size: 0.27, spin: 2, n: 0.45 } };
 
-/** the lantern and the pennants have left the boat; the boatyard still knows their names */
-export const LAMPS = {}, FLAGS = {};
-
 // ---------- the sail ----------
 const SAIL = { y0: 1.9, y1: 4.5, w: 1.95 }, chord = s => SAIL.w * Math.pow(Math.max(0, 1 - Math.pow(s, 2.15)), 0.6);
 /** the mast bends backwards like a reed */

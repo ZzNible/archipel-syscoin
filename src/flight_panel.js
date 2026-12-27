@@ -6,7 +6,7 @@ import { UI } from './content/ui.js';
 import { ORDER } from './world.js';
 import { MAIL } from './flight_text.js';
 import { RANKS, YARD } from './flight_progress.js';
-import { HULLS, LAMPS, TRAILS, FLAGS, SAILS } from './flight_skiff.js';
+import { HULLS, TRAILS, SAILS } from './flight_skiff.js';
 import { clamp, damp } from './core/noise.js';
 
 const css = c => typeof c === 'string' ? c : '#' + new THREE.Color(c).getHexString();
@@ -22,9 +22,7 @@ const PALART = {
 const SWATCH = {
   sail: id => x => { x.save(); x.scale(58 / 512, 50 / 512); x.beginPath(); x.rect(0, 0, 512, 512); x.clip(); SAILS[id](x, 512); x.restore(); },
   hull: id => x => { const [w, b, p] = HULLS[id]; x.fillStyle = css(p); x.fillRect(0, 0, 58, 22); x.fillStyle = css(b); x.fillRect(0, 20, 58, 5); x.fillStyle = css(w); x.fillRect(0, 25, 58, 25); },
-  lamp: id => x => { x.fillStyle = '#16264a'; x.fillRect(0, 0, 58, 50); const c = LAMPS[id] === 'aurora' ? ['#7dffd0', '#b48bff'] : [css(LAMPS[id]), css(LAMPS[id])], g = x.createRadialGradient(29, 25, 2, 29, 25, 24); g.addColorStop(0, '#fff'); g.addColorStop(0.35, c[0]); g.addColorStop(0.7, c[1] + '88'); g.addColorStop(1, c[1] + '00'); x.fillStyle = g; x.fillRect(0, 0, 58, 50); },
   trail: id => x => { x.fillStyle = '#5f8bd0'; x.fillRect(0, 0, 58, 50); const C = TRAILS[id].c; for (let i = 0; i < 9; i++) { x.fillStyle = css(C[i % C.length]); x.beginPath(); const r = 1.5 + i * 0.62; x.arc(6 + i * 5.7, 36 - i * 3 + Math.sin(i * 2) * 4, r, 0, 7); x.fill(); } },
-  flag: id => x => { const C = FLAGS[id]; x.strokeStyle = '#93a3bb'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(0, 10); x.quadraticCurveTo(29, 20, 58, 10); x.stroke(); for (let i = 0; i < 5; i++) { x.fillStyle = css(C[i]); x.beginPath(); x.moveTo(3 + i * 11, 13); x.lineTo(13 + i * 11, 13); x.lineTo(8 + i * 11, 32); x.fill(); } },
   pal: id => PALART[id],
 };
 
@@ -66,7 +64,7 @@ export class Panel {
   }
   /** the boat turns in the evening light; the camera shows the part that is being chosen */
   yardCam(dt, t) {
-    const y = this.yard, A = this.app, P = A.player, cam = A.camera, port = innerHeight > innerWidth, w = innerWidth, h = innerHeight, V = { sail: [2.5, 9.6, 2.2, 1.6], hull: [1.0, 8.6, 0.6, 0.1], lamp: [0.75, 7.2, 1.7, 0.9], trail: [3.0, 11, 2.6, 0.4], flag: [3.35, 8.6, 3.0, 1.5], pal: [2.3, 11, 2.0, 1.2] }[y.cat]; y.t += dt; const k = A.reduced ? 0 : Math.sin(y.t * 0.35) * 0.5; y.az = damp(y.az ?? V[0], V[0] + k, 2.4, dt); y.d = damp(y.d ?? 14, V[1], 2.4, dt); y.h = damp(y.h ?? 3, V[2], 2.4, dt); y.ly = damp(y.ly ?? 1, V[3], 2.4, dt); const a = P.yaw + y.az, D = y.d * (port ? 1.75 : h < 480 ? 1.12 : 1.15);
+    const y = this.yard, A = this.app, P = A.player, cam = A.camera, port = innerHeight > innerWidth, w = innerWidth, h = innerHeight, V = { sail: [2.5, 9.6, 2.2, 1.6], hull: [1.0, 8.6, 0.6, 0.1], trail: [3.0, 11, 2.6, 0.4], pal: [2.3, 11, 2.0, 1.2] }[y.cat]; y.t += dt; const k = A.reduced ? 0 : Math.sin(y.t * 0.35) * 0.5; y.az = damp(y.az ?? V[0], V[0] + k, 2.4, dt); y.d = damp(y.d ?? 14, V[1], 2.4, dt); y.h = damp(y.h ?? 3, V[2], 2.4, dt); y.ly = damp(y.ly ?? 1, V[3], 2.4, dt); const a = P.yaw + y.az, D = y.d * (port ? 1.75 : h < 480 ? 1.12 : 1.15);
     cam.position.set(P.pos.x + Math.sin(a) * D, Math.max(P.pos.y + y.h, 1.5), P.pos.z + Math.cos(a) * D); cam.up.set(0, 1, 0); cam.lookAt(P.pos.x, P.pos.y + y.ly, P.pos.z); cam.fov = 44; cam.setViewOffset(w, h, port ? 0 : w * 0.17, port ? h * 0.25 : 0, w, h); cam.updateProjectionMatrix(); this.F.cine.blend && this.softYard(dt); P.trails(dt, y.cat === 'trail' ? 22 : 0); void clamp; void PAL; void ORDER;
   }
   softYard(dt) { const B = this.F.cine.blend, c = this.app.camera; B.t += dt / B.dur; if (B.t >= 1) { this.F.cine.blend = null; return; } const k = B.t * B.t * (3 - 2 * B.t), w = innerWidth, h = innerHeight, v = c.view, ox = v?.offsetX || 0, oy = v?.offsetY || 0; c.position.lerpVectors(B.p, c.position.clone(), k); c.quaternion.slerpQuaternions(B.q, c.quaternion.clone(), k); c.fov = B.f + (c.fov - B.f) * k; c.setViewOffset(w, h, B.ox * w * (1 - k) + ox * k, B.oy * h * (1 - k) + oy * k, w, h); c.updateProjectionMatrix(); }

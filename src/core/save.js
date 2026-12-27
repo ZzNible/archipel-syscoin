@@ -11,6 +11,9 @@ const fine = (v, hi = 1e9) => typeof v === 'number' && v >= 0 && v <= hi, keep =
 /** settings of a wrong type are forgotten: the game puts its own values back */
 const SET = { music: v => fine(v, 1), fx: v => fine(v, 1), motion: v => v === null || typeof v === 'boolean', text: v => [0, 1, 2].includes(v), easy: v => typeof v === 'boolean', hand: v => typeof v === 'boolean' };
 
+/** things that have left the boatyard, and what they had cost: the glimmers come back, once */
+const GONE = { lamp: { bleue: 50, menthe: 80, rose: 80, violette: 110, aurore: 320 }, flag: { marine: 40, fete: 70, lune: 120 } };
+
 /** whatever was in the drawer, a save the game can read. Things it does not know are left as they are */
 export function clean(raw, { isles = [], langs = [], levels = [], looks = {} } = {}) {
   const s = table(raw), o = { stars: {}, seenIntro: !!s.seenIntro, shards: words(s.shards) };
@@ -19,6 +22,7 @@ export function clean(raw, { isles = [], langs = [], levels = [], looks = {} } =
   if (s.v2 === undefined || s.v2 === null) return o;
   const v = o.v2 = { ...table(s.v2) }, known = (cat, id) => !looks[cat] ? false : looks[cat].includes(id); for (const k of ['xp', 'coins', 'best']) if (!fine(v[k])) delete v[k];
   for (const k of ['easy', 'inv', 'ghost']) if (typeof v[k] !== 'boolean') delete v[k]; for (const k of ['tuto', 'lands']) if (v[k] !== undefined && !fine(v[k])) delete v[k];
+  if ('own' in v) for (const c in GONE) if (!Object.hasOwn(looks, c)) for (const id of words(table(v.own)[c])) v.coins = (v.coins || 0) + (Object.hasOwn(GONE[c], id) ? GONE[c][id] : 0);
   if ('own' in v) v.own = Object.fromEntries(Object.entries(table(v.own)).filter(([c]) => Object.hasOwn(looks, c)).map(([c, l]) => [c, words(l).filter(id => known(c, id))]));
   if ('wear' in v) v.wear = keep(v.wear, (id, c) => Object.hasOwn(looks, c) && known(c, id)); if ('read' in v) v.read = words(v.read); if ('set' in v) v.set = keep(v.set, (x, k) => !Object.hasOwn(SET, k) || SET[k](x));
   if ('race' in v) v.race = keep(v.race, r => fine(table(r).t) && r.t > 0 && (r.m === undefined || fine(r.m, 3))); if ('mail' in v) v.mail = keep(v.mail, n => fine(n, 9)); if ('photo' in v) v.photo = keep(v.photo, n => !!n);

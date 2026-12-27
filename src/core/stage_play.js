@@ -48,9 +48,9 @@ export const PLAY = {
     for (const t of T) t.radius = radius || goal.radius || Math.max(70, 0.9 * (t.obj.home?.size || 1.2) * this.px(this.where(t.obj)) * 0.75);
     const G = this.show('slide', [() => this.where(o), () => this.where(T[0].obj)], { delay, trim: [(o.r || (o.size || 0.6) / 2) + 0.12, goal.obj.isBlock ? goal.obj.size * 0.30 : (goal.obj.r || 0) + 0.10] }), was = c.onKey; let h, far = 0; const float = c.on((dt, t) => { if (h?.enabled && !h.dragging && o.ball) o.ball.position.y = Math.sin(t * 2.1) * 0.05; });
     await c._p(done => {
-      const win = () => { h.off(); c.onKey = was; c.hint = null; G.off(); float(); if (o.ball) o.ball.position.y = 0; T.forEach(t => t.obj.temp && t.obj.removeFromParent()); done(); };
+      let won = false; const win = () => { if (won) return; won = true; h.off(); c.onKey = was; c.hint = null; G.off(); float(); if (o.ball) o.ball.position.y = 0; T.forEach(t => t.obj.temp && t.obj.removeFromParent()); done(); };
       h = c.drag(o, { targets: T, tol, lift: 0, onStart: () => G.rest(true), onOver: (t, i) => { for (const q of T) q.obj.home?.lit(q === t ? 0.35 : 0); onOver?.(t, i); }, onDrop: t => { G.rest(false); for (const q of T) q.obj.home?.lit(0); if (!t) { if (miss && ++far % 2 === 0) c.toast(miss); return false; } if (!t.ok) { c.mistake(t.why); return false; } win(); return true; } });
-      c.hint = { drag: h, to: T[0], do: () => c.onKey?.(' ') }; c.onKey = k => { if (k !== ' ' && k !== 'Enter' || c.ui.dlg || document.querySelector('#card') || !h.enabled) return false; h.enabled = false; const a = this.where(T[0].obj), p = o.parent.worldToLocal(c.stage.localToWorld(a)); c.move(o, p, 0.6, { ease: 'io' }).then(win, () => {}); return true; };
+      c.hint = { drag: h, to: T[0], do: () => c.onKey?.(' ') }; c.onKey = k => { if (k !== ' ' && k !== 'Enter' || c.ui.dlg || document.querySelector('#card') || !h.enabled || h.dragging) return false; h.enabled = false; const a = this.where(T[0].obj), p = o.parent.worldToLocal(c.stage.localToWorld(a)); c.move(o, p, 0.6, { ease: 'io' }).then(win, () => {}); return true; };
     });
     if (key && !keep) c.objective(null); if (land && o.into && goal.obj.isBlock) await o.into(goal.obj, { dur: 0.35 }); return this;
   },
