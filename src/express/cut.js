@@ -26,10 +26,10 @@ class Trace extends THREE.Mesh {
 
 export async function defend(ctx, xp, G) {
   const { app, ui, env, cam } = ctx, { S, A, L, T, port, flat, low, size } = G, calm = app.reduced, dom = app.input.dom;
-  if (!A.blocks.length) { G.look(calm ? 0.8 : 1.6); await ctx.wait(0.5); for (let j = 0; j < 5; j++) { go(G.add(j, { dur: 0.45 })); await ctx.wait(0.1); } await ctx.wait(0.9); G.ready(); await ctx.wait(0.9); } // the game starts again here
+  if (!A.blocks.length) { G.look(calm ? 0.8 : 1.6, true); await ctx.wait(0.5); for (let j = 0; j < 5; j++) { go(G.add(j, { dur: 0.45 })); await ctx.wait(0.1); } await ctx.wait(0.9); G.ready(); await ctx.wait(0.9); } // the game starts again here
 
   // the lighthouses go down, the sky darkens far away, and the view opens above the lock
-  const lockAt = A.blocks.at(-1).position.clone(), P = S.board(port ? { at: [0, 6.5, 0], tall: 45 } : { at: [lockAt.x - 0.12 * 1180 / 40, lockAt.y + 0.28 * 430 / 40, 0], wide: 40 }), shot = d => (low ? S.board({ at: [0, 5.05, 0], tall: 44 }) : P).look({ dur: d, pitch: port ? 0.13 : 0.10, fov: port ? 38 : 34 }), rain = S.add(new Rain({ w: 120, h: 40, at: [0, 14, -34] }));
+  const lockAt = A.blocks.at(-1).position.clone(), P = S.board(port ? { at: [0, 6.5, 0], tall: 45 } : { at: [lockAt.x - 0.12 * 1180 / 40, lockAt.y + 0.28 * 430 / 40, 0], wide: 40 }), shot = (d, tale = true) => (low && tale ? S.board({ at: [0, 5.05, 0], tall: 44 }) : P).look({ dur: d, pitch: port ? 0.13 : 0.10, fov: port ? 38 : 34 }), rain = S.add(new Rain({ w: 120, h: 40, at: [0, 14, -34] }));
   app.post.dry = true; ctx.offs.push(() => { env.stormTarget = 0; app.post.dry = false; rain.dispose(); }); env.target = 0.68; env.stormTarget = 0.55; ctx.audio.setMood(1); ctx.sfx('thunder'); go(G.raise(false)); if (flat) go(ctx.tween(0.6, k => G.vega.scale.setScalar(Math.max(1e-3, 1 - k))).then(() => { G.vega.visible = false; })); // sideways she would be cut by the edge
   go(ctx.tween(2, k => rain.set(k * 0.5))); go(shot(calm ? 0.8 : 1.9));
   // our node: one small lantern beside the block of our payment. It flares each time it refuses something
@@ -94,14 +94,14 @@ export async function defend(ctx, xp, G) {
   });
 
   // ---------- the lesson, then four waves ----------
-  const over = f => ctx.until(() => f.over), after = async f => { await over(f); soft = f.cut ? Math.max(0.82, soft * 0.94) : 1.25; }, obj = k => ui.objective(k && ctx.t(k), { icon: 'swipe', n: 3, of: 3 }); const first = launch('l', { time: 5 }); first.stop = first.len * (port ? (low ? 0.9 : 0.82) : flat ? 0.5 : 0.66); await ctx.wait(0.9); await ctx.say('c1'); /* it waits up there while one reads who sends it */ obj('o3'); open = true; let tt = -0.2, still = 0;
+  const over = f => ctx.until(() => f.over), after = async f => { await over(f); soft = f.cut ? Math.max(0.82, soft * 0.94) : 1.25; }, obj = k => ui.objective(k && ctx.t(k), { icon: 'swipe', n: 3, of: 3 }); const first = launch('l', { time: 5 }); first.stop = first.len * (port ? (low ? 0.97 : 0.82) : flat ? 0.5 : 0.66); await ctx.wait(0.9); await ctx.say('c1'); /* it waits up there while one reads who sends it */ obj('o3'); if (low) go(shot(0.9, false)); open = true; let tt = -0.2, still = 0;
   const show = ctx.on(dt => { // the hand shows the stroke every two seconds, until somebody does it
     if (first.over) { finger.show(damp(finger.material.uniforms.uK.value, 0, 14, dt)); if (!finger.visible) show(); return; } if (!target() || !ready()) return finger.show(0); still += dt; if (still > 15) { first.stop = 0; return finger.show(0); } if (hits.size) { if (still > 7) return slice(first, 0); tt = -1.2; return finger.show(0); }
     tt += dt; const k = (Math.max(0, tt) % 2) / 1.0, e = ease(clamp((k - 0.14) / 0.6)), [x0, y0, x1, y1] = gapOf(first), x = lerp(x0, x1, e), y = lerp(y0, y1, e); finger.position.fromArray(under(x, y)); finger.material.uniforms.uR.value = 58 / S.px(finger.position) * (app.touch ? 1.1 : 0.9); finger.press(clamp(k / 0.14) * clamp((0.92 - k) / 0.12)).show(tt < 0 ? 0 : clamp(k / 0.1) * clamp((1.1 - k) / 0.16)); if (k > 0.14 && k < 0.78) echo.push([x, y, ctx.time]);
   });
   await after(first); await ctx.wait(0.55); await after(launch('r', { n: 2 })); await ctx.wait(0.4);
   { const a = launch('l', { n: port ? 2 : 3 }); await Promise.race([ctx.wait(2.1), over(a).then(() => ctx.wait(0.35))]); const b = launch('r', { n: 2 }); await Promise.all([after(a), after(b)]); await ctx.wait(0.45); }
-  { const a = launch('l', { time: 5.8 }), b = launch('r', { time: 6.3 }); await Promise.all([over(a), over(b)]); } open = false; obj(null); await ctx.wait(0.8);
+  { const a = launch('l', { time: 5.8 }), b = launch('r', { time: 6.3 }); await Promise.all([over(a), over(b)]); } open = false; obj(null); if (low) go(shot(1.2)); await ctx.wait(0.8);
 
   // ---------- the heaviest one: nobody touches anything ----------
   await finale(); ctx.hint = null; ctx.onKey = null;
