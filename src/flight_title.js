@@ -59,7 +59,7 @@ export class Cine {
       } else { const s = Math.exp(-(life - dur) * 2.2), q = life - dur; P.pos.set(dw.x, dw.y + Math.sin(t * 1.1) * 0.12 - Math.sin(q * 7) * 0.32 * s, dw.z); P.pitch = damp(P.pitch, 0, 4, dt); P.climbing = damp(P.climbing, 0, 4, dt); P.g.rotation.set(-P.pitch * 0.5 + Math.sin(q * 6) * 0.05 * s, yaw, Math.sin(t * 0.9) * 0.025 + Math.sin(q * 5) * 0.05 * s); P.speed = 0; P.boosting = damp(P.boosting, 0, 4, dt); P.show(dt, t, { dock: 1 }); if (q > 5) P.g.pilot?.look(null); }
     }; fly.dur = dur; return fly;
   }
-  /** how much stands between a place and the boat: trees (whatever their mesh), monuments, hills. 0 = nothing */
+  /** how much stands between a place and what one looks at: trees (whatever their mesh), monuments, hills. 0 = nothing */
   grove(I) {
     const list = this.trees ||= {}; if (!list[I.key]) { const L = list[I.key] = [], m = new THREE.Matrix4(), M = new THREE.Matrix4(); I.group.updateWorldMatrix(true, true); I.group.traverse(o => { if (!o.isInstancedMesh || !o.geometry || o.count > 2500 || o.material?.isShaderMaterial) return; o.geometry.boundingSphere || o.geometry.computeBoundingSphere(); const g = o.geometry.boundingSphere; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); M.multiplyMatrices(o.matrixWorld, m); const r = g.radius * M.getMaxScaleOnAxis(); if (r > 0.9 && r < 9) { const c = g.center.clone().applyMatrix4(M); L.push([c.x, c.y, c.z, r * 0.62]); } } }); } return list[I.key];
   }
@@ -72,14 +72,14 @@ export class Cine {
   }
   /**
    * The island introduces itself: while the boat comes alongside, the camera goes to the portrait of the monument. The question of the island stands
-   * beside it, under it on a phone held upright: ui.clearing says where the free part of the screen is. Any key or touch shortens the way
+   * beside it, under it on a phone held upright: ui.clearing says where the free part of the screen is. Any key or touch shortens the way ; without movement (dur near 0) the portrait is there at once
    */
-  dock(c, I, dw, dur) {
+  dock(c, I, dur) {
     const app = this.app, R = app.rig, [x, y, z, mw, mh, yaw] = FACE[I.key], at = [x, y, z], to = I.stage.localToWorld(V3(...at)), v = V3();
     const frame = () => { // among a few places at the right distance, the one from which nothing hides the monument
       const port = innerHeight > innerWidth; let best = null, w0 = 1e9; for (const pitch of [0.04, 0.12, 0.22]) for (const turn of [0, -0.15, 0.15, -0.3, 0.3, -0.45]) { const f = R.solve({ at, w: mw, h: mh, yaw: yaw + turn, pitch, fov: port ? 40 : 36 }), w = I.stage.localToWorld(f.pos.clone()), g = Math.max(0, heightAt(w.x, w.z)) + 1.7; if (w.y < g) { f.pos.y += g - w.y; w.y = g; } const s = this.clutter(I, w, v.copy(to).lerp(w, Math.min(0.6, 8 / to.distanceTo(w)))) + Math.abs(turn) * 2 + pitch * 4; if (s < w0) { w0 = s; best = f; } } return best;
     };
-    const E = frame(), p0 = R.pos.clone(), l0 = R.look.clone(), f0 = R.fov, w = V3(); let t = 0, fast = 1; app.input.keys.clear(); app.ui.cine(true); R.framed = null; R.busy = true; R.fitK = 0;
+    const E = frame(), p0 = R.pos.clone(), l0 = R.look.clone(), f0 = R.fov, w = V3(); let t = 0, fast = 1; app.input.keys.clear(); if (dur > 0.1) app.ui.cine(true); R.framed = null; R.busy = true; R.fitK = 0;
     return c._p(ok => { const off = c.on(dt => { if (t > 0.35 && (app.input.ptr.down || app.input.keys.size || app.input.pad?.boost)) fast = 4; t += dt * fast; const k = clamp(t / dur), e = ease(k); R.pos.lerpVectors(p0, E.pos, e); I.stage.localToWorld(w.copy(R.pos)); R.pos.y += Math.max(0, Math.max(0, heightAt(w.x, w.z)) + 1.7 - w.y); R.look.lerpVectors(l0, E.look, ease(clamp(k * 1.3))); R.fov = lerp(f0, E.fov, e); if (t >= dur + 0.2) { off(); R.busy = false; R.framed = { solve: frame }; ok(); } }); }).finally(() => app.ui.cine(false));
   }
   end() { this.stop(); this.blend = null; this.sh = null; this.app.camera.clearViewOffset(); }
