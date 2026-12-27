@@ -11,18 +11,21 @@ const TILT = 0.40;
 export function guard(ctx) {
   const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, L = ctx.isle.landmark, T = L.towers; S.calm(0.94, { r0: 72, r1: 110 }); // behind the lesson there is only the sea and the sky
   const SIZE = port ? 0.36 : 0.43, SPOT = port ? [[-2.02, -1.6], [-4.0, -11.5], [4.0, -11.5], [2.02, -1.6]] : [[-9.4, -2], [-4.4, -2], [4.4, -2], [9.4, -2]]; L.take(); ctx.offs.push(() => L.reset()); const vega = !port && crew(ctx, { vega: [flat ? -13.4 : -13.1, 0, -1.6, 0.55], size: 1.05 }).vega;
+  // the trees and the rock arch of the island stand right behind the lesson on a wide screen: they step out of the picture for as long as it lasts
+  { const out = []; ctx.isle.group?.traverse(o => { if (o.isMesh && o.visible && /^(parasol|oak|arch)$/.test(o.name)) out.push(o); }); out.forEach(o => { o.visible = false; }); ctx.offs.push(() => out.forEach(o => { o.visible = true; })); }
   // five blocks. The first one never moves: one always knows where our payment is
   const size = port ? 1.25 : 2.3, gap = 0.32, step = size * (1 + gap), A = S.chain({ at: port ? [0, 1.2, 0] : [2 * step, 8.2, 0], size, gap, first: FIRST, count: 0, max: 5 }); A.shift = A.want = port ? -FIRST : -FIRST - 4;
+  const ring = b => { const K = A.ring(b); K.position.y = size * 0.21; return K; }; // a little higher than in the lessons: the clasp leaves the number of the block in the clear
   const G = { vega, S, A, L, T, port, flat, size, step, eye: i => T[i].eye.clone().multiplyScalar(SIZE).add(V(SPOT[i][0], 0, SPOT[i][1])),
-    /** the camera of the second move: the chain hangs below the words */
-    look: (dur = 1.7) => S.board({ at: [0, port ? 4.65 : flat ? 7.0 : 6.25, 0], tall: 56, wide: 45 }).look({ dur, pitch: port ? 0.15 : 0.11, fov: port ? 38 : 34 }),
-    raise: (v = true) => Promise.all(T.map((_, i) => ctx.wait(i * 0.12).then(() => { if (v) L.put(i, ...SPOT[i], SIZE); L.rise(i, v); }))),
+    /** the camera of the second move: the chain hangs below the words. tale: on a phone held sideways, the view goes down to the feet of the lighthouses, above the caption */
+    look: (dur = 1.7, tale = false) => S.board({ at: [0, port ? 4.65 : flat ? (tale ? 4.8 : 7.0) : 6.25, 0], tall: 56, wide: flat && tale ? 48 : 45 }).look({ dur, pitch: port ? 0.15 : 0.11, fov: port ? 38 : 34 }),
+    raise: (v = true, but = -1) => Promise.all(T.map((_, i) => i !== but && ctx.wait(i * 0.12).then(() => { if (v) L.put(i, ...SPOT[i], SIZE); L.rise(i, v); }))),
     /** a block of the chain takes its place. j = 0 is ours */
     add: (j, o) => A.push(j ? { pays: 5, seed: 20 + j } : { pays: 0, ours: true }, { slide: false, dur: 0.6, from: port ? [0, 1.9, 0] : [2.2, 1.6, 0], sound: 'tick', ...o }),
     /** the ring closes on the last block, the mint light runs down, our pearl answers */
-    async lock(rays) { const b = A.blocks.at(-1); await shut(S, A, b, { rays }); go(ctx.tween(0.8, k => rays.forEach(r => r.k(1 - k)))); G.locked(run(S, A, b)); await ctx.wait(0.75); },
+    async lock(rays) { const b = A.blocks.at(-1); ring(b); await shut(S, A, b, { rays }); go(ctx.tween(0.8, k => rays.forEach(r => r.k(1 - k)))); G.locked(run(S, A, b)); await ctx.wait(0.75); },
     /** the same, already done: the game starts again at the third move */
-    ready() { const b = A.blocks.at(-1), K = A.ring(b); K.ring.rotation.y = Math.PI; K.rotation.x = -TILT; K.set(1).clip(1); G.locked(run(S, A, b)); },
+    ready() { const b = A.blocks.at(-1), K = ring(b); K.ring.rotation.y = Math.PI; K.rotation.x = -TILT; K.set(1).clip(1); G.locked(run(S, A, b)); },
     locked(p) { go(p); G.gold = pearlLight(ctx, A.blocks[0]); go(ctx.wait(0.9).then(() => G.gold(0.2))); /* a flash, then little: more light would bleach its gold */ } };
   return G;
 }
