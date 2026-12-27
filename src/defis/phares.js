@@ -23,7 +23,7 @@ function round(g, S, n) {
   S.round({
     height: 3006 + n * 5, T: [17, 15, 14, 13, 12, 11.5][n] ?? Math.max(9.5, 11.5 - (n - 5) * 0.5), still: !n && !g.live,
     groups: [0, 1, 2, 3].map(() => ({ form: n ? g.any(names) : 'ring', a: g.range(0, 6.28), w: (n ? g.range(0.12, 0.30) + Math.min(n, 9) * 0.02 : 0.08) * (g.chance(0.5) ? 1 : -1), amp: Math.min(0.9, n * 0.2), ph: g.range(0, 6), k: g.range(0.9, 1.02) })),
-    twin: n >= 2 ? { t: -g.range(0.6, 1.8), dir: g.chance(0.5) ? 1 : -1, guard: n >= 5 && g.chance(0.6), dur: g.range(9.5, 11) - Math.min(3, n * 0.3), v: g.range(0.2, 0.8), hot: 0, cool: 0, sx: -999 } : null,
+    twin: n >= 2 ? { t: -g.range(0.6, 1.8), dir: g.chance(0.5) ? 1 : -1, guard: n >= 5 && g.chance(0.6), dur: g.range(9.5, 11) - Math.min(3, n * 0.3), v: Math.max(g.range(0.2, 0.8), n > 2 ? 0 : 0.74), hot: 0, cool: 0, sx: -999 } : null,
     wind: n >= 3 && (n % 2 || g.chance(0.4)) ? { t: -g.range(2.6, 4), dir: g.chance(0.5) ? 1 : -1, dur: 4.6 } : null,
   });
 }
@@ -48,7 +48,7 @@ export const defi = {
       twin(at) { g.miss('twin', { at, cost: 3 }); },
       snuff(L) { g.miss('snuff', { at: L.p.toArray(), cost: 0 }); },
       ship() { g.sfx('alarm'); if (told.ship) return; told.ship = 1; const T = S.twin, t = g.tag(T.b, g.t('dark'), { cls: 'bad', side: 'up', r: S.P.twin * 0.7, line: false }), off = g.on(() => { if (S.twin === T && T.t < 4.5 && !S.sealed) return; off(); t.remove(); }); },
-      squall() { if (told.gale) return; told.gale = 1; const W = S.wind, t = g.tag([0, 0, 0], g.t('gale')), off = g.on(() => { if (S.wind !== W || W.t > 3.6) { off(); t.remove(); return; } t.pos.set(Math.max(-S.P.wide * 0.6, Math.min(S.P.wide * 0.6, S.wx)), 5.0, S.P.spots[0][1]); }); },
+      squall() { if (told.gale) return; told.gale = 1; const W = S.wind, t = g.tag([0, 0, 0], g.t('gale')), off = g.on(() => { if (S.wind !== W || W.t > 3.6) { off(); t.remove(); return; } t.pos.set(S.P.say, 5.0, S.P.spots[0][1]); }); },
     } }); round(g, S, 0); S.after = () => {
       S.pace = g.helping ? 0.6 : 1; if (g.helping && S.aid !== S.n && !S.sealed && !S.ready) { S.aid = S.n; const f = S.groups.map((F, i) => [F.done ? -1 : F.lit, i]).sort((a, b) => b[0] - a[0])[0][1]; S.tell('o1', S.over(f)); } // after three misses in a row: a slower tide, and the lighthouse to finish
       plan(g, S);

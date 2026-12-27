@@ -9,12 +9,12 @@ export const PER = 5, NEED = 3, FULL = 2.75;
 /** how five lanterns share the circle around their lighthouse: [turn, distance] */
 export const FORM = { ring: [0, 1, 2, 3, 4].map(i => [i / 5, 1]), star: [0, 1, 2, 3, 4].map(i => [i / 5, i % 2 ? 0.80 : 1.16]), pair: [[0, 1], [0.13, 1], [0.44, 1.04], [0.57, 1.04], [0.78, 0.9]], arc: [[0, 1], [0.14, 1], [0.28, 1], [0.42, 1], [0.70, 1]] };
 
-/** one picture for each shape of screen. w = metres across the screen at the foot of the towers, R = radius of the light, ring = how far the lanterns circle from their lighthouse, sky = the block and its size, spots = the four lighthouses, lamp = height of a lantern, wide = how far the sea of play goes */
+/** one picture for each shape of screen. w = metres across the screen at the foot of the towers, R = radius of the light, ring = how far the lanterns circle from their lighthouse, sky = the block and its size, spots = the four lighthouses, lamp = height of a lantern, wide = how far the sea of play goes, say = where the squall is announced, clear of the chain */
 const picture = () => {
   const W = innerWidth, H = innerHeight;
-  if (W / H < 0.95) return { fov: 40, pitch: 0.52, w: 12.4, look: [0, 4.4, 0], R: 2.1, ring: 2.4, dwell: 0.95, sky: [0, 8.3, -4.5], size: 2.4, max: 2, spots: [[-3.05, -4.6], [3.05, -4.6], [-3.05, 5], [3.05, 5]], lamp: 0.95, wide: 5.6, gale: 1.9, twin: 1.5 };
-  if (H < 520) return { fov: 34, pitch: 0.44, w: 25, look: [0, 2.7, 0], R: 1.75, ring: 1.95, dwell: 0.95, sky: [0, 4.75, -2], size: 2.1, max: 2, spots: [[-8.6, 0.7], [-3, -0.5], [3, -0.5], [8.6, 0.7]], lamp: 1.0, wide: 11, gale: 2.0, twin: 1.6 };
-  return { fov: 34, pitch: 0.42, w: 21.5, look: [0, 2.65, 0], R: 1.5, ring: 1.65, dwell: 0.85, sky: [0, 4.75, -2], size: 2.1, max: 3, spots: [[-7.5, 0.5], [-2.55, -0.5], [2.55, -0.5], [7.5, 0.5]], lamp: 0.78, wide: 9.8, gale: 1.7, twin: 1.4 };
+  if (W / H < 0.95) return { fov: 40, pitch: 0.52, w: 12.4, look: [0, 4.4, 0], R: 2.1, ring: 2.4, dwell: 0.95, sky: [0, 8.3, -4.5], size: 2.4, max: 2, spots: [[-3.05, -4.6], [3.05, -4.6], [-3.05, 5], [3.05, 5]], lamp: 0.95, wide: 5.6, say: 0, gale: 1.9, twin: 1.5 };
+  if (H < 520) return { fov: 34, pitch: 0.44, w: 26.5, look: [0, 3.0, 0], R: 1.75, ring: 1.95, dwell: 0.95, sky: [0, 4.7, -2], size: 1.9, max: 2, spots: [[-8.6, 0.7], [-3, -0.5], [3, -0.5], [8.6, 0.7]], lamp: 1.0, wide: 11, say: 7, gale: 2.0, twin: 1.6 };
+  return { fov: 34, pitch: 0.42, w: 21.5, look: [0, 2.65, 0], R: 1.5, ring: 1.65, dwell: 0.85, sky: [0, 4.75, -2], size: 2.1, max: 3, spots: [[-7.5, 0.5], [-2.55, -0.5], [2.55, -0.5], [7.5, 0.5]], lamp: 0.78, wide: 9.8, say: 6.4, gale: 1.7, twin: 1.4 };
 };
 
 /** the light follows the finger (a little above it), the mouse or the arrows */
