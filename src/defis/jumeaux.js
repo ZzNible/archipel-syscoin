@@ -91,7 +91,7 @@ async function run(g) {
     const f = F.pop(), y = F.length * H; R.left--; fails = 0; Y.lift(f, y); app.audio.play('whoosh', { pitch: (R.n - R.left) * 2 }); g.hit('great', { at: [0, y + 0.6, 1.2], base: 14 + (R.left <= 0 && R.clean ? 14 * R.n : 0) });
     if (R.left <= 0) { g.reo = null; grace = 0.45; bonus = R.n; first = true; Y.arrows(0); app.audio.play('good'); if (g.word) g.word.t = 0; next(0.12); } else Y.arrows(R.left);
   };
-  const reorg = k => { const free = F.length - 1 - Math.max(locked, 1), m = Math.min(k, free); if (m < 1) return false; g.fresh(); g.reo = { n: m, left: m, id: n, clean: true }; if (g.pair) g.pair.lift = 0.8; Y.arrows(m); app.audio.play('alarm'); word(g, g.t('reo'), p => p.set(0, F.length * H + 0.36, 0.8), { cls: 'bad', s: 99 }); return true; };
+  const reorg = k => { const free = F.length - 1 - Math.max(locked, 1), m = Math.min(k, free); if (m < 1) return false; g.fresh(); g.reo = { n: m, left: m, id: n, clean: true }; if (g.pair) g.pair.lift = 0.8; Y.arrows(m); app.audio.play('alarm'); word(g, g.t('reo'), p => p.set(0, F.length * H + 0.68, 0.8), { cls: 'bad', s: 99 }); return true; };
   let wait = 0; const next = s => { wait = s; };
   const act = d => { if (!g.live || g.paused || g.dead || deaf > 0) return; if (g.pour.on) { if (d === 'tap' || d === 'down') g.pour.stop(); return; } if (d === 'down') undo(); else if (d === 'tap') { if (g.reo) trip('stale', [0, (F.length - g.reo.left) * H - 0.9, 1.2], 2); else drop(); } };
 
@@ -119,7 +119,7 @@ async function run(g) {
 async function end(g) {
   const { floors: F, app } = g, n = F.length, h = n * H; if (g.pair) g.pair.gone = true; g.view = 'end'; g.gust = 0; app.audio.setMood(2);
   // the whole work, from the square to the last floor, then a light that climbs both towers at once
-  const vh = Math.max(16, h * 1.2 + 6), box = { at: [0, h * 0.5, 0], w: 12, h: vh, yaw: 0.42, pitch: 0.06, fov: 40, portrait: { at: [0, h * 0.5 + vh * 0.04, 0], w: 12, h: vh * 1.25, yaw: 0.36 } }; g.cam.frame(box, app.reduced ? 0.8 : 2.2);
+  const vh = Math.max(16, h * 1.2 + 6), box = { at: [0, h * 0.5, 0], w: 12, h: vh, yaw: 0.42, pitch: 0.06, fov: 40, portrait: { at: [0, h * 0.5 + vh * 0.04, 0], w: 9, h: vh * 1.08, yaw: 0.36 } }; g.cam.frame(box, app.reduced ? 0.8 : 2.2);
   g.sfx('charge', { d: 1.4 }); await g.wait(0.5); g.tween(1.6, k => { g.wave = k * (n + 6) - 3; }, 'sine').catch(() => {}); await g.wait(1.35); g.sfx('star'); for (const s of [-1, 1]) g.burst([s * D, h + 0.4, 0], s < 0 ? PAL.sysLight : PAL.nevmLight, 26, { speed: 4, life: 1.3 }); g.act(null, 'joy', 'camera'); await g.wait(app.test ? 0.3 : 1.3);
 }
 
