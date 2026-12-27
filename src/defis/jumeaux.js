@@ -29,7 +29,7 @@ async function setup(g) {
   g.yard = new Yard(g, { D, W0 }); g.pour = new Pour(g); const hidden = lm.group.children.filter(o => o === lm.twins); hidden.forEach(o => { o.visible = false; }); g.offs.push(() => { hidden.forEach(o => { o.visible = true; }); app.audio.wind?.(0); });
   app.env.setShadowSpan(34); Object.assign(g, { floors: [], camY: H, topY: 2 * H, zoom: 0, view: 'play' }); for (let i = 0; i < 2; i++) g.floors.push({ r: D, w: W0, lamp: 0, seed: 0.13 + i * 0.31, gold: 0, best: true, t: 9 });
   // the higher, the wider: the horizon opens little by little
-  const box = g.box = y => { const k = clamp(y / H / 60); return { at: [0, y + 1.0, 0], w: 12.6, h: 11.6 + 2 * k, yaw: 0, pitch: 0.13 - 0.03 * k, fov: 34, portrait: { at: [0, y + 0.1, 0], w: 10.8 + 1.2 * k, h: 15, pitch: 0.15 - 0.03 * k } }; };
+  const box = g.box = y => { const k = clamp(y / H / 60); return { at: [0, y + 0.7, 0], w: 12.6, h: 9.6 + 1.6 * k, yaw: 0, pitch: 0.13 - 0.03 * k, fov: 34, portrait: { at: [0, y + 0.1, 0], w: 10.8 + 1.2 * k, h: 15, pitch: 0.15 - 0.03 * k } }; };
   g.on((dt, t) => stage(g, dt, t));
   // arrival: the eye comes closer and settles in front of the two towers
   g.view = 'intro'; g.pair = null; const f = rig.solve(box(2 * H)); g.cam.set([app.reduced ? 0 : 5, 7, app.reduced ? 30 : 34], [0, 3, 0], 40); g.cam.to(f.pos.toArray(), f.look.toArray(), app.reduced ? 0.6 : 2.2, { fov: f.fov }).then(() => { g.view = 'play'; }).catch(() => {}); rig.fitK = 0;
