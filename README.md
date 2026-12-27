@@ -242,6 +242,6 @@ The facts were checked in Syscoin's public documentation and code in December 20
 
 ## Licences
 
-Three.js (MIT), Syne et Figtree / Syne and Figtree (SIL Open Font License) : [`THIRD_PARTY.md`](THIRD_PARTY.md).
+Three.js (MIT), Google Sans Flex (SIL Open Font License) : [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 Le nom et le logo Syscoin appartiennent à leurs propriétaires. Ce projet communautaire n'est pas un produit officiel de Syscoin. / The Syscoin name and logo belong to their owners. This community project is not an official Syscoin product.

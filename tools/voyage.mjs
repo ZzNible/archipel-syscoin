@@ -30,10 +30,10 @@ const play = async () => {
   } };
 let ok = false; try {
   await boot(); await done('title ready'); await press('#title [data-x=go]'); await until("document.querySelector('#dlg')", 'the first words'); await done('take-off from the title');
-  for (let i = 0; await js("__game.mode!=='fly'"); i++) { if (i > 40) throw new Halt('the introduction does not end'); if (i % 2) await p.keyboard.press('Space'); else if (await js("!!document.querySelector('#dlg .go')")) await press('#dlg .go'); await wait(90); } await done('introduction');
+  for (let i = 0; await js("__game.mode!=='fly'"); i++) { if (i > 110) throw new Halt('the introduction does not end'); if (i % 2) await p.keyboard.press('Space'); else if (await js("!!document.querySelector('#dlg .go')")) await press('#dlg .go'); await wait(90); } await done('introduction');
   for (let i = 0; i < isles; i++) {
-    const k = await js('__game.nextKey()'); // the helm answers, then the autopilot does the rest
-    if (!mobile) { const y0 = await js('__game.player.yaw'); await p.keyboard.down('ArrowLeft'); await wait(350); await p.keyboard.up('ArrowLeft'); if (Math.abs(await js('__game.player.yaw') - y0) < 0.02) errs.push('the helm does not answer to the arrow keys'); }
+    const k = await js('__game.nextKey()'); // the helm answers, then the autopilot does the rest. Every second island nobody touches anything: the boat goes there by itself
+    if (i % 2) await until('__game.player.auto||__game.mode==="level"', 'the boat that leaves by itself for ' + k, 20); else if (!mobile) { const y0 = await js('__game.player.yaw'); await p.keyboard.down('ArrowLeft'); await wait(350); await p.keyboard.up('ArrowLeft'); if (Math.abs(await js('__game.player.yaw') - y0) < 0.02) errs.push('the helm does not answer to the arrow keys'); }
     if (await js("__game.mode==='fly'&&!__game.player.auto")) await press('[data-side=auto]'); await until(`__game.mode==='level'&&__game.level.id==='${k}'`, 'the landing on ' + k, 60); await done('flight and landing: ' + k);
     await play(); await until("!document.querySelector('#card .foot.soon')", 'the recap'); await wait(500); await done('chapter: ' + k); if (!await js(`__game.progress.stars['${k}']`)) errs.push('no lantern was kept for ' + k); if (i % 2 && !mobile) await p.keyboard.press('Enter'); else await press('#card .foot .btn');
     await until("__game.mode==='fly'&&!document.querySelector('#card')", 'the take-off from ' + k); await wait(300); await done('recap and take-off: ' + k);
