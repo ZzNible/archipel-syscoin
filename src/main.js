@@ -54,7 +54,7 @@ class App {
     this.clock = performance.now(); r.setAnimationLoop(() => this.loop()); setTimeout(() => boot.classList.add('off'), 120); setTimeout(() => boot.remove(), 1500);
     // when the page is replaced by a newer version while someone plays, the voyage resumes where it was
     const hot = window.claude?.hot, resume = d => { try { this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data);
-    addEventListener('popstate', () => this.backed()); addEventListener('hashchange', () => { if (performance.now() - (this.back ?? -1e4) < 500) return void this.dropHash(); /* the way back, not a new address */ const k = location.hash.slice(1), d = linkOf(k, DEFIS); if (k === 'express') { if (!this.express.on) this.express.start(); } else if (d) { this.ui.closeCard(true); this.startDefi(d.id, d); } else if (d === false) this.badLink(); else if (Object.hasOwn(LEVELS, k) && (this.level?.id !== k || this.ctx?.defi || this.ctx?.xp)) { this.ui.closeCard(true); this.ui.hideTitle(); this.goTo(k, true); } });
+    addEventListener('popstate', e => this.backed(e)); addEventListener('hashchange', () => { if (performance.now() - (this.back ?? -1e4) < 500) return void this.dropHash(); /* the way back, not a new address */ const k = location.hash.slice(1), d = linkOf(k, DEFIS); if (k === 'express') { if (!this.express.on) this.express.start(); } else if (d) { this.ui.closeCard(true); this.startDefi(d.id, d); } else if (d === false) this.badLink(); else if (Object.hasOwn(LEVELS, k) && (this.level?.id !== k || this.ctx?.defi || this.ctx?.xp)) { this.ui.closeCard(true); this.ui.hideTitle(); this.goTo(k, true); } });
   }
   /** an address that leads straight to an island, a challenge or the two-minute version: { isle }, { defi } or { express }. A game opened inside another page never shows the title */
   straight(hash) { const h = String(hash || '').slice(1), d = linkOf(h, DEFIS); return h === 'express' ? { express: true } : d ? { defi: d } : Object.hasOwn(LEVELS, h) ? { isle: h } : this.embed ? { isle: this.nextKey() } : null; }
@@ -85,9 +85,9 @@ class App {
   dropHash() { if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandbox */ } }
   // ---------- the back button of the browser or of the phone ----------
   /** an island adds one step to the history: going back opens the pause card instead of throwing a chapter away. Inside somebody's page, the back button stays theirs */
-  hold() { if (this.held || this.embed) return; try { const under = location.hash; history.pushState({ isle: 1 }, ''); this.held = true; this.under = under; } catch { /* sandbox */ } }
-  backed() {
-    if (!this.held || location.hash !== this.under) return; this.held = false; this.back = performance.now(); const c = this.ui.$('#card'), x = c?.querySelector('[data-close]'); if (x) return x.click(); if (c) return void (this.mode === 'level' && this.hold()); // a question waits for its answer
+  hold() { if (this.held || this.embed) return; try { history.replaceState({ under: 1 }, ''); history.pushState({ isle: 1 }, ''); this.held = true; } catch { /* sandbox */ } }
+  backed(e) {
+    if (!this.held || !e.state?.under) return; /* a new address was typed */ this.held = false; this.back = performance.now(); const c = this.ui.$('#card'), x = c?.querySelector('[data-close]'); if (x) return x.click(); if (c) return void (this.mode === 'level' && this.hold()); // a question waits for its answer
     if (this.flight.panel.yard) this.flight.panel.closeYard(); else if (['level', 'fly', 'play'].includes(this.mode)) this.ui.pause();
   }
   // ---------- progression ----------

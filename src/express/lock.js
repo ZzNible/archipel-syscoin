@@ -19,7 +19,7 @@ export async function lock(ctx, xp, W) {
   // nobody gets stuck: the hand shows the move, then the light goes there by itself
   let px = app.input.ptr.x, py = app.input.ptr.y, g = null, gt = 0;
   ctx.on(dt => {
-    if (!W.live || sealed) return hand.hide(); const p = app.input.ptr, moved = p.x !== px || p.y !== py || H.keys; px = p.x; py = p.y; idle += dt; still = moved ? 0 : still + dt; if (moved) auto = false; if (idle > 16 && still > 1.2) auto = true;
+    if (!W.live || sealed) return hand.hide(); const p = app.input.ptr, moved = p.x !== px || p.y !== py || H.keys && Math.hypot(H.vx, H.vy) > 5; px = p.x; py = p.y; idle += dt; still = moved ? 0 : still + dt; if (moved) auto = false; if (idle > 16 && still > 1.2) auto = true;
     if (auto) { const [x, y] = aim(), k = 1 - Math.exp(-2.6 * dt); H.x += (x - H.x) * k; H.y += (y - H.y) * k; return hand.hide(); }
     if (still < (lit || idle > 6 ? 2.4 : 1.6) && !(idle > 7 && !p.down)) { g = null; return hand.hide(); }
     if (!g || gt > 1.7) { const [x, y] = aim(); g = [W.ax, W.ay, x, y]; gt = 0; } gt += dt; const k = Math.min(1, Math.max(0, (gt - 0.25) / 0.95)), e = k * k * (3 - 2 * k), up = app.touch && H.off < 5 ? H.lift : H.off; hand.at(g[0] + (g[2] - g[0]) * e, g[1] + (g[3] - g[1]) * e + up, gt > 0.15 && gt < 1.4 ? 1 : 0);

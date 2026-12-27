@@ -21,7 +21,7 @@ export function post(ctx, xp) {
 
   // ---------- the chain goes on: small blue blocks, always further away ----------
   const A = W.ahead = [], mesh = cubes(16), links = rings(48, '#7fa4ff'), p = new V3(), q = new V3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), one = new V3(); W.root.add(mesh, links); let room = 5.4;
-  const line = () => { const [u, v, s] = W.P.sky, a = s * 0.62 / W.w, b = W.P.tall ? [[u + a, v - 0.012], [0.68, 0.335], [0.9, 0.3], [0.915, 0.165]] : W.P.low ? [[u + a, v], [0.82, 0.36], [0.945, 0.36], [0.95, 0.17]] : [[u + a, v - 0.01], [0.635, 0.37], [0.735, 0.33], [0.755, 0.12]]; return b; };
+  const line = () => { const [u, v, s] = W.P.sky, a = s * 0.62 / W.w, b = W.P.tall ? [[u + a, v - 0.012], [0.68, 0.335], [0.9, 0.3], [0.915, 0.165]] : W.P.low ? [[u + a, v], [0.82, 0.36], [0.945, 0.36], [0.95, 0.17]] : [[u + a, v - 0.01], [0.635, 0.375], [0.74, 0.36], [0.765, 0.205]]; return b; };
   /** where the end of the chain is: j blocks after ours */
   W.tipAt = (j, o = new V3()) => { const [x, y] = bez(line(), Math.min(1, (j - 0.35) / room)); return W.eye.at(x, y, 97 + j * 1.5, o); };
   W.small = () => W.size * (W.P.low ? 0.42 : 0.46);
