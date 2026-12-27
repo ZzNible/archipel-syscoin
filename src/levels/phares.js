@@ -18,7 +18,7 @@ async function play(ctx) {
 
   // 1. one lantern is a Sentry, 400 of them stand around a lighthouse, 240 light it
   const [tx, tz] = SPOT[0], foot = V(tx, 0, tz); let P = S.board({ at: port ? [tx, 1.85, tz] : [tx + 2.0, 1.95, tz], tall: 78, wide: 78 }); P.look({ dur: 1.9, pitch: 0.34, fov: 34 });
-  const list = places(port ? 0.80 : 1.0, port ? 2.14 : 2.75), h = port ? 0.185 : 0.215, crowd = new Crowd(list, { size: h, low }), seat = V(...list[0].slice(0, 3)).add(foot), one = S.lanterns([[0, 0, 0]]), near = V(port ? tx : tx + 0.42, 0, tz + 3), big = 0.84;
+  const list = places(port ? 0.80 : 1.0, port ? 2.14 : 2.75), h = port ? 0.185 : 0.215, crowd = new Crowd(list, { size: h, low }), seat = V(...list[0].slice(0, 3)).add(foot), one = S.lanterns([[0, 0, 0]]), near = port ? V(tx, 0, tz + 3) : V(tx + 1.85, 0, tz + 1.6), big = 0.84;
   crowd.position.copy(foot); crowd.up.fill(0); crowd.place().visible = false; ctx.add(crowd); ctx.offs.push(() => crowd.dispose()); one.position.copy(near); one.scale.setScalar(big); one.visible = false;
   await ctx.wait(0.8); L.put(0, tx, tz, SIZE); L.rise(0); await ctx.wait(0.55); go(S.enter(one)); await ctx.wait(0.35); ctx.sfx('lamp'); go(ctx.tween(0.5, k => one.set(0, 'mint', k))); await say('p1');
   crowd.visible = true; ctx.sfx('open'); go(ctx.tween(1.1, (k, t) => { one.position.lerpVectors(near, seat, k).y += Math.sin(Math.PI * t) * 0.5; one.scale.setScalar(big + (h - big) * k); }, 'io'));
@@ -42,7 +42,7 @@ async function play(ctx) {
   S.unlabel(); T.forEach((_, i) => L.rise(i, false)); go(A.shiftTo(port ? [-1.68, 1.5, 0] : P([0, 0], [77, 72]), 1.3)); await ctx.wait(0.75);
   const R = S.chain({ kind: 'bad', axis: port ? 'y' : 'x', size: port ? 1.3 : 2, gap: 0.5, first: 0, count: 3, max: 4, numbers: false, at: port ? [2.0, 1.45, 0] : [2.3 + 6, 3.2, 0] }), lead = new Lead(port ? [[0, 0, 0], [0.75, 0.05, 0], [1.85, 0.25, 0], [2.0, 0.75, 0]] : [[0, 0, 0], [0.1, 1.3, 0], [0.35, 2.9, 0], [1.2, 3.2, 0]], port ? 0.18 : 0.24); R.add(lead); R.blocks.forEach(b => b.heavy(1)); R.r = 0.2;
   const tail = R.blocks[0], head = R.blocks[2]; ctx.on(() => { if (R.parent) { R.line.set([tail.position, head.position]); R.line.u.uTail.value = 0; } }); const rest = port ? V(-0.2, 0.95, 0) : P([0, 0], [24.5, 47]); R.position.copy(rest); R.blocks.forEach(b => { b.gone = 1; }); R.line.k(0); lead.k(0); R.settle();
-  ctx.sfx('thunder'); go(ctx.tween(0.9, k => { R.position.copy(rest).y -= 1.4 * (1 - k); R.blocks.forEach(b => { b.gone = 1 - k; }); R.line.k(k); lead.k(k); }, 'out')); S.label(head, 'l3', { side: 't', r: port ? 0.8 : 1.2 }); await ctx.wait(0.6);
+  ctx.sfx('thunder'); go(ctx.tween(0.9, k => { R.position.copy(rest).y -= 1.4 * (1 - k); R.blocks.forEach(b => { b.gone = 1 - k; }); R.line.k(k); lead.k(k); }, 'out')); S.label(head, 'l3', { side: port ? 't' : 'r', r: port ? 0.8 : 1.15 }); await ctx.wait(0.6);
   const ring = S.add(new Eyelet(port ? 0.16 : 0.22)); ring.position.copy(b1.position).addScaledVector(A.dir, -A.size * 0.5 - (port ? 0.42 : 0.62)); let show = 0, want = 1; ctx.on((dt, t) => { show += (want - show) * Math.min(1, dt * 6); ring.scale.setScalar(Math.max(0.001, show)); ring.tick(t, show); ring.visible = show > 0.01; }); await say('p6');
   await S.slide(R, { obj: aim(ctx, R, ring), radius: 74 }, { key: 'o3', miss: 'e2' }); const p0 = R.position.clone(); await ctx.tween(0.14, k => R.position.lerpVectors(p0, ring.position, k), 'in'); S.unlabel();
   ctx.sfx('lock'); ctx.cam.shake(0.25); wave(ctx, S.g, ring.position, port ? 0.5 : 0.8, port ? 2.2 : 3.4); want = 0; for (const [j, b] of [...A.blocks].reverse().entries()) go(ctx.wait(j * 0.05).then(() => ctx.tween(0.7, k => b.lit(0.75 * (1 - k)), 'out')));
@@ -66,7 +66,7 @@ async function play(ctx) {
 }
 
 /** keeps the finger down until it is full. Letting go only stops the count, and says so once */
-async function hold(S, o, { miss, onTick, ...rest }) { const c = S.ctx; let k = 0, last = 0, told = true; const off = c.on(() => { if (!told && k < 0.97 && c.time - last > 0.35) { told = true; c.toast(miss); } }); await S.press(o, { ...rest, back: 0, onTick(q, dt) { k = q; last = c.time; if (q > 0.04) told = false; onTick(q, dt); } }); off(); }
+async function hold(S, o, { miss, onTick, ...rest }) { const c = S.ctx; let k = 0, last = 0, told = true; const off = c.on(() => { if (!told && k < 0.97 && c.time - last > 0.35) { told = true; c.toast(miss); } }); await S.press(o, { ...rest, back: 0, onTick(q, dt) { k = q; last = c.time; if (q > 0.04) told = false; onTick(q, dt); } }); off(); c.ui.unsay?.(); }
 /** touch one of several things, also with the arrows and the space bar. look(index, chosen) shows which one the arrows have reached */
 async function touch(S, list, { look, ...o }) {
   const c = S.ctx, was = c.onKey; let at = -1; const see = i => { if (at >= 0) look?.(at, false); at = i; if (i >= 0) look?.(i, true); };
