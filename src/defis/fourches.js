@@ -62,7 +62,7 @@ export const defi = {
   async run(g) {
     const ride = g.ride, { forks, pays } = g.plan; ride.go = true; g.sfx('go'); g.burst = () => {}; g.ring = () => {}; const at = ride.home;
     Object.assign(ride.on, {
-      pay(p, q) { g.hit(q, { at: ride.rings[p.side < 0 ? 0 : 1], base: 20 }); },
+      pay(p, q) { g.hit(q, { at: ride.rings[p.side < 0 ? 0 : 1].mark, base: 20 }); },
       // a pearl that was let go costs nothing, but the streak cools down a little
       miss() { if (g.combo) { g.combo = Math.max(0, g.combo - 3); g._show?.(); } },
       reveal() { g.fresh(); },
