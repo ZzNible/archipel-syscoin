@@ -23,7 +23,7 @@ export class Coin extends THREE.Group {
       c *= 1.0 - 0.38*in_*smoothstep(0.79, 0.84, q); float fw = fwidth(q); c = mix(c, vec3(0.13, 0.16, 0.24)*li, in_*0.55*smoothstep(fw*1.2 + 0.004, fw*0.2, abs(q - 0.745)));
       c = mix(c, vec3(0.012, 0.028, 0.075), k*in_*0.95); c += vec3(0.75)*clamp(gy*0.8 - gx*0.4, 0.0, 1.0)*in_*(1.0 - k)*li*0.5;
       c += mix(vec3(1.0), uKeyCol, 0.4)*pow(max(dot(rf, uKeyDir), 0.0), 60.0)*0.35*day; outgoingLight = c; }` });
-    this.disc = new THREE.Mesh(coinGeo(), m); this.disc.castShadow = true; this.disc.scale.setScalar(r); this.add(this.disc);
+    this.disc = new THREE.Mesh(coinGeo(), m); this.disc.scale.setScalar(r); this.add(this.disc);
   }
   dispose() { this.face.dispose(); this.m.dispose(); }
 }

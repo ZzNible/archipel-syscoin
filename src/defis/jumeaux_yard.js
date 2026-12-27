@@ -32,14 +32,14 @@ void main(){
   // the thread goes through, from floor to floor
   { vec3 cx = cross(r, vec3(0.0, 1.0, 0.0)); float d = abs(dot(o, cx))/max(length(cx), 1e-3); body += (a*0.45 + c3*0.5)*(exp(-pow(d*60.0, 2.0))*0.30 + exp(-d*13.0)*0.05)*(1.0 - off); }
   // a few payments rest inside
-  float best = 1e3, gi = 0.0; vec3 hn = vec3(0.0); float hg = 0.0; for (int i=0;i<5;i++) { float f = float(i), u = h1(vI.x + f*3.1), R = 0.105 + 0.03*h1(vI.x + f*5.7); vec3 q = vec3((f - 2.0)*0.46 + (u - 0.5)*0.20, F + R, (h1(vI.x + f*7.9) - 0.5)*0.55); bool g = i == 2 && gold > 0.0; if (g) { R = mix(R, 0.18, gold); q = vec3(0.0, F + R, 0.12); } if (abs(q.x) > vB.x - 0.24 || (u > 0.72 && !g)) continue; vec3 oc = o - q; float k = dot(oc, r), h = k*k - dot(oc, oc) + R*R; if (g) { vec3 cp = oc - r*min(k, 0.0); gi = exp(-max(length(cp) - R, 0.0)*7.0)*gold; } if (h > 0.0) { float s = -k - sqrt(h); if (s > 0.0 && s < best) { best = s; hn = (oc + r*s)/R; hg = g ? gold : 0.0; } } }
+  float best = 1e3, gi = 0.0; vec3 hn = vec3(0.0); float hg = 0.0; for (int i=0;i<3;i++) { float f = float(i), u = h1(vI.x + f*3.1), R = 0.135 + 0.03*h1(vI.x + f*5.7); vec3 q = vec3((f - 1.0)*0.62 + (u - 0.5)*0.22, F + R, (h1(vI.x + f*7.9) - 0.5)*0.4); bool g = i == 1 && gold > 0.0; if (g) { R = mix(R, 0.20, gold); q = vec3(0.0, F + R, 0.12); } if (abs(q.x) > vB.x - 0.24 || (u > 0.8 && !g)) continue; vec3 oc = o - q; float k = dot(oc, r), h = k*k - dot(oc, oc) + R*R; if (g) { vec3 cp = oc - r*min(k, 0.0); gi = exp(-max(length(cp) - R, 0.0)*7.0)*gold; } if (h > 0.0) { float s = -k - sqrt(h); if (s > 0.0 && s < best) { best = s; hn = (oc + r*s)/R; hg = g ? gold : 0.0; } } }
   if (best < t) { float w = clamp(dot(hn, uKeyDir)*0.5 + hn.y*0.25 + 0.38, 0.0, 1.0); vec3 p = mix(mix(vec3(0.46, 0.54, 0.74), vec3(1.04, 1.03, 1.0), smoothstep(0.05, 0.95, w))*(a*0.42 + 0.66), mix(vec3(0.62, 0.20, 0.006), vec3(1.2, 0.82, 0.26), smoothstep(0.05, 0.95, w)), hg)*mix(0.74, 1.0, day); vec3 rh = reflect(r, hn); p += smoothstep(0.95, 0.99, max(dot(rh, uKeyDir), 0.0))*0.5; float hide = max((1.0 - exp(-best*0.5))*0.55, 1.0 - smoothstep(0.945, 0.99, mx)); body = mix(p, body, clamp(hide + off*0.35, 0.0, 1.0)); }
   body += vec3(1.0, 0.50, 0.08)*gi*0.34;
   vec3 rf = reflect(wv, wn), sc = uKeyCol/max(max(uKeyCol.r, max(uKeyCol.g, uKeyCol.b)), 1e-3), c = mix(body, look(vec3(rf.x, abs(rf.y), rf.z)), fz); c += sc*pow(max(dot(rf, uKeyDir), 0.0), 420.0)*1.4;
   float band = smoothstep(0.997, 0.90, mx), aa = fwidth(mx) + 0.004, line = smoothstep(0.775 + aa, 0.775 - aa, mx), up = smoothstep(-0.35, 0.8, wn.y); vec3 ed = mix(c3, vec3(1.0, 0.62, 0.12), gold); c = mix(c, c*1.10 + c3*0.10, band*(0.35 + 0.65*up)); c = mix(c, ed*mix(0.72, 1.0, day) + 0.14*(1.0 - gold), line*mix(0.20 + 0.50*up, 0.9, gold)); c = mix(c, vec3(0.16, 0.95, 0.66)*1.1, clamp(-vA.y, 0.0, 1.0)*max(line, band*0.25)); c += (a*0.5 + 0.5)*max(vA.y, 0.0)*(0.24 + 0.5*line);
   // its number, engraved in the corner
-  if (vI.y > 0.5 && n.z > 0.9) { float k = vI.y, N = k > 99.5 ? 3.0 : k > 9.5 ? 2.0 : 1.0; vec2 u = (vO.xy - vec2(-vB.x + 0.15, vB.y - 0.40))/vec2(0.142, 0.26); float i = floor(u.x); if (i >= 0.0 && i < N && u.y > 0.0 && u.y < 1.0) { float d = floor(mod(k/pow(10.0, N - 1.0 - i) + 0.001, 10.0)); c = mix(c, vec3(0.99), texture2D(uDig, vec2((d + fract(u.x))/10.0, u.y)).a*0.92*smoothstep(0.62, 0.8, vB.x*2.0)); } }
-  float dist = distance(cameraPosition, vWP); vec4 hz = sysHaze(wv, dist, cameraPosition.y); c = mix(c, hz.rgb, hz.w); if (any(isnan(c)) || any(isinf(c))) c = b;
+  if (vI.y > 0.5 && n.z > 0.9) { float k = vI.y, N = k > 99.5 ? 3.0 : k > 9.5 ? 2.0 : 1.0; vec2 u = (vO.xy - vec2(-vB.x + 0.16, vB.y - 0.47))/vec2(0.185, 0.34); float i = floor(u.x); if (i >= 0.0 && i < N && u.y > 0.0 && u.y < 1.0) { float d = floor(mod(k/pow(10.0, N - 1.0 - i) + 0.001, 10.0)); c = mix(c, vec3(0.99), texture2D(uDig, vec2((d + fract(u.x))/10.0, u.y)).a*0.92*smoothstep(0.62, 0.8, vB.x*2.0)); } }
+  float dist = distance(cameraPosition, vWP); vec4 hz = sysHaze(wv, dist, cameraPosition.y); c = mix(c, hz.rgb, hz.w*0.45); if (any(isnan(c)) || any(isinf(c))) c = b;
   gl_FragColor = vec4(min(c, vec3(8.0)), vI.z);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -81,9 +81,9 @@ class Stack {
 export class Yard {
   constructor(g, { D, W0 }) {
     this.g = g; this.D = D; this.stack = new Stack(150); g.add(this.stack.group); this.bits = []; this.ghosts = []; this.warn = 0; this.warnK = 0; this.gusts = []; g.offs.push(() => this.stack.dispose());
-    // two low feet of porcelain, a hairline of brass: the towers stand on the square
-    const stone = patch(new THREE.MeshStandardMaterial({ color: '#f3ede2', roughness: 0.7 }), { rim: 0.12 }), brass = new THREE.MeshStandardMaterial({ color: '#c08d3a', roughness: 0.4, metalness: 0.3 }), foot = new RoundedBoxGeometry(W0 + 0.72, 0.62, DEEP + 0.72, 5, 0.12), seam = new RoundedBoxGeometry(W0 + 0.3, 0.05, DEEP + 0.3, 3, 0.02);
-    for (const s of [-1, 1]) { const a = new THREE.Mesh(foot, stone), b = new THREE.Mesh(seam, brass); a.position.set(s * D, -0.31, 0); b.position.set(s * D, 0.012, 0); a.castShadow = a.receiveShadow = b.receiveShadow = true; a.raycast = b.raycast = () => {}; g.add(a, b); } g.offs.push(() => [foot, seam, stone, brass].forEach(q => q.dispose()));
+    // two low feet of porcelain: the towers stand on the square
+    const stone = patch(new THREE.MeshStandardMaterial({ color: '#f3ede2', roughness: 0.7 }), { rim: 0.12 }), foot = new RoundedBoxGeometry(W0 + 0.72, 0.62, DEEP + 0.72, 5, 0.12);
+    for (const s of [-1, 1]) { const a = new THREE.Mesh(foot, stone); a.position.set(s * D, -0.31, 0); a.castShadow = a.receiveShadow = true; a.raycast = () => {}; g.add(a); } g.offs.push(() => [foot, stone].forEach(q => q.dispose()));
   }
   // ----- threads of light
   /** two storeys of the same height are tied by one thread; another one goes down to the floor below */
@@ -94,7 +94,7 @@ export class Yard {
   /** a floor of the branch that is going away: pale glass, one thin outline */
   ghost(f, y, t, a = 1, i = 0) { const p = 0.5 + 0.5 * Math.sin(t * 5 - i * 0.7); for (const s of [0, 1]) { const x = (s ? 1 : -1) * f.r; this.stack.put(s, x, y, f.w, { seed: f.seed, off: 0.92, a: (0.26 + 0.10 * p) * a, lit: 0.1 }); this.stack.frame(x, y, f.w, STOP, (0.45 + 0.45 * p) * a); } }
   // ----- events
-  fall(r, y, w, seed, dir, push) { for (const s of [0, 1]) { const e = s ? 1 : -1; this.bits.push({ side: s, x: e * r, y, z: 0.1, w: Math.max(0.26, w), vx: e * dir * (0.9 + push * 1.2), vy: 1.0, vz: 0.9, rot: 0, vr: -e * dir * (1.2 + push), rx: 0, seed, t: 0 }); } }
+  fall(r, y, w, seed, dir, push) { for (const s of [0, 1]) { const e = s ? 1 : -1; this.bits.push({ side: s, x: e * r, y, z: 0.1, w: Math.max(0.26, w), vx: e * dir * (0.25 + push * 0.5), vy: 0.6, vz: 1.5, rot: 0, vr: -e * dir * (1.2 + push), rx: 0, seed, t: 0 }); } }
   land(r, w, y, best, streak) { const g = this.g, n = g.app.reduced ? 0 : 5; for (const s of [-1, 1]) { const c = best ? MINT : s < 0 ? BLUE : VIO; for (let i = 0; i < n; i++) { const e = i & 1 ? 1 : -1; g.fx.emit(g.world([s * r + e * w / 2, y + 0.1, FRONT * (Math.random() - 0.2)]), c, { v: [e * (0.5 + Math.random()), 0.5 + Math.random(), 0.4], life: 0.45 + Math.random() * 0.3, size: 0.16, grav: -4 }); } if (best) g.fx.ring(g.world([s * r, y + 0.1, 0]), streak > 2 ? BRASS : MINT, { size: 1.7 + streak * 0.05, dur: 0.4, width: 0.035 }); } }
   grow(r, w, y) { const g = this.g; for (const s of [-1, 1]) g.fx.ring(g.world([s * r, y + 0.5, 0]), BRASS, { size: w * 0.95, dur: 0.5, width: 0.04 }); }
   /** a floor nobody can undo any more: its edge turns to gold */
@@ -106,7 +106,7 @@ export class Yard {
   wind(k, y) { if (this.g.app.reduced || Math.random() > 0.10) return; const s = Math.random() < 0.5 ? -1 : 1; this.gusts.push({ s, y: y - 1.2 + Math.random() * 4.5, x: s * 0.6, t: 0, k, l: 1.2 + Math.random() * 1.4 }); }
 
   tick(dt, t) {
-    const g = this.g, K = this.stack; this.bits = this.bits.filter(b => { b.t += dt; b.vy -= 17 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rot += b.vr * dt; b.rx += dt * 0.6; if (b.t > 1.4) return false; K.put(b.side, b.x, b.y, b.w, { z: b.z, rot: b.rot, rx: b.rx, seed: b.seed, a: b.t > 0.7 ? (1.4 - b.t) / 0.7 : 1 }); return true; });
+    const g = this.g, K = this.stack; this.bits = this.bits.filter(b => { b.t += dt; b.vy -= 17 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.rot += b.vr * dt; b.rx += dt * 0.6; if (b.t > 0.9) return false; K.put(b.side, b.x, b.y, b.w, { z: b.z, rot: b.rot, rx: b.rx, seed: b.seed, a: b.t > 0.35 ? (0.9 - b.t) / 0.55 : 1 }); return true; });
     this.ghosts = this.ghosts.filter(b => { b.t += dt; const k = b.t / 0.42; if (k >= 1) return false; this.ghost(b.f, b.y + k * k * 1.8, t, 1 - k); return true; });
     this.gusts = this.gusts.filter(b => { b.t += dt; b.x += b.s * dt * 13; const a = Math.sin(clamp(b.t / 0.6) * Math.PI); if (b.t > 0.6) return false; K.lie(b.x, b.x + b.s * b.l, b.y, 1.1, 0.03, '#ffffff', 0.75 * a * b.k); return true; });
     this.warnK += ((this.warn ? 1 : 0) - this.warnK) * Math.min(1, dt * 9); if (this.warnK > 0.02) { const mid = (g.floors.length - this.warn / 2) * H; for (let i = 0; i < 3; i++) { const k = (t * 0.9 + i / 3) % 1; K.arrow(0, mid + 0.75 - k * 1.5, 0.9, 0.86, STOP, this.warnK * Math.sin(k * Math.PI)); } }
