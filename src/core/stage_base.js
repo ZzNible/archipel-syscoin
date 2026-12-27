@@ -13,10 +13,14 @@ export const C = h => new THREE.Color(h), V = p => p?.isVector3 ? p.clone() : p?
 export const rnd = s => { const v = Math.sin(s * 91.7 + 12.3) * 43758.5453; return v - Math.floor(v); };
 
 export const lit = (col, k = 0.3, o = {}) => patch(new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: k, roughness: 0.35, metalness: 0, ...o }), { rim: 0.1 });
-/** the drawing of a fingerprint: p from -1 to 1, s = whose it is. Same seed, same drawing, on a tile as inside a block */
+/** the drawing of a fingerprint: p from -1 to 1, s = whose it is. Same seed, same drawing, on a tile as inside a block.
+    A negative seed says exactly what is drawn, for those who have to compare two drawings: see drawing() */
 export const PRINT_GLSL = /* glsl */`float prh(float s){ return fract(sin(s*91.7 + 12.3)*43758.5453); }
 float gapd(float r, float R, float a, float g, float h){ float q = abs(fract(a - g + 0.5) - 0.5); if (q > h) return abs(r - R); float th = (h - q)*6.28318; return length(vec2(r*cos(th) - R, r*sin(th))); }
-float inkOf(vec2 p, float s){ p.y *= 0.82; float r = length(p), a = atan(p.x, -p.y)/6.28318 + 0.5, ink = 0.0, w = fwidth(p.x) + 1e-4; for (int i=0;i<5;i++) { float f = float(i), R = 0.10 + f*0.172, g = prh(s + f*7.31) + (f < 1.5 ? 0.0 : 0.0), h = 0.06 + 0.11*prh(s + f*3.17 + 5.0), d = gapd(r, R, a, g, h); if (i > 1) d = max(d, gapd(r, R, a, g + 0.30 + 0.34*prh(s + f*1.7 + 9.0), 0.03 + 0.05*prh(s + f + 2.0))); ink = max(ink, smoothstep(w, -w, d - 0.043)); } return ink; }`;
+float inkOf(vec2 p, float s){ p.y *= 0.82; if (s < -0.5) { float r_ = length(p), a_ = atan(p.x, p.y)/6.28318, w_ = fwidth(p.x) + 1e-4, k_ = smoothstep(w_, -w_, r_ - 0.09), n_ = -s + 0.5; for (int i=0;i<3;i++) { float q_ = floor(mod(n_, 8.0)); n_ = floor(n_/8.0) + 0.5; k_ = max(k_, smoothstep(w_, -w_, gapd(r_, 0.30 + float(i)*0.225, a_, q_/8.0, 0.155) - 0.066)); } return k_; } float r = length(p), a = atan(p.x, -p.y)/6.28318 + 0.5, ink = 0.0, w = fwidth(p.x) + 1e-4; for (int i=0;i<5;i++) { float f = float(i), R = 0.10 + f*0.172, g = prh(s + f*7.31) + (f < 1.5 ? 0.0 : 0.0), h = 0.06 + 0.11*prh(s + f*3.17 + 5.0), d = gapd(r, R, a, g, h); if (i > 1) d = max(d, gapd(r, R, a, g + 0.30 + 0.34*prh(s + f*1.7 + 9.0), 0.03 + 0.05*prh(s + f + 2.0))); ink = max(ink, smoothstep(w, -w, d - 0.043)); } return ink; }`;
+
+/** the seed of a drawing made of a dot and three rings, each with one wide opening. a, b, c = where they open, from the inner ring to the outer one: 0 = top, then clockwise by eighths */
+export const drawing = (a, b, c) => -(a + b * 8 + c * 64 + 512);
 
 // ---------- a thread of light: a ribbon that always faces the eye and is never thinner than a pixel and a half ----------
 export class Thread extends THREE.Mesh {
