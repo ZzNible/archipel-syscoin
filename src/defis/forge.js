@@ -34,7 +34,7 @@ class Forge {
     const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: flat ? 0.34 : 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
     this.sys = row('sys', a, 17, 20, port ? 184 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 184 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
     this.wing = ['#4c97ff', '#ff9a3c'].map(color => { const l = S.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color, width: 0.05, tail: 0.5 })); l.k(0); return l; });
-    this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.2 : 0.85; this.ham.traverse(o => { o.castShadow = false; }); /* its shadow would fall far aside, a stain without a cause */ this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
+    this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.24 : 0.85; this.ham.traverse(o => { o.castShadow = false; }); /* its shadow would fall far aside, a stain without a cause */ this.ham.position.copy(this.top).add(V(port ? -0.11 : 0, this.lift, 0)); g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
   }
   /** a phone turned in the middle of a game keeps the upright picture, smaller: it stays under the clock, and the names give way to their colour */
   get turned() { return this.port && !this.g.portrait; }
@@ -58,8 +58,8 @@ class Forge {
   /** a computation that does not count: grey glass, it tilts, goes back and melts before it reaches the dial */
   lose(b) { const s = this.n % 2 ? 1 : -1; return this.g.tween(0.46, (k, t) => { const q = clamp(t * 6); b.tint('old', q); b.clear(1 - q); b.u.uDense.value = 1 + 1.5 * q; b.position.copy(this.home).add(V(s * 0.35 * k, -0.6 * k, -1.8 * k)); b.rotation.z = -s * 0.4 * k; b.fade(clamp((t - 0.45) / 0.5) * 0.99); }, t => t * t * (1.6 - 0.6 * t)).then(() => this.drop(b)); }
   tick(dt) {
-    for (const c of [this.sys, this.btc]) c.shift = damp(c.shift, c.want, 13, dt); // room is made before the new block lands
-    const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.copy(this.top).y += this.lift * k; this.ham.up = k;
+    for (const c of [this.sys, this.btc]) c.shift = damp(c.shift, c.want, 18, dt); // room is made before the new block lands
+    const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.y = this.top.y + this.lift * k; this.ham.up = k;
   }
 }
 
@@ -75,7 +75,7 @@ export const defi = {
     const { F, dial: T } = g, still = g.app.reduced;
     // the draw: everything that depends on chance is decided now, so that two friends get the same game
     const side0 = g.chance(0.5) ? 1 : -1, centre = Array.from({ length: 16 }, (_, i) => (i % 2 ? 1 : -1) * side0 * g.range(0.6, 1));
-    let ph = -PI / 2, P = PACE[0][1], since = 0, blocks = 0, step = 0, turn = 1, cool = 0, lock = null, apart = 0, side = -1, zone = 0, call = 0, idle = 0; const A = { ...T }, B = { ...T }, ang = p => Math.sin(p) * SWING;
+    let ph = -PI / 2, P = PACE[0][1], since = 0, blocks = 0, step = 0, turn = 1, cool = 0, lock = null, apart = 0, side = -1, zone = 0, call = 0, idle = 0, shown = 0; const A = { ...T }, B = { ...T }, ang = p => Math.sin(p) * SWING;
     /** what was under the needle when the finger came down (2 heart, 1 blue, 0 nothing), and at which angle? Screens and fingers are late by a few hundredths of a second: the blue forgives a lot, the heart very little */
     const read = () => { let q = 0, a = T.n, best = 9; for (let i = 0; i <= 11; i++) { const t = 0.01 - 0.005 * i, x = ang(ph + PI / P * t), h = Math.abs(x - T.c - T.e), z = h <= T.b && t < 0.001 && t > -0.021 ? 2 : Math.abs(x - T.c) <= T.s ? 1 : 0; if (z > q || z === q && h < best) { q = z; best = h; a = x; } } return [q, a]; };
     /** the target goes softly to its new width and place. The heart always stays inside the blue */
@@ -83,13 +83,13 @@ export const defi = {
     /** the network looks at how long the last blocks took (since = in swings of the needle), then moves the target. Returns the word to say */
     const adjust = () => { const f = clamp(since / (EVERY * 1.3), 0.8, 1.25), hard = f < 1, s = hard ? Math.max(LEAST, B.s * Math.min(f, 0.9)) : Math.min(MOST, B.s * Math.max(f, 1.1)); blocks = since = 0; step++; if (apart) apart = -apart; const word = Math.abs(s - B.s) < 0.01 ? null : hard ? 'harder' : 'easier'; move(s, g.k > 0.42 ? centre[step % 16] * 0.36 * clamp(g.k * 1.3) : 0); if (word) { g.sfx('lock'); F.dial.flash(); } return word; };
     const strike = () => {
-      if (!F.cur?.live || cool > 0) return; const [q, a] = read(), at = F.word; cool = 0.12; idle = 0; lock = null; g.sfx('hammer'); quiet(F.strike(q, a)); if (!still && q) g.cam.shake(q > 1 ? 0.1 : 0.05); quiet(F.next(q ? 0.1 : 0.4)); /* the last block is seen leaving before the next one comes */
+      if (!F.cur?.live || cool > 0) return; const [q, a] = read(), at = F.word; cool = 0.12; idle = shown = 0; lock = null; g.sfx('hammer'); quiet(F.strike(q, a)); if (!still && q) g.cam.shake(q > 1 ? 0.1 : 0.05); quiet(F.next(q ? 0.1 : 0.4)); /* the last block is seen leaving before the next one comes */
       if (!q) { g.miss('high', { at }); if (g.row === 3) quiet(g.wait(0.9).then(() => g.toast('slow'))); return; }
       blocks++; let word = null; if (blocks >= EVERY) word = adjust(); else if (!apart && g.elapsed > ASIDE) { apart = side0; move(B.s); word = 'aside'; F.dial.flash(); } if (!word && q > 1 && !g.perfects) word = 'both';
       g.hit(q > 1 ? 'perfect' : 'good', { at, base: q > 1 ? WORTH : 100, word, quiet: true }); const i = Math.min(9, g.combo); quiet(g.wait(0.04).then(() => { g.sfx('ring', { pitch: i }); if (q > 1) return g.wait(0.1).then(() => g.sfx('great', { pitch: i + 2 })); }));
     };
     g.gesture(d => { if (d === 'tap') strike(); });
-    const hand = F.S.add(new Finger(0.3)); hand.position.copy(F.under).y -= 0.1; hand.material.uniforms.uR.value = F.P.m(56); g.offs.push(() => hand.dispose()); let shown = 0;
+    const hand = F.S.add(new Finger(0.3)); hand.position.copy(F.under).y -= 0.1; hand.material.uniforms.uR.value = F.P.m(56); g.offs.push(() => hand.dispose());
     g.on((dt, t) => {
       if (!g.live || g.paused) return; cool -= dt; since += dt / P; idle += dt; const want = at(PACE, g.k) / (g.helping ? 0.6 : 1); /* three misses in a row: a slower needle, the blue lights up */ P = damp(P, want, g.helping ? 6 : 1.5, dt); ph += PI / P * dt; if (ph > PI * 4) ph -= PI * 2; const o = T.n; T.n = ang(ph); T.v = (T.n - o) / Math.max(dt, 1e-3);
       turn = Math.min(1, turn + dt / 0.6); const ez = turn * turn * (3 - 2 * turn); for (const k of ['c', 's', 'e', 'b']) T[k] = A[k] + (B[k] - A[k]) * ez; const s = Math.sign(T.v); if (s !== side) { side = s; g.sfx('tick', { pitch: s > 0 ? 0 : 2 }); }
