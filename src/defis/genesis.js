@@ -48,7 +48,7 @@ class Garden {
   give(q) { const s = this.free; if (!s) { q.no = 1; this.on.busy(q); return; } this.feed(q, s); }
   feed(q, s) {
     const i = this.queue.indexOf(q); if (i < 0) return; if (!this.slots.has(q.item.n)) { q.no = 1; this.on.far(this.next); return; } // no place yet for this one: its proof would keep a flower busy for good
-    this.queue.splice(i, 1); this.still = 0.2; q.h.off(); s.state = 'work'; s.lot = q.lot; s.item = q.item; s.p = 0; s.early = false; s.need = (q.item.big ? 4 : 2) * this.beat(); s.left = s.need + 0.3; const l = q.lot, a = l.position.clone(), b = s.at.clone().add(V(0, -this.foot, 0)); quiet(this.g.tween(0.32, (k, t) => { l.position.lerpVectors(a, b, k); l.position.z += Math.sin(Math.PI * t) * 0.5; l.scale.setScalar(1 + (this.b / this.c - 1) * k); }, 'sine')); this.on.feed(q.item);
+    this.queue.splice(i, 1); this.still = 0.28; q.h.off(); s.state = 'work'; s.lot = q.lot; s.item = q.item; s.p = 0; s.early = false; s.need = (q.item.big ? 4 : 2) * this.beat(); s.left = s.need + 0.3; const l = q.lot, a = l.position.clone(), b = s.at.clone().add(V(0, -this.foot, 0)); quiet(this.g.tween(0.32, (k, t) => { l.position.lerpVectors(a, b, k); l.position.z += Math.sin(Math.PI * t) * 0.5; l.scale.setScalar(1 + (this.b / this.c - 1) * k); }, 'sine')); this.on.feed(q.item);
   }
   /** what a finger on a flower means now */
   touch(s) { if (s.state === 'ripe') return this.send(s); if (s.state === 'false') return this.on.fake(s); if (s.state === 'work') { if (s.left < 0.2) { s.early = true; return; } s.shake = 1; const d = Math.min(0.8, s.p * s.need); s.p -= d / s.need; s.left += d; return this.on.raw(s); } const q = s.state === 'idle' && this.lowest(); if (q) this.feed(q, s); }
@@ -94,7 +94,7 @@ export const defi = {
       lie: s => { if (!D.false_.length || g.k < D.false_[0] || g.helping || !g.live || s.redone) { s.redone = false; return false; } D.false_.shift(); s.redone = true; return true; },
       fake: s => { g.miss('fake', { at: s.at.toArray(), cost: 2 }); s.shake = 1; B.redo(s); }, seen: s => { if (g.live) g.hit('good', { at: s.at.toArray(), base: BASE, word: 'seen' }); }, raw: s => g.miss('raw', { at: s.at.toArray(), cost: 1 }),
     }, beat);
-    B.grow(); B.grow(); B.P.look({ dur: 1.6, area: g.portrait ? { y0: 0.125, y1: 0.80 } : { y0: innerHeight < 480 ? 0.17 : 0.13, y1: 0.86 } });
+    B.grow(); B.grow(); B.P.look({ dur: 1.6, area: g.portrait ? { y0: 0.125, y1: 0.80 } : innerHeight < 480 ? { y0: 0.235, y1: 0.9 } : { y0: 0.13, y1: 0.86 } });
   },
   async run(g) {
     const { B, D } = g; let i = 0, wait = 0.05, full = 0, idle = { id: null, t: 0 }, acts = 0, beat = 0; const more = () => { const s = B.grow(); g.sfx('quest'); g.ui.pop(g.t('more'), { kind: 'great', ...g._xy(s.at.toArray()) }); g.act('zelie', 'proud'); };

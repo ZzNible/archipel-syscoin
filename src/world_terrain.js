@@ -90,7 +90,7 @@ export function archGeo(pts, seed = 1, { n = 40, s = 20, amp = 0.5 } = {}) {
   const cv = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal'), pos = [], idx = [], rad = t => { const u = t * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(u)); return lerp(pts[i][3], pts[i + 1][3], smooth(0, 1, u - i)); };
   const N = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), P = new THREE.Vector3(), a = pts[0], b = pts[pts.length - 1]; B.set(-(b[2] - a[2]), 0, b[0] - a[0]).normalize(); if (!(B.lengthSq() > 0.5)) B.set(0, 0, 1);
   for (let j = 0; j <= n; j++) { const t = j / n; cv.getPoint(t, P); cv.getTangent(t, T); N.crossVectors(B, T).normalize(); const r = rad(t); for (let i = 0; i < s; i++) { const q = i / s * Math.PI * 2, c = Math.cos(q), d = Math.sin(q), k = r * (0.92 + 0.2 * noise3(P.x * 0.09 + c * 0.9 + seed, P.y * 0.09 + d * 0.9, P.z * 0.09)) + noise2(P.y * 0.35 + seed, 3) * amp * 0.3; pos.push(P.x + (N.x * c + B.x * d) * k, P.y + (N.y * c + B.y * d) * k, P.z + (N.z * c + B.z * d) * k); } }
-  for (let j = 0; j < n; j++) for (let i = 0; i < s; i++) { const e = j * s + i, f = j * s + (i + 1) % s, g = e + s, h = f + s; idx.push(e, g, f, f, g, h); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < s; i++) { const e = j * s + i, f = j * s + (i + 1) % s, g = e + s, h = f + s; idx.push(e, f, g, f, h, g); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const out = rockAttrs(g, { cap: 0.85 }); out.userData.feet = [pts[0], pts[pts.length - 1]]; return out;
 }
 /** height of the top of a carved rock at x, z: to stand a tree on it */
