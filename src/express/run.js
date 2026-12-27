@@ -32,31 +32,30 @@ export class Express {
 
   /** called once the island is ready */
   async play(c) {
-    const a = this.app; this.step(this.act); c.on(dt => { if (!a.ui.dlg && !a.ui.$('#card')) this.time += dt; });
+    const a = this.app; this.step(this.act); const port = c.portrait; let turned = 0; c.on(dt => { if (!a.ui.dlg && !a.ui.$('#card')) this.time += dt; turned = c.portrait === port ? 0 : turned + dt;
+      if (turned > 0.35 && turned < 9) { turned = 9; setTimeout(() => { if (this.on && a.ctx === c && a.mode === 'level') a.restartHint(); }); } }); // a phone that is turned gets the picture made for it: the move starts again
     this.bow(this.act === 2 && 1); if (this.act === 1) { await mine(c, this); this.step(2); return this.sail(); }
     const G = guard(c); if (this.act === 2) { await lock(c, this, G); this.step(3); } await defend(c, this, G); this.finish();
   }
   /** what the boat carries at its bow: false nothing, 1 our block, null what the voyage has put there. One golden pearl at a time */
   bow(n) { const P = this.app.player, p = P?.g?.pay; if (!p) return; p.visible = n !== false; if (n === null) P.setFlags(this.app.order.map(k => this.app.progress.stars[k]), true); else if (n) p.hold(n, true); }
-  /** from the forge to the lighthouses. The camera never cuts: it goes round the boat, from the block at its bow to the lighthouses that come closer */
+  /** from the forge to the lighthouses. The picture melts into the bay in front of them, where there is nothing but the boat, the sea and the evening. The camera goes once round the boat, from the block at its bow to the lighthouses that come closer */
   async sail() {
-    const a = this.app, F = a.flight.cine, P = a.player, I = a.world.isles.phares; F.from(1.7, true); a.endLevel(false); a.mode = 'cut'; document.body.dataset.mode = 'cut'; document.body.classList.add('xp'); a.gaze = 'phares'; a.audio.setMood(2); a.env.stormTarget = 0; a.env.target = 0.5; a.env.setShadowSpan(120); this.bow(1); P.g.pay.state.pop = 1;
-    I.stage.updateWorldMatrix(true, false); const at = (x, y, z) => I.stage.localToWorld(new V3(x, y, z)), end = at(0, 13, 64), yaw = I.stage.rotation.y + Math.PI; let ok = true;
+    const a = this.app, F = a.flight.cine, P = a.player, I = a.world.isles.phares; a.endLevel(false); a.mode = 'cut'; document.body.dataset.mode = 'cut'; document.body.classList.add('xp'); a.gaze = 'phares'; a.audio.setMood(2); a.env.stormTarget = 0; a.env.target = 0.5; a.env.setShadowSpan(120); this.bow(1); P.g.pay.state.pop = 1; let ok = true;
+    const pts = [[-74, 4.6, -66], [-64, 4.4, -88], [-44, 5.4, -114], [-18, 9.5, -140]].map(p => new V3(...p)), end = pts[3], yaw = Math.atan2(I.pos.x - end.x, I.pos.z - end.z);
     if (a.reduced || a.test) await F.dash(end, yaw);
     else {
-      const A = P.pos.clone(), B = at(6, 9, 128), n = 24, pts = []; for (let i = 0; i <= n; i++) { const u = i / n, p = u < 0.72 ? A.clone().lerp(B, u / 0.72) : B.clone().lerp(end, (u - 0.72) / 0.28); p.y = lerp(u < 0.72 ? lerp(A.y + 3, 7.5, Math.min(1, u * 5)) : lerp(7.5, end.y, ease((u - 0.72) / 0.28)), A.y, i ? 0 : 1); let h = 0; for (const [x, z] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]]) h = Math.max(h, heightAt(p.x + x, p.z + z)); p.y = Math.max(p.y, h + (i ? 6 : 0)); pts.push(p); }
-      for (let k = 0; k < 4; k++) for (let i = 1; i < n; i++) pts[i].y = Math.max(pts[i].y, (pts[i - 1].y + pts[i + 1].y) / 2); const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); c.arcLengthDivisions = 300; a.audio.play('whoosh', { d: 1.2 }); F.stop();
-      this.shot = { t: 0, dur: 7.2, yaw: P.yaw, to: at(0, 5.5, 0) }; ok = await new Promise(done => { F.run = { k: 'dash', t: 0, dur: 7.2, c, yaw, done, L: c.getLength(), y0: P.yaw, look: at(0, 6, 0) }; });
+      F.stop(); F.blend = null; const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), d = c.getTangent(0.01), look = I.pos.clone().setY(I.pos.y + 5); P.place(pts[0], Math.atan2(d.x, d.z)); a.ui.blink(); a.audio.play('whoosh', { d: 1.2 });
+      this.shot = { t: 0, dur: 7.2, yaw: P.yaw, to: look }; ok = await new Promise(done => { F.run = { k: 'dash', t: 0, dur: 7.2, c, yaw, done, L: c.getLength(), y0: P.yaw, look }; });
     }
     this.shot = null; if (ok && this.on && a.mode === 'cut') this.enter();
   }
-  /** the camera of that flight, frame after frame. false: nothing to film here */
+  /** the camera of that sail, frame after frame. false: nothing to film here */
   view(dt) {
-    const s = this.shot, a = this.app, c = a.camera, p = a.player.pos; if (!s || !this.on) return false; s.t = Math.min(1, s.t + dt / s.dur); const port = innerHeight > innerWidth, k = s.t, e = ease(clamp((k - 0.10) / 0.72)), dir = s.dir ??= Math.sign(wrap(Math.atan2(c.position.x - p.x, c.position.z - p.z) - a.player.yaw)) || 1; s.yaw += wrap(a.player.yaw - s.yaw) * (1 - Math.exp(-2.4 * dt));
-    const an = s.yaw + dir * lerp(0.62, port ? 3.02 : 2.86, e), d = lerp(6.4, port ? 13.5 : 12, e) * (port ? 1.12 : 1), w = new V3(p.x + Math.sin(an) * d, p.y + lerp(1.7, 4.2, e), p.z + Math.cos(an) * d); w.y = Math.max(w.y, Math.max(0, heightAt(w.x, w.z)) + 1.6); const fwd = lerp(1.5, 0, e), look = new V3(p.x + Math.sin(s.yaw) * fwd, p.y + lerp(1.0, 2.2, e), p.z + Math.cos(s.yaw) * fwd).lerp(s.to, 0.42 * ease(clamp((k - 0.45) / 0.55)));
-    c.fov = lerp(port ? 52 : 40, port ? 58 : 46, e); c.updateProjectionMatrix();
+    const s = this.shot, a = this.app, c = a.camera, p = a.player.pos; if (!s || !this.on) return false; s.t = Math.min(1, s.t + dt / s.dur); const port = innerHeight > innerWidth, k = s.t, e = ease(clamp((k - 0.08) / 0.78)); s.yaw += wrap(a.player.yaw - s.yaw) * (1 - Math.exp(-2.4 * dt));
+    const an = s.yaw - lerp(port ? 0.95 : 1.12, port ? 3.02 : 2.86, e), d = lerp(port ? 11 : 8.4, port ? 17 : 12.5, e), w = new V3(p.x + Math.sin(an) * d, p.y + lerp(1.5, 4.4, e), p.z + Math.cos(an) * d); w.y = Math.max(w.y, Math.max(0, heightAt(w.x, w.z)) + 1.6); c.fov = lerp(port ? 50 : 40, port ? 56 : 46, e); c.updateProjectionMatrix();
     // the eye may turn towards the lighthouses, but the boat always keeps its place in the picture: a third from the edge at most
-    const vh = c.fov * Math.PI / 360, hh = Math.atan(Math.tan(vh) * innerWidth / innerHeight), ang = q => { q.sub(w); return [Math.atan2(q.x, q.z), Math.atan2(q.y, Math.hypot(q.x, q.z))]; }, bow = lerp(1.6, 0.5, e), [ab, eb] = ang(new V3(p.x + Math.sin(s.yaw) * bow, p.y + 1, p.z + Math.cos(s.yaw) * bow)), [al, el] = ang(look), az = ab + clamp(wrap(al - ab), -hh * 0.36, hh * 0.36), ev = eb + clamp(el - eb, -vh * 0.2, vh * 0.44);
+    const vh = c.fov * Math.PI / 360, hh = Math.atan(Math.tan(vh) * innerWidth / innerHeight), ang = q => { q.sub(w); return [Math.atan2(q.x, q.z), Math.atan2(q.y, Math.hypot(q.x, q.z))]; }, bow = lerp(port ? 2.6 : 1.4, 0.4, e), [ab, eb] = ang(new V3(p.x + Math.sin(s.yaw) * bow, p.y + 1.6, p.z + Math.cos(s.yaw) * bow)), [al, el] = ang(s.to.clone()), u = ease(clamp((k - 0.4) / 0.6)), az = ab + clamp(wrap(al - ab) * u, -hh * 0.42, hh * 0.42), ev = eb + clamp((el - eb) * u, -vh * 0.2, vh * 0.5);
     c.position.copy(w); c.up.set(0, 1, 0); c.lookAt(w.x + Math.sin(az) * Math.cos(ev), w.y + Math.sin(ev), w.z + Math.cos(az) * Math.cos(ev)); return true;
   }
   finish() {
