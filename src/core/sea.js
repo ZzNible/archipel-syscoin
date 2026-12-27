@@ -89,7 +89,7 @@ export class Sea {
         vec3 R = reflect(-V, uRefl > 0.5 ? N : normalize(vec3(N.x*0.62, N.y, N.z*0.62))); R.y = abs(R.y)+0.012; R = normalize(R); vec3 sky = skyBase(R), refl = sky;
         if (uRefl > 0.5) { vec4 uvp = vUv4; float nd = 1.0/(1.0+dist*0.004); vec2 off = N.xz*vec2(0.055,0.170)*nd; vec2 suv = uvp.xy/uvp.w; vec3 pr = texture2D(tRefl, suv+off).rgb*0.6 + texture2D(tRefl, suv+off*2.1+vec2(0.0,-0.006*nd)).rgb*0.4; if (any(isnan(pr)) || any(isinf(pr))) pr = sky; refl = mix(min(pr, vec3(6.0)), sky, 0.10 + 0.25*uStorm); }
         // far away the eye sees the faces of the waves, and they mirror a higher, deeper sky: darker where the wind combs the water, pale streaks where it rests
-        { float w = far*(0.35+0.65*lane)*(1.0-0.6*uStorm); vec3 hi = skyBase(normalize(vec3(R.x, R.y+0.34, R.z))); refl = mix(refl, hi, w*0.62); fres *= 1.0-0.42*w; }
+        if (far > 0.004) { float w = far*(0.35+0.65*lane)*(1.0-0.6*uStorm); vec3 hi = skyBase(normalize(vec3(R.x, R.y+0.34, R.z))); refl = mix(refl, hi, w*0.62); fres *= 1.0-0.42*w; }
         // ---- light on the water
         float shade = 1.0; if (uShade > 0.5) { vec4 sc = uShadeM*vec4(vWP,1.0); vec2 q = abs(sc.xy-0.5)*2.0; if (max(q.x,q.y) < 1.0) { vec2 j = N.xz*0.0016; shade = (texture(tShade, vec3(sc.xy+j, sc.z-0.0012)) + texture(tShade, vec3(sc.xy-j*1.7+0.0005, sc.z-0.0012)))*0.5; } }
         float cl = uCloudOff.w > 0.0 ? 1.0-uCloudOff.w*smoothstep(0.50,0.66,texture2D(tNoise,(p+uCloudOff.xy)*uCloudOff.z).r) : 1.0; shade *= cl;

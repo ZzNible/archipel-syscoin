@@ -12,8 +12,8 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
     vec4 heaps(vec3 d, vec3 back, float q, float px){
       float v = sqrt(d.y/0.94), lon = atan(d.z, d.x)/6.2831853 + 0.5 + 0.036*sin(uTime*0.0018); vec2 S = vec2(textureSize(tHeap, 0)), u = vec2(lon, v);
       float lod = clamp(log2(px*S.x*0.1592/max(sqrt(1.0-d.y*d.y), 0.2)) - 0.3, 0.0, 6.0); vec4 t = textureLod(tHeap, u, max(lod, 2.6*q));
-      if (t.a < 0.004) return vec4(0.0);
-      ${/* the edge is torn finer than the painting, and breathes */ ''}float n = textureLod(tNoise, vec2(lon*26.0, v*7.0) + vec2(uTime*0.0016, uTime*0.0009), 0.0).g, n2 = textureLod(tNoise, vec2(lon*71.0, v*19.0) - vec2(uTime*0.0021, 0.0), 0.0).g, k = (n*0.62+n2*0.38-0.36)*(1.0-0.75*q); float a = smoothstep(0.10, 0.92, t.a + k*1.35*(1.0-t.a*0.75)*smoothstep(0.02,0.30,t.a));
+      if (t.a < 0.02 && q < 0.01 || t.a < 0.004) return vec4(0.0);
+      ${/* the edge is torn finer than the painting, and breathes */ ''}float k = 0.0; if (q < 0.99 && t.a > 0.02) k = (textureLod(tNoise, vec2(lon*26.0, v*7.0) + vec2(uTime*0.0016, uTime*0.0009), 0.0).g*0.62 + textureLod(tNoise, vec2(lon*71.0, v*19.0) - vec2(uTime*0.0021, 0.0), 0.0).g*0.38 - 0.36)*(1.0-q); float a = smoothstep(0.10, 0.92, t.a + k*1.35*(1.0-t.a*0.75)*smoothstep(0.02,0.30,t.a));
       float el = uSunDir.y, day = smoothstep(-0.10, 0.03, el)*(1.0-uNight*0.75), moon = smoothstep(0.55, 0.95, uNight), hi = smoothstep(0.10, 0.40, el), s = mix(t.g, t.r, hi), into = max(dot(d, uSunDir), 0.0), m = max(dot(d, uMoonDir), 0.0); s *= 1.0 + (k-0.02)*0.55;
       vec3 sky = mix(uMid, uTop, 0.25), grey = vec3(dot(sky, vec3(0.2126,0.7152,0.0722))), shade = mix(grey, sky, 0.55)*(0.62 + 0.72*t.b) + uLow*(0.14*(1.0-0.8*uNight)); // the base sees the sea, the top the sky
       vec3 lit = mix(uSunCol*uSunCol*1.15, vec3(1.0,0.965,0.91), hi*0.85); vec3 c = shade + lit*s*s*day*(0.86 + 0.5*into*into*into);
