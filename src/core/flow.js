@@ -116,7 +116,8 @@ export class Ctx {
   narrate(key, { who = 'nova', vars } = {}) { const s = this.t(key, vars); this.ui.say(s, this.speaker(who), null); this._speak(who, s, false); }
   hush() { this.ui.hush(); this._quiet(); }
   speaker(w) { if (w === 'nova') return { name: 'Nova', color: '#1f5eff' }; const c = this.level.cast?.[w] || {}; return { name: c[this.lang] || c.fr || w, color: c.color || '#8a4b2f' }; }
-  objective(key, vars) { this.ui.objective(key ? this.t(key, vars) : null); }
+  /** the instruction. o: { icon, n, of } when the gesture or the step cannot be guessed (see ui_lesson.js) */
+  objective(key, vars, o) { this.ui.objective(key ? this.t(key, vars) : null, o); }
   /** where the messages unroll from now on, see Interface.messages */
   messages(at) { this.ui.messages(at); }
   toast(key, { kind = '', vars } = {}) { this.ui.toast(this.t(key, vars), kind); }

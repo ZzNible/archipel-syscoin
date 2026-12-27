@@ -2,14 +2,16 @@
    Four files, in this order: base.css (tokens, buttons, panels, signs), lesson.css (what is on screen while learning), menus.css (title, pause, map, notebook, settings), play.css (flight, challenges).
    Rules of the house: one shadow, hairlines instead of frames, colour only where it means something, nothing under 13 px, nothing to touch under 44 px. */
 :root{color-scheme:light;
---ink:#0f1c33;--ink2:#41506a;--ink3:#5f6e86;--paper:#fdfeffeb;--glass:#ffffffc4;--solid:#fcfdff;--soft:#eef3fa;--line:#0f1c3314;--line2:#0f1c3326;--hi:#ffffffe6;--veil:#f1f5fbb8;
+--ink:#0f1c33;--ink2:#41506a;--ink3:#5f6e86;--paper:#fdfeffeb;--glass:#ffffffd6;--solid:#fcfdff;--soft:#eef3fa;--line:#0f1c3314;--line2:#0f1c3326;--hi:#ffffffe6;--veil:#f1f5fbb8;
 --blue:#1f6bff;--blue2:#1257e6;--bluebg:#e4eeff;--mint:#07795a;--mint2:#4fe3b5;--mintbg:#d5f7ea;--gold:#ffb72e;--goldink:#3b2500;--red:#c81f3a;--redbg:#ffe5e7;--orange:#a85000;--orangebg:#ffeeda;--violet:#6a45e0;--violetbg:#ece6ff;
 --shadow:0 1px 2px #0f1c330d,0 14px 36px -16px #0f1c3352;--shadow2:0 1px 2px #0f1c330d,0 30px 70px -28px #0f1c3373;
 --us:1;--big:1;--ts:calc(var(--us)*var(--big));--font:'Google Sans Flex Rounded',system-ui,sans-serif;
 --t0:calc(13px*var(--ts));--t1:calc(14.5px*var(--ts));--t2:calc(16px*var(--ts));--t3:calc(18px*var(--ts));--t4:calc(21px*var(--ts));--h1:calc(clamp(34px,24px + 3.6vw,56px)*var(--big));--h2:calc(27px*var(--ts));
 --r1:16px;--r2:24px;--r3:30px;--out:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.3,.5,1);--gap:12px;
 --sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
-html.night{color-scheme:dark;--ink:#f3f7ff;--ink2:#bccae6;--ink3:#98a8ca;--paper:#101c36e6;--glass:#101c36b8;--solid:#14213f;--soft:#1f2f55;--line:#ffffff1c;--line2:#ffffff33;--hi:#ffffff24;--veil:#0a142ab3;
+/* a large screen is seen from farther away: everything written grows a little */
+@media(min-width:1600px) and (min-height:860px){:root{--big:1.18}}
+html.night{color-scheme:dark;--ink:#f3f7ff;--ink2:#bccae6;--ink3:#98a8ca;--paper:#101c36e6;--glass:#101c36c7;--solid:#14213f;--soft:#1f2f55;--line:#ffffff1c;--line2:#ffffff33;--hi:#ffffff24;--veil:#0a142ab3;
 --blue:#5b96ff;--blue2:#9cc0ff;--bluebg:#1f3b78;--mint:#6be8c1;--mintbg:#0f4a40;--red:#ff98a1;--redbg:#5b1a2b;--orange:#ffb669;--orangebg:#533109;--violet:#c3b0ff;--violetbg:#33276e;
 --shadow:0 1px 2px #0003,0 14px 36px -16px #000a;--shadow2:0 1px 2px #0003,0 30px 70px -28px #000c}
 *{box-sizing:border-box;min-width:0}
@@ -37,8 +39,8 @@ h1,h2,h3{font-weight:640;letter-spacing:-.022em;line-height:1.12;text-wrap:balan
 .ic,.x{position:relative;display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;color:var(--ink);background:var(--glass);box-shadow:inset 0 0 0 1px var(--hi),var(--shadow);pointer-events:auto;transition:transform .18s var(--out),background .18s}
 .ic .i,.x .i{width:21px;height:21px}.ic:hover,.x:hover{background:var(--solid)}.ic:active,.x:active{transform:scale(.94);transition-duration:.05s}
 .ic:focus-visible,.x:focus-visible,.chip:focus-visible,.btn:focus-visible{border-radius:999px}
-/* behind small round glass the scene melts; large panels are almost opaque and do without */
-@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html:not([data-q=low]) :is(.ic,.chip){-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}}
+/* behind small glass the scene melts, so that nothing is seen through it; large panels are almost opaque and do without */
+@supports((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html:not([data-q=low]) :is(.ic,.chip,.pill,.pips,.meter){-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}}
 [data-tip]:after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);right:0;z-index:3;padding:7px 11px;border-radius:12px;color:#fff;background:#0f1c33e6;font:560 var(--t0)/1 var(--font);white-space:nowrap;opacity:0;transform:translateY(-4px);transition:.16s;pointer-events:none}@media(hover:hover){[data-tip]:hover:after{opacity:1;transform:none}}[data-tip]:focus-visible:after{opacity:1;transform:none}
 
 /* ---------- panels ---------- */
@@ -51,7 +53,7 @@ h1,h2,h3{font-weight:640;letter-spacing:-.022em;line-height:1.12;text-wrap:balan
 .x{position:absolute;z-index:3;top:14px;right:14px;width:44px;height:44px;background:var(--soft);box-shadow:none}.x:hover{background:var(--bluebg)}.x.bk{right:auto;left:14px}
 .foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
 /* where a mechanism stands today: a word and a dot, never the colour alone. --sc and --sg are the two tones of a state, for any other piece */
-.st-mainnet{--sc:var(--mint);--sg:var(--mintbg)}.st-testnet,.st.testnet{--sc:var(--violet);--sg:var(--violetbg)}.st-integration,.st.integration{--sc:var(--orange);--sg:var(--orangebg)}.st-research,.st-timeless,.st.research,.st.timeless{--sc:var(--ink2);--sg:var(--soft)}
+.st-mainnet{--sc:var(--mint);--sg:var(--mintbg)}.st-testnet,.st.testnet{--sc:var(--violet);--sg:var(--violetbg)}.st-integration,.st.integration{--sc:var(--orange);--sg:var(--orangebg)}.st-research,.st-timeless,.st.research,.st.timeless{--sc:var(--ink2);--sg:var(--soft)}:is(.st-mainnet,.st-testnet,.st-integration,.st-research,.st-timeless){--sd:var(--sc)}
 .st{position:relative;display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 9px;border-radius:999px;color:var(--sc,var(--mint));background:var(--sg,var(--mintbg));font:620 var(--t0)/1.3 var(--font);letter-spacing:0;white-space:nowrap}.st:before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}.st:is(.st-testnet,.st-integration,.st-research,.testnet,.integration,.research):before{background:none;box-shadow:inset 0 0 0 2px currentColor}
 
 /* ---------- signs: emblems, faces, lights, medals ---------- */
