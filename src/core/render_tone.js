@@ -4,7 +4,8 @@ import * as THREE from 'three';
 export const TONE_GLSL = /* glsl */`
 #ifndef SYS_TONE
 #define SYS_TONE
-vec3 sysFilm(vec3 x){ return (x*(x+0.0245786)-0.000090537) / (x*(0.983729*x+0.4329510)+0.238081); }
+// film, with a quarter of a softer curve: the shade stays open and full of colour, the lights do not move
+vec3 sysFilm(vec3 x){ return mix((x*(x+0.0245786)-0.000090537) / (x*(0.983729*x+0.4329510)+0.238081), x*1.02/(x+0.56), 0.25); }
 // half film stock (hot lights melt to white), half hue-true (a blue stays blue, an amber stays amber); returns 0..1, linear
 vec3 sysTone(vec3 c){
   c = max(c, 0.0) * (1.0/0.6); float m = max(c.r, max(c.g, c.b));

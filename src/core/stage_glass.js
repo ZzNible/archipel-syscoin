@@ -19,12 +19,12 @@ export const NACRE = /* glsl */`uniform vec3 uBounce;
 vec3 around(vec3 d, float b){ vec3 s = mix(uHor*0.45 + uLow*0.45, uMid*0.55 + uTop*0.35, smoothstep(-0.05, 0.75, d.y)); return mix(uBounce*1.15 + uLow*0.03 + uAnti*0.03, s, smoothstep(-b, b, d.y + 0.05)); }
 vec3 nacre(vec3 n, vec3 v, vec3 key, vec3 sc, float day, float g, float l){
   vec3 rf = reflect(v, n); float nv = clamp(-dot(v, n), 0.0, 1.0), w = clamp(dot(n, key)*0.62 + 0.38, 0.0, 1.0), s = max(dot(rf, key), 0.0), rim = pow(1.0 - nv, 3.0), li = mix(0.62, 1.0, day);
-  vec3 base = mix(vec3(0.97, 0.935, 0.89), vec3(0.94, 0.43, 0.045), g), deep = mix(vec3(0.70, 0.66, 0.67), vec3(0.52, 0.140, 0.004), g), amb = around(n, 0.9); amb = mix(amb, vec3(dot(amb, vec3(0.3, 0.55, 0.15))), 0.55) + 0.10*(1.0 - day);
-  vec3 c = mix(deep, base, smoothstep(0.05, 0.95, nv))*(amb*mix(1.12, 0.74, g) + sc*li*1.22*w*w*(0.30 + 0.70*w)); c += deep*deep*(1.0 - w)*0.30*li; // light wanders in the layers and comes out on the dark side
-  float t = nv*1.55 + n.y*0.42 + n.x*0.30; vec3 ir = 0.5 + 0.5*cos(6.28318*(t + vec3(0.0, 0.33, 0.62))); c *= mix(vec3(1.0), 0.74 + 0.52*ir, mix(0.44, 0.34, g)*smoothstep(1.0, 0.35, nv));
-  vec3 far = around(rf, 0.62), near_ = around(rf, 0.34), tint = mix(vec3(1.0, 0.985, 0.97), vec3(1.10, 0.80, 0.42), g); c = mix(c, far*tint*1.25, 0.13 + 0.25*rim); c = mix(c, near_*tint*1.3, 0.10 + 0.46*rim); c *= 1.0 - 0.20*smoothstep(0.62, 0.28, nv)*smoothstep(0.0, 0.25, nv);
-  c += sc*li*mix(vec3(1.0), vec3(1.0, 0.76, 0.38), g)*(pow(s, 7.0)*mix(0.24, 0.36, g) + pow(s, 60.0)*0.55) + sc*smoothstep(0.990, 0.9975, s)*1.9*li;
-  return c + mix(vec3(0.5, 0.55, 0.65), vec3(1.15, 0.44, 0.045), g)*l*nv*nv*nv*0.8 + g*vec3(0.12, 0.05, 0.004)*(1.0 - day); }
+  vec3 base = mix(vec3(0.97, 0.935, 0.89), vec3(1.0, 0.690, 0.235), g), deep = mix(vec3(0.70, 0.66, 0.67), vec3(0.92, 0.460, 0.085), g), amb = around(n, 0.9); amb = mix(amb, vec3(dot(amb, vec3(0.3, 0.55, 0.15))), 0.55) + 0.10*(1.0 - day);
+  vec3 c = mix(deep, base, smoothstep(0.05, 0.95, nv))*(amb*mix(1.12, 0.92, g) + sc*li*1.22*w*w*(0.30 + 0.70*w)); c += deep*deep*(1.0 - w)*0.30*li; // light wanders in the layers and comes out on the dark side
+  float t = nv*1.55 + n.y*0.42 + n.x*0.30; vec3 ir = 0.5 + 0.5*cos(6.28318*(t + vec3(0.0, 0.33, 0.62))); c *= mix(vec3(1.0), 0.74 + 0.52*ir, mix(0.44, 0.50, g)*smoothstep(1.0, 0.35, nv));
+  vec3 far = around(rf, 0.62), near_ = around(rf, 0.34), tint = mix(vec3(1.0, 0.985, 0.97), vec3(1.16, 0.93, 0.62), g); c = mix(c, far*tint*1.25, 0.13 + 0.25*rim); c = mix(c, near_*tint*1.3, 0.10 + 0.46*rim); c *= 1.0 - 0.20*smoothstep(0.62, 0.28, nv)*smoothstep(0.0, 0.25, nv);
+  c += sc*li*mix(vec3(1.0), vec3(1.0, 0.87, 0.60), g)*(pow(s, 7.0)*mix(0.24, 0.34, g) + pow(s, 60.0)*0.55) + sc*smoothstep(0.990, 0.9975, s)*1.9*li;
+  return c + mix(vec3(0.5, 0.55, 0.65), vec3(1.15, 0.60, 0.14), g)*l*nv*nv*nv*0.8 + g*vec3(0.12, 0.05, 0.004)*(1.0 - day); }
 /** the line that a signature leaves around it: x = the engraved line, y = the soft groove, z = which side of the line */
 vec3 signOf(vec3 q, float k, float w){ vec3 A = normalize(vec3(0.34, 1.0, 0.20)), T = normalize(cross(A, vec3(0.0, 0.0, 1.0))), B = cross(A, T); float e = dot(q, A), d = abs(e), g = atan(dot(q, T), dot(q, B))/6.28318 + 0.5, on = step(g, k); w += 1e-4; return vec3(smoothstep(0.0165 + w, 0.0165 - w, d)*on, smoothstep(0.050 + w, 0.014, d)*on, e); }
 vec3 signed_(vec3 c, vec3 q, float day){ c *= 1.0 - 0.62*q.y*(1.0 - q.x); c += vec3(0.55, 0.36, 0.12)*day*q.y*(1.0 - q.x)*smoothstep(0.0, -0.03, q.z); return mix(c, vec3(1.0, 0.97, 0.90)*mix(0.80, 1.0, day), q.x); }`;

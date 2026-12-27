@@ -8,21 +8,21 @@ import { face, seen, carve, crease, crust, debris, block, bare, bareAt } from '.
 
 /** what each land is made of, in colours measured on true ones. An island only leans towards one tone. bed: how fast the beds of stone change colour, moss: how much grows on the ledges */
 export const PAINT = {
-  forge: { grass: ['#7c7f45', '#667239', '#a39a5c'], rock: ['#a99b86', '#857767'], sand: '#c2ab84', path: '#a18a68', bed: 0.42, moss: 0.12 },
-  phares: { grass: ['#6c8040', '#546c33', '#929252'], rock: ['#a89f93', '#7f7a74'], sand: '#d2bf99', path: '#a8946f', moss: 0.35 },
-  ancre: { grass: ['#7a8547', '#606f3a', '#a0995a'], rock: ['#b9ad97', '#938671'], sand: '#d4c099', path: '#ab9670', moss: 0.25 },
-  fourches: { grass: ['#838246', '#69743a', '#ac9d5e'], rock: ['#bba88e', '#957f68'], sand: '#d0ba92', path: '#aa9069', moss: 0.25 },
-  jumeaux: { grass: ['#6a843f', '#527034', '#8f9650'], rock: ['#aca595', '#827d70'], sand: '#d1be98', path: '#a6936f', moss: 0.45 },
-  genesis: { grass: ['#5f8250', '#476c43', '#86955b'], rock: ['#b1afa3', '#858a82'], sand: '#d3c8ac', path: '#a39c84', glow: '#9ff0d6', moss: 0.4 },
-  pali: { grass: ['#6d8a43', '#557537', '#8f9c53'], rock: ['#a39d93', '#77736c'], sand: '#d3c4a3', path: '#a3957b', moss: 0.5 },
-  observatoire: { grass: ['#6d7f4c', '#56693f', '#8f9159'], rock: ['#9c9894', '#737172'], sand: '#cbb995', path: '#998d79', snow: 27, bed: 0.4, moss: 0.3 },
-  winter: { grass: ['#e3e9f0', '#d3dce8', '#eef2f6'], rock: ['#a7adb5', '#7d858f'], sand: '#dfe6ee', path: '#cfd7e0', snow: 1, moss: 0.5 },
-  tiny: { grass: ['#728443', '#5a7036', '#989553'], rock: ['#b3a895', '#8b8071'], sand: '#d4c099', path: '#ab9670' },
-  needle: { grass: ['#7a8547', '#606f3a', '#a0995a'], rock: ['#b5a994', '#8f826e'], sand: '#d4c099', path: '#ab9670', moss: 0.2 },
-  temple: { grass: ['#6c8040', '#546c33', '#929252'], rock: ['#b0ab9e', '#87857b'], sand: '#d3c19c', path: '#aa9874' },
-  cairn: { grass: ['#6f8045', '#576c39', '#949054'], rock: ['#a59d90', '#7c766d'], sand: '#cfbd97', path: '#a39474', moss: 0.35 },
-  tortue: { grass: ['#76853f', '#5d7134', '#9c9650'], rock: ['#a8916c', '#7d6a4f'], sand: '#cfbd97', path: '#99825f', moss: 0.3 },
-  mer: { grass: ['#6f8045', '#576c39', '#949054'], rock: ['#aba291', '#81796d'], sand: '#cfbd97', path: '#a39474', moss: 0.35 },
+  forge: { grass: ['#7c7f45', '#667239', '#a39a5c'], rock: ['#c6ad8e', '#9d8269'], sand: '#c2ab84', path: '#a18a68', bed: 0.42, moss: 0.12 },
+  phares: { grass: ['#6c8040', '#546c33', '#929252'], rock: ['#cbc3b6', '#9f988f'], sand: '#d2bf99', path: '#a8946f', moss: 0.35 },
+  ancre: { grass: ['#7a8547', '#606f3a', '#a0995a'], rock: ['#ded2b6', '#b7a686'], sand: '#d4c099', path: '#ab9670', moss: 0.25 },
+  fourches: { grass: ['#838246', '#69743a', '#ac9d5e'], rock: ['#dfc6a0', '#b99872'], sand: '#d0ba92', path: '#aa9069', moss: 0.25 },
+  jumeaux: { grass: ['#6a843f', '#527034', '#8f9650'], rock: ['#d0c8b5', '#a29986'], sand: '#d1be98', path: '#a6936f', moss: 0.45 },
+  genesis: { grass: ['#5f8250', '#476c43', '#86955b'], rock: ['#d4d2c5', '#a5aba0'], sand: '#d3c8ac', path: '#a39c84', glow: '#9ff0d6', moss: 0.4 },
+  pali: { grass: ['#6d8a43', '#557537', '#8f9c53'], rock: ['#cac3b6', '#989388'], sand: '#d3c4a3', path: '#a3957b', moss: 0.5 },
+  observatoire: { grass: ['#6d7f4c', '#56693f', '#8f9159'], rock: ['#c8c4bd', '#9a9795'], sand: '#cbb995', path: '#998d79', snow: 27, bed: 0.4, moss: 0.3 },
+  winter: { grass: ['#e3e9f0', '#d3dce8', '#eef2f6'], rock: ['#c3cad2', '#98a2ad'], sand: '#dfe6ee', path: '#cfd7e0', snow: 1, moss: 0.5 },
+  tiny: { grass: ['#728443', '#5a7036', '#989553'], rock: ['#d6c9b0', '#ac9e88'], sand: '#d4c099', path: '#ab9670' },
+  needle: { grass: ['#7a8547', '#606f3a', '#a0995a'], rock: ['#d9ccb3', '#b2a287'], sand: '#d4c099', path: '#ab9670', moss: 0.2 },
+  temple: { grass: ['#6c8040', '#546c33', '#929252'], rock: ['#d5d0c3', '#aaa79c'], sand: '#d3c19c', path: '#aa9874' },
+  cairn: { grass: ['#6f8045', '#576c39', '#949054'], rock: ['#c9c1b3', '#9c968a'], sand: '#cfbd97', path: '#a39474', moss: 0.35 },
+  tortue: { grass: ['#76853f', '#5d7134', '#9c9650'], rock: ['#c6ad85', '#998262'], sand: '#cfbd97', path: '#99825f', moss: 0.3 },
+  mer: { grass: ['#6f8045', '#576c39', '#949054'], rock: ['#cfc6b4', '#a19888'], sand: '#cfbd97', path: '#a39474', moss: 0.35 },
 };
 const mats = {}; export const paintOf = (k, detail = 1) => mats[k + detail] ||= groundMat(PAINT[k], detail);
 const grids = {}; export const gridOf = k => grids[k] ||= sampleIsland(k, SHAPES[k] ? 0.75 : 0.6);
