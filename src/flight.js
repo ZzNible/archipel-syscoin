@@ -48,7 +48,7 @@ export class Flight {
   promote(r) { const wait = this.up != null; this.up = r; if (!wait) setTimeout(() => this.rankCard(), 900); }
   rankCard() {
     const app = this.app, r = this.up, P = app.player; if (app.mode !== 'fly' || this.busy || this.cine.run || this.hud.busy || this.panel.yard || app.ui.$('#card,#timer,#score,#shard,#toast>div')) return void setTimeout(() => this.rankCard(), 400);
-    this.up = null; this.hud.note({ title: this.t('rankUp', { n: this.t('ranks')[r] }), text: r < 6 ? this.t('yardIntro') : this.t('rankTop'), ms: 6500 }); this.sfx('medal', 'star'); app.fx.confetti(P.pos.clone().addScaledVector(P.fwd, 12), 80); P.g.pilot?.emote('joy', 2.6);
+    this.up = null; this.hud.note({ title: this.t('rankUp', { n: this.t('ranks')[r] }), text: r < 6 ? this.t('yardIntro') : this.t('rankTop'), ms: 6500 }); this.sfx('medal', 'star'); P.g.pilot?.emote('joy', 2.6);
   }
   /** a shard of knowledge: read at once in a quiet sky, else kept until the hands are free */
   shard(S) { const app = this.app; (this.kept ||= []).push([S, app.progress.shards.length]); if (this.busy) this.hud.pop('+1 ' + this.t('shardGot'), { kind: 'great' }); else this.tellShard(); }

@@ -19,7 +19,7 @@ let ringT; const ringTex = () => ringT ||= (() => { const c = document.createEle
 
 /** Camera rig used in levels. All positions are given in stage coordinates (metres, y = 0 is the plaza). */
 export class Rig {
-  constructor(app) { this.app = app; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.fov = 45; this.shakeK = 0; this.space = null; this.par = new THREE.Vector2(); this.sway = 1; this.follow = null; this.shift = 0; this.fitK = 1; this.framed = null; this.lean = 0; this.leanTo = 0; followQuality(() => app.quality); folk.camera = app.camera; }
+  constructor(app) { this.app = app; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.fov = 45; this.shakeK = 0; this.space = null; this.par = new THREE.Vector2(); this.sway = 1; this.follow = null; this.cx = this.cy = 0.5; this.zoom = 1; this.fitK = 1; this.framed = null; this.lean = 0; this.leanTo = 0; followQuality(() => app.quality); folk.camera = app.camera; }
   /** portrait screens see less on the sides: widen the lens first, then step back */
   fit() { const a = this.app.camera.aspect, r = Math.max(1, 1.34 / a); const lens = Math.min(1.42, r), back = Math.min(2.1, r / lens), k = this.fitK; return { lens: 1 + (lens - 1) * k, back: 1 + (back - 1) * k }; }
   /** camera position that shows a box of w x h metres centred on `at`, whatever the shape of the screen */
@@ -35,8 +35,9 @@ export class Rig {
     p.addScaledVector(right, (this.par.x * 0.028 + Math.sin(t * 0.31) * 0.0065 + Math.sin(t * 0.83 + 1.7) * 0.0016) * d * k); p.y += (this.par.y * 0.016 + Math.sin(t * 0.43) * 0.0045 + Math.sin(t * 1.07) * 0.0011) * d * k; l.addScaledVector(right, Math.sin(t * 0.57 + 0.6) * 0.0012 * d * k); // a camera held by somebody who breathes
     if (this.shakeK > 0.001) { const s = this.shakeK * (this.app.reduced ? 0.15 : 1), w = t * 38; p.addScaledVector(right, (Math.sin(w) + Math.sin(w * 1.7 + 2) * 0.5) * 0.3 * s); p.y += (Math.sin(w * 1.23 + 1) + Math.sin(w * 2.1) * 0.5) * 0.3 * s; this.shakeK *= Math.exp(-5 * dt); }
     cam.position.copy(p); cam.up.set(0, 1, 0); cam.lookAt(l); const f = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.fov) / 2) * lens) * 180 / Math.PI; cam.fov = f;
-    const want = this.framed?.safe ? 0 : this.app.ui.viewShift(); // a shot made by the lesson kit already leaves room for the caption
-    this.shift = damp(this.shift, want, 4, dt); const w = innerWidth, h = innerHeight; if (this.shift > 0.004) cam.setViewOffset(w, h, 0, this.shift * h, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix();
+    // where the middle of the picture goes: a little higher when somebody speaks (a shot made by the lesson kit already leaves room for the caption), into the free part of the screen beside or above the question of an island and its last card
+    const R = this.app.ui.clearing, x = R ? (R[0] + R[1]) / 2 : 0.5, y = R ? (R[2] + R[3]) / 2 : 0.5 - (this.framed?.safe ? 0 : this.app.ui.viewShift()), z = R ? R[4] : 1, s = R ? 2.6 : 4;
+    this.cx = damp(this.cx, x, s, dt); this.cy = damp(this.cy, y, s, dt); this.zoom = damp(this.zoom, z, s, dt); const w = innerWidth, h = innerHeight, Z = this.zoom; if (Math.abs(this.cx - 0.5) + Math.abs(this.cy - 0.5) + 1 - Z > 0.004) cam.setViewOffset(w, h, w * (0.5 - this.cx / Z), h * (0.5 - this.cy / Z), w / Z, h / Z); else cam.clearViewOffset(); cam.updateProjectionMatrix();
   }
 }
 
@@ -124,7 +125,7 @@ export class Ctx {
   toast(key, { kind = '', vars } = {}) { this.ui.toast(this.t(key, vars), kind); }
   /** a gauge under the objective. Returns {set(v, text?), remove()} */
   meter({ label, max = 1, value = 0, color = PAL.sys, mark = null, fmt = null, bar = true }) { return this.ui.meter({ label: this.t(label), max, value, color, mark, fmt, bar }); }
-  /** badge telling whether what is shown is live: 'mainnet' | 'testnet' | 'integration' | 'research' | null */
+  /** badge telling whether what is shown is live: 'mainnet' | 'testnet' | 'integration' | 'design' | null */
   status(s) { this.ui.status(s); }
   mistake(key, vars) { this.mistakes++; this.sfx('bad'); this.cam.shake(0.25); this.act(null, 'worry'); if (key) this.ui.toast(this.t(key, vars), 'bad'); }
   sfx(n, o) { this.audio.play(n, o); if (n === 'star') { this.act(null, 'joy'); this.glee(0.55); } else if (n === 'good') { this.act(null, 'nod'); this.glee(0.22); } else if (n === 'alarm') this.act(null, 'surprise'); }

@@ -33,7 +33,7 @@ export class Player {
   figure(k, dir = 1) { if (this.trick || this.cool > 0) return false; this.trick = { k, t: 0, dir, dur: k === 'loop' ? 1.45 : 0.72 }; this.cool = 0.25; this.speed = Math.max(this.speed, k === 'loop' ? 32 : 28); this.emit('trick', k); return true; }
   /** the islands that are done, in the order of the story: they say what our payment travels in (the forge puts it in a block, the lighthouses lock that block) and where it is still dark. still: without the little ceremony */
   setFlags(done, still) { const has = k => !!done[ORDER.indexOf(k)]; this.g.hold(has('phares') ? 2 : has('forge') ? 1 : 0, still); this.dark = ORDER.filter((k, i) => !done[i]).map(k => ISLES[k].p); }
-  /** fly there without the player having to steer */
+  /** fly there without the player having to steer. o.speed: calmly, in metres a second */
   autopilot(target, onArrive, o = {}) { this.auto = target ? { target, onArrive, ...o } : null; }
   refill(k) { this.gauge = clamp(this.gauge + k); }
   /** what the autopilot does with the helm */
@@ -42,7 +42,7 @@ export class Player {
     // steer around the central mountain
     let tx = T.x, tz = T.z; const cx = this.pos.x, cz = this.pos.z, ux = dx / d, uz = dz / d, tca = -(cx * ux + cz * uz);
     if (tca > 0 && tca < d) { const px = cx + ux * tca, pz = cz + uz * tca, m = Math.hypot(px, pz), safe = 86; if (m < safe && Math.hypot(T.x, T.z) > 60) { const nx = m > 1 ? px / m : -uz, nz = m > 1 ? pz / m : ux; tx = px + nx * (safe - m + 12); tz = pz + nz * (safe - m + 12); } }
-    const e = wrap(Math.atan2(tx - cx, tz - cz) - this.yaw), alt = Math.max(T.y + (A.alt ?? 6), A.floor ?? 15) - this.pos.y; return { x: clamp(-e * 2.2, -1, 1), y: clamp(alt * 0.09 - this.pitch * 1.2, -1, 1), boost: d > 60 && Math.abs(e) < 0.6, auto: true };
+    const e = wrap(Math.atan2(tx - cx, tz - cz) - this.yaw), alt = Math.max(T.y + (A.alt ?? 6), A.floor ?? 15) - this.pos.y; return { x: clamp(-e * 2.2, -1, 1), y: clamp(alt * 0.09 - this.pitch * 1.2, -1, 1), boost: !A.speed && d > 60 && Math.abs(e) < 0.6, auto: true };
   }
   update(dt, t, input) {
     this.home = null; let { x = 0, y = 0, boost = false, brake = false } = input;
@@ -56,7 +56,7 @@ export class Player {
     let want = y > 0 ? y * FLY.climb : y * 0.74; if (easy) want = up > 0 ? Math.max(want, Math.min(1.0, up * 1.25)) : want; want += input.lift || 0; const settle = y === 0 && !up ? 2.1 : 3.3; this.pitch = damp(this.pitch, want, settle, dt); this.climbing = damp(this.climbing, clamp(this.pitch / 0.66, -1, 1), 7, dt);
     // engine: diving gives speed, climbing costs some, the gauge feeds the boost
     const can = auto || this.gauge > 0.02, push = boost && can; if (push && !this.was) { this.speed += this.gauge > 0.12 || auto ? 6 : 2; this.cam.kick = 1; this.emit('boost'); } if (boost && !can && !this.dry) { this.dry = true; this.emit('empty'); } if (!boost) this.dry = false; this.was = push; if (push && !auto) this.gauge = Math.max(0, this.gauge - dt / FLY.gauge); else this.gauge = clamp(this.gauge + dt * 0.045);
-    this.boosting = damp(this.boosting, push ? 1 : 0, push ? 7 : 2.6, dt); const goal = push ? (auto ? 44 : FLY.boost) : brake ? FLY.slow : boost ? 31 : this.calm ? 15 : FLY.cruise, g = -Math.sin(this.pitch) * (this.pitch > 0 ? 9 : 21), k = this.speed > goal ? (brake ? 1.9 : 0.36) : push ? 1.7 : 0.95; this.speed = clamp(this.speed + (g + (goal - this.speed) * k) * dt, 8, FLY.max);
+    this.boosting = damp(this.boosting, push ? 1 : 0, push ? 7 : 2.6, dt); const goal = this.auto?.speed ? this.auto.speed : push ? (auto ? 44 : FLY.boost) : brake ? FLY.slow : boost ? 31 : this.calm ? 15 : FLY.cruise, g = -Math.sin(this.pitch) * (this.pitch > 0 ? 9 : 21), k = this.speed > goal ? (brake ? 1.9 : 0.36) : push ? 1.7 : 0.95; this.speed = clamp(this.speed + (g + (goal - this.speed) * k) * dt, 8, FLY.max);
     // wind: thermals lift, streams carry
     const W = this.air?.(p, dt); if (W) { this.drift.lerp(W.v, 1 - Math.exp(-3 * dt)); if (W.gauge) this.refill(W.gauge * dt); if (W.speed) this.speed = Math.max(this.speed, damp(this.speed, W.speed, 1.5, dt)); if (W.turn) this.yaw += W.turn * dt; if (W.hold && y > -0.3 && y < 0.3) this.pitch = damp(this.pitch, W.pitch, 3 * W.hold, dt); } else this.drift.multiplyScalar(Math.exp(-2.5 * dt));
     // figures
