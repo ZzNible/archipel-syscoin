@@ -23,6 +23,6 @@ export function guard(ctx) {
     async lock(rays) { const b = A.blocks.at(-1); await shut(S, A, b, { rays }); go(ctx.tween(0.8, k => rays.forEach(r => r.k(1 - k)))); G.locked(run(S, A, b)); await ctx.wait(0.75); },
     /** the same, already done: the game starts again at the third move */
     ready() { const b = A.blocks.at(-1), K = A.ring(b); K.ring.rotation.y = Math.PI; K.rotation.x = -TILT; K.set(1).clip(1); G.locked(run(S, A, b)); },
-    locked(p) { go(p); G.gold = pearlLight(ctx, A.blocks[0]); } };
+    locked(p) { go(p); G.gold = pearlLight(ctx, A.blocks[0]); go(ctx.wait(0.9).then(() => G.gold(0.2))); /* a flash, then little: more light would bleach its gold */ } };
   return G;
 }
