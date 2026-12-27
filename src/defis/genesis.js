@@ -48,7 +48,7 @@ class Garden {
   give(q) { const s = this.free; if (!s) { q.no = 1; this.on.busy(q); return; } this.feed(q, s); }
   feed(q, s) {
     const i = this.queue.indexOf(q); if (i < 0) return; if (!this.slots.has(q.item.n)) { q.no = 1; this.on.far(this.next); return; } // no place yet for this one: its proof would keep a flower busy for good
-    this.queue.splice(i, 1); this.still = 0.2; q.h.off(); s.state = 'work'; s.lot = q.lot; s.item = q.item; s.p = 0; s.early = false; s.need = (q.item.big ? 4 : 2) * this.beat(); s.left = s.need + 0.3; const l = q.lot, a = l.position.clone(), b = s.at.clone().add(V(0, -this.foot, 0)); quiet(this.g.tween(0.32, (k, t) => { l.position.lerpVectors(a, b, k); l.position.z += Math.sin(Math.PI * t) * 0.5; l.scale.setScalar(1 + (this.b / this.c - 1) * k); }, 'sine')); this.on.feed(q.item);
+    this.queue.splice(i, 1); this.still = 0.28; q.h.off(); s.state = 'work'; s.lot = q.lot; s.item = q.item; s.p = 0; s.early = false; s.need = (q.item.big ? 4 : 2) * this.beat(); s.left = s.need + 0.3; const l = q.lot, a = l.position.clone(), b = s.at.clone().add(V(0, -this.foot, 0)); quiet(this.g.tween(0.32, (k, t) => { l.position.lerpVectors(a, b, k); l.position.z += Math.sin(Math.PI * t) * 0.5; l.scale.setScalar(1 + (this.b / this.c - 1) * k); }, 'sine')); this.on.feed(q.item);
   }
   /** what a finger on a flower means now */
   touch(s) { if (s.state === 'ripe') return this.send(s); if (s.state === 'false') return this.on.fake(s); if (s.state === 'work') { if (s.left < 0.2) { s.early = true; return; } s.shake = 1; const d = Math.min(0.8, s.p * s.need); s.p -= d / s.need; s.left += d; return this.on.raw(s); } const q = s.state === 'idle' && this.lowest(); if (q) this.feed(q, s); }
@@ -69,6 +69,7 @@ class Garden {
       const nx = this.slots.get(this.next); if (nx?.state === 'wait') quiet(this.g.wait(0.09).then(() => { if (nx.n === this.next) this.settle(nx); })); else this.chain = 0; }));
   }
   tick(dt, t) {
+    if (this.over) return;
     let edge = -1e9; this.still = Math.max(0, (this.still || 0) - dt); this.queue.forEach((q, i) => { const o = q.lot, x = this.end(i) + o.len * this.c / 2; q.no = Math.max(0, q.no - dt * 3.4); if (!this.still || o.position.x - x > 2) o.position.x = damp(o.position.x, x, o.position.x - x > 2 ? 3.4 : 8, dt); const w = o.len * this.c / 2; o.position.x = Math.max(o.position.x, edge + this.gap * 0.7 + w); edge = o.position.x + w; /* never through its neighbour */ o.rotation.z = Math.sin(q.no * 16) * 0.10 * q.no; o.scale.setScalar(damp(o.scale.x, q.h.hovered ? 1.06 : 1, 10, dt)); });
     for (const s of this.st) {
       s.shake = Math.max(0, s.shake - dt * 3); s.l.position.x = s.at.x + Math.sin(s.shake * 22) * 0.05 * s.shake;
@@ -93,7 +94,7 @@ export const defi = {
       lie: s => { if (!D.false_.length || g.k < D.false_[0] || g.helping || !g.live || s.redone) { s.redone = false; return false; } D.false_.shift(); s.redone = true; return true; },
       fake: s => { g.miss('fake', { at: s.at.toArray(), cost: 2 }); s.shake = 1; B.redo(s); }, seen: s => { if (g.live) g.hit('good', { at: s.at.toArray(), base: BASE, word: 'seen' }); }, raw: s => g.miss('raw', { at: s.at.toArray(), cost: 1 }),
     }, beat);
-    B.grow(); B.grow(); B.P.look({ dur: 1.6, area: g.portrait ? { y0: 0.125, y1: 0.80 } : { y0: innerHeight < 480 ? 0.17 : 0.13, y1: 0.86 } });
+    B.grow(); B.grow(); B.P.look({ dur: 1.6, area: g.portrait ? { y0: 0.125, y1: 0.80 } : innerHeight < 480 ? { y0: 0.235, y1: 0.9 } : { y0: 0.13, y1: 0.86 } });
   },
   async run(g) {
     const { B, D } = g; let i = 0, wait = 0.05, full = 0, idle = { id: null, t: 0 }, acts = 0, beat = 0; const more = () => { const s = B.grow(); g.sfx('quest'); g.ui.pop(g.t('more'), { kind: 'great', ...g._xy(s.at.toArray()) }); g.act('zelie', 'proud'); };
@@ -118,7 +119,7 @@ export const defi = {
     await g.until(() => !g.live);
   },
   async end(g) { // every flower opens, and the greenhouse shines as much as it has worked
-    const { B } = g, k = clamp(g.done / 45); for (const s of B.st) { if (s.state === 'false') s.l.proof.bad(false); s.l.held = false; s.l.open(1); } g.act('zelie', 'joy', 'camera'); g.sfx('star'); g.isle.landmark.setLit?.(0.3 + 0.7 * k); await g.wait(1.3);
+    const { B } = g, k = clamp(g.done / 45); for (const s of B.st) { if (s.state === 'false') s.l.proof.bad(false); s.l.held = false; s.l.open(1); } g.act('zelie', 'joy', 'camera'); g.sfx('star'); g.isle.landmark.setLit?.(0.3 + 0.7 * k); await g.wait(1.3); const all = [...B.queue.map(q => q.lot), ...B.st.flatMap(s => [s.l, s.l.proof, s.lot]), ...[...B.slots.values()].flatMap(s => [s.m, s.lot]), B.tail, B.line].filter(Boolean); B.over = true; g.tween(0.4, k => { for (const o of all) { o.position.y -= 0.05 * k; o.scale.multiplyScalar(1 - 0.25 * k); if (k >= 1) o.visible = false; } }, 'in').catch(() => {});
     g.cam.frame(g.portrait ? { at: [DOME.x, 4.2, DOME.z], w: 11, h: 15, pitch: 0.12, fov: 36 } : { at: [DOME.x + 3, 3.6, DOME.z], w: 20, h: 11, pitch: 0.12, fov: 36 }, 1.8).catch(() => {}); await g.wait(1.2);
   },
 };
