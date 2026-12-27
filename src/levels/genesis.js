@@ -20,32 +20,32 @@ async function play(ctx) {
   await order(ctx, S, lot, pay); await ctx.wait(0.2); ctx.sfx('lock'); await ctx.tween(0.7, k => { lot.seal(k); lot.edge(0.9 * k); lot.lit(0.35 * Math.sin(k * Math.PI)); }, 'io'); await say('g3');
 
   // 2. its data goes into the basin of Core, where everybody can read it
-  const deep = 0.30; P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); const core = S.basin({ r: P.m(port ? 128 : 178) }), pool = P([50, 78], [78, 62]), wLot = port ? 0.74 : 0.70; core.position.copy(pool).y -= 3; core.visible = false;
-  P.look({ dur: 1.5, pitch: deep }); quiet(ctx.tween(1.2, k => lot.edge(0.9 * (1 - k)))); ctx.move(lot, P([50, 13], [47, 22]), 1.2, { scale: wLot }); const data = S.add(new Sheet(S, { w: P.m(port ? 158 : 196), h: P.m(port ? 76 : 94) })).open(0), hang = P([50, 38], [47, 62]);
-  data.position.copy(hang); quiet(ctx.wait(0.9).then(() => { ctx.sfx('whoosh', { d: 0.5 }); return ctx.tween(0.9, k => data.open(k), 'out'); })); quiet(ctx.wait(1.2).then(() => { core.visible = true; ctx.sfx('splash'); return ctx.tween(1.1, k => core.position.copy(pool).y -= 3 * (1 - k), 'out'); })); await say('g4');
+  const deep = 0.30; P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); const core = S.basin({ r: P.m(port ? 128 : 176) }), pool = P([50, 80], [68, 80]), wLot = port ? 0.74 : 0.60; core.position.copy(pool).y -= 3; core.visible = false;
+  P.look({ dur: 1.5, pitch: deep }); quiet(ctx.tween(1.2, k => lot.edge(0.9 * (1 - k)))); ctx.move(lot, P([50, 13], [68, 11]), 1.2, { scale: wLot }); const data = S.add(new Sheet(S, { w: P.m(port ? 168 : 190), h: P.m(port ? 80 : 90) })).open(0), hang = P([50, 44], [68, 43]);
+  data.position.copy(hang); quiet(ctx.wait(0.9).then(() => { ctx.sfx('whoosh', { d: 0.5 }); return ctx.tween(0.9, k => data.open(k), 'out'); })); quiet(ctx.wait(1.2).then(() => { core.visible = true; ctx.sfx('dock'); return ctx.tween(1.1, k => core.position.copy(pool).y -= 3 * (1 - k), 'out'); })); await say('g4');
   await S.slide(data, { obj: core, radius: port ? 120 : 150 }, { key: 'o2', miss: 'e2' }); await pour(ctx, core, data); await say('g5');
 
   // 3. a lie hides in sixteen steps: once the computation is stretched, it shows almost everywhere
   P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); const web = S.add(new Curtain(S, { pitch: P.m(port ? 20.4 : 24) })), code = lie(), line = P([50, 13], [68, 7]); web.position.copy(line); web.caseK.value = 0;
   P.look({ dur: 1.5 }); const a0 = core.position.clone(), l0 = lot.position.clone(); quiet(ctx.tween(0.8, k => { core.position.copy(a0).y -= 3.4 * k; }, 'in').then(() => { core.visible = false; core.glow(0).lines(0); }));
-  await ctx.tween(0.9, k => { lot.position.lerpVectors(l0, line, k); lot.scale.set(wLot + (web.pitch * 17.4 / 2.8 / lot.size - wLot) * k, wLot * (1 - 0.72 * k), wLot * (1 - 0.72 * k)); lot.fade(clamp(k * 2.2 - 1.2)); web.caseK.value = clamp(k * 2 - 1); }, 'io'); lot.visible = false;
+  await ctx.tween(0.9, k => { lot.position.lerpVectors(l0, line, k); lot.scale.setScalar(wLot * (1 - 0.12 * k)); lot.fade(clamp(k * 1.7)); web.caseK.value = clamp(k * 2 - 1); web.shell.scale.x = 0.7 + 0.3 * k; }, 'io'); lot.visible = false;
   for (let i = 0; i < 16; i++) quiet(ctx.wait(i * 0.045).then(() => { ctx.sfx('tick', { pitch: i }); return ctx.tween(0.35, k => { web.seen[i] = k; web.draw(); }, 'back'); })); await say(['g6', 'g7']);
   await pull(ctx, S, web, code); await say('g8');
 
   // 4. machines make the proofs, each for its batch. Ours goes to Core, and the batch is settled
-  P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); P.look({ dur: 1.5, pitch: deep }); const W = port ? [84, 132, 84] : [116, 176, 116], where_ = [P([15, 31], [43, 32]), P([50, 32], [58, 36]), P([85, 31], [73, 32])], lilies = W.map((w, i) => { const l = S.add(new Lily(S, { size: P.m(w) / 2.3 })); l.position.copy(where_[i]); l.visible = false; return l; });
+  P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); P.look({ dur: 1.5, pitch: deep }); const W = port ? [108, 166, 108] : [122, 186, 122], where_ = [P([15, 26], [51, 30]), P([50, 27], [68, 31]), P([85, 26], [85, 30])], lilies = W.map((w, i) => { const l = S.add(new Lily(S, { size: P.m(w) / 2.3 })); l.position.copy(where_[i]); l.visible = false; return l; });
   await fold(ctx, S, web, lilies[1]);
-  const pool2 = P([50, 79], [84, 72]); core.visible = true; core.position.copy(pool2).y -= 3; quiet(ctx.wait(0.5).then(() => ctx.tween(1.1, k => core.position.copy(pool2).y -= 3 * (1 - k), 'out'))); quiet(S.enter([lilies[0], lilies[2]], { gap: 0.14 })); const night = ballet(ctx, lilies); await say('g9');
+  const pool2 = P([50, 80], [68, 80]); core.visible = true; core.position.copy(pool2).y -= 3; quiet(ctx.wait(0.5).then(() => ctx.tween(1.1, k => core.position.copy(pool2).y -= 3 * (1 - k), 'out'))); quiet(S.enter([lilies[0], lilies[2]], { gap: 0.14 })); const night = ballet(ctx, lilies); await say('g9');
   await fetch_(ctx, S, lilies, core, night); const spark = lilies[1].proof; await sink(ctx, core, spark);
-  lot.fade(0); lot.visible = true; lot.scale.setScalar(0.62); lot.seal(1).edge(1, '#cdbcff'); const rise = P([50, 60], [84, 40]), from = core.position.clone(); ctx.sfx('splash'); core.drop(null, 1.2); lot.scale.multiplyScalar(0.01);
-  await ctx.tween(1.1, k => { lot.position.lerpVectors(from, rise, k); lot.scale.setScalar(0.62 * (0.2 + 0.8 * Math.min(1, k * 1.4))); }, 'out'); ctx.sfx('lock'); await ctx.tween(0.6, k => { lot.u.uEdge.value.set('#cdbcff').lerp(BLUE, k); lot.lit(0.3 * Math.sin(k * Math.PI)); }, 'io'); ctx.sfx('star'); night.close(); await say('g10'); await say('g11', 'nova');
+  lot.fade(0); lot.visible = true; lot.seal(1).edge(1, '#cdbcff'); const sLot = port ? 0.64 : 0.54, rise = P([50, 54], [68, 53]), from = core.position.clone(); ctx.sfx('dock'); core.drop(null, 1.2); lot.scale.setScalar(0.01);
+  await ctx.tween(1.1, k => { lot.position.lerpVectors(from, rise, k); lot.scale.setScalar(sLot * (0.2 + 0.8 * Math.min(1, k * 1.4))); }, 'out'); ctx.sfx('lock'); await ctx.tween(0.6, k => { lot.u.uEdge.value.set('#cdbcff').lerp(BLUE, k); lot.lit(0.3 * Math.sin(k * Math.PI)); }, 'io'); ctx.sfx('star'); night.close(); await say('g10'); await say('g11', 'nova');
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 0, why: 'why' }); return {};
 }
 const BLUE = new THREE.Color('#3f97ff');
 
 /** the sheet touches the water, and its lines spread over the whole surface */
 async function pour(ctx, core, data) {
-  const a = data.position.clone(), b = core.position.clone(); await ctx.tween(0.34, k => { data.position.lerpVectors(a, b, k); data.rotation.x = -k * Math.PI / 2; data.scale.setScalar(1 - 0.35 * k); }, 'in'); core.drop(null, 1.3); ctx.sfx('splash');
+  const a = data.position.clone(), b = core.position.clone(); await ctx.tween(0.34, k => { data.position.lerpVectors(a, b, k); data.rotation.x = -k * Math.PI / 2; data.scale.setScalar(1 - 0.35 * k); }, 'in'); core.drop(null, 1.3); ctx.sfx('dock');
   quiet(ctx.tween(0.35, k => { data.mat.uniforms.uFade.value = k; data.scale.setScalar(0.65 + 0.5 * k); }, 'out').then(() => { data.visible = false; })); quiet(ctx.wait(0.7).then(() => ctx.sfx('good'))); quiet(ctx.tween(1.8, k => core.glow(0.75 * k), 'io')); await ctx.tween(1.5, k => core.lines(k), 'out');
 }
 
@@ -78,7 +78,7 @@ async function pull(ctx, S, web, code) {
     h.obj = hold; ctx.onKey = k => { if (ctx.ui.dlg || document.querySelector('#card')) return false; const arrows = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -16, ArrowDown: 16 }[k], go = k === ' ' || k === 'Enter'; if (!arrows && !go) return false; keyed = true; G.rest(true); if (ring == null) { want = go ? 15 : k === 'ArrowDown' ? Math.min(15, want + 1) : want; return true; } if (go) { fin(ring); return true; } const q = ring + arrows; if (q >= 16 && q < 256 && (Math.abs(arrows) > 1 || q >> 4 === ring >> 4)) { ring = q; ctx.sfx('tick'); } return true; };
     ctx.hint = { drag: h, to: { obj: end }, do: () => { keyed = true; want = 15; quiet(ctx.wait(1).then(() => { if (live) fin(9 * 16 + 9); })); } };
   });
-  S.g.remove(hold, end); ctx.objective(null); const row = n >> 4, col = n & 15, d = m => Math.hypot((m >> 4) - row, (m & 15) - col), near = [...Array(256).keys()].filter(m => m !== n && d(m) < 1.2);
+  S.g.remove(hold, end); ctx.objective(null); web.size.fill(1); const row = n >> 4, col = n & 15, d = m => Math.hypot((m >> 4) - row, (m & 15) - col), near = [...Array(256).keys()].filter(m => m !== n && d(m) < 1.2);
   // the dot opens: red, with a cross. Then the red runs from it through everything that is false
   quiet(ctx.tween((15 - web.k) * 0.03 + 0.05, (q => k => web.rows(q + (15 - q) * k))(web.k), 'out')); ctx.sfx('bad'); ctx.cam.shake(0.15); await ctx.tween(0.45, k => { web.size[n] = 1.42 + 0.9 * k; for (const m of near) web.size[m] = 1 - 0.4 * k; web.tell(n, clamp(k * 1.6)); web.draw(); web.cross(0, n, clamp(k)); }, 'back');
   await ctx.wait(0.25); ctx.sfx('whoosh', { d: 0.7 }); await ctx.tween(1.0, (k, t) => { for (let m = 0; m < 256; m++) if (m !== n && code.bad[m]) { const q = clamp((t * 21 - d(m)) / 2.4); web.tell(m, q); if (!near.includes(m)) web.size[m] = 1 - 0.16 * q + 0.34 * Math.sin(q * Math.PI); } web.draw(); }, 'lin');

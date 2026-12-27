@@ -57,7 +57,7 @@ export function put(S, b) { S.add(b); S.cast(b); for (const q of S.shades) if (q
 /** the amount of a payment, written on the front of its pearl */
 export function amount(p, s) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.font = `680 100px ${FONT}`; x.fillStyle = p.ours ? '#5a2600' : '#22365f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 125, 134); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
-  const w = 0.80, g = once('gen-cap', () => new THREE.SphereGeometry(1.012, 32, 24, Math.PI / 2 - w, w * 2, Math.PI / 2 - w, w * 2)), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.scale.setScalar(p.r); m.rotation.x = -0.10; m.raycast = () => {}; m.renderOrder = 1; p.add(m); p.name_ = k => { m.material.opacity = k; m.visible = k > 0.01; }; const d = p.dispose; p.dispose = () => { d?.call(p); m.material.dispose(); t.dispose(); }; return p;
+  const w = 0.80, g = once('gen-cap', () => new THREE.SphereGeometry(1.012, 32, 24, Math.PI / 2 - w, w * 2, Math.PI / 2 - w, w * 2)), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.scale.setScalar(p.r); p.S.ctx.on(() => { if (p.visible && m.visible) m.lookAt(p.S.ctx.app.camera.position); }); m.raycast = () => {}; m.renderOrder = 1; p.add(m); p.name_ = k => { m.material.opacity = k; m.visible = k > 0.01; }; const d = p.dispose; p.dispose = () => { d?.call(p); m.material.dispose(); t.dispose(); }; return p;
 }
 
 // ---------- the data of a batch: a light sheet, its lines are the payments written one under the other ----------
