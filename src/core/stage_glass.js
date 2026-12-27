@@ -19,12 +19,12 @@ export const NACRE = /* glsl */`uniform vec3 uBounce;
 vec3 around(vec3 d, float b){ vec3 s = mix(uHor*0.45 + uLow*0.45, uMid*0.55 + uTop*0.35, smoothstep(-0.05, 0.75, d.y)); return mix(uBounce*1.15 + uLow*0.03 + uAnti*0.03, s, smoothstep(-b, b, d.y + 0.05)); }
 vec3 nacre(vec3 n, vec3 v, vec3 key, vec3 sc, float day, float g, float l){
   vec3 rf = reflect(v, n); float nv = clamp(-dot(v, n), 0.0, 1.0), w = clamp(dot(n, key)*0.62 + 0.38, 0.0, 1.0), s = max(dot(rf, key), 0.0), rim = pow(1.0 - nv, 3.0), li = mix(0.62, 1.0, day);
-  vec3 base = mix(vec3(0.90, 0.865, 0.825), vec3(0.92, 0.455, 0.062), g), deep = mix(vec3(0.70, 0.66, 0.67), vec3(0.60, 0.185, 0.008), g), amb = around(n, 0.9); amb = mix(amb, vec3(dot(amb, vec3(0.3, 0.55, 0.15))), 0.55) + 0.10*(1.0 - day);
-  vec3 c = mix(deep, base, 0.25 + 0.75*nv)*(amb*mix(1.12, 0.92, g) + sc*li*1.22*w*w*(0.30 + 0.70*w)); c += deep*deep*(1.0 - w)*0.30*li; // light wanders in the layers and comes out on the dark side
+  vec3 base = mix(vec3(0.97, 0.935, 0.89), vec3(0.94, 0.43, 0.045), g), deep = mix(vec3(0.70, 0.66, 0.67), vec3(0.52, 0.140, 0.004), g), amb = around(n, 0.9); amb = mix(amb, vec3(dot(amb, vec3(0.3, 0.55, 0.15))), 0.55) + 0.10*(1.0 - day);
+  vec3 c = mix(deep, base, smoothstep(0.05, 0.95, nv))*(amb*mix(1.12, 0.74, g) + sc*li*1.22*w*w*(0.30 + 0.70*w)); c += deep*deep*(1.0 - w)*0.30*li; // light wanders in the layers and comes out on the dark side
   float t = nv*1.55 + n.y*0.42 + n.x*0.30; vec3 ir = 0.5 + 0.5*cos(6.28318*(t + vec3(0.0, 0.33, 0.62))); c *= mix(vec3(1.0), 0.74 + 0.52*ir, mix(0.62, 0.34, g)*smoothstep(1.0, 0.35, nv));
-  vec3 far = around(rf, 0.30), near_ = around(rf, 0.15), tint = mix(vec3(1.0, 0.985, 0.97), vec3(1.10, 0.80, 0.42), g*(1.0 - 0.6*rim)); c = mix(c, far*tint*1.25, 0.16 + 0.22*rim); c = mix(c, near_*tint*1.3, 0.15 + 0.44*rim);
-  c += sc*li*mix(vec3(1.0), vec3(1.0, 0.80, 0.46), g)*(pow(s, 7.0)*0.24 + pow(s, 60.0)*0.55) + sc*smoothstep(0.990, 0.9975, s)*1.9*li;
-  return c + mix(vec3(0.5, 0.55, 0.65), vec3(1.05, 0.50, 0.085), g)*l*(0.25 + 0.75*nv*nv) + g*vec3(0.12, 0.05, 0.004)*(1.0 - day); }
+  vec3 far = around(rf, 0.62), near_ = around(rf, 0.34), tint = mix(vec3(1.0, 0.985, 0.97), vec3(1.10, 0.80, 0.42), g); c = mix(c, far*tint*1.25, 0.13 + 0.25*rim); c = mix(c, near_*tint*1.3, 0.10 + 0.46*rim); c *= 1.0 - 0.20*smoothstep(0.62, 0.28, nv)*smoothstep(0.0, 0.25, nv);
+  c += sc*li*mix(vec3(1.0), vec3(1.0, 0.76, 0.38), g)*(pow(s, 7.0)*mix(0.24, 0.36, g) + pow(s, 60.0)*0.55) + sc*smoothstep(0.990, 0.9975, s)*1.9*li;
+  return c + mix(vec3(0.5, 0.55, 0.65), vec3(1.15, 0.44, 0.045), g)*l*nv*nv*nv*0.8 + g*vec3(0.12, 0.05, 0.004)*(1.0 - day); }
 /** the line that a signature leaves around it: x = the engraved line, y = the soft groove, z = which side of the line */
 vec3 signOf(vec3 q, float k, float w){ vec3 A = normalize(vec3(0.34, 1.0, 0.20)), T = normalize(cross(A, vec3(0.0, 0.0, 1.0))), B = cross(A, T); float e = dot(q, A), d = abs(e), g = atan(dot(q, T), dot(q, B))/6.28318 + 0.5, on = step(g, k); w += 1e-4; return vec3(smoothstep(0.0165 + w, 0.0165 - w, d)*on, smoothstep(0.050 + w, 0.014, d)*on, e); }
 vec3 signed_(vec3 c, vec3 q, float day){ c *= 1.0 - 0.62*q.y*(1.0 - q.x); c += vec3(0.55, 0.36, 0.12)*day*q.y*(1.0 - q.x)*smoothstep(0.0, -0.03, q.z); return mix(c, vec3(1.0, 0.97, 0.90)*mix(0.80, 1.0, day), q.x); }`;
@@ -60,7 +60,7 @@ void main(){
   if (!out_) lit = look(d)*0.85; t = ce; o = co; r = cd; vec3 e = o + r*max(t, 0.0);
   lit = mix(lit, vec3(dot(lit, vec3(0.3, 0.55, 0.15))), 0.30); float thick = (len + 0.03)*pow(uDense, 1.7), mid = vO.y;
   vec3 body = lit*pow(max(uA*0.86, vec3(0.008, 0.010, 0.012)), vec3(thick*3.1))*2.05; // thin walls stay pale, long ways take the full colour
-  vec3 K = normalize(uKeyDir*M); float ds = out3(clamp(o0 + r0*0.10, -dims(), dims()), K, n2), top = smoothstep(-0.55, 0.50, mid), fog = 1.0 - exp(-thick*2.0), in_l = (0.05 + 1.25*exp(-ds*2.6*(0.5 + 0.5*uDense)))*mix(0.55, 1.0, day) + 0.06*top; // cast glass holds a little light: it comes in on the side of the sun and fades on its way
+  vec3 K = normalize(uKeyDir*M); float ds = out3(clamp(o0 + r0*0.10, -dims(), dims()), K, n2), top = smoothstep(-0.55, 0.50, mid), fog = 1.0 - exp(-thick*2.0), in_l = (0.03 + 1.30*exp(-ds*3.4*(0.5 + 0.5*uDense)))*mix(0.55, 1.0, day) + 0.06*top; // cast glass holds a little light: it comes in on the side of the sun and fades on its way
   body += (uA*mix(vec3(1.0), uA, 0.35)*in_l*0.62 + uB*(0.20 + 0.40*uNight))*fog + uB*0.02;
   if (n1.y < -0.5 || e.y < F + 0.004) { vec2 pc = e.xz - uKeyDir.xz/max(uKeyDir.y, 0.35)*-0.20; body += (uA*0.85 + uC*0.40)*exp(-dot(pc, pc)*11.0)*0.50*(0.20 + 0.80*day); } // the sun gathers on the floor of the hollow
   body += (uC*0.7 + uA*0.3)*(sm*0.16 + rim*mix(0.06, 0.55, exp(-ds*2.4))); body *= 1.0 - 0.45*rim*(1.0 - exp(-ds*2.0))*(1.0 - uClear*0.6);
@@ -81,17 +81,17 @@ void main(){
     if (uCard.w > 0.001) { float s = (uCard.z - o.z)/r.z; vec2 q = (o.xy + r.xy*s - uCard.xy)/uCard.w, aq = abs(q); vec2 dq = max(aq - 0.74, 0.0); float dd = length(dq) - 0.24, fw = fwidth(q.x) + 1e-4; if (s > 0.0 && s < t && s < best) { float in_ = smoothstep(fw, -fw, dd), k_ = inkOf(q/0.80, uCardS); vec3 pc = mix(vec3(0.90, 0.91, 0.92)*mix(0.72, 1.0, day)*(0.94 + 0.08*q.y), uCardC, k_); pc *= 1.0 - 0.30*smoothstep(-0.10, 0.0, dd)*smoothstep(0.3, -0.6, q.y); pc += 0.18*smoothstep(-0.10, -0.02, dd)*smoothstep(0.2, 0.9, q.y); body = mix(body, pc, in_*0.97*smoothstep(0.955, 0.992, n.z)); } }
     body += vec3(1.0, 0.47, 0.07)*gi*(hit == 1 ? 0.03 : 0.20 + 0.26*uNight + 0.35*uLit); }
   #if TIER > 0
-  for (int i=0;i<3;i++) { vec3 b = uBub[i].xyz - o0; float s = dot(b, r0), k = length(b - r0*s)/uBub[i].w; if (k < 1.0 && s > 0.0) { float h = (b - r0*s).y/uBub[i].w; body = mix(body, mix(body*1.25 + 0.05, body*0.42, smoothstep(0.55, 0.85, k)*smoothstep(1.0, 0.95, k)), 0.9); body += 0.75*smoothstep(0.30, 0.12, length(vec2(k*0.0, h + 0.45)) + k*0.25)*day; } } // tiny bubbles, caught when the glass was poured
+  for (int i=0;i<3;i++) { vec3 b = uBub[i].xyz - o0; float s = dot(b, r0), k = length(b - r0*s)/uBub[i].w; if (k < 1.0 && s > 0.0) { vec2 h = (b - r0*s).xy/uBub[i].w; body = mix(body*1.30 + 0.04, body*0.38, smoothstep(0.50, 0.88, k)*smoothstep(1.0, 0.94, k)*(0.6 + 0.4*h.y)); body += (0.8*smoothstep(0.34, 0.16, length(h + vec2(-0.30, 0.42))) + 0.25*smoothstep(0.30, 0.10, length(h - vec2(-0.25, 0.45))))*day; } } // tiny bubbles, caught when the glass was poured
   #endif
   // the polished skin: never quite flat, it mirrors the sky, the clouds and the sun
   float bev = smoothstep(0.985, 0.90, mx); vec3 wm = normalize(wn + (1.0 - bev)*0.014*vec3(sin(vO.y*7.0 + vO.z*5.0 + uCard.x), sin(vO.x*6.0 + vO.z*4.0), sin(vO.x*5.0 - vO.y*6.0))), rf = reflect(wv, wm), ab = normalize(vec3(rf.x, abs(rf.y), rf.z) + (vO.x*M[0] + vO.y*vec3(0.0, length(M[1]), 0.0) + vO.z*M[2])/length(M[0])*0.42), mir = rf.y > 0.0 ? skyBase(rf) : mix(skyBase(ab)*0.8, uBounce*1.9 + uLow*0.06, smoothstep(0.0, -0.22, rf.y)); float fz = 0.045 + 0.80*pow(1.0 - max(-dot(wv, wm), 0.0), 4.6);
   #if TIER > 0
-  float cl = texture2D(tNoise, ab.xz/(ab.y + 0.55)*0.20 + vec2(0.13, 0.31)).r, cu = smoothstep(0.47, 0.66, cl)*(1.0 - bev); mir += (uHor*0.5 + 0.35*day)*cu*(1.0 - 0.7*uNight); fz += 0.085*cu;
+  float cl = texture2D(tNoise, ab.xz/(ab.y + 0.55)*0.20 + vec2(0.13, 0.31)).r, cu = smoothstep(0.47, 0.66, cl)*(1.0 - bev); mir += (uHor*0.5 + 0.35*day)*cu*(1.0 - 0.7*uNight); fz += 0.055*cu/(0.4 + 0.6*uDense);
   #endif
   vec3 c = mix(body, mir, min(fz, 0.9)); float gs = max(dot(rf, uKeyDir), 0.0); c += sc*(pow(gs, 900.0)*5.0 + pow(gs, 60.0)*0.16)*mix(0.45, 1.0, day);
   // the ground bevel: frosted, it drinks the light and gives it back; two bright hairs where it meets the polish
   float dl = max(dot(wn, uKeyDir), 0.0), up = smoothstep(-0.55, 0.85, wn.y); float gr = texture2D(tNoise, (an.x > an.y ? vO.zy : vO.xz)*2.3 + vO.y).b; vec3 frost = (uC*0.40 + uA*0.40 + 0.04)*(sc*dl*0.98*mix(0.5, 1.0, day) + (0.05 + 0.46*up*up)*mix(vec3(0.62, 0.72, 0.95), vec3(0.92, 0.98, 1.06), day))*(0.80 + 0.40*gr) + uA*0.07; frost += sc*pow(max(dot(wn, normalize(uKeyDir - wv)), 0.0), 26.0)*0.55*day;
-  float band = smoothstep(0.955, 0.86, mx), hair = smoothstep(0.985, 0.955, mx)*(1.0 - band), line = band; c = mix(c, mix(body*1.15, frost, 0.46), band); c += (uC*0.6 + 0.4)*hair*(0.10 + 1.5*dl + 0.40*up)*(0.6 + 0.8*gr);
+  float fw = fwidth(mx), band = smoothstep(0.955, 0.86, mx), hair = smoothstep(0.985, 0.955, mx)*(1.0 - band)/(1.0 + 9.0*fw), line = band; c = mix(c, mix(body*1.15, frost, 0.46), band); c += (uC*0.6 + 0.4)*hair*(0.10 + 1.5*dl + 0.40*up)*(0.6 + 0.8*gr);
   vec3 jade = vec3(0.16, 0.95, 0.66)*1.12; c = mix(c, jade*(0.30 + 0.55*dl + 0.38*up + 0.20*uNight) + jade*jade*0.10, uMint*max(line*0.94, hair*0.5));
   c += (uA*0.6 + 0.4)*uLit*(0.24 + 0.42*line); if (n.z > 0.9 && uNumK > 0.0) { vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185); uv = vec2(uv.x, uv.y - 1.0)*uNumS + vec2(0.0, 1.0); if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) { float k = texture2D(uNum, uv, -0.6).a; vec3 ink = mix(vec3(0.98), vec3(0.09, 0.20, 0.42), uClear);
     #if TIER > 0
@@ -111,7 +111,7 @@ export const glassMat = u => { const m = new THREE.ShaderMaterial({ uniforms: { 
  * A box of glass: flat faces, a flat bevel ground at 45 degrees, its two arrises barely rounded. w, h, d = its size, c = width of the bevel on each side.
  */
 export function brickGeo(w = 1, h = 1, d = 1, c = 0.047) {
-  const at = [1, 0.32, 0.07, 0], P = [], O = [], I = [], H = [w / 2, h / 2, d / 2], e = 0.22; // how far from the flat towards the edge, 0..1
+  const at = [1, 0.36, 0.13, 0], P = [], O = [], I = [], H = [w / 2, h / 2, d / 2], e = 0.22; // how far from the flat towards the edge, 0..1
   for (let f = 0; f < 6; f++) { const a = f >> 1, s = f % 2 ? -1 : 1, u = (a + 1) % 3, v = (a + 2) % 3, L = () => [...at.map(t => [-1, t]), ...[...at].reverse().map(t => [1, t])], U = L(), W = L(), o = P.length / 3, n = U.length;
     for (const [gu, tu] of U) for (const [gv, tv] of W) { const m = 1 + tu + tv, p = [0, 0, 0], q = [0, 0, 0]; p[a] = s * (H[a] - c + c / m); p[u] = gu * (H[u] - c + c * tu / m); p[v] = gv * (H[v] - c + c * tv / m); q[a] = s; q[u] = gu * Math.pow(tu, e) * (tu > 0 ? 1 : 0); q[v] = gv * Math.pow(tv, e) * (tv > 0 ? 1 : 0); const l = Math.hypot(...q); P.push(...p); O.push(q[0] / l, q[1] / l, q[2] / l); }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < n - 1; j++) { const k = o + i * n + j; if (s > 0) I.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); else I.push(k, k + 1, k + n, k + 1, k + n + 1, k + n); } }
@@ -123,7 +123,7 @@ const SHADE = [/* glsl */`varying vec3 vP; void main(){ vec4 p = vec4(position, 
 vec2 way(vec3 o, vec3 d){ vec3 a = (-0.5 - o)/d, b = (0.5 - o)/d, m = min(a, b), x = max(a, b), w = 0.105/abs(d); float l = length(d), e = max(min(min(x.x, x.y), x.z) - max(max(max(m.x, m.y), m.z), 0.0), 0.0)*l; m += w; x -= w; return vec2(e, max(min(min(x.x, x.y), x.z) - max(max(max(m.x, m.y), m.z), 0.0), 0.0)*l); }
 void main(){ vec3 o = (uInv*vec4(vP, 1.0)).xyz, u = normalize(cross(uKeyDir, vec3(0.31, 0.17, 0.93))), v = cross(uKeyDir, u), T = vec3(0.0); float in_ = 0.0, foc = 0.0;
   for (int i=0;i<${n};i++) { float a = float(i)*2.39996, r = sqrt(float(i)/${n}.0)*0.062; vec3 d = (uInv*vec4(uKeyDir + (u*cos(a) + v*sin(a))*r, 0.0)).xyz; vec2 s = way(o, d); float h = smoothstep(0.0, 0.16, s.x), g = s.x - s.y; in_ += h; foc += smoothstep(0.02, 0.22, s.x)*smoothstep(0.62, 0.30, s.x)*step(s.y, 0.001); T += mix(vec3(1.0), pow(max(mix(uA, vec3(0.92, 0.96, 1.0), uClear), vec3(0.012)), vec3((g + 0.06)*1.15*uDense))*0.88, h); }
-  T /= ${n}.0; in_ /= ${n}.0; foc /= ${n}.0; vec3 f = mix(vec3(0.42, 0.46, 0.55), vec3(1.0), T); f += (uA*0.75 + 0.10)*(in_*in_*in_*0.30 + foc*0.55)*(1.0 - uNight*0.7)*(1.0 - uClear*0.7); f += foc*uClear*0.22; gl_FragColor = vec4(mix(vec3(1.0), f, uK*mix(1.0, 0.65, uNight)), 1.0); }`];
+  T /= ${n}.0; in_ /= ${n}.0; foc /= ${n}.0; vec3 f = mix(vec3(0.42, 0.46, 0.55), vec3(1.0), T); f += (uA*0.75 + 0.10)*(in_*in_*in_*0.30 + foc*0.55)*(1.0 - uNight*0.7)*(1.0 - uClear*0.7); f += foc*uClear*0.22; ${n < 5 ? 'f = pow(f, vec3(0.45)); /* here the picture is already written for the eye */' : ''} gl_FragColor = vec4(mix(vec3(1.0), f, uK*mix(1.0, 0.65, uNight)), 1.0); }`];
 export class Shade extends THREE.Mesh {
   constructor(b) { super(once('st-quad', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uKeyDir: uniforms.uKeyDir, uNight: uniforms.uNight, uInv: { value: new THREE.Matrix4() }, uA: b.u.uA, uClear: b.u.uClear, uDense: b.u.uDense, uK: { value: 1 } }, vertexShader: SHADE[0], fragmentShader: SHADE[1]([4, 7, 10][tier()]) })); this.b = b; this.renderOrder = -1; this.frustumCulled = false; this.raycast = () => {}; }
   /** y = height of the ground in the world */
