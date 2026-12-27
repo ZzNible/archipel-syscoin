@@ -15,9 +15,12 @@ import { Defi } from './ui_defi.js';
 import { Board } from './ui_board.js';
 import { Field } from './ui_field.js';
 import { Express } from './ui_express.js';
+import { Voice } from './ui_voice.js';
 import { WORDS } from './ui_words.js';
 export { rich };
 const CODEX = CX.CODEX;
+/** what the keyboard can reach in a card */
+const REACH = 'button:not([disabled]),a[href],input,textarea';
 const later = (f, ms) => setTimeout(f, ms), TEXT = Object.fromEntries(Object.keys(UI).map(l => [l, { ...WORDS[l], ...UI[l] }]));
 /** names of keys, drawn as key caps in the flying lesson */
 const KEYS = /ZQSD|WASD|Flèches|Arrow keys|Espace|Space|Maj|Shift|Entrée|Enter|[←→↑↓]/g, cap = (k, c = '') => `<kbd class="${c}">${k}</kbd>`;
@@ -60,13 +63,13 @@ export class Interface {
     if (k === 'Escape') { eat(); if (e.repeat) return; if (this.popEl) this.popover(null); else if (card) { const x = card.querySelector('[data-close],[data-back],[data-esc]'); if (x) x.click(); } else if (A.flight?.panel?.yard) A.flight.panel.closeYard?.(); else if (['level', 'fly', 'cut', 'play'].includes(A.mode) && !this.el.classList.contains('cine')) this.pause(); return; }
     const scope = card || this.$('#title:not(.off)'); if (field && !(k === 'ArrowDown' && e.target.type === 'search')) return;
     if (scope && /^Arrow/.test(k) && this.steer(scope, k)) { eat(); return; }
-    if (scope && (k === 'ArrowDown' || k === 'ArrowUp')) { const F = [...scope.querySelectorAll('button:not([disabled]),a[href],input')].filter(x => x.offsetParent), i = F.indexOf(document.activeElement), n = i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : -1) + F.length) % F.length; F[n]?.focus(); A.audio?.play('hover'); eat(); return; }
+    if (scope && (k === 'ArrowDown' || k === 'ArrowUp')) { const F = [...scope.querySelectorAll(REACH)].filter(x => x.offsetParent), i = F.indexOf(document.activeElement), n = i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : -1) + F.length) % F.length; F[n]?.focus(); A.audio?.play('hover'); eat(); return; }
     if (card && /^[1-4]$/.test(k)) { const q = card.querySelector(`.quiz button:nth-child(${k}):not([disabled])`); if (q) { eat(); q.click(); return; } }
     if (e.repeat || card || A.flight?.panel?.yard || !['fly', 'level'].includes(A.mode)) return; if (low === 'm' && !A.embed) { eat(); this.map(); } else if (low === 'k' || low === 'c' && A.mode === 'level') { eat(); this.codex(); } else if (low === 'l' && A.mode === 'level') { eat(); this.log(); }
   }
   /** the arrows go to the nearest button on that side: the board of medals is walked through like a shelf */
   steer(scope, k) {
-    const at = document.activeElement, F = [...scope.querySelectorAll('button:not([disabled]),a[href],input')].filter(x => x.offsetParent && x !== at); if (!scope.contains(at) || at === scope) return false; const v = k === 'ArrowUp' || k === 'ArrowDown', s = k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1, a = at.getBoundingClientRect(); let best = null, low = 1e9;
+    const at = document.activeElement, F = [...scope.querySelectorAll(REACH)].filter(x => x.offsetParent && x !== at); if (!scope.contains(at) || at === scope) return false; const v = k === 'ArrowUp' || k === 'ArrowDown', s = k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1, a = at.getBoundingClientRect(); let best = null, low = 1e9;
     for (const x of F) { const b = x.getBoundingClientRect(), far = v ? (s > 0 ? b.top - a.bottom : a.top - b.bottom) : s > 0 ? b.left - a.right : a.left - b.right; if (far < -6) continue; const off = v ? Math.max(0, b.left - a.right, a.left - b.right) * 2 + Math.abs(b.left - a.left) * 0.2 : Math.max(0, b.top - a.bottom, a.top - b.bottom) * 4 + Math.abs(b.top + b.height / 2 - a.top - a.height / 2) * 0.3, d = Math.max(0, far) + off; if (d < low) { low = d; best = x; } }
     if (!best) return false; best.focus(); this.app.audio?.play('hover'); return true;
   }
@@ -83,8 +86,8 @@ export class Interface {
   room() { const w = this.$('#acts'); this.el.style.setProperty('--ah', (w.children.length ? w.offsetHeight + 28 : 0) + 'px'); }
   /** another language restarts the island: ask first, in the language that was asked for */
   swapLang() { const A = this.app, l = A.lang === 'fr' ? 'en' : 'fr', now = performance.now(); if (A.mode === 'level' && (A.ctx?.live || A.ctx?.time > 15) && !(now - this._ask < 9000)) { this._ask = now; this.toast(UI[l].langSure); return false; } this._ask = undefined; A.setLang(l); return true; }
-  /** drops the short-lived messages (the language has just changed) */
-  shed() { this.$('#toast').innerHTML = ''; this.$('#shard')?.remove(); this.$('#chap')?.remove(); this.popover(null); }
+  /** drops the short-lived messages (the language has just changed); a card that knows how is written again */
+  shed() { this.$('#toast').innerHTML = ''; this.$('#shard')?.remove(); this.$('#chap')?.remove(); this.popover(null); this.$('#card')?.relang?.(); }
   /** the round buttons: the menu, and the map in flight. Inside another page, the way out to the whole game sits beside them */
   refresh() {
     const L = this.L, A = this.app, cur = A.level?.id; for (const [a, t] of [['menu', L.menu], ['map', L.map]]) { const b = this.$(`#top [data-a=${a}]`); b.setAttribute('aria-label', t); b.dataset.tip = t; b.innerHTML = icon(a); }
@@ -110,7 +113,7 @@ export class Interface {
     const at = document.activeElement, prev = this.$('#card'), keep = prev ? this._back : at?.matches?.(':focus-visible') && !at.closest('#card') ? at : null; this.closeCard(!!prev); this._back = keep; const c = document.createElement('div'); c.id = 'card'; c.className = `card ${prev ? 'swap' : ''} ${cls}`; if (pause) c.dataset.pause = 1;
     c.innerHTML = `<div class="sheet ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${close ? `<button class="x" data-close data-snd="close" aria-label="${this.L.close}">${icon('x')}</button>` : ''}${back ? `<button class="x bk" data-back data-snd="page" aria-label="${this.L.backTitle}">${icon('back')}</button>` : ''}${html}</div>`;
     if (close) c.addEventListener('click', e => { if (e.target === c || e.target.closest('[data-close]')) { e.stopPropagation(); if (e.target.closest('[data-close]')) this.app.audio?.play('close'); this.closeCard(); } }); if (back) c.querySelector('[data-back]').onclick = back; const h = c.querySelector('h2'); if (h) { h.id ||= 'card-h'; c.firstChild.setAttribute('aria-labelledby', h.id); }
-    c.addEventListener('scroll', () => { if (this.popEl) this.popover(null); }, { passive: true, capture: true }); c.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const F = [...c.querySelectorAll('button:not([disabled]),a[href],input')].filter(x => x.offsetParent), i = F.indexOf(document.activeElement); if (!F.length) return; if (i < 0 || (e.shiftKey ? i === 0 : i === F.length - 1)) { e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); } });
+    c.addEventListener('scroll', () => { if (this.popEl) this.popover(null); }, { passive: true, capture: true }); c.addEventListener('keydown', e => { if (e.target.matches('input,textarea')) e.stopPropagation(); /* the game does not read what is typed here */ if (e.key !== 'Tab') return; const F = [...c.querySelectorAll(REACH)].filter(x => x.offsetParent), i = F.indexOf(document.activeElement); if (!F.length) return; if (i < 0 || (e.shiftKey ? i === 0 : i === F.length - 1)) { e.preventDefault(); F[e.shiftKey ? F.length - 1 : 0].focus(); } });
     this.el.append(c); this.fitCard(); this.fade(c.querySelector('.fams')); if (!this.app.touch) (c.querySelector('[data-af],[autofocus],.nx') || c.querySelector('.foot .btn') || c.querySelector('button'))?.focus({ preventScroll: true }); if (!prev) this.app.audio?.play(cls.includes('quiet') ? '' : 'open'); return c;
   }
   closeCard(swap) { const c = this.$('#card'); if (!c) return; this.popover(null); if (swap || this.calm) c.remove(); else { c.id = ''; c.classList.add('bye'); c.inert = true; later(() => c.remove(), 200); } const b = this._back; this._back = null; if (b?.isConnected) b.focus({ preventScroll: true }); if (!swap && this.app.mode === 'level') this.app.hold?.(); }
@@ -149,4 +152,4 @@ export class Interface {
     }
   }
 }
-for (const part of [Lesson, Tags, Menus, Book, Chart, Play, Defi, Board, Field, Express]) Object.defineProperties(Interface.prototype, Object.getOwnPropertyDescriptors(part));
+for (const part of [Lesson, Tags, Menus, Book, Chart, Play, Defi, Board, Field, Express, Voice]) Object.defineProperties(Interface.prototype, Object.getOwnPropertyDescriptors(part));
