@@ -6,11 +6,11 @@ import { Block } from '../core/stage.js';
 import { once } from '../core/stage_base.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
-const GOLD = pure('#a8803f'), WORN = pure('#7d6236'), STEEL = pure('#34465f'), IRON = pure('#6d7680'), OAK = pure('#7b5231'), OAKL = pure('#946741');
+const GOLD = pure('#b48c4b'), WORN = pure('#7d6236'), STEEL = pure('#34465f'), IRON = pure('#6d7680'), OAK = pure('#7b5231'), OAKL = pure('#946741');
 /** something turned on a lathe: [radius, height] from the foot to the top, each corner softened. Its grain runs round it, as the tool left it */
 function turn(pts, n = 48, soft = 0.012) {
   const P = []; pts.forEach(([x, y], i) => { const a = pts[i - 1], b = pts[i + 1]; if (!a || !b) return P.push([x, y]); const u = [a[0] - x, a[1] - y], v = [b[0] - x, b[1] - y], lu = Math.hypot(...u) || 1, lv = Math.hypot(...v) || 1, k = Math.min(soft, lu / 2, lv / 2); for (let j = 0; j < 4; j++) { const t = j / 3, p = (1 - t) ** 2, q = t * t; P.push([x + u[0] / lu * k * p + v[0] / lv * k * q, y + u[1] / lu * k * p + v[1] / lv * k * q]); } });
-  const g = new THREE.LatheGeometry(P.map(q => new THREE.Vector2(...q)), n), h = g.toNonIndexed(), p = h.attributes.position, uv = h.attributes.uv, U = new Float32Array(p.count * 4), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const mid = Math.max(...P.map(q => q[0]));
+  const g = new THREE.LatheGeometry(P.map(q => new THREE.Vector2(...q)), n).rotateY(Math.PI), h = g.toNonIndexed(), p = h.attributes.position, uv = h.attributes.uv, U = new Float32Array(p.count * 4), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const mid = Math.max(...P.map(q => q[0]));
   for (let i = 0; i < p.count; i++) { U[i * 4] = uv.getX(i) * TAU * mid; U[i * 4 + 1] = L[Math.round(uv.getY(i) * (P.length - 1))]; U[i * 4 + 2] = U[i * 4 + 3] = 1000; } h.userData = { aU: U, along: true }; return h;
 }
 const bar = (a, b, r, n = 12) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), n); return g.applyMatrix4(new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), V(1, 1, 1))); };
