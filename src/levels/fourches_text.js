@@ -6,7 +6,7 @@ export const text = {
     _question: 'Et si deux versions de la chaîne existent ?',
     _answer: 'La branche qui a coûté le plus de travail gagne, même plus courte.',
 
-    _points: ['Ton nœud garde une seule version de la chaîne.', 'Un paiement abandonné peut revenir dans un autre bloc.', 'Chaque bloc au-dessus protège un peu plus, sans garantie.'],
+    _points: ['Ton nœud garde une seule version de la chaîne.', 'Un paiement abandonné peut revenir dans un autre bloc.', 'Chaque bloc ajouté après protège un peu plus, sans garantie.'],
     _next: 'Alors, qui peut rendre un paiement définitif ?',
     _w1: 'Chaque nœud Syscoin applique cette règle aujourd’hui.',
 
@@ -27,11 +27,11 @@ export const text = {
     r7: 'Et notre perle ? Sa branche est abandonnée, alors la perle attend un nouveau bloc.',
     o3: 'Remets la perle dans le prochain bloc',
     l4: 'Salle d’attente',
-    e2: 'Ce bloc est déjà fermé. Le prochain est tout en haut, encore ouvert.',
+    e2: 'Ce bloc est déjà fermé. Le prochain est encore ouvert.',
     r8: 'Rien n’est perdu, cette fois. Changer de branche s’appelle une [[reorg|réorganisation]].',
 
     r9: 'Un tricheur prépare une branche plus lourde, sans notre paiement. S’il la montre, la perle s’efface.',
-    o4: 'Empile des blocs au-dessus de la perle',
+    o4: 'Ajoute des blocs après la perle',
     l5: 'Le tricheur',
     r10: 'Chaque bloc ajoute du travail à refaire. Effacer devient très cher, mais jamais impossible.',
 
@@ -47,7 +47,7 @@ export const text = {
     _question: 'What if there are two versions of the chain?',
     _answer: 'The branch that cost the most work wins, even when it’s shorter.',
 
-    _points: ['Your node keeps a single version of the chain.', 'An abandoned payment can come back in another block.', 'Every block on top protects a little more, with no guarantee.'],
+    _points: ['Your node keeps a single version of the chain.', 'An abandoned payment can come back in another block.', 'Every block added after it protects a little more, with no guarantee.'],
     _next: 'So who can make a payment final?',
     _w1: 'Every Syscoin node follows this rule today.',
 
@@ -68,11 +68,11 @@ export const text = {
     r7: 'And our pearl? Its branch was abandoned, so the pearl is waiting for a new block.',
     o3: 'Put the pearl in the next block',
     l4: 'Waiting room',
-    e2: 'That block is already closed. The next one is at the top, still open.',
+    e2: 'That block is already closed. The next one is still open.',
     r8: 'Nothing lost, this time. Switching branches is called a [[reorg|reorganization]].',
 
     r9: 'A cheater is building a heavier branch, without our payment. If it comes out, our pearl is erased.',
-    o4: 'Stack blocks above the pearl',
+    o4: 'Add blocks after the pearl',
     l5: 'The cheater',
     r10: 'Each block adds work to redo. Erasing gets very expensive, but never impossible.',
 
