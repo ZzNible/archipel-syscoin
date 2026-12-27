@@ -30,11 +30,11 @@ class Forge {
   constructor(g) {
     const S = this.S = stage(g), port = this.port = g.portrait, flat = this.flat = !port && innerHeight < 480; this.g = g; this.kiln = g.isle.landmark; this.spare = []; this.n = 0; this.t = 0; this.hit = 9; this.from = 1; this.tall = 2999;
     const P = this.P = S.board({ at: port ? [0, 3.7, 0.8] : [5.4, 3.05, 0.8], tall: 76, wide: 92 }), a = port ? 0.86 : flat ? 1.05 : 1.15, b = port ? 1.0 : flat ? 1.2 : 1.34;
-    this.home = P([50, 65], [50, 53]); this.R = 1.88; this.dial = S.add(new Swing(this.R, SWING + 0.09, flat ? 1.35 : 1)); this.dial.position.copy(this.home); this.dial.draw(0); this.top = this.home.clone().add(V(0, SIDE / 2, 0)); this.lift = port ? 0.46 : 0.5; this.under = this.home.clone().add(V(0, -this.R - P.m(port ? 50 : 48), 0)); this.word = flat ? this.home.clone().add(V(-1.95, 2.05, 0)) : this.under; // a phone held sideways has no room for a word under the dial
+    this.home = P([50, 65], [50, 53]); this.R = 1.88; this.dial = S.add(new Swing(this.R, SWING + 0.09, flat ? 1.35 : 1)); this.dial.position.copy(this.home); this.dial.draw(0); this.top = this.home.clone().add(V(0, SIDE / 2, 0)); this.lift = port ? 0.46 : 0.5; this.under = this.home.clone().add(V(0, -this.R - P.m(port ? 50 : 48), 0)); this.word = flat ? this.home.clone().add(V(-1.95, 2.45, 0)) : this.under; // a phone held sideways has no room for a word under the dial
     const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: flat ? 0.34 : 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
     this.sys = row('sys', a, 17, 20, port ? 200 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 200 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
     this.wing = ['#4c97ff', '#ff9a3c'].map(color => { const l = S.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color, width: 0.05, tail: 0.5 })); l.k(0); return l; });
-    this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.12 : 0.5; this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
+    this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.12 : 0.85; this.ham.traverse(o => { o.castShadow = false; }); /* its shadow would fall far aside, a stain without a cause */ this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
   }
   get look() { return this.port ? { y0: 0.125, y1: 0.80 } : this.flat ? { y0: 0.14, y1: 0.97 } : { y0: 0.125, y1: 0.86 }; }
   /** a block of clear glass, new or used before */
@@ -46,16 +46,17 @@ class Forge {
   async next(wait = 0) { if (wait) await this.g.wait(wait); if (this.over) return; const b = this.cur = this.block(), a = V(0, 0.25, -4.2); b.number(this.S.num(this.tall)); b.live = false; b.fade(0.99); await this.g.tween(0.2, k => { b.position.copy(this.home).addScaledVector(a, 1 - k); b.scale.setScalar(0.72 + 0.28 * k); b.fade(0.99 * (1 - k)); if (k > 0.8) b.live = true; }, 'out'); }
   /** the hammer falls. q: 2 both chains, 1 the blue one, 0 none */
   strike(q, a) { const b = this.cur, g = this.g; this.cur = null; if (q) this.tall++; this.from = this.height; this.hit = 0; this.dial.mark(a, q); return quiet(g.wait(0.05).then(() => { b.lit(0.9); if (!q) return this.lose(b); this.kiln.blow?.(q * 0.45); const twin = q > 1 ? this.block() : null; if (twin) { twin.position.copy(this.home).z -= 0.4; twin.tint('btc', 1); twin.clear(0); } this.fly(b, this.sys, -1, twin ? 0.9 : 0.5); if (twin) this.fly(twin, this.btc, 1, 0.9); })); }
-  /** leaves the middle, follows one wide curve, and hooks to the end of its chain while the chain goes down by one */
+  /** leaves the middle, goes round the hammer, and comes down on the end of its chain while the chain makes room: it never passes in front of the other blocks */
   fly(b, c, s, light) {
-    const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 0.95, end.y + 0.35, a.z + 0.7) : V(a.x + s * 1.9, end.y + 1.0, a.z + 0.5), curve = new THREE.QuadraticBezierCurve3(a.add(V(light > 0.6 ? s * 0.3 : 0, 0, blue ? 0 : -0.4)), m, end), l = this.wing[blue ? 0 : 1], still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i); l.set(curve.getSpacedPoints(8));
-    quiet(g.tween(0.14, k => { old.gone = k; }, 'lin').then(() => { c.blocks.splice(c.blocks.indexOf(old), 1); this.drop(old); }));
-    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * Math.sqrt(k)); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 10); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - (this.port ? 0.35 : 0.55)); l.k(light * (1 - t * t)); }, t => 1 - (1 - t) ** 2.2).then(() => {
+    const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 0.4, a.y + 3.2, a.z + 0.6) : V(a.x + s * 1.6, a.y + 1.0, a.z + 0.6), up = end.clone().add(this.port ? V(-s * 0.45, 1.3, 0.3) : V(0, this.flat ? 1.4 : 1.9, 0.3)), curve = new THREE.CubicBezierCurve3(a.add(V(light > 0.6 ? s * (this.port ? 0.2 : 0.3) : 0, 0, blue ? 0 : -0.4)), m, up, end), l = this.wing[blue ? 0 : 1], still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i); l.set(curve.getSpacedPoints(10));
+    quiet(g.tween(0.1, k => { old.gone = k; }, 'lin').then(() => { c.blocks.splice(c.blocks.indexOf(old), 1); this.drop(old); }));
+    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * k ** 0.35); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 10); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - (this.port ? 0.35 : 0.55)); l.k(light * (1 - t * t)); }, t => 1 - (1 - t) ** 2.2).then(() => {
       b.free = false; b.rotation.z = 0; g.sfx('drop'); this.on?.(blue ? 'sys' : 'btc'); return g.tween(0.34, k => { b.lit(0.5 * (1 - k)); c.line.pulse(1 - k); }, 'out'); }).then(() => c.line.pulse(-1)));
   }
-  /** a computation that does not count: grey glass, it tilts and sinks out of sight */
-  lose(b) { const s = this.n % 2 ? 1 : -1; return this.g.tween(0.6, (k, t) => { const q = clamp(t * 6); b.tint('old', q); b.clear(1 - q); b.u.uDense.value = 1 + 1.5 * q; b.position.copy(this.home).add(V(s * 0.3 * k, -2.0 * k, -1.6 * k)); b.rotation.z = -s * 0.6 * k; b.fade(clamp((t - 0.4) / 0.5) * 0.99); }, t => t * t * (1.6 - 0.6 * t)).then(() => this.drop(b)); }
+  /** a computation that does not count: grey glass, it tilts, goes back and melts before it reaches the dial */
+  lose(b) { const s = this.n % 2 ? 1 : -1; return this.g.tween(0.46, (k, t) => { const q = clamp(t * 6); b.tint('old', q); b.clear(1 - q); b.u.uDense.value = 1 + 1.5 * q; b.position.copy(this.home).add(V(s * 0.35 * k, -0.6 * k, -1.8 * k)); b.rotation.z = -s * 0.4 * k; b.fade(clamp((t - 0.45) / 0.5) * 0.99); }, t => t * t * (1.6 - 0.6 * t)).then(() => this.drop(b)); }
   tick(dt) {
+    for (const c of [this.sys, this.btc]) c.shift = damp(c.shift, c.want, 9, dt); // room is made before the new block lands
     const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.copy(this.top).y += this.lift * k; this.ham.up = k;
   }
 }
@@ -80,7 +81,7 @@ export const defi = {
     /** the network looks at how long the last blocks took (since = in swings of the needle), then moves the target. Returns the word to say */
     const adjust = () => { const f = clamp(since / (EVERY * 1.3), 0.8, 1.25), hard = f < 1, s = hard ? Math.max(LEAST, B.s * Math.min(f, 0.9)) : Math.min(MOST, B.s * Math.max(f, 1.1)); blocks = since = 0; step++; if (apart) apart = -apart; const word = Math.abs(s - B.s) < 0.01 ? null : hard ? 'harder' : 'easier'; move(s, g.k > 0.42 ? centre[step % 16] * 0.36 * clamp(g.k * 1.3) : 0); if (word) { g.sfx('lock'); F.dial.flash(); } return word; };
     const strike = () => {
-      if (!F.cur?.live || cool > 0) return; const [q, a] = read(), at = F.word; cool = 0.12; idle = 0; lock = null; g.sfx('hammer'); quiet(F.strike(q, a)); if (!still && q) g.cam.shake(q > 1 ? 0.1 : 0.05); quiet(F.next(q ? 0 : 0.32)); /* a lost block is seen leaving before the next one comes */
+      if (!F.cur?.live || cool > 0) return; const [q, a] = read(), at = F.word; cool = 0.12; idle = 0; lock = null; g.sfx('hammer'); quiet(F.strike(q, a)); if (!still && q) g.cam.shake(q > 1 ? 0.1 : 0.05); quiet(F.next(q ? 0.1 : 0.4)); /* the last block is seen leaving before the next one comes */
       if (!q) { g.miss('high', { at }); if (g.row === 3) quiet(g.wait(0.9).then(() => g.toast('slow'))); return; }
       blocks++; let word = null; if (blocks >= EVERY) word = adjust(); else if (!apart && g.elapsed > ASIDE) { apart = side0; move(B.s); word = 'aside'; F.dial.flash(); } if (!word && q > 1 && !g.perfects) word = 'both';
       g.hit(q > 1 ? 'perfect' : 'good', { at, base: q > 1 ? WORTH : 100, word, quiet: true }); const i = Math.min(9, g.combo); quiet(g.wait(0.04).then(() => { g.sfx('ring', { pitch: i }); if (q > 1) return g.wait(0.1).then(() => g.sfx('great', { pitch: i + 2 })); }));
@@ -96,7 +97,7 @@ export const defi = {
       if (!lock || late < -0.25) lock = { t: g.time + Math.min(...L.filter(d => d > 0.4)), id: g.hits + g.misses + '.' + Math.round(g.time * 10) }; else { let b = 9; for (const d of L) if (Math.abs(d - late) < Math.abs(b - late)) b = d; if (Math.abs(b - late) < 0.25) lock.t = g.time + b; } late = lock.t - g.time;
       const hv = Math.cos(ph + w * late) * SWING * w; g.hint = { key: 'tap', in: late, heart: late + B.e / (Math.abs(hv) < 0.4 ? 0.4 * (Math.sign(hv) || 1) : hv), v: Math.max(0.4, Math.abs(hv)), id: 'hit' + lock.id };
       // a finger shows the moment to somebody who hesitates
-      shown = damp(shown, idle > (g.hits ? 4 : 1.9) || g.helping && idle > 1.2 ? 1 : 0, 9, dt); const near = Math.min(...L.map(Math.abs)); hand.press(clamp(1.25 - near / 0.16)); hand.show(shown);
+      const ask = idle > (g.hits ? 4 : 1.9) || g.helping && idle > 1.2; shown = damp(shown, ask ? 1 : 0, ask ? 9 : 40, dt); const near = Math.min(...L.map(Math.abs)); hand.press(clamp(1.25 - near / 0.16)); hand.show(shown);
     });
     await g.until(() => !g.live); hand.show(0); F.dial.set(T.n, 0, T, 0, 0, 0);
   },
