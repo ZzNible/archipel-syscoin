@@ -23,8 +23,8 @@ html.night #boot{background:radial-gradient(46vmax 20vmax at 74% 57%,#7f9be066,#
 /* the room of the two buttons and of the note, kept free while the game loads */
 .hero{--under:calc(268px*var(--ts))}
 
-#title{pointer-events:auto;transition:opacity .6s;background:linear-gradient(to top,rgb(var(--sc)/.97) 18%,rgb(var(--sc)/.86) 40%,rgb(var(--sc)/.5) 54%,rgb(var(--sc)/0) 74%)}
-#title.off{opacity:0;pointer-events:none}
+#title{pointer-events:auto}#title,#xt{transition:opacity .6s;background:linear-gradient(to top,rgb(var(--sc)/.97) 18%,rgb(var(--sc)/.86) 40%,rgb(var(--sc)/.5) 54%,rgb(var(--sc)/0) 74%)}
+#title.off,#xt.out{opacity:0;pointer-events:none}
 #title .go{display:grid;gap:4px;margin-top:22px}#title .btn{min-height:58px;font-size:calc(17.5px*var(--ts))}#title .btn small{font:500 var(--t2)/1.1 var(--font);opacity:.86}#title .btn small:before{content:'';display:inline-block;width:4px;height:4px;margin:0 10px 0 2px;border-radius:50%;background:currentColor;opacity:.6;vertical-align:.18em}
 #title .alt{min-height:48px;color:var(--ink);background:none;box-shadow:none;font-size:var(--t2)}#title .alt .i{color:var(--ink2)}#title .alt small{color:var(--ink2);opacity:1;font-size:var(--t1)}#title .alt:hover{background:rgb(var(--sc)/.7)}
 #title .ft{display:block;margin-top:8px;color:var(--ink3);font:500 var(--t0)/1.35 var(--font);text-align:center}
@@ -33,10 +33,10 @@ html.night #boot{background:radial-gradient(46vmax 20vmax at 74% 57%,#7f9be066,#
 .cap button{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;font:640 var(--t1)/1 var(--font);transition:background .18s}.cap button:hover{background:var(--soft)}.cap .i{width:22px;height:22px}
 @media (min-width:721px),(min-aspect-ratio:1/1){
  .hero{--under:calc(150px*var(--ts))}.hero p:not(.hn){max-width:25em;font-size:var(--t4);line-height:1.4}
- #title{background:radial-gradient(118% 132% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.88) 30%,rgb(var(--sc)/.46) 48%,rgb(var(--sc)/0) 66%)}
+ #title,#xt{background:radial-gradient(118% 132% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.88) 30%,rgb(var(--sc)/.46) 48%,rgb(var(--sc)/0) 66%)}
  #title .go{display:flex;flex-wrap:wrap;align-items:center;gap:10px}#title .btn{padding:14px 30px}#title .alt{min-height:58px;padding:14px 20px}#title .ft{margin-top:16px;text-align:left}
 }
-@media (max-height:480px){#title{background:radial-gradient(150% 190% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.9) 32%,rgb(var(--sc)/.5) 50%,rgb(var(--sc)/0) 68%)}.hero{--under:calc(112px*var(--ts));padding-top:calc(12px + var(--st))}.hn{font-size:min(9vw,60px)}.hn span{display:inline}.hero p:not(.hn){font-size:var(--t2);margin-top:.6em}#title .go{margin-top:14px}#title .btn,#title .alt{min-height:50px}#title .ft{margin-top:8px}}
+@media (max-height:480px){#title,#xt{background:radial-gradient(150% 190% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.9) 32%,rgb(var(--sc)/.5) 50%,rgb(var(--sc)/0) 68%)}.hero{--under:calc(112px*var(--ts));padding-top:calc(12px + var(--st))}.hn{font-size:min(9vw,60px)}.hn span{display:inline}.hero p:not(.hn){font-size:var(--t2);margin-top:.6em}#title .go{margin-top:14px}#title .btn,#title .alt{min-height:50px}#title .ft{margin-top:8px}}
 @media (max-height:700px) and (max-width:720px){.hn{font-size:min(calc((100vw - 48px)/var(--n)/.56),15.4vw)}.hero p:not(.hn){font-size:var(--t2)}#title .go{margin-top:16px}#title .btn{min-height:54px}#title .alt{min-height:46px}}
 
 /* ---------- sheets ---------- */
@@ -126,3 +126,6 @@ a.btn{text-decoration:none}.en .op{margin-top:18px}.bl{display:none;align-items:
  .solo .book[data-v=entry] .bl{display:none}.solo .sheet:has(>.book[data-v=entry])>.bk{display:grid}.solo .pr{padding-top:56px}
  .idx [aria-current]{color:inherit;background:none;font-weight:520}.en h3{font-size:calc(27px*var(--ts))}.en p.dt{font-size:calc(17.5px*var(--ts))}
 }
+
+/* inside another page: the one way out, to the whole game */
+.fg{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:99px;color:var(--ink);background:var(--paper);box-shadow:inset 0 0 0 1px var(--hi),var(--shadow);font:600 var(--t1)/1 var(--font);text-decoration:none;pointer-events:auto}.fg .i{width:17px;height:17px;color:var(--ink2)}.fg:hover{color:var(--blue2)}

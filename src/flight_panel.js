@@ -12,19 +12,19 @@ import { clamp, damp } from './core/noise.js';
 const css = c => typeof c === 'string' ? c : '#' + new THREE.Color(c).getHexString();
 /** small drawings of the companions */
 const PALART = {
-  aucun: x => { x.strokeStyle = '#a99a7d'; x.lineWidth = 3; x.beginPath(); x.arc(29, 25, 11, 0, 7); x.moveTo(21, 33); x.lineTo(37, 17); x.stroke(); },
-  mouette: x => { x.strokeStyle = '#51558c'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); x.moveTo(8, 24); x.quadraticCurveTo(19, 10, 29, 26); x.quadraticCurveTo(39, 10, 50, 24); x.stroke(); },
-  poisson: x => { x.fillStyle = '#ff7a5c'; x.beginPath(); x.moveTo(10, 25); x.lineTo(28, 13); x.lineTo(42, 25); x.lineTo(28, 37); x.fill(); x.fillStyle = '#ffc46e'; x.beginPath(); x.moveTo(40, 25); x.lineTo(52, 14); x.lineTo(52, 36); x.fill(); },
-  grue: x => { x.fillStyle = '#f0f3ff'; x.strokeStyle = '#6d86e8'; x.lineWidth = 2; for (const p of [[29, 34, 8, 12, 24, 24], [29, 34, 50, 10, 34, 24], [29, 34, 14, 40, 8, 30], [29, 34, 46, 38, 54, 28]]) { x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[2], p[3]); x.lineTo(p[4], p[5]); x.closePath(); x.fill(); x.stroke(); } },
-  nuage: x => { x.fillStyle = '#8fb4ff'; for (const [a, b, r] of [[20, 29, 9], [30, 23, 12], [41, 29, 9]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } x.fillRect(19, 29, 23, 9); },
+  aucun: x => { x.strokeStyle = '#93a3bb'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.arc(29, 25, 11, 0, 7); x.moveTo(21, 33); x.lineTo(37, 17); x.stroke(); },
+  mouette: x => { x.strokeStyle = '#41506a'; x.lineWidth = 2.6; x.lineCap = 'round'; x.beginPath(); x.moveTo(8, 24); x.quadraticCurveTo(19, 10, 29, 26); x.quadraticCurveTo(39, 10, 50, 24); x.stroke(); },
+  poisson: x => { x.fillStyle = '#ffb99a'; x.beginPath(); x.moveTo(37, 25); x.quadraticCurveTo(46, 21, 51, 14); x.quadraticCurveTo(48, 25, 51, 36); x.quadraticCurveTo(46, 29, 37, 25); x.fill(); x.fillStyle = '#ff8468'; x.beginPath(); x.ellipse(25, 25, 16, 9.5, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(16, 23, 1.8, 0, 7); x.fill(); },
+  grue: x => { x.fillStyle = '#f6f9ff'; x.strokeStyle = '#7f9fe6'; x.lineWidth = 1.3; x.lineJoin = 'round'; for (const p of [[29, 34, 8, 12, 24, 24], [29, 34, 50, 10, 34, 24], [29, 34, 14, 40, 8, 30], [29, 34, 46, 38, 54, 28]]) { x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[2], p[3]); x.lineTo(p[4], p[5]); x.closePath(); x.fill(); x.stroke(); } },
+  nuage: x => { x.fillStyle = '#a5c4f5'; for (const [a, b, r] of [[20, 29, 9], [30, 23, 12], [41, 29, 9]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } x.fillRect(19, 29, 23, 9); },
   renard: x => { x.fillStyle = '#ef8a45'; x.beginPath(); x.moveTo(12, 12); x.lineTo(29, 40); x.lineTo(46, 12); x.lineTo(38, 18); x.lineTo(20, 18); x.fill(); x.fillStyle = '#fff2dc'; x.beginPath(); x.moveTo(20, 26); x.lineTo(29, 40); x.lineTo(38, 26); x.fill(); },
 };
 const SWATCH = {
   sail: id => x => { x.save(); x.scale(58 / 512, 50 / 512); x.beginPath(); x.rect(0, 0, 512, 512); x.clip(); SAILS[id](x, 512); x.restore(); },
-  hull: id => x => { const [w, b, p] = HULLS[id]; x.fillStyle = css(p); x.fillRect(0, 0, 58, 22); x.fillStyle = css(b); x.fillRect(0, 20, 58, 5); x.fillStyle = css(w); x.fillRect(0, 25, 58, 25); x.fillStyle = '#0002'; x.fillRect(0, 33, 58, 2); x.fillRect(0, 42, 58, 2); },
-  lamp: id => x => { x.fillStyle = '#232a6b'; x.fillRect(0, 0, 58, 50); const c = LAMPS[id] === 'aurora' ? ['#7dffd0', '#b48bff'] : [css(LAMPS[id]), css(LAMPS[id])], g = x.createRadialGradient(29, 25, 2, 29, 25, 24); g.addColorStop(0, '#fff'); g.addColorStop(0.35, c[0]); g.addColorStop(0.7, c[1] + '88'); g.addColorStop(1, c[1] + '00'); x.fillStyle = g; x.fillRect(0, 0, 58, 50); },
-  trail: id => x => { x.fillStyle = '#4b5bb4'; x.fillRect(0, 0, 58, 50); const C = TRAILS[id].c; for (let i = 0; i < 9; i++) { x.fillStyle = css(C[i % C.length]); x.beginPath(); const r = 1.5 + i * 0.62; x.arc(6 + i * 5.7, 36 - i * 3 + Math.sin(i * 2) * 4, r, 0, 7); x.fill(); } },
-  flag: id => x => { const C = FLAGS[id]; x.strokeStyle = '#5e3b3a'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 10); x.quadraticCurveTo(29, 20, 58, 10); x.stroke(); for (let i = 0; i < 5; i++) { x.fillStyle = css(C[i]); x.beginPath(); x.moveTo(3 + i * 11, 13); x.lineTo(13 + i * 11, 13); x.lineTo(8 + i * 11, 32); x.fill(); } },
+  hull: id => x => { const [w, b, p] = HULLS[id]; x.fillStyle = css(p); x.fillRect(0, 0, 58, 22); x.fillStyle = css(b); x.fillRect(0, 20, 58, 5); x.fillStyle = css(w); x.fillRect(0, 25, 58, 25); },
+  lamp: id => x => { x.fillStyle = '#16264a'; x.fillRect(0, 0, 58, 50); const c = LAMPS[id] === 'aurora' ? ['#7dffd0', '#b48bff'] : [css(LAMPS[id]), css(LAMPS[id])], g = x.createRadialGradient(29, 25, 2, 29, 25, 24); g.addColorStop(0, '#fff'); g.addColorStop(0.35, c[0]); g.addColorStop(0.7, c[1] + '88'); g.addColorStop(1, c[1] + '00'); x.fillStyle = g; x.fillRect(0, 0, 58, 50); },
+  trail: id => x => { x.fillStyle = '#5f8bd0'; x.fillRect(0, 0, 58, 50); const C = TRAILS[id].c; for (let i = 0; i < 9; i++) { x.fillStyle = css(C[i % C.length]); x.beginPath(); const r = 1.5 + i * 0.62; x.arc(6 + i * 5.7, 36 - i * 3 + Math.sin(i * 2) * 4, r, 0, 7); x.fill(); } },
+  flag: id => x => { const C = FLAGS[id]; x.strokeStyle = '#93a3bb'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(0, 10); x.quadraticCurveTo(29, 20, 58, 10); x.stroke(); for (let i = 0; i < 5; i++) { x.fillStyle = css(C[i]); x.beginPath(); x.moveTo(3 + i * 11, 13); x.lineTo(13 + i * 11, 13); x.lineTo(8 + i * 11, 32); x.fill(); } },
   pal: id => PALART[id],
 };
 
