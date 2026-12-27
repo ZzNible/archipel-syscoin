@@ -9,6 +9,7 @@ import { HASH } from './render_bake.js';
 import { current } from './quality.js';
 import { LAND } from './matter_land.js';
 import { BUILT } from './matter_built.js';
+import { bakeLeaves, leafBrush } from './foliage.js';
 
 export const LAYERS = { ...LAND, ...BUILT }, KEYS = Object.keys(LAYERS), LAYER = Object.fromEntries(KEYS.map((k, i) => [k, i]));
 /** the two stacks of pictures: A = colour (square root) and height, B = slope, roughness and shade of the hollows. F = the colour of each matter seen from very far */
@@ -38,11 +39,11 @@ const SLOPE = `varying vec2 vUv; uniform highp sampler2DArray tA; uniform float 
   gl_FragColor = vec4(-g/sqrt(1.0 + dot(g, g))*0.5 + 0.5, clamp(mix(uR.x, uR.y, h), 0.03, 1.0), 1.0/(1.0 + s*0.32)); }`;
 
 const brush = (frag, uniforms = {}) => new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: VERT, fragmentShader: frag });
-const kit = () => { const u = { tA: { value: null }, uL: { value: 0 }, uPx: { value: 1 }, uK: { value: 1 }, uR: { value: new THREE.Vector2() } }; return { u, paint: KEYS.map(k => brush(PAINT(LAYERS[k]))), slope: brush(SLOPE, u) }; };
+const kit = () => { const u = { tA: { value: null }, uL: { value: 0 }, uPx: { value: 1 }, uK: { value: 1 }, uR: { value: new THREE.Vector2() } }; return { u, paint: KEYS.map(k => brush(PAINT(LAYERS[k]))), slope: brush(SLOPE, u), leaf: leafBrush() }; };
 let size = 0, ready = null;
 /** asks the driver to compile the brushes while the rest of the game loads; await it, then bakeMatter() only has to paint */
 export async function prepareMatter(renderer) {
-  if (ready || size) return; const K = kit(), sc = new THREE.Scene(), geo = new THREE.PlaneGeometry(2, 2), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); for (const m of [...K.paint, K.slope]) { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; sc.add(o); }
+  if (ready || size) return; const K = kit(), sc = new THREE.Scene(), geo = new THREE.PlaneGeometry(2, 2), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); for (const m of [...K.paint, K.slope, K.leaf]) { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; sc.add(o); }
   const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const wait = renderer.compileAsync(sc, cam); renderer.setRenderTarget(old); try { await Promise.race([wait, new Promise(ok => setTimeout(ok, 9000))]); } catch { /* the painting compiles what is missing */ } ready = K; geo.dispose(); rt.dispose();
 }
 /** paints everything for the quality in use; does nothing when it is already there. again: the graphics card has lost it */
@@ -53,7 +54,7 @@ export function bakeMatter(renderer, again = false) {
   K.paint.forEach((m, i) => { o.material = m; stroke(A, i); m.dispose(); });
   u.tA.value = A.texture; u.uPx.value = 1 / n; o.material = K.slope; KEYS.forEach((k, i) => { const l = LAYERS[k]; u.uL.value = i; u.uK.value = l.relief / l.tile * n; u.uR.value.set(...l.rough); stroke(B, i); }); K.slope.dispose();
   { const t = new THREE.WebGLRenderTarget(KEYS.length, 1, { depthBuffer: false }), m = brush(`varying vec2 vUv; uniform highp sampler2DArray tA; void main(){ gl_FragColor = textureLod(tA, vec3(0.5, 0.5, floor(vUv.x*${KEYS.length}.0)), 12.0); }`, { tA: { value: A.texture } }), px = new Uint8Array(KEYS.length * 4); o.material = m; renderer.setRenderTarget(t); renderer.render(o, cam); renderer.readRenderTargetPixels(t, 0, 0, KEYS.length, 1, px); KEYS.forEach((k, i) => matter.uMF.value[i].set(...[0, 1, 2].map(c => Math.max(0.01, (px[i * 4 + c] / 255) ** 2)))); m.dispose(); t.dispose(); }
-  renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = auto; geo.dispose(); for (const [u, t] of [[matter.uMA, A], [matter.uMB, B]]) { u.rt?.dispose(); u.rt = t; u.value = t.texture; }
+  bakeLeaves(renderer, again, K.leaf); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = auto; geo.dispose(); for (const [u, t] of [[matter.uMA, A], [matter.uMB, B]]) { u.rt?.dispose(); u.rt = t; u.value = t.texture; }
 }
 
 /** names of the layers, and how to read them */

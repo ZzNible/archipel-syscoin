@@ -5,7 +5,6 @@
 //   sweep([[0,0,0],[0,2,0.3],[0.5,4,0]], [0.4, 0.3, 0.1])                                                       // a branch: a tube that bends and grows thinner, its matter runs along it
 // A volume must not lie by much: moving one metre may change the answer by about one metre at most (see `loose` when it changes faster).
 import * as THREE from 'three';
-import { FREE } from './surface.js';
 
 const { abs, max, min, sqrt, hypot, floor, ceil } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /** volumes: each one is a function (x, y, z) => metres to the skin */
@@ -64,6 +63,7 @@ export function sculpt(f, { min: a = [-1, -1, -1], max: b = [1, 1, 1], cell = 0.
     for (let d = 0; d < 3; d++) { const w = val[(i + (d === 0)) + (j + (d === 1)) * sx + (k + (d === 2)) * sxy] < 0; if (w === o) continue; const p = d === 0 ? at3(i, j - 1, k) : d === 1 ? at3(i, j, k - 1) : at3(i - 1, j, k), q = d === 0 ? at3(i, j - 1, k - 1) : d === 1 ? at3(i - 1, j, k - 1) : at3(i - 1, j - 1, k), r = d === 0 ? at3(i, j, k - 1) : d === 1 ? at3(i - 1, j, k) : at3(i, j - 1, k); if (p < 0 || q < 0 || r < 0) continue; if (o) idx.push(me, p, q, me, q, r); else idx.push(me, q, p, me, r, q); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx); g.userData.free = true; return g;
 }
+const FREE = 1000; // as in surface.js, which is not called from here (it would go round in circles): "no edge on this side"
 const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 
 const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _q = new THREE.Quaternion();

@@ -33,7 +33,7 @@ function guess(color, geo) {
 
 // ---------- pieces: where is a point on its piece? ----------
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), TAU = Math.PI * 2;
-export const FREE = 1000; // "no edge on this side"
+const FREE = 1000; // "no edge on this side"
 /**
  * Computes the two attributes of a piece. `src`: the primitive as created (type, parameters, groups), `g`: the same, not indexed, before it is moved by m.
  * Modes (aS.w): 2 rectangle, 3 wraps around u, 4 wraps around v.
