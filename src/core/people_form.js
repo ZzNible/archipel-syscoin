@@ -48,6 +48,8 @@ export function strand(p, { w = 0.01, t = w, n = 6, m = 8, up = [0, 1, 0], sq = 
 }
 
 // ---------- the collector ----------
+/** largest side of the box around some points */
+const wide = p => { let m = 0; for (let k = 0; k < 3; k++) { let a = Infinity, b = -Infinity; for (let i = k; i < p.length; i += 3) { if (p[i] < a) a = p[i]; if (p[i] > b) b = p[i]; } m = Math.max(m, b - a); } return m; };
 export class Work {
   /** q: 2 near and strong, 1 ordinary phone, 0 far away or weak device ; B: name of a bone => its number */
   constructor(q, B) { this.q = q; this.B = B; this.L = []; this.seed = 5; }
@@ -71,14 +73,14 @@ export class Work {
         if (S) for (let q = 0; q < 4; q++) A[i * 4 + q] = S.U[i * 4 + q]; else { let u, v; if (U) { u = U[i * 2]; v = U[i * 2 + 1]; } else { const ax = abs(N[i * 3]), az = abs(N[i * 3 + 2]); u = ax > az ? z : x; v = y; } A[i * 4] = (swap ? v : u) * size; A[i * 4 + 1] = (swap ? u : v) * size; A[i * 4 + 2] = A[i * 4 + 3] = FREE; }
         if (rigid >= 0) { I[i * 4] = rigid; W[i * 4] = 1; } else { const w = bone(x, y, z); let s = 0; for (let q = 0; q < w.length && q < 8; q += 2) s += w[q + 1]; for (let q = 0; q < w.length && q < 8; q += 2) { I[i * 4 + q / 2] = this.B[side ? w[q].replace(/([LR])$/, e => e === 'L' ? 'R' : 'L') : w[q]]; W[i * 4 + q / 2] = w[q + 1] / s; } } }
       let ix = idx; if (side && ix) { ix = Array.from(ix); for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } else if (!ix) { ix = []; for (let i = 0; i < n; i += 3) if (side) ix.push(i + 1, i, i + 2); else ix.push(i, i + 1, i + 2); }
-      this.L.push({ p, nn, Cc, A, T, I, W, ix, n, glow: kind === 'plain' });
+      this.L.push({ p, nn, Cc, A, T, I, W, ix, n, glow: kind === 'plain', big: wide(p) > 0.115 || typeof bone === 'string' && bone.startsWith('tool') });
     }; if (both !== 'R') put(false); if (both) put(true); return this;
   }
   /** round: [x, y, z, r] volumes that take light away from what is near them */
   build(shadeBy = []) {
-    let n = 0, t = 0; for (const l of this.L) { n += l.n; t += l.ix.length; } const F = (k, T = Float32Array) => new T(n * k), P = F(3), N = F(3), C = F(3), A = F(4), S = F(4, Uint8Array), I = F(4, Uint8Array), W = F(4), X = n > 65535 ? new Uint32Array(t) : new Uint16Array(t); let o = 0, q = 0;
+    this.L.sort((a, b) => b.big - a.big); let n = 0, t = 0, big = 0; for (const l of this.L) if (l.big) big += l.ix.length; for (const l of this.L) { n += l.n; t += l.ix.length; } const F = (k, T = Float32Array) => new T(n * k), P = F(3), N = F(3), C = F(3), A = F(4), S = F(4, Uint8Array), I = F(4, Uint8Array), W = F(4), X = n > 65535 ? new Uint32Array(t) : new Uint16Array(t); let o = 0, q = 0;
     for (const l of this.L) { P.set(l.p, o * 3); N.set(l.nn, o * 3); A.set(l.A, o * 4); S.set(l.T, o * 4); I.set(l.I, o * 4); W.set(l.W, o * 4); if (!l.glow) for (let i = 0; i < l.n; i++) { const x = l.p[i * 3], y = l.p[i * 3 + 1], z = l.p[i * 3 + 2], a = l.nn[i * 3], b = l.nn[i * 3 + 1], c = l.nn[i * 3 + 2]; let k = 1; for (const [ox, oy, oz, r] of shadeBy) { const dx = ox - x, dy = oy - y, dz = oz - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < r * r * 1.3 || d2 > r * r * 30) continue; const h = (dx * a + dy * b + dz * c) / sqrt(d2) * 0.75 + 0.25; if (h > 0) k *= 1 - min(0.8, h * r * r / d2); } l.Cc[i * 3] *= k; l.Cc[i * 3 + 1] *= k * 0.98 + 0.02 * k * k; l.Cc[i * 3 + 2] *= k; } C.set(l.Cc, o * 3); for (let i = 0; i < l.ix.length; i++) X[q++] = l.ix[i] + o; o += l.n; }
-    const g = new THREE.BufferGeometry(), at = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s)); at('position', P, 3); at('normal', N, 3); at('color', C, 3); at('aS', S, 4); at('aU', A, 4); at('skinIndex', I, 4); at('skinWeight', W, 4); g.setIndex(new THREE.BufferAttribute(X, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); this.L = []; return g;
+    const g = new THREE.BufferGeometry(), at = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s)); at('position', P, 3); at('normal', N, 3); at('color', C, 3); at('aS', S, 4); at('aU', A, 4); at('skinIndex', I, 4); at('skinWeight', W, 4); g.setIndex(new THREE.BufferAttribute(X, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); g.userData.big = big; this.L = []; return g;
   }
 }
 

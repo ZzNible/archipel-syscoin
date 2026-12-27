@@ -12,8 +12,8 @@ const COLS = 3, ROWS = 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Ma
 export const FRAMES = ['bust', 'calm', 'talk', 'blink', 'joy', 'ask'];
 /** how each one is taken: height of the centre, height of the picture in metres, colour of the light behind them, colour of the shade */
 const SHOT = {
-  ferro: [1.405, 0.50, '#e7b592', '#8a4a30'], vega: [1.425, 0.54, '#efdfb8', '#a98a4e'], maren: [1.425, 0.53, '#a5d3d2', '#2d6a70'], orso: [1.405, 0.56, '#bcd3ab', '#46684a'], ida: [1.425, 0.51, '#b3cbea', '#4a6ca6'],
-  noe: [1.420, 0.50, '#cbb9e6', '#6a4fa0'], zelie: [1.425, 0.51, '#aedbc8', '#2f7a66'], hana: [1.420, 0.55, '#ecbccb', '#944765'], astra: [1.425, 0.51, '#8d86cf', '#2c2666'], nova: [1.415, 0.51, '#a3c8f0', '#345f9e'],
+  ferro: [1.405, 0.50, '#e7b592', '#8a4a30'], vega: [1.425, 0.54, '#efdfb8', '#a98a4e'], maren: [1.425, 0.53, '#a5d3d2', '#2d6a70'], orso: [1.440, 0.61, '#bcd3ab', '#46684a'], ida: [1.425, 0.51, '#b3cbea', '#4a6ca6'],
+  noe: [1.430, 0.52, '#cbb9e6', '#6a4fa0'], zelie: [1.425, 0.51, '#aedbc8', '#2f7a66'], hana: [1.395, 0.53, '#ecbccb', '#944765'], astra: [1.425, 0.51, '#8d86cf', '#2c2666'], nova: [1.415, 0.51, '#a3c8f0', '#345f9e'],
 };
 
 // ---------- lamps: a large soft window at the left, a thin cool light behind the right shoulder, little in the shade. The sum stays near 1: a face keeps its colours ----------
@@ -52,7 +52,7 @@ void main(){
   float k = vS.x, seed = vS.y, wrap = 0.12, sp = 0.04, po = 12.0; vec3 c = vC, sss = vec3(0.0);
   vec2 off = vec2(fract(seed * 0.618) * 7.0, fract(seed * 0.3819 + 0.31) * 5.0); vec4 D = texture2D(tN, vU.xy * (k > 11.5 && k < 14.5 ? vec2(0.35, 4.0) : vec2(1.9, 1.8)) + off.yx), E = texture2D(tN, vU.xy * 5.3 + off);
   bool skin = k > 10.5 && k < 11.5, cloth = k > 6.5 && k < 7.5, metal = k > 4.5 && k < 6.5 || k > 17.5 && k < 18.5; float sheen = 0.0;
-  if (skin) { vec4 P = texture2D(tN, vW.xy * 9.0 + vW.z * 5.0); vec4 Q = texture2D(tN, vW.xy * 3.1 + vW.z * 2.0); c *= 0.90 + 0.20 * P.g; c = mix(c, c * vec3(1.06, 0.90, 0.86), smoothstep(0.45, 0.75, Q.r) * 0.35); N = grain(N, (P.g + P.a * 0.5) * 0.0009); wrap = 0.32; sss = c * vec3(0.34, 0.13, 0.09); sp = 0.075 * (0.6 + 0.8 * P.g); po = 16.0; }
+  if (skin) { vec2 sk = abs(N.x) > abs(N.z) ? vW.zy + 0.37 : vW.xy; vec4 P = texture2D(tN, sk * 9.0); vec4 Q = texture2D(tN, sk * 3.1); c *= 0.90 + 0.20 * P.g; c = mix(c, c * vec3(1.06, 0.90, 0.86), smoothstep(0.45, 0.75, Q.r) * 0.35); N = grain(N, (P.g + P.a * 0.5) * 0.0009); wrap = 0.32; sss = c * vec3(0.34, 0.13, 0.09); sp = 0.075 * (0.6 + 0.8 * P.g); po = 16.0; }
   else if (k > 11.5 && k < 12.5) { c *= 0.42 + 1.10 * D.a; wrap = 0.2; sp = 0.13; po = 20.0; }
   else if (cloth) { vec2 w = vU.xy * 300.0; float fd = smoothstep(3.0, 1.2, max(fwidth(w.x), fwidth(w.y))), kn = sin(w.x) * sin(w.y) * fd; c *= (0.70 + 0.32 * D.g + 0.24 * E.g) * (1.0 + 0.16 * kn); N = grain(N, kn * 0.0004 + D.g * 0.0022); wrap = 0.24; sp = 0.0; sheen = 0.20; }
   else if (metal) { c *= 0.85 + 0.3 * D.r; sp = 1.5; po = 34.0; }
