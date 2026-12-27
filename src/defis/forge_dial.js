@@ -18,7 +18,7 @@ export class Swing extends THREE.Mesh {
     void main(){ vec2 p = vP*1.4, n = normalize(p + 1e-5); float r = length(p), f = fwidth(r)*0.9 + 1e-4, a = atan(p.x, -p.y), W = uWide*uDraw, x = r - 1.0; vec3 blue = vec3(0.012, 0.150, 1.0), amber = vec3(0.94, 0.170, 0.004), night = vec3(0.006, 0.018, 0.075), brass = vec3(0.50, 0.285, 0.080), pale = vec3(1.0, 0.90, 0.72), c = night; float A = 0.0, k;
       #define OVER(col, m) k = (m); c = mix(c, col, k/max(k + A*(1.0 - k), 1e-4)); A = k + A*(1.0 - k)
       #define FILL(d) smoothstep(f, -f, d)
-      float tw = 0.026*uB, track = arc(a, r, 0.0, W, tw), wt = 0.046*uB + 0.012*uFlash, ht = 0.076*uB + 0.014*uFlash, wide = arc(a, r, uT.x, uT.y*uDraw, wt), heart = arc(a, r, uT.z, uT.w*uDraw, ht), nd = ray(p, uN, 0.66, 1.17), al = smoothstep(0.62, 1.12, r), fine = uB*(0.004 + 0.013*al), old = uMark.z;
+      float tw = 0.026*uB, track = arc(a, r, 0.0, W, tw), wt = 0.046*uB + 0.012*uFlash, ht = 0.076*uB + 0.014*uFlash, wide = arc(a, r, uT.x, uT.y*uDraw, wt), heart = arc(a, r, uT.z, uT.w*uDraw, ht), nd = ray(p, uN, 0.66, 1.17), al = smoothstep(0.62, 1.12, r), fine = uB*(0.007 + 0.018*al), old = uMark.z;
       A = exp(-pow(max(track - 0.004, 0.0)*26.0, 1.3))*0.34 + exp(-pow(max(track, 0.0)*11.0, 1.5))*0.10 + exp(-pow(max(min(wide, heart), 0.0)*15.0, 1.6))*0.10; A = min(A, 0.42);
       // the scale: turned brass, darker in its two grooves, and strokes cut every three degrees, longer every fifteen
       float turned = 0.84 + 0.20*sin(a*5.0 + 1.1) + 0.05*sin(r*620.0)*smoothstep(0.006, 0.002, f), groove = smoothstep(f + 0.003, 0.0, abs(abs(x) - tw*0.62)); vec3 metal = (brass*(0.74 + 0.30*dot(n, SUN)*x/tw)*turned + vec3(0.55, 0.42, 0.24)*pow(max(0.0, 1.0 - abs(x/tw + 0.86*sign(dot(n, SUN)))*4.0), 2.0)*0.8)*(1.0 - 0.60*groove);
@@ -35,7 +35,7 @@ export class Swing extends THREE.Mesh {
       if (old < 1.0) { vec3 mc = uMark.y > 1.5 ? amber : uMark.y > 0.5 ? blue : vec3(0.16, 0.19, 0.26); float g = 1.0 - old, m = ray(p, uMark.x, 0.90, 1.10); if (uMark.y > 0.5) { float w = abs(x - 0.05 - 0.11*(1.0 - g*g)) - 0.012*g; OVER(mc, FILL(w)*smoothstep(uT.y*1.15, uT.y*0.5, abs(a - uT.x))*g*0.9); } OVER(vec3(1.0), FILL(m - 0.024)*g); OVER(mc, FILL(m - 0.012)*g); }
       // the needle: blued steel with a ridge, one side in the light, and a small eye of brass at its tail
       vec2 h = vec2(sin(uN), -cos(uN)), s = vec2(-h.y, h.x); float side = dot(p, s)*sign(dot(s, SUN) + 1e-3), eye = length(p - h*0.665);
-      OVER(vec3(1.0), FILL(min(nd - fine, eye - 0.026*uB) - 0.010)); OVER(mix(vec3(0.008, 0.020, 0.075), vec3(0.060, 0.170, 0.520), smoothstep(-0.2*fine - f, 0.2*fine + f, side)) + vec3(0.25, 0.42, 0.80)*smoothstep(0.5*fine, 0.0, abs(side - 0.35*fine))*al*0.5, FILL(nd - fine)); OVER(brass*1.2, FILL(eye - 0.026*uB)); OVER(night, FILL(eye - 0.012*uB)); A *= uK; if (A < 0.004) discard; gl_FragColor = vec4(c, A);
+      OVER(vec3(1.0), FILL(min(nd - fine, eye - 0.026*uB) - 0.008)); OVER(mix(vec3(0.008, 0.020, 0.075), vec3(0.040, 0.120, 0.400), smoothstep(-0.2*fine - f, 0.2*fine + f, side)) + vec3(0.25, 0.42, 0.80)*smoothstep(0.5*fine, 0.0, abs(side - 0.35*fine))*al*0.35, FILL(nd - fine)); OVER(brass*1.2, FILL(eye - 0.026*uB)); OVER(night, FILL(eye - 0.012*uB)); A *= uK; if (A < 0.004) discard; gl_FragColor = vec4(c, A);
       #include <colorspace_fragment>
     }` }));
     this.frustumCulled = false; this.renderOrder = 8; this.raycast = () => {}; this.u = this.material.uniforms; this.r = r;
