@@ -12,7 +12,8 @@ export const maps = {
   tMilky: { value: blank(0, 0, 0, 255) }, // the galaxy, unrolled along its own equator
 };
 
-const HASH = /* glsl */`
+/** numbers at hazard, noises and cells that repeat without a seam: for everything that is painted once */
+export const HASH = /* glsl */`
 precision highp int;
 uvec3 pcg(uvec3 v){ v = v*1664525u + 1013904223u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y; v ^= v >> 16u; v.x += v.y*v.z; v.y += v.z*v.x; v.z += v.x*v.y; return v; }
 vec3 h3(vec3 p){ return vec3(pcg(uvec3(ivec3(p) + 4096))) * (1.0/4294967295.0); }
