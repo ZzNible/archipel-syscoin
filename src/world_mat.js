@@ -39,7 +39,8 @@ export function groundMat(p, detail = 1) {
     surf: `
       vec3 P = vWP, Px = dFdx(P), Py = dFdy(P); vec2 g = P.xz; vec4 n1 = texture2D(uNz, g*0.0137), n2 = texture2D(uNz, vec2(g.x*0.8 - g.y*0.6, g.x*0.6 + g.y*0.8)*0.046 + n1.rg*0.10), n3 = texture2D(uNz, vec2(g.x*0.6 + g.y*0.8, g.y*0.6 - g.x*0.8)*0.19 + n1.ba*0.2);
       float soft = n2.r - 0.5, mid = n3.r - 0.5, near = 1.0 - smoothstep(40.0, 160.0, sysD);
-      float kR = smoothstep(0.30, 0.62, vM.x + soft*0.34 + mid*0.20 + 0.8*smoothstep(0.66, 0.52, sysN.y)), kS = smoothstep(0.30, 0.70, vM.y + soft*0.34 + mid*0.20)*(1.0 - 0.6*kR), kP = smoothstep(0.34, 0.66, vM.w + soft*0.26 + mid*0.22);
+      vec3 gN = cross(Px, Py); float gy = abs(gN.y)/max(length(gN), 1e-9), torn = smoothstep(0.16, 0.36, sysN.y - gy)*smoothstep(0.70, 0.55, gy); // a bank steeper than its light says: bare rock, read from the side
+      float kR = smoothstep(0.30, 0.62, vM.x + soft*0.34 + mid*0.20 + 0.8*smoothstep(0.66, 0.52, sysN.y) + torn), kS = smoothstep(0.30, 0.70, vM.y + soft*0.34 + mid*0.20)*(1.0 - 0.6*kR), kP = smoothstep(0.34, 0.66, vM.w + soft*0.26 + mid*0.22);
       Mat M = Mat(vec3(0.3), vec2(0.0), 0.95, 1.0, 0.5); float turf = (1.0 - kS)*(1.0 - kP), bump = 1.0;
       if (kR < 0.999) {
         if (kS < 0.999) { // meadow: three tones, dry on the humps, deep green in the hollows, clumps one step wide
@@ -56,7 +57,7 @@ export function groundMat(p, detail = 1) {
       }
       vec3 N0 = sysN, nn = normalize(N0 + vec3(M.n.x, 0.0, M.n.y)*0.95); float wet = smoothstep(0.62, 0.24, P.y + soft*0.35);
       if (kR > 0.001) { // cliffs: beds that undulate, blocks, holes, and here and there a massive wall where the beds hardly show
-        vec3 w = pow(abs(N0), vec3(6.0)); w /= w.x + w.y + w.z; float y = P.y + dot(g, vec2(0.05, -0.04)) + soft*0.6; vec3 q = vec3(P.x, y, P.z)/TILE_rock, qx = Px/TILE_rock, qy = Py/TILE_rock; Mat R = Mat(vec3(0.0), vec2(0.0), 0.0, 0.0, 0.0); vec3 rn = vec3(0.0); float mass = smoothstep(0.30, 0.66, n2.b*0.6 + n1.r*0.4);
+        vec3 w = pow(abs(normalize(mix(N0, abs(gN)/max(length(gN), 1e-9), torn))), vec3(6.0)); w /= w.x + w.y + w.z; float y = P.y + dot(g, vec2(0.05, -0.04)) + soft*0.6; vec3 q = vec3(P.x, y, P.z)/TILE_rock, qx = Px/TILE_rock, qy = Py/TILE_rock; Mat R = Mat(vec3(0.0), vec2(0.0), 0.0, 0.0, 0.0); vec3 rn = vec3(0.0); float mass = smoothstep(0.30, 0.66, n2.b*0.6 + n1.r*0.4);
         if (w.x > 0.03) { Mat a = matG(M_rock, q.zy*0.46, qx.zy*0.46, qy.zy*0.46); a.n *= 0.80 + 0.45*mass; ${detail > 1 ? 'if (near > 0.01) { Mat b = matG(M_rock, q.zy*1.37 + 0.4, qx.zy*1.37, qy.zy*1.37); a.c *= mix(vec3(1.0), b.c/matFar(M_rock), 0.6*near); a.n += b.n*0.6*near; a.o *= mix(1.0, b.o, near); }' : ''} R.c += a.c*w.x; R.o += a.o*w.x; R.h += a.h*w.x; R.r += a.r*w.x; rn += vec3(0.0, a.n.y, a.n.x)*w.x; }
         if (w.z > 0.03) { Mat a = matG(M_rock, q.xy*0.46, qx.xy*0.46, qy.xy*0.46); a.n *= 0.80 + 0.45*mass; ${detail > 1 ? 'if (near > 0.01) { Mat b = matG(M_rock, q.xy*1.37 + 0.4, qx.xy*1.37, qy.xy*1.37); a.c *= mix(vec3(1.0), b.c/matFar(M_rock), 0.6*near); a.n += b.n*0.6*near; a.o *= mix(1.0, b.o, near); }' : ''} R.c += a.c*w.z; R.o += a.o*w.z; R.h += a.h*w.z; R.r += a.r*w.z; rn += vec3(a.n.x, a.n.y, 0.0)*w.z; }
         if (w.y > 0.03) { Mat a = matG(M_slab, g/(TILE_slab*2.2), Px.xz/(TILE_slab*2.2), Py.xz/(TILE_slab*2.2)); a.c *= matFar(M_rock)/matFar(M_slab); R.c += a.c*w.y; R.o += a.o*w.y; R.h += a.h*w.y; R.r += a.r*w.y; rn += vec3(a.n.x, 0.0, a.n.y)*w.y*1.6; }

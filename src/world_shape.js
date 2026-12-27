@@ -110,7 +110,7 @@ export function rawHeight(S, x, z, o) {
   const a = Math.atan2(x, z), ca = Math.cos(a), sa = Math.sin(a), s = S.seed;
   let Rc = S.R * (S.coast + S.rough * fbm(ca * 1.4 + s, sa * 1.4 + s * 2, 2) + 0.02 * noise2(ca * 4 + s, sa * 4)); for (const [g, w, m] of S.lobes) { const e = Math.abs(Math.atan2(Math.sin(a - g * Math.PI / 180), Math.cos(a - g * Math.PI / 180))) * 180 / Math.PI; Rc += m * Math.exp(-e * e / (w * w)); }
   let D = Rc - r + noise2(x * 0.15 + s, z * 0.15) * 0.5; for (const [cx, cz, cr] of S.coves) D = smin(D, hyp(x - cx, z - cz) - cr, 5);
-  const cl = S.cliff(x, z); if (cl > 0.02 && D > -9 && D < 14) { const g = noise2(x * 0.13 + s, z * 0.13 - s), v = noise2(x * 0.31 - s, z * 0.31); D += cl * (1.9 - Math.sqrt(g * g + 0.004) * 6.2 + v * 0.8) * (S.wild ? 0.4 : 1); } // buttresses, and gullies between them
+  const cl = S.cliff(x, z); if (cl > 0.02 && D > -9 && D < 14) { const g = noise2(x * 0.13 + s, z * 0.13 - s), v = noise2(x * 0.31 - s, z * 0.31); D += cl * (1.9 - Math.sqrt(g * g + 0.004) * 6.2 + v * 0.8) * (S.wild ? 0.4 : 1) * smooth(13, 5, D); } // buttresses, and gullies between them
   let main = D, sh = 0.9; for (const [ax, az, bx, bz, w, h] of S.spits) { const [d] = segDist(x, z, ax, az, bx, bz), e = w * (0.8 + 0.5 * noise2(x * 0.12 + s, z * 0.12)) - d; if (e > D - 3) sh = Math.max(sh, h); D = smax(D, e, 3.5); }
   const out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.045 + s, z * 0.045 - s, 2);
   let h = (S.base ?? (S.py ? 5 : PLAZA_Y * 0.84)) + S.relief(x, z, n, out) * out;
