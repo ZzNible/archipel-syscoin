@@ -11,12 +11,12 @@ export const text = {
     _w1: 'Core et NEVM avancent ensemble aujourd’hui.',
 
     j1: 'Je veille sur **Core**, la moitié bleue. Ici, l’argent existe sous forme de **pièces**.',
-    j2: 'Revenons juste avant le paiement : tu avais deux pièces, 50 et 40. Une pièce se dépense toujours entière.',
+    j2: 'Juste avant le paiement, tu avais deux pièces : 50 et 40. Une pièce se dépense toujours entière.',
     o1: 'Paie 80 avec tes deux pièces',
     l1: 'Ta monnaie',
     l2: 'Frais',
     e1: 'Une seule pièce ne suffit pas pour 80. Ajoute l’autre.',
-    j3: 'Voilà notre perle de 80, et presque 10 de **monnaie**. La miette paie le réseau : ce sont les frais.',
+    j3: 'Notre perle de 80, et presque 10 de **monnaie**. La miette paie le réseau : ce sont les frais.',
 
     j4: 'Je garde **NEVM**, la moitié violette. Comme la chaîne Ethereum, elle fait tourner des applications.',
     j5: 'Ses programmes s’appellent des **contrats**. Rejouons : ici, l’argent est un nombre sur un **compte**.',
