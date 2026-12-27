@@ -11,7 +11,8 @@ const TILT = 0.40;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), NEED = 240, MINT = '#2fd9a8';
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, L = ctx.isle.landmark, T = L.towers, low = ctx.app.quality === 'low', say = (k, who = 'vega') => ctx.say(k, { who }), go = p => { p.catch(() => {}); }; S.steps = 5; S.calm();
+  const S = stage(ctx), port = ctx.portrait, L = ctx.isle.landmark, T = L.towers, low = ctx.app.quality === 'low', say = (k, who = 'vega') => ctx.say(k, { who }), go = p => { p.catch(() => {}); }; S.steps = 5; S.calm(0.94, { r0: 72, r1: 110 }); // the far islands and their rocks melt into the morning mist: behind the lesson there is only the sea and the sky
+ 
   // where the four small lighthouses stand for the whole lesson, and their size. The first one is lit first
   const SIZE = port ? 0.36 : 0.43, SPOT = port ? [[-1.95, -1.6], [-4.05, -11.5], [4.05, -11.5], [1.95, -1.6]] : [[-8.7, -2], [-2.9, -2], [2.9, -2], [8.7, -2]], eye = i => T[i].eye.clone().multiplyScalar(SIZE).add(V(SPOT[i][0], 0, SPOT[i][1])), tall = i => (T[i].h + 2.45) * SIZE;
   L.take(); ctx.offs.push(() => L.reset()); crew(ctx, { vega: port ? [-9.5, 0, -1, 0.7] : [-13.1, 0, -1.6, 0.55], size: 1.05 });
