@@ -20,4 +20,4 @@ export function landmark(I, app) {
   let lit = 0, on = 0.2, next = 1; const p = new THREE.Vector3(); return { group: g, gate: A, lamp: L, setLit(v) { lit = v; }, reset() {}, update(dt, t, here) { on += (0.3 + lit * 0.7 - on) * Math.min(1, dt * 3); L.set(on);
     next -= dt; if (next < 0 && app?.fx?.emit && here) { next = 0.7; A.localToWorld(p.set(1 + Math.random() * 5, 7, -1.2 + Math.random() * 1.6)); app.fx.emit(p, '#f7c6d2', { v: [0.4, -0.55, 0.25], life: 6, size: 0.12, k: 0.9, kind: 3, add: 0, grow: 1, drag: 0.1 }); } } };
 }
-export function crew(ctx, { hana = [-5.9, 0, -0.8, 0.75] } = {}) { const H = villager('#c4477f', { hat: 'straw', scale: 1.4 }); H.position.set(hana[0], hana[1], hana[2]); H.rotation.y = hana[3]; ctx.add(H); return { hana: H, all: [H] }; }
+export function crew(ctx, { hana = [-5.45, 0, -0.7, 0.75] } = {}) { const H = villager('#c4477f', { hat: 'straw', scale: 1.4 }); H.position.set(hana[0], hana[1], hana[2]); H.rotation.y = hana[3]; ctx.add(H); return { hana: H, all: [H] }; }
