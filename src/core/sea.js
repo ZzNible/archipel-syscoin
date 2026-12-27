@@ -104,6 +104,7 @@ export class Sea {
           float c1 = texture2D(tNoise, b*0.075+vec2(t*0.010,t*0.006)+N.xz*0.05).a, c2 = texture2D(tNoise, b*0.092-vec2(t*0.008,-t*0.011)).a; float ca = min(c1,c2)*1.7 + c1*c2*0.7; ca *= smoothstep(0.05,0.9,bd)*exp(-bd*0.26)*shade*exp(-dist*0.012);
           vec3 floorC = sand*(li + key*ca*2.5*(1.0+uNight*0.6)); body = mix(veil, floorC, T*exp(-path*0.045)*(1.0-smoothstep(4.5,8.8,depth))); // the bed is lost in the blue before it ends
         }
+        if (uBed < 0.5) body = mix(vec3(0.36,0.28,0.17)*li, body, 1.0-exp(-max(vWP.y-ht,0.0)*2.4)); // the light version: only the sand near the edge
         body += uShal*li*crest*0.16;
         // light going through the crests, towards the sun
         float into = max(dot(-V, normalize(uKeyDir*vec3(1.0,0.35,1.0))), 0.0); body += uShal*uKeyCol*0.10*shade*clamp(vSw.y*1.5+0.12+(r1.x+r2.y)*0.3,0.0,1.0)*into*into*(1.0-0.5*uNight);
