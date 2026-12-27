@@ -124,7 +124,7 @@ export class Ctx {
   toast(key, { kind = '', vars } = {}) { this.ui.toast(this.t(key, vars), kind); }
   /** a gauge under the objective. Returns {set(v, text?), remove()} */
   meter({ label, max = 1, value = 0, color = PAL.sys, mark = null, fmt = null, bar = true }) { return this.ui.meter({ label: this.t(label), max, value, color, mark, fmt, bar }); }
-  /** badge telling whether what is shown is live: 'mainnet' | 'testnet' | 'integration' | 'research' | null */
+  /** badge telling whether what is shown is live: 'mainnet' | 'testnet' | 'integration' | 'design' | null */
   status(s) { this.ui.status(s); }
   mistake(key, vars) { this.mistakes++; this.sfx('bad'); this.cam.shake(0.25); this.act(null, 'worry'); if (key) this.ui.toast(this.t(key, vars), 'bad'); }
   sfx(n, o) { this.audio.play(n, o); if (n === 'star') { this.act(null, 'joy'); this.glee(0.55); } else if (n === 'good') { this.act(null, 'nod'); this.glee(0.22); } else if (n === 'alarm') this.act(null, 'surprise'); }
