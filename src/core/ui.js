@@ -75,7 +75,7 @@ export class Interface {
   }
   // ---------- layout ----------
   /** sizes that the style sheet needs are measured again: after a line of dialogue, a rotation, another size of text */
-  measure() { this.stale(); this._walls = null; this.layMessages(); const m = this.$('#card'); if (m?.again && m.wide !== innerWidth > 760) m.again(); /* a map is drawn for one direction of the screen */ if (this._iw !== innerWidth && !this.$('#obj').hidden) this.fitGoal(); this._iw = innerWidth; this.fitCard(); const d = this.$('#dlg'), h = d ? d.offsetHeight + 14 : 0; this.dh = h; this.el.style.setProperty('--dh', h + 'px'); this.$('#acts').classList.toggle('up', !!d); }
+  measure() { this.stale(); this._walls = null; this.layMessages(); const m = this.$('#card'); if (m?.again && m.wide !== innerWidth > 760) m.again(); /* a map is drawn for one direction of the screen */ if (this._iw !== innerWidth && !this.$('#obj').hidden) this.fitGoal(); this._iw = innerWidth; this.fitCard(); const d = this.$('#dlg'), q = d?.querySelector('p'), h = d ? d.offsetHeight + 14 : 0; if (d) d.classList.toggle('one', q.offsetHeight < 1.9 * parseFloat(getComputedStyle(q).lineHeight)); /* a single line: the two round buttons stand side by side */ this.dh = h; this.el.style.setProperty('--dh', h + 'px'); this.$('#acts').classList.toggle('up', !!d); }
   /** share of the screen hidden by the caption: the camera frames the scene above it */
   viewShift() { return Math.min(0.2, (this.dh || 0) / innerHeight * 0.46); }
   /** what the interface leaves free for the lesson, in pixels: under the instruction and its gauges, above the caption or the buttons */

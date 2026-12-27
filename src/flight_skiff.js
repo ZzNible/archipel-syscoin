@@ -125,7 +125,7 @@ function blockMat() {
       vec3 c = lit*exp((cA - 1.0)*(len + 0.35)*1.9)*mix(0.95, 1.15, smoothstep(0.4, -0.4, e.y)) + cB*(0.10 + 0.10*(1.0 - uNight)); c = mix(c, c*0.80 + cC*0.30, s1*0.5);
       vec3 q = o - P; float b = dot(q, r), h = b*b - dot(q, q) + PR*PR, near = exp(-max(length(q - r*min(b, 0.0)) - PR, 0.0)*6.0); float hit = step(0.0, h)*step(b, 0.0);
       if (hit > 0.5) { vec3 pn = (q + r*(-b - sqrt(h)))/PR; float l = clamp(dot(pn, normalize(uKeyDir + vec3(0.0,0.3,0.0)))*0.5 + 0.5, 0.0, 1.0); c = mix(vec3(0.89,0.15,0.005), vec3(1.0,0.47,0.035), smoothstep(0.1, 0.8, l))*(0.95 + 0.35*l) + vec3(1.0,0.85,0.55)*pow(max(dot(reflect(r, pn), uKeyDir), 0.0), 50.0)*0.9 + pow(1.0 - max(-dot(r, pn), 0.0), 3.0)*0.18; }
-      c += vec3(1.0,0.36,0.03)*near*(hit > 0.5 ? 0.06 : 0.30); vec3 rf = reflect(wv, wn); c = mix(c, around(rf), clamp(fz, 0.0, 1.0)); c += uKeyCol*pow(max(dot(rf, uKeyDir), 0.0), 380.0)*0.7;
+      c += vec3(1.0,0.36,0.03)*near*(hit > 0.5 ? 0.06 : 0.07); vec3 rf = reflect(wv, wn); c = mix(c, around(rf), clamp(fz, 0.0, 1.0)); c += uKeyCol*pow(max(dot(rf, uKeyDir), 0.0), 380.0)*0.7;
       vec3 an = abs(n); float mx = max(an.x, max(an.y, an.z)), rim = smoothstep(0.995, 0.93, mx)*smoothstep(0.70, 0.80, mx); c = mix(c, mix(cC, vec3(1.0), 0.45), rim*(0.14 + 0.30*smoothstep(-0.3, 0.8, wn.y))); c = mix(c, vec3(0.16,1.0,0.60), uLock*rim*0.62);
       vec4 z = sysHaze(wv, length(vW - cameraPosition), cameraPosition.y); gl_FragColor = vec4(mix(c, z.rgb, z.w), 1.0);
       #include <tonemapping_fragment>
@@ -147,7 +147,7 @@ function payment() {
   g.animate = (t, dt) => {
     st.b = damp(st.b, st.n > 0 ? 1 : 0, 5, dt); st.l = damp(st.l, st.n > 1 ? 1 : 0, 5, dt); st.pop = damp(st.pop, 0, 1.6, dt); const b = st.b > 0.004, A = 0.43, k = A * smooth(0, 1, st.b) * (1 + 0.16 * Math.sin(st.pop * Math.PI)); block.visible = b; cup.visible = pearl.visible = st.b < 0.6; cup.scale.setScalar(1 - smooth(0, 0.6, st.b) * 0.5);
     if (b) { block.scale.setScalar(Math.max(k, 1e-3)); block.position.y = 0.03 + A / 2 + Math.sin(t * 1.7) * 0.012; block.rotation.y = Math.sin(t * 0.6) * 0.10; bm.uniforms.uLock.value = st.l; ring.visible = st.l > 0.01; ring.scale.setScalar(lerp(1.7, 1, smooth(0, 1, st.l))); }
-    const n = uniforms.uNight.value; halo.material.opacity = (0.26 + 0.30 * n) * (1 - 0.35 * st.b) + st.pop * 0.4; halo.scale.setScalar(1.25 + 0.5 * n + st.pop * 1.4 + Math.sin(t * 1.9) * 0.04);
+    const n = uniforms.uNight.value; halo.material.opacity = (0.26 + 0.30 * n) * (1 - 0.86 * st.b) + st.pop * 0.4; halo.scale.setScalar(1.25 + 0.5 * n + st.pop * 1.4 + Math.sin(t * 1.9) * 0.04);
   }; g.hold(0, true); return g;
 }
 
