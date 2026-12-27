@@ -27,7 +27,7 @@ const NOISE = 'float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, 
  */
 export class Comet {
   constructor(ctx) {
-    this.ctx = ctx; this.az = -0.6; this.el = 0.5; this.ang = 2.8; this.s = 1; this.flip = 1; this.dir = V(0, 0, -1); const u = this.u = { uTime: uniforms.uTime, uK: { value: 0 }, uS: { value: 1 }, uH: { value: V(0, 0, -1) }, uX: { value: V(1, 0, 0) }, uY: { value: V(0, 1, 0) } };
+    this.ctx = ctx; this.az = -0.6; this.el = 0.5; this.ang = 2.8; this.s = 1; this.flip = 1; /** strength of its road on the sea */ this.shine = 1; this.dir = V(0, 0, -1); const u = this.u = { uTime: uniforms.uTime, uK: { value: 0 }, uS: { value: 1 }, uH: { value: V(0, 0, -1) }, uX: { value: V(1, 0, 0) }, uY: { value: V(0, 1, 0) } };
     const m = this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), new THREE.ShaderMaterial({ ...LIGHT, fog: false, side: THREE.DoubleSide, uniforms: u,
       vertexShader: 'varying vec2 vP; uniform vec3 uH, uX, uY; uniform float uS; void main(){ vP = vec2(mix(-0.22, 1.02, position.x + 0.5), position.y*0.62 - 0.08); vec4 p = projectionMatrix*mat4(mat3(viewMatrix))*vec4((uH + (uX*vP.x + uY*vP.y)*uS)*500.0, 1.0); gl_Position = p.xyww; }',
       fragmentShader: `varying vec2 vP; uniform float uK, uTime; ${NOISE}
@@ -45,10 +45,10 @@ export class Comet {
         col += (h1(gl_FragCoord.xy + fract(t)) - 0.5)*0.006*step(0.004, max(col.r, col.b)); gl_FragColor = vec4(max(col, 0.0)*uK, 1.0);${OUT}` }));
     m.frustumCulled = false; m.renderOrder = -8; m.raycast = () => {}; m.userData.noPick = true; m.visible = false; ctx.app.sky.add(m); this.road = new Road(ctx, this); ctx.offs.push(() => this.dispose()); ctx.on(() => this.tick());
   }
-  get k() { return this.u.uK.value; } set k(v) { this.u.uK.value = v; this.mesh.visible = v > 0.004; this.road.k(v); }
+  get k() { return this.u.uK.value; } set k(v) { this.u.uK.value = v; this.mesh.visible = v > 0.004; }
   /** a point of the stage as far as you like in the direction of the head */
   far(d = 200, from = V(0, 0, 0)) { return from.addScaledVector(this.dir, d); }
-  tick() { const { az, el, ang, u } = this, q = this.ctx.stage.quaternion, H = this.dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)), R = V(0, 1, 0).cross(H).negate().normalize(), U = V(0, 0, 0).crossVectors(R, H); u.uH.value.copy(H).applyQuaternion(q); u.uX.value.copy(R).multiplyScalar(Math.cos(ang)).addScaledVector(U, Math.sin(ang)).applyQuaternion(q); u.uY.value.copy(R).multiplyScalar(-Math.sin(ang)).addScaledVector(U, Math.cos(ang)).multiplyScalar(this.flip).applyQuaternion(q); u.uS.value = this.s; }
+  tick() { this.road.k(this.k * this.shine); const { az, el, ang, u } = this, q = this.ctx.stage.quaternion, H = this.dir.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)), R = V(0, 1, 0).cross(H).negate().normalize(), U = V(0, 0, 0).crossVectors(R, H); u.uH.value.copy(H).applyQuaternion(q); u.uX.value.copy(R).multiplyScalar(Math.cos(ang)).addScaledVector(U, Math.sin(ang)).applyQuaternion(q); u.uY.value.copy(R).multiplyScalar(-Math.sin(ang)).addScaledVector(U, Math.cos(ang)).multiplyScalar(this.flip).applyQuaternion(q); u.uS.value = this.s; }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.road.removeFromParent(); this.road.geometry.dispose(); this.road.material.dispose(); }
 }
 /** the road of light under the comet: the same small waves as the sea, and only what they send back of its head */
