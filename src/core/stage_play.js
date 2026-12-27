@@ -54,10 +54,11 @@ export const PLAY = {
     });
     if (key && !keep) c.objective(null); if (land && o.into && goal.obj.isBlock) await o.into(goal.obj, { dur: 0.35 }); return this;
   },
-  /** touch the right thing. Resolves with its index ; without `ok` every answer is good */
-  async pick(list, { key, vars, icon = 'tap', ok = null, no, tol = 60, delay = 3.2, keep = false } = {}) {
-    const c = this.ctx; if (key) this.goal(key, icon, vars); const good = ok ?? 0, G = this.show('tap', [() => this.where(list[good]).add(new THREE.Vector3(0, 0, (list[good].size || 0) / 2))], { delay: ok == null ? 1.6 : delay }), H = []; let wrong = 0;
-    const r = await c._p(done => { list.forEach((o, i) => { const h = c.pick(o, () => { if (ok != null && i !== ok) { wrong++; c.mistake(Array.isArray(no) ? no[i] : no); const x = o.position.x; c.tween(0.36, (k, t) => { o.position.x = x + Math.sin(t * Math.PI * 5) * 0.09 * (1 - t); }, 'lin').catch(() => {}); return; } H.forEach(q => q.off()); c.hint = null; G.off(); done(i); }, { tol }); H.push(h); }); c.hint = { tap: H[good] }; }); void wrong; if (key && !keep) c.objective(null); return r;
+  /** touch the right thing. Resolves with its index ; without `ok` every answer is good ; onNo(i): the scene answers a wrong one. Keyboard: arrows go from one to the next, Space or Enter takes it, and so do the keys 1, 2, 3... */
+  async pick(list, { key, vars, icon = 'tap', ok = null, no, onNo, tol = 60, delay = 3.2, keep = false } = {}) {
+    const c = this.ctx; if (key) this.goal(key, icon, vars); const good = ok ?? 0, G = this.show('tap', [() => this.where(list[good].hand || list[good]).add(new THREE.Vector3(0, 0, (list[good].size || 0) / 2))], { delay: ok == null ? 1.6 : delay }), H = [], was = c.onKey; let wrong = 0, at = -1; const go = i => { H[at]?.onHover?.(false); at = i; H[at].onHover?.(true); };
+    c.onKey = k => { if (c.ui.dlg || document.querySelector('#card')) return false; const n = list.length, d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[k]; if (d) { go(at < 0 ? (d > 0 ? 0 : n - 1) : (at + d + n) % n); c.sfx('tick', { pitch: at }); return true; } const i = k === ' ' || k === 'Enter' ? at : +k >= 1 && +k <= n ? +k - 1 : null; if (i === null) return false; if (i < 0 && n > 1) { go(0); return true; } H[Math.max(i, 0)].onTap(); return true; };
+    const r = await c._p(done => { list.forEach((o, i) => { const h = c.pick(o, () => { if (ok != null && i !== ok) { wrong++; c.mistake(Array.isArray(no) ? no[i] : no); onNo?.(i); const x = o.position.x; c.tween(0.36, (k, t) => { o.position.x = x + Math.sin(t * Math.PI * 5) * 0.09 * (1 - t); }, 'lin').catch(() => {}); return; } H.forEach(q => q.off()); c.onKey = was; c.hint = null; G.off(); done(i); }, { tol }); H.push(h); }); c.hint = { tap: H[good], do: () => H[good].onTap() }; }); void wrong; if (key && !keep) c.objective(null); return r;
   },
   /**
    * A strike: a ring closes on the thing, touch when it meets the outline. Too early or too late: it says so and starts again, a little slower and wider.

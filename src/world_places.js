@@ -53,11 +53,11 @@ const PLACES = {
   },
   fourches(st) {
     // the canyon: a hanging bridge and two falls that disappear between the walls
-    const top = (x, z0, z1) => { let b = [x, -9, z0]; for (let i = 0; i <= 20; i++) { const z = lerp(z0, z1, i / 20), y = st.H(x, z); if (y > b[1]) b = [x, y, z]; } return b; }; const edge = (x, dir) => { let zc = -34.2; for (let i = 0; i < 26; i++) { const z = zc + dir * i * 0.4; if (st.H(x, z) > 9) return [x, st.H(x, z + dir * 0.7) + 0.35, z + dir * 0.7]; } return top(x, zc, zc + dir * 10); };
-    const A = edge(-6, 1), B = edge(-8, -1); st.hanging(A, B, 1.5); st.keep(A[0], A[2], 2).keep(B[0], B[2], 2); st.wonder = { canyon: [-22, 7, -32.5] };
+    const top = (x, z0, z1) => { let b = [x, -9, z0]; for (let i = 0; i <= 20; i++) { const z = lerp(z0, z1, i / 20), y = st.H(x, z); if (y > b[1]) b = [x, y, z]; } return b; }; /* between the high walls, left of the window that stays open behind the lesson */ const edge = (x, dir) => { let zc = -31.8; for (let i = 0; i < 26; i++) { const z = zc + dir * i * 0.4; if (st.H(x, z) > 9) return [x, st.H(x, z + dir * 0.7) + 0.35, z + dir * 0.7]; } return top(x, zc, zc + dir * 10); };
+    const A = edge(-24, 1), B = edge(-26, -1); st.hanging(A, B, 1.5); st.keep(A[0], A[2], 2).keep(B[0], B[2], 2); st.wonder = { canyon: [-22, 7, -32.5] };
     for (const [x, dir, w] of [[12, -1, 2], [-20, 1, 1.5]]) { const zc = x < 0 ? -33 : -32; let e = null; for (let i = 0; i < 30; i++) { const z = zc + dir * i * 0.35, h = st.H(x, z); if (h > 8 && st.H(x, z + dir * 0.6) - h < 1.2) { e = [x, h, z]; break; } } if (e) st.fall(x, e[1] + 0.1, e[2] - dir * 0.1, 0, w, 0, -dir, { out: 1.7 }); }
     // paper lanterns between the walls, for whoever flies through
-    for (const [x, y, z] of [[-30, 11, -29], [-6, 9.4, -34.4], [22, 11, -30.5]]) { st.glow(G.sph(0.26, 18, 12), PAL.lamp, xf(x, y, z, 0, 0, 0, 1, 1.25, 1), 1.5); st.light(x, y, z, { size: 3.4, pool: 0 }); }
+    for (const [x, y, z] of [[-31, 10, -29.4], [-20.5, 9.4, -32.4], [31, 11, -29.3]]) { st.glow(G.sph(0.26, 18, 12), PAL.lamp, xf(x, y, z, 0, 0, 0, 1, 1.25, 1), 1.5); st.light(x, y, z, { size: 3.4, pool: 0 }); }
     rocks(st, [stackGeo(3.2, 17, 3, { waist: 0.35 }).translate(-52, 0, -31), stackGeo(2.2, 10, 6).translate(-56, 0, -24), stackGeo(2.8, 14, 9, { waist: 0.35 }).translate(53, 0, -26), boulders([[56, 0, -20, 1.6, 1], [44, 0.1, 18, 1.6, 3], [40, 0.1, 27, 1.1, 4], [-20, 0, 48, 1.3, 5]])]);
   },
   jumeaux(st) {
@@ -68,7 +68,7 @@ const PLACES = {
     // on the other hill the wishing oak and its paper lanterns
     { const h = st.H(28, -25); st.tree('oak', 28, h - 0.2, -25, 2.1, 1); st.keep(28, -25, 4.6); for (let i = 0; i < 8; i++) { const a = i * 2.4, r = 1.5 + (i % 3) * 0.7, x = 28 + Math.cos(a) * r, z = -25 + Math.sin(a) * r, yy = h + 2.9 + (i % 4) * 0.5; st.add(G.cyl(0.01, 0.01, 1.4, 4), CABLE, xf(x, yy, z), null, 'plaster'); st.glow(G.sph(0.15, 14, 10), PAL.lamp, xf(x, yy, z, 0, 0, 0, 1, 1.25, 1), 1.5); st.light(x, yy, z, { size: 2, pool: i % 4 ? 0 : 3, ground: h }); } st.wonder = { oak: [28, h + 7, -25] }; }
     st.pond(-28.8, 13.8, 4.1, 1.7, '#62b3bd'); st.stream(0, { speed: 0.8 }); st.jetty(17.8, 48.6, 0.55, 10, { tee: 4.5 }); st.boat(27, 56.5, 0.7, 'sail'); st.boat(19.6, 56, 0.4, 'row'); st.person(19, 53, 0.6, '#b7c7a0', { hat: 'straw', lantern: false }, 1.12);
-    rocks(st, [boulders([[-48, 0, -4, 1.6, 1], [-46, 0.1, 10, 1.2, 2], [44, 0, 26, 1.3, 3], [8, 0, -46, 1.9, 4], [3, 0, -49, 1.2, 5]]), stackGeo(2, 7, 4).translate(-2, 0, -52)]);
+    rocks(st, [boulders([[-48, 0, -4, 1.6, 1], [-46, 0.1, 10, 1.2, 2], [44, 0, 26, 1.3, 3], [-37, 0, -43, 1.9, 4], [-33, 0, -46, 1.2, 5]]), stackGeo(2, 7, 4).translate(-41, 0, -42)]);
   },
   genesis(st) {
     // turquoise basins that pour into one another
@@ -76,7 +76,7 @@ const PLACES = {
     // the fall with a rainbow
     st.stream(0, { speed: 1.2, col: '#7fd0d0' }); { const q = st.G.streams[0], i = q.q.length - 1; let e = null; for (let j = 0; j <= i; j++) { const y = st.H(q.q[j][0], q.q[j][1]); if (y > 5) e = [q.q[j][0], y, q.q[j][1], j]; } if (e) { const n = q.q[Math.min(i, e[3] + 2)], dx = n[0] - e[0], dz = n[1] - e[2]; st.fall(e[0], e[1] + 0.9, e[2], 0, 2.6, dx, dz, { out: 3.2 }); st.wonder = { rainbow: [e[0] + dx * 1.6, 7, e[2] + dz * 1.6], dir: Math.atan2(dx, dz) }; } }
     st.jetty(-2.4, 43, -0.15, 9, { tee: 4 }); st.boat(-8, 49.5, -0.3, 'row');
-    rocks(st, [archGeo([[31.5, 8, -20.5, 4.4], [36, 15.5, -23.5, 3], [43, 17.5, -28.5, 2.5], [49.5, 12, -33, 2.4], [52, 4, -35, 2.7], [52.5, -4, -35.5, 3.6]], 6), stackGeo(2.6, 11, 7).translate(-50, 0, -20), stackGeo(1.8, 6, 2).translate(-52, 0, -13), boulders([[-24, 0, -52, 1.8, 1], [40, 0.1, 30, 1.4, 2], [37, 0, 34, 1, 3], [-46, 0.1, 22, 1.4, 4]])]);
+    rocks(st, [archGeo([[38.5, -1, -3.2, 4.2], [40.5, 10.5, -3.6, 3.2], [49.5, 17.5, -4.4, 2.5], [57.5, 12, -5, 2.4], [60.8, 4, -5.4, 2.7], [61.4, -4, -5.5, 3.6]], 6), stackGeo(2.6, 11, 7).translate(-50, 0, -20), stackGeo(1.8, 6, 2).translate(-52, 0, -13), boulders([[-24, 0, -52, 1.8, 1], [40, 0.1, 30, 1.4, 2], [37, 0, 34, 1, 3], [-46, 0.1, 22, 1.4, 4]])]);
   },
   pali(st) {
     // the pond of the old carp under one thin bridge

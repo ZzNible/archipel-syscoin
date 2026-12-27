@@ -43,6 +43,11 @@ export const Play = {
     const G = this._ga ||= {}, dom = 'g-' + id; if (k == null) { delete G[id]; return this.gone(dom); } let g = G[id]; if (!g || !g.e.isConnected) { const e = this.part(dom, `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><circle class="fl" cx="32" cy="32" r="29" pathLength="1"/></svg>${icon(ic)}`); e.classList.add('gauge'); e.setAttribute('role', 'meter'); e.setAttribute('aria-valuemin', 0); e.setAttribute('aria-valuemax', 100); e.setAttribute('aria-label', label ?? this.L.boost); g = G[id] = { e, f: e.querySelector('.fl'), k: -1 }; }
     k = Math.max(0, Math.min(1, k)); if (Math.abs(k - g.k) < 0.004) return; g.f.style.strokeDashoffset = (1 - k).toFixed(3); g.e.classList.toggle('low', k < 0.15); g.k = k; g.e.setAttribute('aria-valuenow', Math.round(k * 100));
   },
+  /** a few words in the sky while the boat sails: { over, title, line }, or null to take them away. Nothing to touch; who calls says how long they stay */
+  sky(w) {
+    const was = this.$('#sky'); if (was) { was.id = ''; was.classList.add('out'); setTimeout(() => was.remove(), 420); } if (!w) return; const d = document.createElement('section'); d.id = 'sky'; d.className = 'skyt'; d.setAttribute('role', 'status');
+    d.innerHTML = `<div>${w.over ? `<p class="over">${esc(w.over)}</p>` : ''}${w.title ? `<h2>${rich(w.title)}</h2>` : ''}${w.line ? `<p class="sub">${rich(w.line)}</p>` : ''}</div>`; this.el.append(d);
+  },
   /** hides or shows everything but the 3D scene (photo mode) */
   hud(v) { document.body.classList.toggle('nohud', !v); },
   /** every frame */

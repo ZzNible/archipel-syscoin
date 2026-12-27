@@ -10,26 +10,26 @@ Un jeu 3D d'exploration, dans le navigateur, pour comprendre comment fonctionne 
 
 ## Le jeu
 
-La chaîne de l'archipel s'est éteinte. À la barre de la Luciole, une petite barque volante, tu rallumes huit îles. Chacune abrite un rouage de Syscoin, et tu le fais tourner de tes mains :
+Cette nuit, une comète passe. Une heure au télescope d'Astra coûte 80 SYS, la monnaie de Syscoin. Ce paiement est une perle dorée : tu la suis d'île en île, sur la Luciole, une petite barque volante, jusqu'à ce que plus personne ne puisse l'effacer. Chaque île répond à une seule question :
 
-| Île | Ce que tu y comprends |
-| --- | --- |
-| La Forge | minage fusionné avec Bitcoin (AuxPoW) |
-| Les Phares | Sentry Nodes et ChainLocks |
-| L'Ancre | le lien vers Bitcoin que préparent BTCPREV et BTCC |
-| Les Fourches | règle du plus grand travail, verrou et réorganisations |
-| Les Jumeaux | pièces UTXO, Core et NEVM, deux moitiés d'une seule chaîne |
-| La Serre Genesis | lots et preuves de zkSYS |
-| Le Jardin de Pali | signatures, plafonds, clés post-quantiques, deux clés |
-| L'Observatoire | le voyage complet d'un paiement |
+| | Île | La question | Ce que tu y comprends |
+| --- | --- | --- | --- |
+| **1. Le paiement** | La Forge | Comment un paiement entre-t-il dans la chaîne ? | signature, bloc, minage fusionné avec Bitcoin (AuxPoW) |
+| | Les Fourches | Et si deux versions de la chaîne existent ? | nœud, règle du plus grand travail, réorganisations |
+| | Les Phares | Qui peut rendre un paiement définitif ? | Sentry Nodes et ChainLocks |
+| **2. La machine** | Les Jumeaux | Pourquoi Syscoin a-t-il deux moitiés ? | Core (pièces UTXO) et NEVM (comptes, applications) |
+| | La Serre Genesis | Comment servir des milliers d'applications ? | lots et preuves de zkSYS |
+| **3. Demain** | L'Ancre | Comment Syscoin peut-il regarder Bitcoin ? | le lien vers Bitcoin que préparent BTCPREV et BTCC |
+| | Le Jardin de Pali | Qui a le droit de signer ? | signatures, limites, clés post-quantiques, comptes Frame |
+| **4. Ce soir** | L'Observatoire | Quand un paiement est-il vraiment arrivé ? | le voyage complet d'un paiement |
 
 - **La version express** : un seul paiement, trois gestes, deux minutes environ. C'est le [lien à partager](https://zznible.github.io/archipel-syscoin/express/) avec quelqu'un qui découvre Syscoin.
-- **L'histoire** : huit étapes de cinq minutes environ, à ton rythme. Ta progression est gardée dans ton navigateur.
+- **L'histoire** : huit courtes étapes, à ton rythme. Une image et un geste par idée. Ta progression est gardée dans ton navigateur.
 - **Les défis** : un jeu d'adresse d'une minute environ par île, avec trois médailles, et un défi du jour au même tirage pour tout le monde. Un code ou un lien permet de lancer une partie à quelqu'un.
-- **Le vol** : neuf régates, des éclats de savoir à cueillir, un chantier naval pour la barque.
-- **Le codex** : chaque mot expliqué, avec son statut réel et sa source publique. Le carnet « Pour de vrai » propose neuf vérifications à faire hors du jeu.
+- **Le vol** : la barque part toute seule vers l'île suivante, ou tu prends la barre. Neuf régates, des éclats de savoir à cueillir, un chantier naval.
+- **Le carnet** : chaque mot expliqué, avec son statut réel et sa source publique. La page « Pour de vrai » propose neuf vérifications à faire hors du jeu.
 
-Chaque mécanisme affiche son statut : en service sur le mainnet, sur le testnet public, en intégration ou en recherche. Ce qui n'est pas encore actif est dit clairement. Les nombres simplifiés pour le jeu sont signalés dans les fiches de fin de chapitre.
+Chaque mécanisme affiche son statut : en service sur le mainnet, sur le réseau d'essai public, en intégration, ou conception de référence. Ce qui n'est pas encore actif est dit clairement. Les nombres simplifiés pour le jeu sont signalés.
 
 ## Commandes
 
@@ -38,7 +38,7 @@ Chaque mécanisme affiche son statut : en service sur le mainnet, sur le testnet
 | Barrer | flèches, ZQSD ou WASD | glisser le doigt |
 | Accélérer | Espace | bouton Élan |
 | Se poser | E, ou pilote automatique | bouton |
-| Carte, codex | M, K | boutons du haut |
+| Carte, carnet | M, K | boutons du haut |
 | Pause | Échap | bouton du haut |
 
 Français et anglais, ordinateur et téléphone, debout ou couché. Les réglages offrent un vol facile, de grands textes, une disposition pour gauchers et moins de mouvement.
@@ -89,7 +89,7 @@ npm run pages    # construit le site dans site/, à publier tel quel
 Tout tient dans un seul fichier : code, polices, sons (synthétisés) et images (dessinées par le code). Le jeu n'appelle aucun serveur.
 
 - `src/world.js` : l'archipel. `src/core/` : ciel, mer, barque, caméra, sons, interface.
-- `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. `src/express/` : la version de deux minutes. Les textes sont à l'intérieur, en français et en anglais.
+- `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. `src/express/` : la version de deux minutes. Les textes sont dans les fichiers `*_text.js` et `src/content/`, en français et en anglais. Les pièces communes des leçons (blocs, chaînes, verrous, gestes) sont dans `src/core/stage*.js`.
 - `src/content/codex.js` : le glossaire. `src/content/field.js` : les vérifications à faire soi-même.
 
 ## Vérifier le jeu
@@ -129,26 +129,26 @@ A 3D exploration game, in the browser, to understand how the Syscoin blockchain 
 
 ### The game
 
-The chain of the archipelago has gone dark. At the helm of the Firefly, a small flying skiff, you relight eight islands. Each one holds one working part of Syscoin, and you run it with your own hands:
+A comet passes tonight. One hour at Astra's telescope costs 80 SYS, Syscoin's currency. This payment is a golden pearl: you follow it from island to island aboard the Firefly, a small flying skiff, until nobody can erase it. Each island answers one single question:
 
-| Island | What you understand there |
-| --- | --- |
-| Forge | merged mining with Bitcoin (AuxPoW) |
-| Lighthouses | Sentry Nodes and ChainLocks |
-| Anchor | the link to Bitcoin that BTCPREV and BTCC prepare |
-| Forks | the most-work rule, the lock and reorganizations |
-| Twins | UTXO coins, Core and NEVM, two halves of one chain |
-| Genesis Greenhouse | zkSYS batches and proofs |
-| Pali Garden | signatures, caps, post-quantum keys, two keys |
-| Observatory | the whole journey of a payment |
+| | Island | The question | What you understand there |
+| --- | --- | --- | --- |
+| **1. The payment** | Forge | How does a payment get into the chain? | signature, block, merged mining with Bitcoin (AuxPoW) |
+| | Forks | What if there are two versions of the chain? | node, most-work rule, reorganizations |
+| | Lighthouses | Who can make a payment final? | Sentry Nodes and ChainLocks |
+| **2. The machine** | Twins | Why does Syscoin have two halves? | Core (UTXO coins) and NEVM (accounts, applications) |
+| | Genesis Greenhouse | How can one chain serve thousands of applications? | zkSYS batches and proofs |
+| **3. Tomorrow** | Anchor | How can Syscoin keep an eye on Bitcoin? | the link to Bitcoin that BTCPREV and BTCC prepare |
+| | Pali Garden | Who is allowed to sign? | signatures, limits, post-quantum keys, Frame accounts |
+| **4. Tonight** | Observatory | When has a payment truly arrived? | the whole journey of a payment |
 
 - **The two-minute version**: one payment, three moves. This is the [link to share](https://zznible.github.io/archipel-syscoin/express/) with somebody who is new to Syscoin.
-- **The story**: eight stops of about five minutes each, at your own pace. Your progress is saved in your browser.
+- **The story**: eight short stops, at your own pace. One picture and one gesture for each idea. Your progress is saved in your browser.
 - **The challenges**: a game of skill of about a minute on each island, with three medals, and a daily challenge with the same draw for everyone. A code or a link lets you dare somebody.
-- **The flight**: nine regattas, shards of knowledge to pick up, a shipyard for the skiff.
-- **The codex**: every word explained, with its real status and its public source. The "For real" notebook offers nine checks to do outside the game.
+- **The flight**: the skiff leaves for the next island by itself, or you take the helm. Nine regattas, shards of knowledge to pick up, a shipyard.
+- **The notebook**: every word explained, with its real status and its public source. The "For real" page offers nine checks to do outside the game.
 
-Each mechanism shows its status: live on mainnet, on the public testnet, in integration or in research. What is not active yet is said plainly. Numbers simplified for the game are pointed out on the card at the end of each chapter.
+Each mechanism shows its status: live on mainnet, on the public test network, in integration, or a reference design. What is not active yet is said plainly. Numbers simplified for the game are pointed out.
 
 ### Controls
 
@@ -157,7 +157,7 @@ Each mechanism shows its status: live on mainnet, on the public testnet, in inte
 | Steer | arrows or WASD | drag a finger |
 | Speed up | Space | Boost button |
 | Land | E, or autopilot | button |
-| Map, codex | M, K | buttons at the top |
+| Map, notebook | M, K | buttons at the top |
 | Pause | Esc | button at the top |
 
 French and English, computer and phone, upright or sideways. The settings offer an easy flight, large text, a left-handed layout and less motion.
@@ -208,7 +208,7 @@ npm run pages    # builds the site into site/, ready to publish as it is
 Everything fits in one file: code, fonts, sounds (synthesized) and pictures (drawn by the code). The game calls no server.
 
 - `src/world.js`: the archipelago. `src/core/`: sky, sea, skiff, camera, sounds, interface.
-- `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. `src/express/`: the two-minute version. The texts are inside, in French and in English.
+- `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. `src/express/`: the two-minute version. The texts are in the `*_text.js` files and in `src/content/`, in French and in English. The pieces shared by the lessons (blocks, chains, locks, gestures) are in `src/core/stage*.js`.
 - `src/content/codex.js`: the glossary. `src/content/field.js`: the checks to do yourself.
 
 ### Checking the game
@@ -242,6 +242,6 @@ The facts were checked in Syscoin's public documentation and code in December 20
 
 ## Licences
 
-Three.js (MIT), Syne et Figtree / Syne and Figtree (SIL Open Font License) : [`THIRD_PARTY.md`](THIRD_PARTY.md).
+Three.js (MIT), Google Sans Flex (SIL Open Font License) : [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 Le nom et le logo Syscoin appartiennent à leurs propriétaires. Ce projet communautaire n'est pas un produit officiel de Syscoin. / The Syscoin name and logo belong to their owners. This community project is not an official Syscoin product.

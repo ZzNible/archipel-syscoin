@@ -3,7 +3,7 @@ import * as CX from '../content/codex.js';
 import { icon } from './ui_art.js';
 import { esc, rich, plain, fold, fill } from './ui_text.js';
 import { FIELD, checkFor } from '../content/field.js';
-const CODEX = CX.CODEX, SHARDS = CX['SHARDS'] || [], FAM = ['base', 'bitcoin', 'sentries', 'core', 'zksys', 'pali'], ST = ['mainnet', 'testnet', 'integration', 'research', 'timeless'];
+const CODEX = CX.CODEX, SHARDS = CX['SHARDS'] || [], FAM = ['base', 'bitcoin', 'sentries', 'core', 'zksys', 'pali'], ST = ['mainnet', 'testnet', 'integration', 'design', 'timeless'];
 const linksOf = {}; for (const id in CODEX) linksOf[id] = [...(CODEX[id].fr.d + (CODEX[id].fr.x || '')).matchAll(/\[\[([\w-]+)\|/g)].map(m => m[1]).filter(x => CODEX[x] && x !== id);
 const near = id => [...new Set([...linksOf[id], ...Object.keys(CODEX).filter(k => linksOf[k].includes(id)), ...Object.keys(CODEX).filter(k => k !== id && CODEX[k].cat === CODEX[id].cat)])].slice(0, 6);
 
@@ -13,7 +13,8 @@ const W = { fr: { all: 'Tous les états', n: '{n}\u00a0fiches', n1: '1\u00a0fich
 export const Book = {
   /** a word was opened somewhere: it leaves a light mark in the notebook */
   read(id) { const v = this.app.progress.v2 ||= {}; v.read ||= []; if (CODEX[id] && !v.read.includes(id)) { v.read.push(id); this.app.save?.(); } },
-  knows(id) { return !!this.app.progress.stars[CODEX[id]?.isle]; },
+  /** learned on its island, or read here when no lesson uses the word */
+  knows(id) { const e = CODEX[id], P = this.app.progress; return e?.isle ? !!P.stars[e.isle] : !!P.v2?.read?.includes(id); },
   source(u) { return u ? `<a class="src" href="${u}" target="_blank" rel="noopener">${icon('out')}<span>${this.L.source}${this.colon}${esc(u.replace(/^https?:\/\//, '').replace(/#.*/, '')).replace(/\//g, '/<wbr>')}</span></a>` : ''; },
   /** what is true today of this thing: one word, and the whole scale when it is touched */
   stat(s) { return `<button class="st ${s}" data-scale="${s}">${this.L['st_' + s]}</button>`; },
