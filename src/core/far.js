@@ -15,7 +15,7 @@ export function coarse(g, cell, keep = 0.7) {
   o.setIndex(m > 65535 ? new THREE.BufferAttribute(new Uint32Array(tri), 1) : new THREE.BufferAttribute(new Uint16Array(tri), 1)); g.boundingSphere || g.computeBoundingSphere(); o.boundingSphere = g.boundingSphere.clone(); o.boundingBox = g.boundingBox?.clone() || null; return o;
 }
 
-const still = m => m.isMesh && !m.isSkinnedMesh && !m.isBatchedMesh && m.geometry?.attributes.position && !m.geometry.attributes.position.isInterleavedBufferAttribute && !m.geometry.morphAttributes.position && m.geometry.attributes.position.usage === THREE.StaticDrawUsage && !m.userData.live;
+const still = m => m.isMesh && !m.isSkinnedMesh && !m.isBatchedMesh && m.geometry?.attributes.position && !m.geometry.isInstancedBufferGeometry && !m.geometry.attributes.position.isInterleavedBufferAttribute && !m.geometry.morphAttributes.position && m.geometry.attributes.position.usage === THREE.StaticDrawUsage && !m.userData.live;
 const size = new THREE.Vector3();
 export class Far {
   /** steps: beyond so many metres, cells of so many metres */
