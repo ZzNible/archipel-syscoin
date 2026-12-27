@@ -26,9 +26,9 @@ export class Guide {
     F.sfx('quest', 'good'); F.hud.pop(F.t(kind), { kind: kind === 't_done' ? 'perfect' : 'good' });
   }
   lesson(dt, inp) {
-    const app = this.app, P = app.player, F = this.F, land = app.landed && F.green, nm = k => app.ui.the(k); if (P.auto || F.cine.run || F.busy || F.hud.busy) { this.help(null); return; } if (land) { this.help(this.key('t_land').replace('{n}', nm(app.landed))); return; }
+    const app = this.app, P = app.player, F = this.F, land = app.landed && F.green, nm = k => app.ui.the(k), led = !!P.auto?.speed && (this.i === 0 || this.i === 1) && !app.ui.$('#sky'); /* the boat goes by itself: one line says how to take the helm */ if (P.auto && !led || F.cine.run || F.busy || F.hud.busy) { this.help(null); return; } if (land) { this.help(this.key('t_land').replace('{n}', nm(app.landed))); return; }
     if (this.i < 0) { if (this.hold > 0) { this.hold -= dt * (inp.x || inp.y ? 1.4 : 0.5); this.help(this.hold > 0 ? this.short() : null); } else this.help(null); return; }
-    this.idle += dt; if (inp.x || inp.y || inp.boost) this.idle = 0; const more = this.idle > 9 ? F.t('t_auto') : ''; // nobody is forced to steer
+    this.idle += dt; if (inp.x || inp.y || inp.boost) this.idle = 0; const more = this.idle > 9 && !led ? F.t('t_auto') : ''; // nobody is forced to steer
     switch (this.i) { case 0: this.help(this.key('t_turn'), more); if (Math.abs(inp.x) > 0.3) this.a += dt; if (this.a > 0.8) this.done('nice'); break; case 1: this.help(this.key('t_up'), more); if (Math.abs(inp.y) > 0.3) this.a += dt; if (this.a > 0.8) this.done('nice'); break; case 2: this.help(this.key('t_boost'), more); if (P.was) this.a += dt; if (this.a > 0.7) this.done('great'); break; case 3: this.help(this.key('t_trick'), more); if (P.trick && !P.trick.free) this.a += dt; if (this.a > 0.25) this.done('perfect'); break; default: this.help(F.t('t_go', { n: nm(app.nextKey()) })); this.a += dt; if (this.a > 7) this.i = -1; }
   }
   update(dt, inp) { this.lesson(dt, inp); }

@@ -87,7 +87,7 @@ export class Interface {
   /** another language restarts the island: ask first, in the language that was asked for */
   swapLang() { const A = this.app, l = A.lang === 'fr' ? 'en' : 'fr', now = performance.now(); if (A.mode === 'level' && (A.ctx?.live || A.ctx?.time > 15) && !(now - this._ask < 9000)) { this._ask = now; this.toast(UI[l].langSure); return false; } this._ask = undefined; A.setLang(l); return true; }
   /** drops the short-lived messages (the language has just changed); a card that knows how is written again */
-  shed() { this.$('#toast').innerHTML = ''; this.$('#shard')?.remove(); this.$('#chap')?.remove(); this.popover(null); this.$('#card')?.relang?.(); }
+  shed() { this.sky(null); this.$('#toast').innerHTML = ''; this.$('#shard')?.remove(); this.$('#chap')?.remove(); this.popover(null); this.$('#card')?.relang?.(); }
   /** the round buttons: the menu, and the map in flight. Inside another page, the way out to the whole game sits beside them */
   refresh() {
     const L = this.L, A = this.app, cur = A.level?.id; for (const [a, t] of [['menu', L.menu], ['map', L.map]]) { const b = this.$(`#top [data-a=${a}]`); b.setAttribute('aria-label', t); b.dataset.tip = t; b.innerHTML = icon(a); }
@@ -104,6 +104,8 @@ export class Interface {
   /** hides a jump of the camera: dark for an instant, then the picture comes back */
   blink() { const v = this.$('#veil'); if (v.classList.contains('on')) return; v.style.transition = 'none'; v.classList.add('on'); void v.offsetWidth; v.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }
   veil(v) { this.$('#veil').classList.toggle('on', v); }
+  /** a page of the book is turned: mist comes, run() changes the picture behind it, the mist goes. Resolves as soon as the new picture is there */
+  mist(run) { const v = this.$('#veil'); if (this.app.test) { run(); return Promise.resolve(); } v.classList.add('on'); return new Promise(ok => setTimeout(() => { run(); ok(); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }, 520)); }
   // ---------- cards ----------
   /** a card taller than the screen keeps its buttons in view */
   fitCard() { const c = this.$('#card'), s = c?.firstChild; if (s) c.classList.toggle('long', s.scrollHeight > s.clientHeight + 3); }

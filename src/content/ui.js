@@ -19,7 +19,7 @@ export const UI = {
     // dialogue and play
     log: 'Relire les dernières bulles', logTitle: 'Derniers dialogues', logIntro: 'Ce qui vient d’être dit, du plus récent au plus ancien.', logEmpty: 'Personne n’a encore parlé.', g_tap: 'À toucher', g_drag: 'À faire glisser', g_hold: 'Appui maintenu', g_swipe: 'D’un geste', g_pick: 'À choisir', g_eye: 'Observe', statusAsk: 'Où en est ce mécanisme ?', step: 'Étape {n} sur {of}',
     // arrival, end of an island: where a mechanism stands in a word or two, and how far the payment has gone
-    ashore: 'Accoster', isleOf: 'Île {n} sur {t}', s_mainnet: 'En service', s_testnet: 'En test', s_integration: 'En préparation', s_research: 'En recherche', s_timeless: 'Principe', w_signed: 'Signé', w_mined: 'Miné', w_locked: 'Verrouillé', w_arrived: 'Arrivé', wayIs: 'Notre paiement : {s}',
+    ashore: 'Accoster', act: 'Acte {n} sur {t}', isleOf: 'Île {n} sur {t}', s_mainnet: 'En service', s_testnet: 'En test', s_integration: 'En préparation', s_research: 'En recherche', s_timeless: 'Principe', w_signed: 'Signé', w_mined: 'Miné', w_locked: 'Verrouillé', w_arrived: 'Arrivé', wayIs: 'Notre paiement : {s}',
     // map
     mapTitle: 'Carte de l’archipel', sail: 'Mettre le cap', enter: 'Débarquer', again: 'Y retourner', here: 'Tu es ici', lit: 'Île rallumée', dark: 'Île encore éteinte', lanternsOf: '{n} lanternes sur {t}', islesOf: '{n} îles rallumées sur {t}', shardsOf: '{n} éclats sur {t}', best: 'Record', with: 'Avec {name}', legend: 'La chaîne de lumière relie les îles rallumées',
     // codex
@@ -60,7 +60,7 @@ export const UI = {
     // dialogue and play
     log: 'Read the last lines again', logTitle: 'Recent dialogue', logIntro: 'What was just said, latest first.', logEmpty: 'Nobody has spoken yet.', g_tap: 'Tap', g_drag: 'Drag', g_hold: 'Press and hold', g_swipe: 'Swipe', g_pick: 'Choose', g_eye: 'Watch', statusAsk: 'How far along is this mechanism?', step: 'Step {n} of {of}',
     // arrival, end of an island: where a mechanism stands in a word or two, and how far the payment has gone
-    ashore: 'Go ashore', isleOf: 'Island {n} of {t}', s_mainnet: 'Live', s_testnet: 'In testing', s_integration: 'In preparation', s_research: 'Research', s_timeless: 'Principle', w_signed: 'Signed', w_mined: 'Mined', w_locked: 'Locked', w_arrived: 'Arrived', wayIs: 'Our payment: {s}',
+    ashore: 'Go ashore', act: 'Act {n} of {t}', isleOf: 'Island {n} of {t}', s_mainnet: 'Live', s_testnet: 'In testing', s_integration: 'In preparation', s_research: 'Research', s_timeless: 'Principle', w_signed: 'Signed', w_mined: 'Mined', w_locked: 'Locked', w_arrived: 'Arrived', wayIs: 'Our payment: {s}',
     // map
     mapTitle: 'Map of the archipelago', sail: 'Set course', enter: 'Go ashore', again: 'Go back', here: 'You are here', lit: 'Island relit', dark: 'Island still dark', lanternsOf: '{n} lanterns out of {t}', islesOf: '{n} islands relit out of {t}', shardsOf: '{n} shards out of {t}', best: 'Best', with: 'With {name}', legend: 'The chain of light joins the islands you relit',
     // codex
