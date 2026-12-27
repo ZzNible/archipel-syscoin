@@ -1,6 +1,6 @@
 // Third move, same place: SLICE. The cheater's chains come down on both sides, the finger cuts them. The heaviest one comes last, nobody touches anything, and the lock is enough.
 import { THREE, glow } from '../core/kit.js';
-import { Block, Thread } from '../core/stage.js';
+import { Thread } from '../core/stage.js';
 import { Finger } from '../core/stage_pieces.js';
 import { clamp, damp, lerp } from '../core/noise.js';
 import { Rain, wave } from '../levels/phares_parts.js';
@@ -25,7 +25,7 @@ class Trace extends THREE.Mesh {
 }
 
 export async function defend(ctx, xp, G) {
-  const { app, ui, env, cam } = ctx, { S, A, L, T, port, flat, size } = G, calm = app.reduced, low = app.quality === 'low', dom = app.input.dom;
+  const { app, ui, env, cam } = ctx, { S, A, L, T, port, flat, size } = G, calm = app.reduced, dom = app.input.dom;
   if (!A.blocks.length) { G.look(calm ? 0.8 : 1.6); await ctx.wait(0.5); for (let j = 0; j < 5; j++) { go(G.add(j, { dur: 0.45 })); await ctx.wait(0.1); } await ctx.wait(0.9); G.ready(); await ctx.wait(0.9); } // the game starts again here
 
   // the lighthouses go down, the sky darkens far away, and the view opens above the lock
@@ -37,7 +37,7 @@ export async function defend(ctx, xp, G) {
   const body = port ? 1.46 : 2.45, step = body * 1.6, chains = [], bits = [], q = V(), v = V(); let open = false, last = false, cuts = 0, soft = 1, lone = false, told = false, slow = 0, since = 0;
   /** two ways down, one on each side of the lock: never over our chain */
   const WAY = { l: [[[-22, -10], [-6, 22]], [[7, 5], [24, 23]], [[20.5, 20], [43, 34]], [[29.5, 34], [54.2, 54]]], r: [[[122, -10], [114, 20]], [[93, 5], [96, 23]], [[79.5, 20], [80, 36]], [[70.5, 34], [69.8, 54]]] };
-  const launch = (side, { n = 2, time = 5.4, rise = 0 } = {}) => { const c = new THREE.CatmullRomCurve3(WAY[side].map(([a, b], i) => P(a, b, 0.5).add(V(0, i === 3 ? 0 : rise, 0))), false, 'centripetal'), f = { side, c, len: c.getLength(), s: 0, t: 0, time: time * soft * (calm ? 1.35 : 1), n, at: [], B: [], jolt: 0 }; f.line = S.add(new Thread([[0, 0, 0], [1, 0, 0]], { ...RED, width: body * 0.05 })); f.line.k(0); for (let i = 0; i < n; i++) { const b = S.block({ kind: 'bad', heavy: 1, size: body / 1.16, pays: 5, seed: 31 + chains.length * 7 + i * 3 + cuts }); b.fade(0.999); f.B.push(b); } chains.push(f); ctx.sfx('open', { pitch: -4 }); return f; };
+  const launch = (side, { n = 2, time = 5.4, rise = 0 } = {}) => { const c = new THREE.CatmullRomCurve3(WAY[side].map(([a, b], i) => P(a, b, 0.5).add(V(0, i === 3 ? 0 : rise - (flat ? 0.75 : 0), 0))), false, 'centripetal'), f = { side, c, len: c.getLength(), s: 0, t: 0, time: time * soft * (calm ? 1.35 : 1), n, at: [], B: [], jolt: 0 }; f.line = S.add(new Thread([[0, 0, 0], [1, 0, 0]], { ...RED, width: body * 0.05 })); f.line.k(0); for (let i = 0; i < n; i++) { const b = S.block({ kind: 'bad', heavy: 1, size: body / 1.16, pays: 5, seed: 31 + chains.length * 7 + i * 3 + cuts }); b.fade(0.999); f.B.push(b); } chains.push(f); ctx.sfx('open', { pitch: -4 }); return f; };
   const toScreen = p => { ctx.stage.localToWorld(v.copy(p)).project(app.camera); return [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight]; };
   /** half a chain, on its way out: it drifts, turns grey and melts */
   const loose = (B, dir, k = 1) => { const m = V(); B.forEach(b => m.add(b.position)); m.divideScalar(B.length); const line = B.length > 1 ? S.add(new Thread(B.map(b => b.position), { ...RED, width: body * 0.05 })) : null; bits.push({ B, line, m, o: B.map(b => b.position.clone().sub(m)), v: dir, t: 0, spin: (dir.x < 0 ? 1 : -1) * 0.34 * k }); };
@@ -91,14 +91,14 @@ export async function defend(ctx, xp, G) {
   });
 
   // ---------- the lesson, then four waves ----------
-  const over = f => ctx.until(() => f.over), after = async f => { await over(f); soft = f.cut ? Math.max(0.82, soft * 0.94) : 1.25; }, obj = k => ui.objective(k && ctx.t(k), { icon: 'swipe', n: 3, of: 3 }); obj('o3'); open = true; const first = launch('l', { time: 5 }); first.stop = first.len * (port ? 0.87 : 0.66); let tt = -0.2, still = 0;
+  const over = f => ctx.until(() => f.over), after = async f => { await over(f); soft = f.cut ? Math.max(0.82, soft * 0.94) : 1.25; }, obj = k => ui.objective(k && ctx.t(k), { icon: 'swipe', n: 3, of: 3 }); obj('o3'); open = true; const first = launch('l', { time: 5 }); first.stop = first.len * (port ? 0.87 : flat ? 0.55 : 0.66); let tt = -0.2, still = 0;
   const show = ctx.on(dt => { // the hand shows the stroke every two seconds, until somebody does it
     if (first.over) { finger.show(damp(finger.material.uniforms.uK.value, 0, 14, dt)); if (!finger.visible) show(); return; } if (!target() || !ready()) return finger.show(0); still += dt; if (still > 15) { first.stop = 0; return finger.show(0); } if (hits.size) { if (still > 7) return slice(first, 0); tt = -1.2; return finger.show(0); }
     tt += dt; const k = (Math.max(0, tt) % 2) / 1.0, e = ease(clamp((k - 0.14) / 0.6)), [x0, y0, x1, y1] = gapOf(first), x = lerp(x0, x1, e), y = lerp(y0, y1, e); finger.position.fromArray(under(x, y)); finger.material.uniforms.uR.value = 58 / S.px(finger.position) * (app.touch ? 1.1 : 0.9); finger.press(clamp(k / 0.14) * clamp((0.92 - k) / 0.12)).show(tt < 0 ? 0 : clamp(k / 0.1) * clamp((1.1 - k) / 0.16)); if (k > 0.14 && k < 0.78) echo.push([x, y, ctx.time]);
   });
-  await after(first); if (!window.FAST) { await ctx.wait(0.55); await after(launch('r', { n: 2 })); await ctx.wait(0.4);
-  { const a = launch('l', { n: port ? 2 : 3 }); await Promise.race([ctx.wait(2.1), over(a).then(() => ctx.wait(0.35))]); const b = launch('r', { n: 2 }); await Promise.all([after(a), after(b)]); await ctx.wait(0.45); } }
-  if (!window.FAST) { const a = launch('l', { time: 5.8 }), b = launch('r', { time: 6.3 }); await Promise.all([over(a), over(b)]); } open = false; obj(null); await ctx.wait(0.8);
+  await after(first); await ctx.wait(0.55); await after(launch('r', { n: 2 })); await ctx.wait(0.4);
+  { const a = launch('l', { n: port ? 2 : 3 }); await Promise.race([ctx.wait(2.1), over(a).then(() => ctx.wait(0.35))]); const b = launch('r', { n: 2 }); await Promise.all([after(a), after(b)]); await ctx.wait(0.45); }
+  { const a = launch('l', { time: 5.8 }), b = launch('r', { time: 6.3 }); await Promise.all([over(a), over(b)]); } open = false; obj(null); await ctx.wait(0.8);
 
   // ---------- the heaviest one: nobody touches anything ----------
   await finale(); ctx.hint = null; ctx.onKey = null;

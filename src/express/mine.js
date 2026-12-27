@@ -15,14 +15,15 @@ export async function mine(ctx, xp) {
   const lid = k => { b.lid.position.x += 0.92 * k; b.lid.rotation.z -= 0.28 * k; }; go(ctx.tween(0.4, k => { b.open(1); lid(k); }, 'io')); await pearl.into(b, { dur: 0.75 }); go(ctx.tween(0.45, k => { b.open(1 - k); lid(1 - k); }, 'io').then(() => { ctx.sfx('tick', { pitch: 5 }); return ctx.tween(0.7, k => { b.tint('sys', k); b.clear(1 - k); b.lit(0.35 * Math.sin(k * Math.PI)); }, 'io'); })); await ctx.wait(0.75);
 
   // two chains side by side. The fingerprint of our block goes into the orange one by itself
-  P = S.board({ at: [0, flat ? 3.0 : 3.35, 0.6], tall: 61, wide: flat ? 60 : 66 }); P.look({ dur: 1.5, pitch: 0.10 });
+  const view = up => S.board({ at: [0, (flat ? 3.0 : 3.35) + up, 0.6], tall: 61, wide: flat ? 60 : 66 }); P = view(0); P.look({ dur: 1.5, pitch: 0.10 });
   const chain = (kind, first, x, o) => { const c = S.chain({ kind, axis: 'y', first, count: 1, max: 2, at: P([x[0], 77], [x[1], 83]), ...o }); c.blocks.forEach(q => { q.gone = 1; }); c.line.k(0); c.settle(); return c; }, A = chain('sys', 3000, [24.5, 43.5], {}), B = chain('btc', 1, [72.5, 64], { size: 1.86, gap: 0.4, numbers: false }), lift = V(0, 0.44, 0);
   const theirs = S.block({ kind: 'btc', size: 1.86, pays: 5, seed: 3 }); theirs.visible = false; theirs.position.copy(B.place(B.next)).add(lift);
-  go(ctx.move(b, A.place(A.next).add(lift), 1.3)); await ctx.wait(0.35); go(A.show(0.7)); A.wait(1); await ctx.wait(0.35); go(B.show(0.7)); await ctx.wait(0.2); go(S.enter(theirs)); B.wait(1); S.label(A.blocks[0], '', { side: 'b', text: 'Syscoin' }); S.label(B.blocks[0], '', { side: 'b', text: 'Bitcoin' }); ctx.sfx('open');
+  go(ctx.move(b, A.place(A.next).add(lift), 1.3)); await ctx.wait(0.35); go(A.show(0.7)); A.wait(1); await ctx.wait(0.35); go(B.show(0.7)); await ctx.wait(0.2); go(S.enter(theirs)); B.wait(1); S.label(A.blocks[0], '', { side: flat ? 'l' : 'b', text: 'Syscoin' }); S.label(B.blocks[0], '', { side: flat ? 'r' : 'b', text: 'Bitcoin' }); ctx.sfx('open');
   const sent = (async () => { await ctx.wait(1.5); const t = await S.peel(b, { seed: 7, size: 0.95, z: 0.7, dur: 0.6 }), p0 = t.position.clone(), p1 = theirs.slot(), m = p0.clone().lerp(p1, 0.5).add(V(0, 0.7, 0.9)), q = new THREE.QuadraticBezierCurve3(p0, m, p1); ctx.sfx('whoosh', { d: 0.5 }); await ctx.tween(1.0, k => { q.getPoint(k, t.position); t.scale.setScalar(1 - 0.5 * k * k); theirs.card('sys', 7, Math.max(0, k * 6 - 5)); }, 'io'); t.visible = false; ctx.sfx('good'); await ctx.tween(0.4, k => theirs.lit(0.4 * Math.sin(k * Math.PI))); })();
   await ctx.say('a2'); await sent;
 
-  // the strike
+  // the strike. On a wide screen the picture comes down a little: the hammer hangs below the words, never behind them
+  if (!ctx.portrait) view(flat ? 1.15 : 0.75).look({ dur: 0.9, pitch: 0.10 });
   const ham = S.hammer({ size: 0.95 }), top = theirs.position.clone().add(V(0, 0.83, 0)); ham.rotation.y = Math.PI; const at = top.clone().add(V(0.05, 0.94, 0)); ham.position.copy(at).y += 2.4; ctx.sfx('whoosh', { d: 0.4 }); go(ctx.tween(0.55, k => { ham.position.copy(at).y += 2.4 * (1 - k); }, 'out')); await ctx.wait(0.35);
   const off = xp.helped(ctx); await S.strike(theirs, { key: 'o1', miss: 'miss', r: 1.42, delay: 3.4, onMiss: () => go(ham.strike(top, null, { soft: true })) }); off(); ctx.ui.unsay?.(); xp.buzz(18);
   let done; ham.rest = null; await ham.strike(top, () => {
@@ -35,7 +36,7 @@ export async function mine(ctx, xp) {
     // both hooks close in the same instant, and the same light runs down the two chains
     ctx.sfx('ring', { pitch: 5 }); go(ctx.tween(1, k => b.lit(0.7 * (1 - k)), 'out')); go(ctx.wait(0.3).then(() => { ctx.sfx('lock'); return ctx.tween(1, k => { for (const q of [A.blocks[0], B.blocks[0]]) q.lit(0.6 * (1 - k)); }, 'out'); })); await Promise.all([A.hook(b, { slide: false, dur: 0.42 }), B.hook(theirs, { slide: false, dur: 0.42, sound: 'ring' })]);
   }
-  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 94], [54, 100])); ctx.glee(0.5); await done; go(S.leave(ham)); await ctx.wait(0.7); await ctx.say('a3'); S.unlabel();
+  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 94], [54, 100])); ctx.glee(0.5); await done; go(S.leave(ham)); if (!ctx.portrait) P.look({ dur: 1.0, pitch: 0.10 }); await ctx.wait(0.7); await ctx.say('a3'); S.unlabel();
 }
 /** one fine ring that opens from a point and is gone, always as thin on the screen, with a breath of light in its middle */
 export function ring(c, parent, at, r0, r1, wait = 0, { color = '#ffffff', core = 0.7, dur = 0.7, px = 1.6 } = {}) {
