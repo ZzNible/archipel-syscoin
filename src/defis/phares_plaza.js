@@ -68,7 +68,7 @@ export function plaza(g, { on = {}, dwell = 0.4 } = {}) {
   };
   const drop = T => { const b = T.b; if (!b) return; T.b = null; const y = b.position.y, f0 = b.u.uFade.value; go(g.tween(0.35, k => { b.fade(Math.max(k, f0)); b.position.y = y - 0.8 * k; }).then(() => { b.removeFromParent(); b.dispose(); })); };
   /** the block takes its place in the chain, locked or not, and the next one comes */
-  S.pass = next => { S.sealed = true; if (S.twin) drop(S.twin); const r = ring; if (r) go(g.wait(0.1).then(() => { for (const m of [r.m, r.clasp.material]) m.transparent = true; return g.tween(0.3, k => { r.m.opacity = r.clasp.material.opacity = 1 - k; }); }).then(() => { r.visible = false; })); rays.forEach(q => { q.on = 0; }); next(); };
+  S.pass = next => { S.sealed = true; if (S.twin) drop(S.twin); const r = ring; if (r) go(g.wait(0.1).then(() => g.tween(0.3, k => r.fade(k)))); rays.forEach(q => { q.on = 0; }); next(); };
   /** the clasp clicks, and the mint runs down to every block that was waiting for a lock */
   S.lock = all => { S.sealed = true; const r = ring, b = S.block; go(g.tween(0.12, k => r.clip(1.5 - 0.5 * k), 'in')); g.sfx('lock'); g.cam.shake(0.25); go(wave(g, r, V(0, 0, 0), r.R, r.R * (all ? 2.6 : 2.0), true)); app.post?.pulse?.(app.reduced ? 0.2 : all ? 0.45 : 0.3, g.world(S.sky, V(0, 0, 0))); S.flare = 1;
     [...A.blocks].reverse().forEach((q, j) => { if (!q.safe) { q.safe = 1; go(g.wait(j * 0.1).then(() => g.tween(0.4, k => { q.mint(k); q.lit((q === b ? 0.9 : 0.6) * (1 - k)); }, 'out'))); } }); };

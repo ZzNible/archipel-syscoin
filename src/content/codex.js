@@ -104,8 +104,8 @@ export const CODEX = {
   },
   chainlock: {
     cat: 'sentries', isle: 'phares', status: 'mainnet', src: DOC + 'architecture/core#proof-of-work-and-finality',
-    fr: { t: 'Verrou (ChainLock)', d: 'Une protection que les Sentries posent sur un bloc, un anneau vert dans le jeu. Tout ce qui est dessous est protégé aussi : une branche qui l’effacerait est refusée, même plus lourde.', x: 'Un bloc sur cinq en reçoit un. Notre paiement est dans le bloc 3 001 : le verrou du 3 005 le couvre. Les Sentries commencent à signer le 3 005 quand le bloc 3 010 arrive. Pour la tempête, le jeu simplifie : en vrai, les blocs 3 006 à 3 010 seraient déjà posés.' },
-    en: { t: 'Lock (ChainLock)', d: 'A protection that Sentries put on a block, shown as a green ring in the game. Everything below is protected too: a branch that would erase it is refused, even a heavier one.', x: 'One block in five gets one. Our payment is in block 3,001, and the lock on 3,005 covers it. The Sentries start signing 3,005 when block 3,010 arrives. For the storm, the game simplifies: in reality, blocks 3,006 to 3,010 would already be there.' },
+    fr: { t: 'Verrou (ChainLock)', d: 'Une protection que les Sentries posent sur un bloc, un anneau vert dans le jeu. Les blocs d’avant sont protégés aussi : une branche qui les effacerait est refusée, même plus lourde.', x: 'Un bloc sur cinq en reçoit un. Notre paiement est dans le bloc 3 001 : le verrou du 3 005 le couvre. Les Sentries commencent à signer le 3 005 quand le bloc 3 010 arrive. Pour la tempête, le jeu simplifie : en vrai, les blocs 3 006 à 3 010 seraient déjà posés.' },
+    en: { t: 'Lock (ChainLock)', d: 'A protection that Sentries put on a block, shown as a green ring in the game. The blocks before it are protected too: a branch that would erase them is refused, even a heavier one.', x: 'One block in five gets one. Our payment is in block 3,001, and the lock on 3,005 covers it. The Sentries start signing 3,005 when block 3,010 arrives. For the storm, the game simplifies: in reality, blocks 3,006 to 3,010 would already be there.' },
   },
   finality: {
     cat: 'sentries', isle: 'phares', status: 'mainnet', src: DOC + 'tech/finality',
@@ -153,8 +153,8 @@ export const CODEX = {
   },
   contract: {
     cat: 'base', isle: 'jumeaux', status: 'timeless', src: DOC + 'intro/nutshell',
-    fr: { t: 'Contrat (smart contract)', d: 'Un programme posé sur la chaîne, qui applique sa règle à la lettre, comme un distributeur automatique. Au jardin de Pali, il laisse passer 80 et refuse 120.', x: 'Il applique aussi une règle mal écrite, sans discuter. Pour vérifier un jour un paiement en bitcoins, il lui faudra plus que le [[btcc|repère]] : la preuve que ce paiement est bien dans un bloc Bitcoin, et assez de blocs au-dessus.' },
-    en: { t: 'Contract (smart contract)', d: 'A program placed on the chain that applies its rule to the letter, like a vending machine. In Pali’s garden, it lets 80 through and refuses 120.', x: 'It also applies a badly written rule, without arguing. To check a bitcoin payment one day, it will need more than the [[btcc|landmark]]: proof that the payment really is in a Bitcoin block, and enough blocks on top of it.' },
+    fr: { t: 'Contrat (smart contract)', d: 'Un programme posé sur la chaîne, qui applique sa règle à la lettre, comme un distributeur automatique. Au jardin de Pali, il laisse passer 80 et refuse 120.', x: 'Il applique aussi une règle mal écrite, sans discuter. Pour vérifier un jour un paiement en bitcoins, il lui faudra plus que le [[btcc|repère]] : la preuve que ce paiement est bien dans un bloc Bitcoin, et assez de blocs après lui.' },
+    en: { t: 'Contract (smart contract)', d: 'A program placed on the chain that applies its rule to the letter, like a vending machine. In Pali’s garden, it lets 80 through and refuses 120.', x: 'It also applies a badly written rule, without arguing. To check a bitcoin payment one day, it will need more than the [[btcc|landmark]]: proof that the payment really is in a Bitcoin block, and enough blocks after it.' },
   },
   commitment: {
     cat: 'base', isle: 'jumeaux', status: 'timeless', src: DOC + 'reference/glossary',

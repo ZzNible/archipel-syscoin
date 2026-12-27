@@ -56,7 +56,7 @@ async function play(ctx) {
   ham.position.copy(above(3006)); ctx.sfx('whoosh', { d: 0.4 }); go(S.enter(ham)); come(); A.wait(1); await say('p8'); const N = 4, time = 3.2, work = [];
   await hold(S, above(3006), { key: 'o4', miss: 'e3', time, onTick(k) { while (work.length < N && k * time >= work.length * 0.8 + 0.04) { const i = 3006 + work.length, a = (ham.rest ||= ham.position.clone()); work.push(ham.strike(top(i), () => { ctx.sfx('hammer'); ctx.cam.shake(0.18); a.copy(above(Math.min(3009, i + 1))); nx = i + 1; const g = ghost; if (i < 3009) go(ctx.wait(0.4).then(come)); go(A.hook(g, { slide: false, dur: 0.14 })); if (i < 3009) A.wait(1); }, { back: i < 3009 })); } } });
   await work.at(-1); go(S.leave(ham)); await say('p9'); E.stormTarget = 0; ctx.sfx('open'); go(ctx.tween(1.4, k => rain.set(1 - k))); for (const i of two) T[i].set(1);
-  go((async () => { await ctx.wait(0.25); go(ctx.tween(0.5, k => { old.m.transparent = old.clasp.material.transparent = true; old.m.opacity = old.clasp.material.opacity = 1 - k; })); goal = 1; const b = await A.push({ seed: 3010 }, { from: port ? [0, 2.4, 0] : [2.4, 2.0, 0] }); await shut(S, A, b); await run(S, A, b, 5); })()); await ctx.wait(0.7); await say('p10');
+  go((async () => { await ctx.wait(0.25); go(ctx.tween(0.5, k => old.fade(k))); goal = 1; const b = await A.push({ seed: 3010 }, { from: port ? [0, 2.4, 0] : [2.4, 2.0, 0] }); await shut(S, A, b); await run(S, A, b, 5); })()); await ctx.wait(0.7); await say('p10');
 
   // 5. tomorrow: the same lock, made of fingerprints
   T.forEach((_, i) => L.rise(i, false)); goal = 0; go(ctx.tween(0.7, k => { for (const b of A.blocks) b.gone = k; A.line.k(1 - k); }).then(() => { A.visible = more.visible = false; }));
