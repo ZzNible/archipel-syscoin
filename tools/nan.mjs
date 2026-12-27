@@ -1,6 +1,6 @@
 // counts invalid pixels in the raw 3D picture while flying behind the ship. node tools/nan.mjs <html in dist> [seconds]
 import { createRequire } from 'node:module'; import path from 'node:path'; import { slot } from './slot.mjs'; await slot(); let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => { if (/error|guard/i.test(m.text())) console.log('>', m.text().slice(0, 300)); });
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] }), p = await (await b.newContext({ viewport: { width: 480, height: 270 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => { if (/error|guard/i.test(m.text())) console.log('>', m.text().slice(0, 300)); });
 await p.goto('file://' + path.resolve('dist/' + process.argv[2]) + '?test=1&q=high&lang=fr'); await p.waitForFunction('window.__game?.clock', null, { timeout: 90000 }); await p.waitForTimeout(600);
 const r = await p.evaluate(async secs => {
   const g = __game, P = g.post, W = ms => new Promise(r => setTimeout(r, ms)); g.ui.hideTitle(); g.fly?.(); await W(300);
