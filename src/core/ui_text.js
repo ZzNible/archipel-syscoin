@@ -1,8 +1,8 @@
 // Text helpers shared by the interface modules.
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-/** **bold** and [[codexId|text]] are the only markup allowed in texts */
-export const rich = s => esc(s).replace(/ ([:;!?»])/g, '\u00a0$1').replace(/(\d) (?=\d{3}(?!\d)|(?:SYS|zkSYS|Mio|MiB|min|octets|bytes)\b)/g, '$1\u00a0').replace(/« /g, '«\u00a0').replace(/[\wÀ-ÿ]+(?:-t)?-(?:ils?|elles?|on|tu|je|la|les?|y|ci|là)(?![\wÀ-ÿ-])/g, '<nobr>$&</nobr>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[\[([\w-]+)\|(.+?)\]\]([,.;:)»]*)/g, (m, id, l, p) => { const b = `<button class="term" data-term="${id}">${l}</button>`; return p ? `<span class="nw">${b}${p}</span>` : b; });
-export const plain = s => String(s).replace(/\*\*/g, '').replace(/\[\[[\w-]+\|(.+?)\]\]/g, '$1');
+/** **bold**, **blue:bold in that color** and [[codexId|text]] are the only markup allowed in texts */
+export const rich = s => esc(s).replace(/ ([:;!?»])/g, '\u00a0$1').replace(/(\d) (?=\d{3}(?!\d)|(?:SYS|zkSYS|Mio|MiB|min|octets|bytes)\b)/g, '$1\u00a0').replace(/« /g, '«\u00a0').replace(/[\wÀ-ÿ]+(?:-t)?-(?:ils?|elles?|on|tu|je|la|les?|y|ci|là)(?![\wÀ-ÿ-])/g, '<nobr>$&</nobr>').replace(/\*\*(blue|orange|red):(.+?)\*\*/g, '<b class="c-$1">$2</b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[\[([\w-]+)\|(.+?)\]\]([,.;:)»]*)/g, (m, id, l, p) => { const b = `<button class="term" data-term="${id}">${l}</button>`; return p ? `<span class="nw">${b}${p}</span>` : b; });
+export const plain = s => String(s).replace(/\*\*((blue|orange|red):)?/g, '').replace(/\[\[[\w-]+\|(.+?)\]\]/g, '$1');
 /** a sentence without links nor bold, for the inside of a button */
 export const line = s => rich(plain(s));
 /** 'text with {n}' filled from an object */

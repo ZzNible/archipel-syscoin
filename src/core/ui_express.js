@@ -33,14 +33,14 @@ export const Express = {
   /** with the keyboard, the chain that will be struck wears a brass frame */
   xpAim(T, ox = 0, oy = 0) { let e = this.$('#xa'); if (!T) { if (e && !e.hidden) e.hidden = true; return; } if (!e) { e = document.createElement('div'); e.id = 'xa'; this.el.append(e); } const q = T[0].at[T[1]], s = q[3] * 1.7; e.hidden = false; e.style.cssText = `width:${s.toFixed(0)}px;height:${s.toFixed(0)}px;transform:translate(${(q[0] + ox - s / 2).toFixed(1)}px,${(q[1] + oy - s / 2).toFixed(1)}px)`; },
 
-  /** the last card. R: { time, best, first, still } */
+  /** the last card. R: { time, best, first, still, back: coming back to it from another card } */
   xpEnd(R) {
     const X = this.X, L = this.L, A = this.app, known = A.doneCount() > 0 || A.progress.seenIntro, quick = R.time < 180, main = A.embed ? `${this.fullLink('', 'btn main')}${icon('sail')}<span><b>${X.full}</b><small>${X.fullD}</small></span></a>` : `<button class="btn main" data-x="full" data-snd="page" data-af>${icon('sail')}<span><b>${known ? L.resume : X.full}</b><small>${known && !A.allDone() ? fill(L.resumeSub, { isle: this.name(A.nextKey()) }) : known ? L.endSub : X.fullD}</small></span></button>`;
     const c = this.card(`<div class="rays"></div><div class="xg">${gem()}</div><p class="kick">${X.kick}</p><h2>${X.end}</h2><p class="rule">${R.still ? `${X.why} <b>${X.zero}</b>` : X.why}</p>
       <div class="foot"><p class="nq">${X.tease}</p>${main}<button class="btn ghost" data-x="share">${icon('share')}<span>${X.share}</span></button></div>
       ${quick ? `<p class="xt">${icon('clock')}<span>${fill(X.time, { t: `<b>${this.span(R.time)}</b>` })}${!R.first && R.best < R.time ? `, ${fill(X.best, { t: this.span(R.best) })}` : ''}</span></p>` : ''}<ul class="pts">${X.pts.map((p, i) => `<li style="--i:${i}"><i>${icon('check')}</i><span>${rich(p)}</span></li>`).join('')}</ul><p class="xn">${X.note}</p>
       <div class="outs"><button class="btn line" data-x="again">${X.again}</button>${this.voice ? `<button class="btn line" data-x="voice" data-snd="page">${X.voice}</button>` : ''}${A.embed ? '' : `<button class="btn line" data-x="home" data-esc>${L.close}</button>`}</div>`, { close: false, cls: 'mid xe quiet' });
-    this.settle(c); A.audio?.play('medal', { rank: 3 }); setTimeout(() => { if (c.isConnected && !c.classList.contains('bye')) this.sparkle(c.querySelector('.xg'), 16); }, 380);
+    this.settle(c); if (!R.back) { A.audio?.play('medal', { rank: 3 }); setTimeout(() => { if (c.isConnected && !c.classList.contains('bye')) this.sparkle(c.querySelector('.xg'), 16); }, 380); }
     c.addEventListener('click', e => {
       const b = e.target.closest('[data-x]'), x = b?.dataset.x; if (!x) return; if (x === 'share') return this.xpShare(R, b); if (x === 'voice') return this.voice(() => this.xpEnd({ ...R, back: true }), 'express');
       this.closeCard(); if (x === 'again') return A.express.start(1); A.dropHash(); if (x === 'full') A.begin(); else A.home();
