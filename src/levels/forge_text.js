@@ -4,9 +4,9 @@ export const text = {
     _name: 'La Forge',
     _teach: 'Signer un paiement, remplir un bloc, l’accrocher à la chaîne.',
     _question: 'Comment un paiement entre-t-il dans la chaîne ?',
-    _answer: 'Dans un bloc, accroché à la chaîne par un énorme calcul. Pour effacer le paiement, il faudrait refaire ce calcul.',
+    _answer: 'Dans un bloc, accroché à la chaîne par un énorme calcul.',
 
-    _points: ['Ta signature montre que le paiement vient de toi.', 'Un énorme calcul accroche chaque bloc à la chaîne.', 'Le calcul fait pour Bitcoin peut aussi protéger Syscoin.'],
+    _points: ['Ta signature montre que le paiement vient de toi.', 'Pour effacer le paiement, il faudrait refaire ce calcul.', 'Le calcul fait pour Bitcoin peut aussi protéger Syscoin.'],
     _next: 'Et si deux mineurs accrochent chacun un bloc en même temps ?',
     _w1: 'Signature, blocs et minage fusionné : tout tourne aujourd’hui.',
 
@@ -44,9 +44,9 @@ export const text = {
     _name: 'The Forge',
     _teach: 'Sign a payment, fill a block, hook it to the chain.',
     _question: 'How does a payment get into the chain?',
-    _answer: 'Inside a block, hooked to the chain by a huge computation. Erasing the payment would mean redoing that computation.',
+    _answer: 'Inside a block, hooked to the chain by a huge computation.',
 
-    _points: ['Your signature shows that the payment comes from you.', 'A huge computation hooks each block to the chain.', 'The computation done for Bitcoin can also protect Syscoin.'],
+    _points: ['Your signature shows that the payment comes from you.', 'Erasing the payment would mean redoing that computation.', 'The computation done for Bitcoin can also protect Syscoin.'],
     _next: 'What if two miners each hook on a block at the same time?',
     _w1: 'Signatures, blocks and merged mining: all of it runs today.',
 

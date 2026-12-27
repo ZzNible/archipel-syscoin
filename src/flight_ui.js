@@ -34,7 +34,7 @@ export class Hud {
   way() {
     const A = this.app, F = A.flight, P = A.player, w = this.$('.fl-way'), box = P.auto?.key ? null : F.mail.target, on = !!this._on && !F.race.on && !!(P.auto?.key || box || !A.allDone()); w.nextElementSibling.hidden = !!F.race.on; /* no map in the middle of a race */ if (w.hidden === on) { w.hidden = !on; this._w = null; } if (!on) return;
     const k = P.auto?.key || F.mail.load?.to || A.nextKey(), p = box || A.world.isles[k].pos, x = p.x - P.pos.x, z = p.z - P.pos.z, d = Math.hypot(x, z), m = d < 1000 ? `${Math.round(d / 5) * 5}\u00a0m` : `${(d / 1000).toFixed(1)}\u00a0km`, turn = Math.round((Math.atan2(z, x) - Math.atan2(Math.cos(P.yaw), Math.sin(P.yaw))) * DEG - 90), S = this._w ||= {};
-    if (S.k !== k) { S.k = k; w.querySelector('b').textContent = F.isle(k); S.a = null; } if (S.m !== m) { S.m = m; w.querySelector('span').textContent = m; } if (S.turn !== turn) { S.turn = turn; w.firstChild.style.transform = `rotate(${turn}deg)`; }
+    if (S.k !== k) { S.k = k; w.querySelector('b').textContent = F.isle(k).replace(/^The /, ''); /* room for the longest name */ S.a = null; } if (S.m !== m) { S.m = m; w.querySelector('span').textContent = m; } if (S.turn !== turn) { S.turn = turn; w.firstChild.style.transform = `rotate(${turn}deg)`; }
     const a = !!P.auto; if (S.a !== a) { S.a = a; const b = w.lastChild; b.setAttribute('aria-pressed', a); b.setAttribute('aria-label', `${a ? this.ui.L.heading : this.ui.L.autopilot}${this.ui.colon}${this.ui.the(k)}`); }
   }
   /** the autopilot: the same button takes the helm and gives it back */

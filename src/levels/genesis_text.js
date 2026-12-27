@@ -4,7 +4,7 @@ export const text = {
     _name: 'La Serre Genesis',
     _teach: 'Calculer à côté de la chaîne, puis vérifier sans tout refaire.',
     _question: 'Comment servir des milliers d’applications ?',
-    _answer: 'En calculant à côté de la chaîne. Une preuve permet ensuite de vérifier sans tout refaire.',
+    _answer: 'En calculant à côté de la chaîne : une preuve suffit pour vérifier.',
 
     _points: ['Les paiements se traitent par lots, à côté de la chaîne.', 'Les données du lot sont publiées, chacun peut les lire.', 'Une preuve se vérifie sans refaire le calcul.'],
     _next: 'Et si quelqu’un paie en bitcoins, Syscoin peut-il le voir ?',
@@ -46,7 +46,7 @@ export const text = {
     _name: 'The Genesis Greenhouse',
     _teach: 'Compute next to the chain, then check without redoing it all.',
     _question: 'How can one chain serve thousands of applications?',
-    _answer: 'By computing next to the chain. A proof then makes it possible to check without redoing it all.',
+    _answer: 'By computing next to the chain: one proof is enough to check.',
 
     _points: ['Payments are handled in batches, next to the chain.', 'The batch’s data is published, and anyone can read it.', 'A proof can be checked without redoing the computation.'],
     _next: 'And if someone pays in bitcoin, can Syscoin see it?',
