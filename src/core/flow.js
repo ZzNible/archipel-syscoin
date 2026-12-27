@@ -24,7 +24,7 @@ export class Rig {
   fit() { const a = this.app.camera.aspect, r = Math.max(1, 1.34 / a); const lens = Math.min(1.42, r), back = Math.min(2.1, r / lens), k = this.fitK; return { lens: 1 + (lens - 1) * k, back: 1 + (back - 1) * k }; }
   /** camera position that shows a box of w x h metres centred on `at`, whatever the shape of the screen */
   solve({ at, w, h, yaw = 0, pitch = 0.22, fov = 40, portrait }) { const a = this.app.camera.aspect; if (a < 0.95 && portrait) ({ at, w, h, yaw, pitch, fov } = { at, w, h, yaw, pitch, fov, ...portrait }); const t = Math.tan(fov * Math.PI / 360), d = Math.max(h / (2 * t * (a < 0.95 ? 0.6 : 0.74)), w / (2 * t * a * 0.92)); return { look: V(at), pos: V(at).add(new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d)), fov }; }
-  refit() { if (this.framed && !this.busy) { const f = this.solve(this.framed); this.pos.copy(f.pos); this.look.copy(f.look); this.fov = f.fov; } }
+  refit() { if (this.framed && !this.busy) { const f = this.framed.solve?.() || this.solve(this.framed); this.pos.copy(f.pos); this.look.copy(f.look); this.fov = f.fov; } }
   apply(dt, t) {
     folk.reduced = !!this.app.reduced;
     const cam = this.app.camera, { lens, back } = this.fit(), p = this.pos.clone(), l = this.look.clone(); if (this.follow) this.follow(p, l, dt);
@@ -35,7 +35,8 @@ export class Rig {
     p.addScaledVector(right, (this.par.x * 0.028 + Math.sin(t * 0.31) * 0.0065 + Math.sin(t * 0.83 + 1.7) * 0.0016) * d * k); p.y += (this.par.y * 0.016 + Math.sin(t * 0.43) * 0.0045 + Math.sin(t * 1.07) * 0.0011) * d * k; l.addScaledVector(right, Math.sin(t * 0.57 + 0.6) * 0.0012 * d * k); // a camera held by somebody who breathes
     if (this.shakeK > 0.001) { const s = this.shakeK * (this.app.reduced ? 0.15 : 1), w = t * 38; p.addScaledVector(right, (Math.sin(w) + Math.sin(w * 1.7 + 2) * 0.5) * 0.3 * s); p.y += (Math.sin(w * 1.23 + 1) + Math.sin(w * 2.1) * 0.5) * 0.3 * s; this.shakeK *= Math.exp(-5 * dt); }
     cam.position.copy(p); cam.up.set(0, 1, 0); cam.lookAt(l); const f = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.fov) / 2) * lens) * 180 / Math.PI; cam.fov = f;
-    const want = this.app.ui.viewShift(); this.shift = damp(this.shift, want, 4, dt); const w = innerWidth, h = innerHeight; if (this.shift > 0.004) cam.setViewOffset(w, h, 0, this.shift * h, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix();
+    const want = this.framed?.safe ? 0 : this.app.ui.viewShift(); // a shot made by the lesson kit already leaves room for the caption
+    this.shift = damp(this.shift, want, 4, dt); const w = innerWidth, h = innerHeight; if (this.shift > 0.004) cam.setViewOffset(w, h, 0, this.shift * h, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix();
   }
 }
 
