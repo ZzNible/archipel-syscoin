@@ -29,9 +29,9 @@ const at = (T, k) => { let i = 1; while (i < T.length - 1 && k > T[i][0]) i++; c
 class Forge {
   constructor(g) {
     const S = this.S = stage(g), port = this.port = g.portrait, flat = this.flat = !port && innerHeight < 480; this.g = g; this.kiln = g.isle.landmark; this.spare = []; this.n = 0; this.t = 0; this.hit = 9; this.from = 1; this.tall = 2999;
-    const P = this.P = S.board({ at: port ? [0, 3.7, 0.8] : [5.4, 3.05, 0.8], tall: 76, wide: 92 }), a = port ? 0.86 : 1.15, b = port ? 1.0 : 1.34;
+    const P = this.P = S.board({ at: port ? [0, 3.7, 0.8] : [5.4, 3.05, 0.8], tall: 76, wide: 92 }), a = port ? 0.86 : flat ? 1.05 : 1.15, b = port ? 1.0 : flat ? 1.2 : 1.34;
     this.home = P([50, 60], [50, 53]); this.R = 1.88; this.dial = S.add(new Swing(this.R, SWING + 0.09)); this.dial.position.copy(this.home); this.dial.draw(0); this.top = this.home.clone().add(V(0, SIDE / 2, 0)); this.lift = port ? 0.46 : 0.5; this.under = this.home.clone().add(V(0, -this.R - P.m(port ? 50 : 48), 0));
-    const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
+    const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: flat ? 0.34 : 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
     this.sys = row('sys', a, 17, 20, port ? 205 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 205 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
     this.wing = ['#4c97ff', '#ff9a3c'].map(color => { const l = S.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color, width: 0.05, tail: 0.5 })); l.k(0); return l; });
     this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.12 : 0.5; this.ham.position.copy(this.top).y += this.lift; g.on(dt => this.tick(dt));
@@ -45,12 +45,12 @@ class Forge {
   /** the next block comes forward from the light */
   async next(wait = 0) { if (wait) await this.g.wait(wait); const b = this.cur = this.block(), a = V(0, 0.25, -4.2); b.number(this.S.num(this.tall)); b.live = false; b.fade(0.99); await this.g.tween(0.2, k => { b.position.copy(this.home).addScaledVector(a, 1 - k); b.scale.setScalar(0.72 + 0.28 * k); b.fade(0.99 * (1 - k)); if (k > 0.8) b.live = true; }, 'out'); }
   /** the hammer falls. q: 2 both chains, 1 the blue one, 0 none */
-  strike(q, a) { const b = this.cur, g = this.g; this.cur = null; if (q) this.tall++; this.from = this.height; this.hit = 0; this.dial.mark(a, q); return quiet(g.wait(0.05).then(() => { b.lit(0.9); if (!q) return this.lose(b); this.kiln.blow?.(q * 0.45); const twin = q > 1 ? this.block() : null; if (twin) { twin.position.copy(this.home).z -= 0.06; twin.tint('btc', 1); twin.clear(0); } this.fly(b, this.sys, -1, twin ? 0.9 : 0.5); if (twin) this.fly(twin, this.btc, 1, 0.9); })); }
+  strike(q, a) { const b = this.cur, g = this.g; this.cur = null; if (q) this.tall++; this.from = this.height; this.hit = 0; this.dial.mark(a, q); return quiet(g.wait(0.05).then(() => { b.lit(0.9); if (!q) return this.lose(b); this.kiln.blow?.(q * 0.45); const twin = q > 1 ? this.block() : null; if (twin) { twin.position.copy(this.home).z -= 0.4; twin.tint('btc', 1); twin.clear(0); } this.fly(b, this.sys, -1, twin ? 0.9 : 0.5); if (twin) this.fly(twin, this.btc, 1, 0.9); })); }
   /** leaves the middle, follows one wide curve, and hooks to the end of its chain while the chain goes down by one */
   fly(b, c, s, light) {
-    const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 0.95, end.y + 0.35, a.z + 0.7) : V(a.x + s * 1.9, end.y + 1.0, a.z + 0.5), curve = new THREE.QuadraticBezierCurve3(a.add(V(light > 0.6 ? s * 0.3 : 0, 0, 0)), m, end), l = this.wing[blue ? 0 : 1], still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i); l.set(curve.getSpacedPoints(8));
+    const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 0.95, end.y + 0.35, a.z + 0.7) : V(a.x + s * 1.9, end.y + 1.0, a.z + 0.5), curve = new THREE.QuadraticBezierCurve3(a.add(V(light > 0.6 ? s * 0.3 : 0, 0, blue ? 0 : -0.4)), m, end), l = this.wing[blue ? 0 : 1], still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i); l.set(curve.getSpacedPoints(8));
     quiet(g.tween(0.14, k => { old.gone = k; }, 'lin').then(() => { c.blocks.splice(c.blocks.indexOf(old), 1); this.drop(old); }));
-    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * Math.sqrt(k)); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 7); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - 0.6); l.k(light * (1 - t * t)); }, t => 1 - (1 - t) ** 2.2).then(() => {
+    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * Math.sqrt(k)); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 10); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - 0.6); l.k(light * (1 - t * t)); }, t => 1 - (1 - t) ** 2.2).then(() => {
       b.free = false; b.rotation.z = 0; g.sfx('drop'); this.on?.(blue ? 'sys' : 'btc'); return g.tween(0.34, k => { b.lit(0.5 * (1 - k)); c.line.pulse(1 - k); }, 'out'); }).then(() => c.line.pulse(-1)));
   }
   /** a computation that does not count: grey glass, it tilts and sinks out of sight */
@@ -63,7 +63,7 @@ class Forge {
 export const defi = {
   id: 'forge', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [7000, 17500, 32000], text,
   async setup(g) {
-    const F = g.F = new Forge(g), S = F.S; S.calm(); S.steps = 0; g.burst = g.ring = () => {}; g.messages({ port: 78, wide: 'low', flat: 'low' });
+    const F = g.F = new Forge(g), S = F.S; S.calm(); S.steps = 0; g.burst = g.ring = () => {}; g.messages({ port: 78, wide: 'low', flat: 'side' });
     const T = g.dial = { c: 0, s: START, e: 0, b: START * HEART[0], n: -SWING, v: 0 }; F.dial.set(T.n, 0, T, 0, 0, 0); g.count = { sys: 0, btc: 0 }; g.signs = [F.sys, F.btc].map(c => g.tag(V(c.at.x, c.floor, c.at.z), `${g.t(c.kind)} 0`, { cls: `num ${c.kind}`, side: 'down', line: false }));
     F.on = k => { g.count[k]++; g.signs[k === 'sys' ? 0 : 1].set(`${g.t(k)} ${g.count[k]}`); };
     quiet(F.sys.show(0.7)); quiet(F.btc.show(0.7)); F.P.look({ dur: 1.5, pitch: 0.1, fov: 22, area: F.look }); quiet(F.next()); quiet(g.wait(0.5).then(() => g.tween(0.7, k => F.dial.draw(k), 'io')));
