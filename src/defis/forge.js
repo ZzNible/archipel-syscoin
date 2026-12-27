@@ -61,7 +61,7 @@ class Forge {
 }
 
 export const defi = {
-  id: 'forge', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [11000, 25000, 36000], text,
+  id: 'forge', status: 'mainnet', seconds: 70, gesture: 'tap', medals: [10000, 25000, 36000], text,
   async setup(g) {
     const F = g.F = new Forge(g), S = F.S; S.calm(); S.steps = 0; g.burst = g.ring = () => {}; g.messages({ port: 78, wide: 'low', flat: 'side' });
     const T = g.dial = { c: 0, s: START, e: 0, b: START * HEART[0], n: -SWING, v: 0 }; F.dial.set(T.n, 0, T, 0, 0, 0); g.count = { sys: 0, btc: 0 }; g.signs = [F.sys, F.btc].map(c => g.tag(V(c.at.x, c.floor, c.at.z), `${g.t(c.kind)} 0`, { cls: `num ${c.kind}`, side: 'down', line: false }));
@@ -101,5 +101,5 @@ export const defi = {
     await g.until(() => !g.live); hand.show(0); F.dial.set(T.n, 0, T, 0, 0, 0);
   },
   /** the hammer rests, the dial closes: only the two chains stay, and light runs through them */
-  async end(g) { const { F } = g; F.over = true; quiet(g.tween(0.45, k => F.dial.show(1 - k), 'out')); if (F.cur) { const b = F.cur; F.cur = null; quiet(g.tween(0.45, k => { b.position.copy(F.home).z -= 4 * k; b.fade(k * 0.99); }, 'in')); } F.S.leave(F.ham); for (const c of [F.sys, F.btc]) quiet(g.tween(0.9, (k, t) => { c.line.pulse(k); c.blocks.forEach((b, i) => b.lit(0.7 * Math.sin(PI * clamp(t * 1.6 - i * 0.35)))); }, 'lin')); g.sfx('good'); await g.wait(1.1); },
+  async end(g) { const { F } = g; F.over = true; quiet(g.tween(0.45, k => F.dial.show(1 - k), 'out')); if (F.cur) { const b = F.cur; F.cur = null; quiet(g.tween(0.45, k => { b.position.copy(F.home).z -= 4 * k; b.fade(k); }, 'in').then(() => F.drop(b))); } F.S.leave(F.ham); for (const c of [F.sys, F.btc]) quiet(g.tween(0.9, (k, t) => { c.line.pulse(k); c.blocks.forEach((b, i) => b.lit(0.7 * Math.sin(PI * clamp(t * 1.6 - i * 0.35)))); }, 'lin')); g.sfx('good'); await g.wait(1.1); },
 };
