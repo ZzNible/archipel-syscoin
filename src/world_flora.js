@@ -94,7 +94,7 @@ export class Forest {
   /** now: quality 0..2 */
   update(cam, now) {
     if (!this.sets) return; let sum = '' + now; for (const S of this.sets) { const l = S.L[0].land; sum += l.visible && l.parent.visible ? 1 : 0; } if (sum === this.sum && Math.hypot(cam.x - this.eye.x, cam.z - this.eye.z) < 1.5) return; this.sum = sum; this.eye.copy(cam);
-    for (const S of this.sets) { const n = [0, 0, 0], a = S.tall ? [0, 26, 40][now] : [0, 14, 24][now], b = S.tall ? [18, 62, 130][now] : [10, 40, 80][now], end = S.tall ? 1e9 : [60, 130, 200][now]; for (const e of S.L) { if (!e.land.visible || !e.land.parent.visible) continue; const d = Math.hypot(cam.x - e.x, cam.z - e.z); if (d > end) continue; let q = d < a ? 2 : d < b ? 1 : 0; if (!S.q[q]) q = 1; for (const im of S.q[q]) { im.setMatrixAt(n[q], e.w); im.setColorAt(n[q], e.c); } n[q]++; }
+    for (const S of this.sets) { const n = [0, 0, 0], a = S.tall ? [0, 18, 34][now] : [0, 10, 20][now], b = S.tall ? [18, 52, 105][now] : [10, 34, 66][now], end = S.tall ? 1e9 : [60, 130, 200][now]; for (const e of S.L) { if (!e.land.visible || !e.land.parent.visible) continue; const d = Math.hypot(cam.x - e.x, cam.z - e.z); if (d > end) continue; let q = d < a ? 2 : d < b ? 1 : 0; if (!S.q[q]) q = 1; for (const im of S.q[q]) { im.setMatrixAt(n[q], e.w); im.setColorAt(n[q], e.c); } n[q]++; }
       S.q.forEach((M, q) => M?.forEach(im => { im.count = n[q]; im.visible = n[q] > 0; if (n[q]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } })); }
   }
 }
