@@ -19,15 +19,16 @@ export const Tags = {
   /**
    * obj: the object it follows, or pos in the space `space`. dy: height of its home above the object (world units), dx: shift in pixels.
    * o: { side: 'left' | 'right' | 'up' | 'down' (home beside the object instead of above), prio (number, the highest stay when there are too many), line: false (never a hairline) or true (always) }
+   * Returns a handle that belongs to the chapter: e, obj, pos, space, dx, dy, on, set(text), cls(classes), show(yes), remove(). What is known about its place on the screen is kept apart, in this.tags.
    */
   tag(obj, pos, space, text, cls = '', dx = 0, dy = 0, o = {}) {
     const e = document.createElement('div'), s = document.createElement('span'), i = document.createElement('i'), side = SIDE[o.side]; e.className = `tag ${cls}`; e.style.display = 'none'; s.innerHTML = rich(text); e.append(i, s); this.tagsEl.append(e);
-    const T = {
-      e, i, obj, pos, space, dx, dy, side, line: o.line, txt: text, on: true, stale: true, rank: o.prio ?? rank(cls), n: this._tn = (this._tn || 0) + 1, w: 0, h: 0, /** place held now, as a shift from its home */ at: null, ox: 0, oy: 0, lit: false, free: 0, held: 0,
-      set: t => { if (t === T.txt) return; T.txt = t; s.innerHTML = rich(t); T.stale = true; }, cls: c => { const n = `tag ${c}${T.lit ? ' on' : ''}`; if (e.className !== n) { e.className = n; T.rank = o.prio ?? rank(c); T.stale = true; } }, show: v => { T.on = v; },
-      remove: () => { if (!this.tags.delete(T)) return; if (this.calm || !T.lit) return e.remove(); e.classList.remove('on'); setTimeout(() => e.remove(), 200); },
+    const T = { e, i, side, line: o.line, txt: text, stale: true, rank: o.prio ?? rank(cls), n: this._tn = (this._tn || 0) + 1, w: 0, h: 0, /** place held now, as a shift from its home */ at: null, ox: 0, oy: 0, lit: false, free: 0, held: 0 };
+    const H = T.H = {
+      e, obj, pos, space, dx, dy, on: true, set: t => { if (t === T.txt) return; T.txt = t; s.innerHTML = rich(t); T.stale = true; }, show: v => { H.on = v; },
+      cls: c => { const n = `tag ${c}${T.lit ? ' on' : ''}`; if (e.className !== n) { e.className = n; T.rank = o.prio ?? rank(c); T.stale = true; } }, remove: () => { if (!this.tags.delete(T)) return; if (this.calm || !T.lit) return e.remove(); e.classList.remove('on'); setTimeout(() => e.remove(), 200); },
     };
-    this.tags.add(T); return T;
+    T.remove = H.remove; this.tags.add(T); return H;
   },
   /** the boxes that belong to the rest of the interface, measured a few times a second */
   walls() { const bare = this.el.classList.contains('cine'), R = this._walls = []; for (const e of this.el.querySelectorAll(bare ? '#dlg' : WALLS)) { const r = e.getBoundingClientRect(); if (r.width > 2 && r.height > 2) R.push({ l: r.left, r: r.right, t: r.top, b: r.bottom }); } return R; },
@@ -35,14 +36,14 @@ export const Tags = {
   layTags(cam) {
     const w = innerWidth, h = innerHeight, now = performance.now(), dt = Math.min(0.1, (now - (this._tt || now)) / 1000), L = []; this._tt = now; if (!this.tags.size) return; if (!this._walls || this.frame % 8 === 0) this.walls();
     for (const T of this.tags) {
-      let ok = T.on; if (ok && T.obj) for (let o = T.obj; o; o = o.parent) if (!o.visible) { ok = false; break; }
+      const H = T.H; let ok = H.on; if (ok && H.obj) for (let o = H.obj; o; o = o.parent) if (!o.visible) { ok = false; break; }
       if (ok) {
-        if (T.obj) T.obj.getWorldPosition(at); else at.copy(T.pos).applyMatrix4(T.space.matrixWorld); up.copy(at); at.y += T.dy * REACH; up.y += T.dy; at.project(cam); up.project(cam);
+        if (H.obj) H.obj.getWorldPosition(at); else at.copy(H.pos).applyMatrix4(H.space.matrixWorld); up.copy(at); at.y += H.dy * REACH; up.y += H.dy; at.project(cam); up.project(cam);
         if (at.z > 1 || Math.abs(at.x) > 1.1 || Math.abs(at.y) > 1.1) ok = false; else { T.ax = (at.x * 0.5 + 0.5) * w; T.ay = (0.5 - at.y * 0.5) * h; T.hx = (up.x * 0.5 + 0.5) * w; T.hy = (0.5 - up.y * 0.5) * h; /* an object hidden behind a panel has no name to show */ if (this._walls.some(q => T.ax > q.l && T.ax < q.r && T.ay > q.t && T.ay < q.b)) ok = false; }
       }
       T.vis = ok; if (!ok) { this.fadeTag(T, false, now); continue; }
       if (T.stale) { T.stale = false; if (T.e.style.display) T.e.style.display = ''; T.w = T.e.offsetWidth; T.h = T.e.offsetHeight; }
-      if (T.side) { const [sx, sy] = T.side; T.hx = T.ax + sx * (T.w / 2 + 24); T.hy = T.ay + sy * (T.h / 2 + 24); } T.hx += T.dx; L.push(T);
+      if (T.side) { const [sx, sy] = T.side; T.hx = T.ax + sx * (T.w / 2 + 24); T.hy = T.ay + sy * (T.h / 2 + 24); } T.hx += H.dx; L.push(T);
     }
     L.sort((a, b) => b.rank - a.rank || b.n - a.n); const put = [...this._walls], most = this.most || (this.app.ctx?.defi ? 8 : 3); let n = 0;
     for (const T of L) { const ok = n < most && this.findTag(T, put, w, h, now); if (ok) n++; this.fadeTag(T, ok, now); if (ok) this.drawTag(T, w, h, now, dt); }

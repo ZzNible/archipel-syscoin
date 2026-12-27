@@ -77,8 +77,8 @@ export class Interface {
   viewShift() { return Math.min(0.2, (this.dh || 0) / innerHeight * 0.46); }
   /** what the interface leaves free for the lesson, in pixels: under the instruction and its gauges, above the caption or the buttons */
   area() { const g = this.goal.getBoundingClientRect(), h = innerHeight, top = e => e ? e.getBoundingClientRect().top - 10 : h, a = this.$('#acts'); return { left: 0, right: innerWidth, top: Math.max(66, g.bottom + 10), bottom: Math.min(top(this.$('#dlg')), top(a.children.length ? a : null)) }; }
-  /** white by day, deep blue by night, like the light of the world. Two thresholds, so that it never hesitates at dusk */
-  dusk() { const n = uniforms.uNight.value, on = this.dark ? n > 0.36 : n > 0.5; if (on === this.dark) return; this.dark = on; document.documentElement.classList.toggle('night', on); document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0b1a38' : '#bcd8f2'); }
+  /** white by day, deep blue by night, like the light of the world. Two thresholds, so that it never hesitates at dusk. On a slow device the glass is not frosted (data-q) */
+  dusk() { const H = document.documentElement, q = this.app.quality; if (q && q !== H.dataset.q) H.dataset.q = q; const n = uniforms.uNight.value, on = this.dark ? n > 0.36 : n > 0.5; if (on === this.dark) return; this.dark = on; H.classList.toggle('night', on); document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0b1a38' : '#bcd8f2'); }
   /** on a phone, the side chips move up to leave room for the action buttons */
   room() { const w = this.$('#acts'); this.el.style.setProperty('--ah', (w.children.length ? w.offsetHeight + 28 : 0) + 'px'); }
   /** another language restarts the island: ask first, in the language that was asked for */
@@ -96,7 +96,7 @@ export class Interface {
     const h = this.$('#flyhelp'), A = this.app, more = h.querySelector('.more'); if (h.querySelector('.fh') || !h.textContent) return; const add = more ? more.textContent : ''; more?.remove(); const t = h.textContent, used = A.input?.used, caps = s => used === 'pad' ? esc(s).replace(/\b[ABXY]\b/g, m => cap(m)) : A.touch && used !== 'keys' ? esc(s) : esc(s).replace(KEYS, capOf);
     h.innerHTML = `<span class="fh">${icon(A.touch && used !== 'keys' ? 'drag' : 'helm')}<span>${caps(t)}${add ? `<small>${caps(add)}</small>` : ''}</span></span>`;
   }
-  clearLevel() { this.$('#count')?.remove(); this.messages(); this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
+  clearLevel() { this.most = 0; this.$('#count')?.remove(); this.messages(); this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
   cine(v) { this.el.classList.toggle('cine', v); }
   /** hides a jump of the camera: dark for an instant, then the picture comes back */
   blink() { const v = this.$('#veil'); if (v.classList.contains('on')) return; v.style.transition = 'none'; v.classList.add('on'); void v.offsetWidth; v.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }
@@ -138,7 +138,7 @@ export class Interface {
     const F = ++this.frame, level = this.app.mode === 'level', w = innerWidth, h = innerHeight, v = this.v; if (F % 90 === 0) this.app.audio?.scene?.(this.app.level?.id || 'sea', this.app.env?.t ?? 0); if (F % 12 === 1) this.dusk(); this.stick(this.app); this.tickPlay?.(); if (level && F % 9 === 0) this.gesture(); if (level && F % 30 === 0) this.offer(performance.now());
     this.layTags(cam);
     const P = this.app.player.pos, put = []; if (this.app.mode !== 'fly') { for (const m of this.marks) if (!m.off) { m.off = true; m.e.style.display = 'none'; } return; }
-    if (this.frame % 20 === 1 || this._hh !== h) { this._hh = h; this._qr = h < 480 || w > 720 ? ['#quest', '#flyhelp:not([hidden])'].map(s => this.$(s)?.getBoundingClientRect()).filter(Boolean) : []; } const Q = this._qr; // on a phone held sideways, no name slides under the quest
+    if (this.frame % 20 === 1 || this._hh !== h) { this._hh = h; const q = this.$('#quest')?.getBoundingClientRect(); this._qr = q && (h < 480 || w > 720) ? [q] : []; this.el.style.setProperty('--qb', (q && q.top < h / 2 ? q.bottom.toFixed(0) : 68) + 'px'); } const Q = this._qr; // on a phone held sideways, no name slides under the quest
     const hide = m => { if (!m.off) { m.off = true; m.e.style.display = 'none'; } };
     for (const m of this.marks) { // the next island comes first in the list: the other names give way to it
       const nx = m.cls === 'next', d = v.copy(m.pos).distanceTo(P); v.applyMatrix4(cam.matrixWorldInverse); const back = v.z > -0.1, right = v.x > 0; v.applyMatrix4(cam.projectionMatrix);
