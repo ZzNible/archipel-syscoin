@@ -1,3 +1,4 @@
+import * as stageKit from './core/stage.js';
 import { Q } from './core/quality.js';
 import * as THREE from 'three';
 import { Env, uniforms } from './core/env.js';
@@ -226,4 +227,4 @@ class App {
   }
 }
 addEventListener('unhandledrejection', e => { if (e.reason === ABORT) e.preventDefault(); }); // leaving an island cancels its running animations
-const app = new App(); window.__game = app; app.init().catch(e => { console.error(e); window.__lastError = String(e?.stack || e); if (store.rescue()) return location.reload(); const b = document.querySelector('.boot-in'); if (b) b.innerHTML = `<p style="max-width:34ch">${UI[app.lang].crash}</p>`; });
+const app = new App(); window.__game = app; if (/[?&]test/.test(location.search)) window.__stage = { ...stageKit, LEVELS, THREE }; app.init().catch(e => { console.error(e); window.__lastError = String(e?.stack || e); if (store.rescue()) return location.reload(); const b = document.querySelector('.boot-in'); if (b) b.innerHTML = `<p style="max-width:34ch">${UI[app.lang].crash}</p>`; });
