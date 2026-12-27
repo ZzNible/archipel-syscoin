@@ -10,6 +10,9 @@ const LOOP = [[38, 128, 9], [20, 112, 7], [2, 104, 5], [-16, 108, 8], [-34, 118,
 /** shots of the opening: seconds, side of the boat (0 = seen from the front, 180 = from behind), distance, height, lens */
 const SHOTS = [[9, 148, 13.5, 3.6, 42], [9, 96, 14, 1.8, 40], [8, 48, 13, 2.6, 40], [8, 28, 17, 5.5, 38], [8, -44, 14, 1.6, 40], [9, -112, 15, 3.0, 42], [9, -158, 14, 5.2, 44]];
 
+/** the portrait of each monument, when one arrives: its middle in stage metres, the width and the height to show, the side one looks from */
+const FACE = { forge: [-8.8, 6.7, -7.6, 13, 17, 0.5], fourches: [-8.6, 7.7, -7.8, 13, 19.5, 0.5], phares: [-8.2, 5.6, -8.2, 13, 13.5, 0.5], jumeaux: [-8.4, 6.4, -8.4, 13.5, 16.5, 0.5], genesis: [-8.2, 4.0, -8.4, 13.5, 11.5, 0.5], ancre: [-8.2, 6.2, -8.6, 13, 16, 0.5], pali: [-7.8, 4.9, -8, 13.5, 13, 0.5], observatoire: [-7.6, 5.4, -9, 14.5, 14.5, 0.5] };
+
 export class Cine {
   constructor(app) {
     this.app = app; const P = LOOP.map(([a, r, y]) => { const q = a * Math.PI / 180, x = Math.cos(q) * r, z = Math.sin(q) * r; return V3(x, Math.max(y, ground(x, z, 8) + 7), z); }); this.loop = new THREE.CatmullRomCurve3(P, true, 'centripetal'); this.loop.arcLengthDivisions = 500; this.L = this.loop.getLength(); this.u = 0.012; this.run = null; this.blend = null; this.a = V3(); this.b = V3(); this.c = V3(); this.d = V3(); this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.sh = null; this.total = SHOTS.reduce((s, q) => s + q[0], 0);
@@ -68,13 +71,13 @@ export class Cine {
     const S = this.berth ||= {}; if (S[I.key]) return S[I.key].clone(); const L = this.grove(I), r0 = Math.hypot(w.x - I.pos.x, w.z - I.pos.z), a0 = Math.atan2(w.z - I.pos.z, w.x - I.pos.x); let best = w.clone(), s0 = 1e9; for (let i = 0; i < 13; i++) for (const dr of [0, 1.5, 3, -1.2]) { const da = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.09, x = I.pos.x + Math.cos(a0 + da) * (r0 + dr), z = I.pos.z + Math.sin(a0 + da) * (r0 + dr), y = Math.max(w.y, heightAt(x, z) + 1.3); let s = Math.abs(da) * 1.6 + Math.abs(dr) * 0.25 + (y - w.y) * 0.4; for (const [tx, ty, tz, r] of L) { const d = Math.hypot(tx - x, tz - z), g = r + 3.1 - d; if (g > 0 && ty < y + 7) s += g * 1.6; } for (let k = 0; k < 8; k++) if (this.app.player.solids?.has(x + Math.cos(k * 0.785) * 2.4, y + 1.2, z + Math.sin(k * 0.785) * 2.4)) s += 0.6; if (s < s0) { s0 = s; best = V3(x, y, z); } } S[I.key] = best; return best.clone();
   }
   /**
-   * The island introduces itself: while the boat comes alongside, the camera goes to the portrait of the monument (landmark.portrait: { at, w, h, yaw } in stage metres). The question of the island stands
+   * The island introduces itself: while the boat comes alongside, the camera goes to the portrait of the monument. The question of the island stands
    * beside it, under it on a phone held upright: ui.clearing says where the free part of the screen is. Any key or touch shortens the way
    */
   dock(c, I, dw, dur) {
-    const app = this.app, R = app.rig, M = { at: [-8.2, 5.6, -8.2], w: 13, h: 13.5, yaw: 0.5, ...I.landmark.portrait }, to = I.stage.localToWorld(V3(...M.at)), v = V3();
+    const app = this.app, R = app.rig, [x, y, z, mw, mh, yaw] = FACE[I.key], at = [x, y, z], to = I.stage.localToWorld(V3(...at)), v = V3();
     const frame = () => { // among a few places at the right distance, the one from which nothing hides the monument
-      const port = innerHeight > innerWidth; let best = null, w0 = 1e9; for (const pitch of [0.04, 0.12, 0.22]) for (const turn of [0, -0.15, 0.15, -0.3, 0.3, -0.45]) { const f = R.solve({ at: M.at, w: M.w, h: M.h, yaw: M.yaw + turn, pitch, fov: port ? 40 : 36 }), w = I.stage.localToWorld(f.pos.clone()), g = Math.max(0, heightAt(w.x, w.z)) + 1.7; if (w.y < g) { f.pos.y += g - w.y; w.y = g; } const s = this.clutter(I, w, v.copy(to).lerp(w, Math.min(0.6, 8 / to.distanceTo(w)))) + Math.abs(turn) * 2 + pitch * 4; if (s < w0) { w0 = s; best = f; } } return best;
+      const port = innerHeight > innerWidth; let best = null, w0 = 1e9; for (const pitch of [0.04, 0.12, 0.22]) for (const turn of [0, -0.15, 0.15, -0.3, 0.3, -0.45]) { const f = R.solve({ at, w: mw, h: mh, yaw: yaw + turn, pitch, fov: port ? 40 : 36 }), w = I.stage.localToWorld(f.pos.clone()), g = Math.max(0, heightAt(w.x, w.z)) + 1.7; if (w.y < g) { f.pos.y += g - w.y; w.y = g; } const s = this.clutter(I, w, v.copy(to).lerp(w, Math.min(0.6, 8 / to.distanceTo(w)))) + Math.abs(turn) * 2 + pitch * 4; if (s < w0) { w0 = s; best = f; } } return best;
     };
     const E = frame(), p0 = R.pos.clone(), l0 = R.look.clone(), f0 = R.fov, w = V3(); let t = 0, fast = 1; app.input.keys.clear(); app.ui.cine(true); R.framed = null; R.busy = true; R.fitK = 0;
     return c._p(ok => { const off = c.on(dt => { if (t > 0.35 && (app.input.ptr.down || app.input.keys.size || app.input.pad?.boost)) fast = 4; t += dt * fast; const k = clamp(t / dur), e = ease(k); R.pos.lerpVectors(p0, E.pos, e); I.stage.localToWorld(w.copy(R.pos)); R.pos.y += Math.max(0, Math.max(0, heightAt(w.x, w.z)) + 1.7 - w.y); R.look.lerpVectors(l0, E.look, ease(clamp(k * 1.3))); R.fov = lerp(f0, E.fov, e); if (t >= dur + 0.2) { off(); R.busy = false; R.framed = { solve: frame }; ok(); } }); }).finally(() => app.ui.cine(false));
