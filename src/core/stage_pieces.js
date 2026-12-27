@@ -1,4 +1,4 @@
-// The small things of the lessons: the fingerprint of a block, the lanterns of those who watch, a key, and the two signs that show a gesture.
+// The small things of the lessons: the fingerprint of a block, the lanterns of those who watch, a key, a hammer, and the signs that show a gesture.
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { THREE, glow } from './kit.js';
@@ -55,6 +55,23 @@ export class Key extends THREE.Group {
   dispose() { this.m.dispose(); }
 }
 
+// ---------- a hammer: porcelain head, oak handle, two lines of brass. Its origin is the face that strikes ----------
+export class Hammer extends THREE.Group {
+  constructor(S, { size = 1 } = {}) {
+    super(); this.S = S; this.isHammer = true; const mat = (n, o) => once('st-ham' + n, () => patch(new THREE.MeshStandardMaterial(o), { rim: 0.12 })), put = (g, m) => { const q = new THREE.Mesh(g, m); q.castShadow = true; this.arm.add(q); return q; }; this.arm = new THREE.Group(); this.add(this.arm); this.scale.setScalar(size);
+    put(once('st-hamh', () => soft([[0, 0], [0.31, 0], [0.35, 0.05], [0.35, 0.15], [0.265, 0.24], [0.25, 0.46], [0.265, 0.68], [0.35, 0.77], [0.35, 0.87], [0.31, 0.92], [0, 0.92]], 0.045, 56)), once('st-keym', porcelain)); for (const y of [0.255, 0.665]) put(once('st-hamb' + y, () => new THREE.TorusGeometry(0.262, 0.014, 10, 48).rotateX(Math.PI / 2).translate(0, y, 0)), mat('brass', { color: '#cfb68b', roughness: 0.34, metalness: 0.45 }));
+    put(once('st-hamo', () => new THREE.LatheGeometry(new THREE.SplineCurve([[0.066, 0.2], [0.062, 0.9], [0.076, 1.5], [0.088, 1.95], [0.080, 2.12]].map(([x, y]) => new THREE.Vector2(x, y))).getPoints(30), 24).rotateZ(-Math.PI / 2).translate(0, 0.46, 0)), mat('oak', { color: '#cfa77b', roughness: 0.55 })); put(once('st-hamc', () => soft([[0, 0], [0.093, 0], [0.093, 0.10], [0.07, 0.15], [0, 0.16]], 0.03, 28).rotateZ(-Math.PI / 2).translate(2.08, 0.46, 0)), once('st-keym', porcelain));
+    this.up = 1; let t = 0; S.ctx.on(dt => { t += dt; this.arm.position.y = Math.sin(t * 1.7) * 0.035 * this.up; this.arm.rotation.z = -0.24 * this.up + Math.sin(t * 1.3) * 0.012 * this.up; });
+  }
+  /** falls once on a point and comes back. onHit when it touches ; soft = it only skims, for a stroke that misses */
+  async strike(to, onHit, { back = true, soft = false } = {}) {
+    const c = this.S.ctx, id = this.turn = (this.turn || 0) + 1, a = (this.rest ||= this.position.clone()), s0 = this.position.clone(), b = V(to), h = a.clone().add(new THREE.Vector3(0.05, soft ? 0.12 : 0.42, 0)), go = (dur, f, e) => c.tween(dur, k => { if (id === this.turn) f(k); }, e); if (soft) b.lerp(a, 0.55);
+    await go(0.17, k => { this.position.lerpVectors(s0, h, k); this.up = 1 + 0.9 * k; }, 'out'); await go(0.12, k => { this.position.lerpVectors(h, b, k); this.up = 1.9 * (1 - k) + (soft ? 0.6 * k : 0); }, 'in'); if (id !== this.turn) return this; onHit?.();
+    const r = b.clone().lerp(a, 0.3); await go(0.16, k => { this.position.lerpVectors(b, r, k); this.up = 0.35 * k + (soft ? 0.6 * (1 - k) : 0); }, 'out'); if (back) await go(0.55, k => { this.position.lerpVectors(r, a, k); this.up = 0.35 + 0.65 * k; }, 'io'); return this;
+  }
+  dispose() {}
+}
+
 // ---------- signs: they always face the eye and lie over everything ----------
 const FACE = /* glsl */`uniform float uR; varying vec2 vP; void main(){ vP = position.xy; vec4 m = modelViewMatrix*vec4(0.0, 0.0, 0.0, 1.0); m.xy += position.xy*uR*length(modelMatrix[0].xyz); gl_Position = projectionMatrix*m; }`;
 /** The closing ring of a strike. r = radius of the outline that waits, .set(k): 1 = far, 0 = it touches, below 0 = too late */
@@ -62,6 +79,21 @@ export class Aim extends THREE.Mesh {
   constructor(r = 1) { super(once('st-quad2', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { ...uniforms, uR: { value: r * 2.5 }, uD: { value: 1 }, uOk: { value: 0 }, uK: { value: 1 } }, vertexShader: FACE, fragmentShader: /* glsl */`uniform float uD, uOk, uK; varying vec2 vP; float ring(float r, float R, float w, float f){ return smoothstep(w + f, w, abs(r - R)); }
     void main(){ float r = length(vP)*2.5, f = fwidth(r)*1.2, R = 1.0 + uD*1.35; vec3 mint = vec3(0.10, 0.80, 0.56); float wait = ring(r, 1.0, 0.020, f), move = ring(r, R, 0.034, f)*smoothstep(1.0, 0.75, uD), dark = exp(-pow((r - 1.0)*9.0, 2.0))*0.24 + exp(-pow((r - R)*7.0, 2.0))*0.28*smoothstep(1.0, 0.7, uD); float a = max(max(wait*0.92, move), dark); vec3 c = mix(vec3(0.05, 0.10, 0.22), mix(vec3(1.0), mint, uOk), max(wait, move)/max(a, 1e-3)); a *= uK; if (a < 0.004) discard; gl_FragColor = vec4(c, a); }` })); this.frustumCulled = false; this.renderOrder = 8; this.raycast = () => {}; }
   set(k, ok = 0) { this.material.uniforms.uD.value = k; this.material.uniforms.uOk.value = ok; return this; } show(k) { this.material.uniforms.uK.value = k; this.visible = k > 0.004; return this; }
+  dispose() { this.material.dispose(); }
+}
+/**
+ * The dial of a strike: a thin ring, one arc on it is the target, a needle turns. All angles in turns, 0 = top, clockwise.
+ * .set(needle, target, half width of the target, 1 if the needle is in it)
+ */
+export class Dial extends THREE.Mesh {
+  constructor(r = 1) { super(once('st-quad2', () => new THREE.PlaneGeometry(2, 2)), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { ...uniforms, uR: { value: r * 1.5 }, uA: { value: 0 }, uT: { value: 0.5 }, uW: { value: 0.1 }, uIn: { value: 0 }, uK: { value: 1 }, uHit: { value: 0 }, uDraw: { value: 1 } }, vertexShader: FACE, fragmentShader: /* glsl */`uniform float uA, uT, uW, uIn, uK, uHit, uDraw; varying vec2 vP; vec2 dir(float a){ a *= 6.28318; return vec2(sin(a), cos(a)); }
+    float bar(vec2 p, vec2 a, vec2 b){ vec2 d = b - a; return length(p - a - d*clamp(dot(p - a, d)/dot(d, d), 0.0, 1.0)); }
+    void main(){ vec2 p = vP*1.5; float r = length(p), f = fwidth(r)*1.2, g = atan(p.x, p.y)/6.28318; g = fract(g); vec3 blue = vec3(0.12, 0.42, 1.0), mint = vec3(0.06, 0.74, 0.52), night = vec3(0.04, 0.10, 0.24);
+      float R = 1.0 + uHit*0.32, on = step(g, uDraw), ring = smoothstep(0.013 + f, 0.013, abs(r - R))*on, d = abs(fract(g - uT + 0.5) - 0.5), arc = d < uW ? abs(r - R) : min(length(p - dir(uT - uW)*R), length(p - dir(uT + uW)*R)); arc = smoothstep(0.052 + f, 0.052, arc)*smoothstep(0.75, 1.0, uDraw);
+      float trail = fract(uA - g); trail = smoothstep(0.13, 0.0, trail)*smoothstep(0.030 + f, 0.030, abs(r - R))*0.75; float nd = bar(p, dir(uA)*0.86, dir(uA)*1.14), needle = smoothstep(0.034 + f, 0.034, nd), edge = smoothstep(0.066 + f, 0.066, nd), sh = exp(-pow(max(abs(r - R) - 0.01, 0.0)*11.0, 2.0))*0.20*on + exp(-pow(max(nd - 0.05, 0.0)*13.0, 2.0))*0.22; float gone = 1.0 - uHit; trail *= gone; needle *= gone; edge *= gone; sh *= gone;
+      vec3 c = night; float a = sh; c = mix(c, vec3(1.0), ring); a = max(a, ring*0.95); vec3 tc = mix(blue, mint, uIn); c = mix(c, tc, arc); a = max(a, arc); c = mix(c, vec3(1.0), trail*(1.0 - arc*0.35)); a = max(a, trail); c = mix(c, night, edge); a = max(a, edge); c = mix(c, vec3(1.0), needle); a = max(a, needle); a *= uK; if (a < 0.004) discard; gl_FragColor = vec4(c, a); }` })); this.frustumCulled = false; this.renderOrder = 8; this.raycast = () => {}; }
+  set(a, t, w, hit = 0) { const u = this.material.uniforms; u.uA.value = a; u.uT.value = t; u.uW.value = w; u.uIn.value = hit; return this; }
+  /** the ring draws itself, 0..1 */ draw(k) { this.material.uniforms.uDraw.value = k; return this; } /** it opens and leaves */ hit(k) { this.material.uniforms.uHit.value = k; return this; } show(k) { this.material.uniforms.uK.value = k; this.visible = k > 0.004; return this; }
   dispose() { this.material.dispose(); }
 }
 /** The finger that shows what to do: one clear dot, with a ring that fills when it has to stay down */

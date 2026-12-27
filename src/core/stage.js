@@ -15,25 +15,34 @@ import { THREE, glow } from './kit.js';
 import { uniforms, patch, SKY_GLSL, HAZE_GLSL } from './env.js';
 import { clamp, damp } from './noise.js';
 import { GLASS, MINT, GOLD, once, lit, C, V, rnd, Thread, PRINT_GLSL } from './stage_base.js';
-import { Print, Lanterns, Key } from './stage_pieces.js';
+import { Print, Lanterns, Key, Hammer } from './stage_pieces.js';
 import { PLAY } from './stage_play.js';
-export { GLASS, MINT, GOLD, Thread, Print, Lanterns, Key };
+export { GLASS, MINT, GOLD, Thread, Print, Lanterns, Key, Hammer };
 const N = 10, Y = new THREE.Vector3(0, 1, 0);
 const FLOOR = '-0.365'; // height of the inner floor of a block: under it, a thick base of clear glass
 const TIERS = [[-0.25, 0.21], [0.03, 0.24], [0.28, 0.17], [-0.2, -0.07], [0.09, -0.05], [0.3, -0.13], [-0.27, -0.29], [0.02, -0.29], [0.22, -0.31], [-0.08, 0.07]]; // where payments rest on the floor of a block; the second place is ours
 
 // ---------- glass ----------
+/** The light of a pearl, the same outside and inside the glass: amber below, gold, champagne on top, a satin glow, one clear window, a breath of colour at the rim. g = 1 for ours. signOf: the line that a signature leaves around it */
+const NACRE = /* glsl */`vec3 nacre(vec3 n, vec3 v, vec3 key, vec3 sc, float day, float g){
+  vec3 rf = reflect(v, n); float up = n.y*0.5 + 0.5, nv = clamp(-dot(v, n), 0.0, 1.0), w = clamp(dot(n, key)*0.52 + up*0.40 + 0.10, 0.0, 1.0), rm = pow(1.0 - nv, 2.6), s = max(dot(rf, key), 0.0), li = mix(0.74, 1.0, day);
+  vec3 a = mix(vec3(0.46, 0.54, 0.74), vec3(0.56, 0.165, 0.004), g), b = mix(vec3(0.84, 0.885, 0.98), vec3(1.0, 0.455, 0.028), g), d = mix(vec3(1.06, 1.05, 1.03), vec3(1.22, 0.86, 0.30), g);
+  vec3 c = mix(a, b, smoothstep(0.02, 0.46, w)); c = mix(c, d, smoothstep(0.42, 0.98, w)*0.92); c *= mix(vec3(1.0), sc, 0.3)*li; c += mix(vec3(0.10, 0.12, 0.16), vec3(0.42, 0.17, 0.02), g)*pow(1.0 - up, 2.4)*li;
+  c += mix(vec3(0.20), vec3(0.42, 0.28, 0.10), g)*pow(s, 5.0)*li; float t = nv*2.3 + n.y*0.55 + n.x*0.35; vec3 ir = 0.5 + 0.5*cos(6.28318*(t + vec3(0.02, 0.36, 0.70))); c = mix(c, c*(0.80 + 0.44*ir) + ir*0.05, 0.55*smoothstep(0.86, 0.18, nv));
+  c = mix(c, mix(skyBase(vec3(rf.x, abs(rf.y), rf.z)), vec3(1.25, 0.98, 0.62)*mix(0.8, 1.0, day), 0.45*g), 0.03 + 0.42*rm); c += vec3(1.0, 0.985, 0.95)*(smoothstep(0.955, 0.985, s)*0.62 + pow(s, 26.0)*0.16)*mix(0.8, 1.0, day); return c + g*vec3(0.20, 0.08, 0.0)*(1.0 - day); }
+vec2 signOf(vec3 q, float k, float w){ vec3 A = normalize(vec3(0.34, 1.0, 0.20)), T = normalize(cross(A, vec3(0.0, 0.0, 1.0))), B = cross(A, T); float d = abs(dot(q, A)), g = atan(dot(q, T), dot(q, B))/6.28318 + 0.5, on = step(g, k); w += 1e-4; return vec2(smoothstep(0.033 + w, 0.033 - w, d), smoothstep(0.115, 0.03, d))*on; }`;
 const VERT = /* glsl */`varying vec3 vO, vN, vWP, vC, vWN; void main(){ vO = position; vN = normal; vec4 w = modelMatrix*vec4(position, 1.0); vWP = w.xyz; vWN = normalize(mat3(modelMatrix)*normal); vC = (inverse(modelMatrix)*vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix*viewMatrix*w; }`;
 /** One ray goes through the glass, bounces once on the inner faces, and meets the payments on its way. No extra pass, no texture but the number. */
 const FRAG = /* glsl */`${SKY_GLSL}\n${HAZE_GLSL}
 varying vec3 vO, vN, vWP, vC, vWN; uniform vec3 uA, uB, uC, uKeyDir, uKeyCol, uBounce, uAxis; uniform vec4 uP[${N}]; uniform float uGold, uMint, uClear, uFade, uLit, uDense, uNumK, uCardS; uniform vec4 uCard; uniform vec3 uCardC; uniform sampler2D uNum;
 ${PRINT_GLSL}
+${NACRE}
 const float S = 0.485, F = ${FLOOR};
 vec3 look(vec3 d){ vec3 g = uBounce*1.5 + uLow*0.22; return d.y > 0.0 ? skyBase(d) : mix(skyBase(vec3(d.x, 0.02, d.z))*0.9, g, smoothstep(0.0, -0.45, d.y)); }
 float out3(vec3 o, vec3 r, out vec3 n){ vec3 q = (vec3(S) - o*sign(r))/(abs(r) + 1e-4); float t = max(min(q.x, min(q.y, q.z)), 0.0); n = normalize(vec3(q.x <= t + 1e-5 ? 1.0 : 0.0, q.y <= t + 1e-5 ? 1.0 : 0.0, q.z <= t + 1e-5 ? 1.0 : 0.0)*sign(r)); return t; }
 float seam(vec3 e){ vec3 a = abs(e); float m = a.x + a.y + a.z - max(a.x, max(a.y, a.z)) - min(a.x, min(a.y, a.z)); return smoothstep(0.440, 0.478, m); }
 void main(){
-  vec3 n = normalize(vN), rd = normalize(vO - vC), wn = normalize(vWN), wv = normalize(vWP - cameraPosition), an = abs(n); float mx = max(an.x, max(an.y, an.z)), nv = max(-dot(rd, n), 0.0), fz = 0.035 + 0.75*pow(1.0 - nv, 5.0), sun = max(uKeyCol.r, max(uKeyCol.g, uKeyCol.b)), day = 1.0 - uNight; vec3 sc = uKeyCol/max(sun, 1e-3);
+  float foot = length(fwidth(vO))*0.8; vec3 n = normalize(vN), rd = normalize(vO - vC), wn = normalize(vWN), wv = normalize(vWP - cameraPosition), an = abs(n); float mx = max(an.x, max(an.y, an.z)), nv = max(-dot(rd, n), 0.0), fz = 0.035 + 0.75*pow(1.0 - nv, 5.0), sun = max(uKeyCol.r, max(uKeyCol.g, uKeyCol.b)), day = 1.0 - uNight; vec3 sc = uKeyCol/max(sun, 1e-3);
   // the bevel bends the light less than a real one would: what is inside keeps its shape
   vec3 fl = vec3(an.x >= mx ? sign(n.x) : 0.0, an.y >= mx && an.x < mx ? sign(n.y) : 0.0, an.z >= mx && an.x < mx && an.y < mx ? sign(n.z) : 0.0), r = refract(rd, normalize(mix(fl, n, 0.35)), 1.0/1.33), o = clamp(vO, vec3(-S), vec3(S)), n1, n2; float t = out3(o, r, n1), len = t; vec3 e = o + r*t, x = refract(r, -n1, 1.33), lit; float sm = seam(e);
   if (dot(x, x) < 0.01) { vec3 r2 = reflect(r, n1); float t2 = out3(e, r2, n2); len += t2; vec3 e2 = e + r2*t2; x = refract(r2, -n2, 1.33); if (dot(x, x) < 0.01) x = r2; sm = max(sm, seam(e2)*0.5); lit = look(x)*0.9; } else lit = look(x);
@@ -49,8 +58,7 @@ void main(){
   // the payments: satin pearls, ours is golden and lights the glass around it
   float best = 1e3; int hit = -1; vec3 hn = vec3(0.0); for (int i=0;i<${N};i++){ vec4 q = uP[i]; if (q.w <= 0.001) continue; vec3 oc = o - q.xyz; float b = dot(oc, r), h = b*b - dot(oc, oc) + q.w*q.w; if (h > 0.0) { float s = -b - sqrt(h); if (s > 0.0 && s < best) { best = s; hit = i; hn = (oc + r*s)/q.w; } } }
   float gi = 0.0; if (uGold > 0.0 && uP[1].w > 0.001) { vec3 oc = o - uP[1].xyz; vec3 cp = oc - r*min(dot(oc, r), 0.0); gi = exp(-max(length(cp) - uP[1].w, 0.0)*8.0)*uGold; }
-  if (hit >= 0) { float g = hit == 1 ? uGold : 0.0, l = clamp(dot(hn, uKeyDir)*0.5 + 0.5, 0.0, 1.0), rm = pow(1.0 - max(-dot(r, hn), 0.0), 3.0), sp = pow(max(dot(reflect(r, hn), uKeyDir), 0.0), 60.0), up = hn.y*0.5 + 0.5; vec3 li = mix(vec3(1.0), sc, 0.35)*mix(0.62, 1.0, day), hi = mix(vec3(0.95, 0.965, 1.0), vec3(1.0, 0.60, 0.10), g), lo = mix(mix(uB, uA, 0.6)*0.75 + 0.10, vec3(0.80, 0.26, 0.015), g);
-    vec3 p = mix(lo, hi, smoothstep(0.08, 0.80, l*0.7 + up*0.3))*li + rm*mix(uC, vec3(1.0, 0.82, 0.42), g)*0.22 + sp*0.6 + g*vec3(0.30, 0.14, 0.01)*(0.7 + 0.8*uNight); float hide = (1.0 - exp(-best*mix(0.70, 0.10, g)))*0.58*(1.0 - uClear*0.6); hide = max(hide, 1.0 - smoothstep(0.90, 0.985, mx)); hide = max(hide, (1.0 - smoothstep(0.22, 0.60, nv))*0.92); body = mix(p, body, hide); }
+  if (hit >= 0) { float g = hit == 1 ? uGold : 0.0; vec3 p = nacre(hn, r, uKeyDir, sc, day, g); if (g < 0.5) p = mix(p, p*(uA*0.5 + 0.62), 0.55); else { vec2 q_ = signOf(hn, 1.0, foot/uP[1].w); p = mix(p*(1.0 - 0.26*q_.y), vec3(1.06, 1.04, 0.98)*mix(0.84, 1.0, day), q_.x); } float hide = (1.0 - exp(-best*mix(0.70, 0.10, g)))*0.58*(1.0 - uClear*0.6); hide = max(hide, 1.0 - smoothstep(0.90, 0.985, mx)); hide = max(hide, (1.0 - smoothstep(0.22, 0.60, nv))*0.92); body = mix(p, body, hide); }
   // a tile with a fingerprint stands in the glass
   if (uCard.w > 0.001) { float s = (uCard.z - o.z)/r.z; vec2 q = (o.xy + r.xy*s - uCard.xy)/uCard.w, aq = abs(q); vec2 dq = max(aq - 0.74, 0.0); float d = length(dq) - 0.24, fw = fwidth(q.x) + 1e-4; if (s > 0.0 && s < t && s < best) { float in_ = smoothstep(fw, -fw, d), k_ = inkOf(q/0.80, uCardS); vec3 p = mix(vec3(0.97, 0.98, 1.0)*mix(0.72, 1.0, day), uCardC, k_); p = mix(p, body, (1.0 - exp(-s*0.35))*0.35); body = mix(body, p, in_*0.96*(1.0 - smoothstep(0.90, 0.985, mx)*0.0)); } }
   body += vec3(1.0, 0.50, 0.08)*gi*(hit == 1 ? 0.05 : 0.26 + 0.25*uNight);
@@ -100,6 +108,8 @@ export class Block extends THREE.Group {
   spot(out = new THREE.Vector3()) { return out.set(this.P[1].x, +FLOOR + 0.15, this.P[1].z).multiplyScalar(this.size).applyQuaternion(this.quaternion).multiply(this.scale).add(this.position); }
   clear(k) { this.u.uClear.value = k; return this; } heavy(k) { this.w = k; this.u.uDense.value = 1 + k * 1.1; this.body.scale.setScalar(this.size * (1 + k * 0.16)); return this; }
   mint(k) { this.u.uMint.value = k; return this; } lit(k) { this.u.uLit.value = k; return this; }
+  /** an open block: its lid waits above it, a little tilted. 1 = open, 0 = closed */
+  open(k = 1) { if (!this.lid) { if (k <= 0) return this; const l = this.lid = new THREE.Mesh(once('st-lid', () => new RoundedBoxGeometry(1, 0.10, 1, 5, 0.05)), once('st-lidm', () => patch(new THREE.MeshLambertMaterial({ color: '#dcebff', transparent: true, depthWrite: false }), { rim: 0, local: true, key: 'lid', extraFrag: `{ float nv = clamp(abs(dot(sysN, sysV)), 0.0, 1.0), fz = pow(1.0 - nv, 2.0); vec3 rf = reflect(sysV, sysN), sk = skyBase(normalize(vec3(rf.x, abs(rf.y) + 0.05, rf.z))); float e = smoothstep(0.90, 0.40, max(abs(vON.x), max(abs(vON.y), abs(vON.z)))), hl = pow(max(dot(rf, uKeyDir), 0.0), 120.0); outgoingLight = mix(vec3(0.72, 0.86, 1.05)*mix(0.55, 1.0, 1.0 - uNight), sk, 0.35 + 0.4*fz) + vec3(0.10, 0.22, 0.42)*e + uKeyCol*hl*0.35; diffuseColor.a = clamp(0.30 + 0.30*fz + 0.55*e + hl, 0.0, 0.95); }` }))); l.renderOrder = 3; this.add(l); } const s = this.size, e = clamp(k); this.lid.visible = e > 0.004; this.lid.scale.setScalar(s * 1.002); this.lid.position.set(0.12 * s * e, s * (0.45 + 0.44 * e), -0.10 * s * e); this.lid.rotation.set(0.16 * e, 0, -0.16 * e); return this; }
   /** 0 = there, 1 = gone in the light */
   fade(k) { this.u.uFade.value = clamp(k); const on = k > 0.002; if (this.m.transparent !== on) { this.m.transparent = on; this.m.needsUpdate = true; } this.visible = k < 0.995; if (this.eyes) this.eyes.visible = k < 0.4; return this; }
   /** colour between two kinds of glass */
@@ -125,11 +135,16 @@ export class Lock extends THREE.Group {
 
 // ---------- payments ----------
 /** the same light as inside the glass, so that a payment looks the same before and after it goes in */
-const pearlMat = gold => once('st-pearl' + gold, () => { const m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, uG: { value: gold ? 1 : 0 } }, vertexShader: 'varying vec3 vN, vW; void main(){ vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `${SKY_GLSL}\n${HAZE_GLSL}
-varying vec3 vN, vW; uniform vec3 uKeyDir, uKeyCol; uniform float uG; void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition), rf = reflect(v, n); float day = 1.0 - uNight, sun = max(uKeyCol.r, max(uKeyCol.g, uKeyCol.b)), l = dot(n, uKeyDir)*0.5 + 0.5, up = n.y*0.5 + 0.5, rm = pow(1.0 - max(-dot(v, n), 0.0), 3.0); vec3 sc = uKeyCol/max(sun, 1e-3), hi = mix(vec3(0.96, 0.97, 1.0), vec3(1.0, 0.64, 0.12), uG), lo = mix(vec3(0.52, 0.60, 0.78), vec3(0.88, 0.32, 0.02), uG);
-  vec3 c = mix(lo, hi, smoothstep(0.05, 0.85, l*0.7 + up*0.3))*mix(vec3(1.0), sc, 0.35)*mix(0.72, 1.0, day); c = mix(c, skyBase(vec3(rf.x, abs(rf.y), rf.z)), 0.04 + 0.30*rm); c += pow(max(dot(rf, uKeyDir), 0.0), 90.0)*0.75*mix(vec3(1.0), sc, 0.4) + uG*vec3(0.24, 0.10, 0.0)*(0.7 + 0.9*uNight); vec4 hz = sysHaze(v, distance(cameraPosition, vW), cameraPosition.y); gl_FragColor = vec4(mix(c, hz.rgb, hz.w*(1.0 - uCalm.w*0.9)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }); return m; });
+const pearlMat = (gold, own) => { const make = () => { const m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, uG: { value: gold ? 1 : 0 }, uSign: { value: 0 } }, vertexShader: 'varying vec3 vN, vW, vO; void main(){ vO = position; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `${SKY_GLSL}\n${HAZE_GLSL}
+${NACRE}
+varying vec3 vN, vW, vO; uniform vec3 uKeyDir, uKeyCol; uniform float uG, uSign; void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition); float day = 1.0 - uNight, sun = max(uKeyCol.r, max(uKeyCol.g, uKeyCol.b)); vec3 c = nacre(n, v, uKeyDir, uKeyCol/max(sun, 1e-3), day, uG);
+  if (uSign > 0.0) { vec2 g = signOf(normalize(vO), uSign, length(fwidth(vO))*0.8); c = mix(c*(1.0 - 0.26*g.y), vec3(1.06, 1.04, 0.98)*mix(0.84, 1.0, day), g.x); }
+  vec4 hz = sysHaze(v, distance(cameraPosition, vW), cameraPosition.y); gl_FragColor = vec4(mix(c, hz.rgb, hz.w*(1.0 - uCalm.w*0.9)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }); return m; }; return own ? make() : once('st-pearl' + gold, make); };
 export class Pearl extends THREE.Group {
-  constructor(S, { ours = true, r = ours ? 0.24 : 0.15 } = {}) { super(); this.S = S; this.ours = ours; this.r = r; this.ball = new THREE.Mesh(once('st-ball', () => new THREE.SphereGeometry(1, 40, 28)), pearlMat(ours)); this.ball.scale.setScalar(r); this.add(this.ball); if (ours) { this.halo = glow('#ffc65a', r * 5.2, 0.28); this.add(this.halo); } }
+  constructor(S, { ours = true, r = ours ? 0.24 : 0.15 } = {}) { super(); this.S = S; this.ours = ours; this.r = r; this.ball = new THREE.Mesh(once('st-ball', () => new THREE.SphereGeometry(1, 48, 32)), pearlMat(ours, ours)); this.ball.scale.setScalar(r); this.add(this.ball); this.isPearl = true; if (ours) { this.halo = glow('#ffc65a', r * 5.2, 0.28); this.add(this.halo); S.ctx.on(dt => { this.ball.rotation.y += dt * 0.35; }); } }
+  dispose() { if (this.ours) { this.ball.material.dispose(); this.halo.material.dispose(); } }
+  /** signed: a thin white line runs once around it, and stays. k 0..1 */
+  sign(k = 1) { this.signed = k; this.ball.material.uniforms.uSign.value = k; return this; }
   /** flies along a soft arc */
   fly(to, { dur = 0.8, arc = 1.1, ease = 'io' } = {}) { const a = this.position.clone(), b = V(to), m = a.clone().lerp(b, 0.5); m.y = Math.max(a.y, b.y) + arc; const q = new THREE.QuadraticBezierCurve3(a, m, b); return this.S.ctx.tween(dur, k => { q.getPoint(clamp(k), this.position); }, ease); }
   /** goes into a block through its top, then rests inside: from now on the block shows it */
@@ -144,12 +159,12 @@ export class Pearl extends THREE.Group {
  * count blocks are there at the beginning, never more than `max` are visible: the chain slides, the oldest melt.
  */
 export class Chain extends THREE.Group {
-  constructor(S, { at = [0, 1.5, 0], axis = 'auto', kind = 'sys', size = 1.5, gap = 0.55, first = 1000, count = 3, max = (axis === 'y' || axis === 'auto' && S.ctx.portrait) ? 4 : 5, pays = 5, base = null, lane = [0, 0, 0] } = {}) {
-    super(); this.S = S; this.kind = kind; this.size = size; this.axis = axis === 'auto' ? (S.ctx.portrait ? 'y' : 'x') : axis; this.dir = this.axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0); this.step = size * (1 + gap); this.max = max; this.room = this.axis === 'y' ? max - 1 : 0; this.pays = pays; this.base = base; this.lane = V(lane); this.off = 0; this.go = 0; this.blocks = []; this.locks = []; this.kids = [];
+  constructor(S, { at = [0, 1.5, 0], axis = 'auto', kind = 'sys', size = 1.5, gap = 0.55, first = 1000, count = 3, max = (axis === 'y' || axis === 'auto' && S.ctx.portrait) ? 4 : 5, pays = 5, base = null, lane = [0, 0, 0], numbers = true } = {}) {
+    super(); this.S = S; this.kind = kind; this.numbers = numbers; this.size = size; this.axis = axis === 'auto' ? (S.ctx.portrait ? 'y' : 'x') : axis; this.dir = this.axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0); this.step = size * (1 + gap); this.max = max; this.room = this.axis === 'y' ? max - 1 : 0; this.pays = pays; this.base = base; this.lane = V(lane); this.off = 0; this.go = 0; this.blocks = []; this.locks = []; this.kids = [];
     this.at = V(at); this.first = base ? base.i + 1 : first; this.next = this.first; this.line = new Thread([[0, 0, 0], [1, 0, 0]], { color: { btc: '#ff9a3c', bad: '#ff4a5e', nevm: '#9b80ff', zk: '#9b80ff' }[kind] || '#4c97ff', width: size * 0.036 }); this.add(this.line); this.shift = 0; this.want = 0;
     for (let i = 0; i < count; i++) this._make({}); if (!base) this.shift = this.want = this._goal(); this.settle(); S.ctx.on(dt => this.tick(dt));
   }
-  _make(o) { const b = o.isBlock ? o : new Block({ kind: this.kind, size: this.size, pays: this.pays, n: this.S.num(this.next), ...o }); b.i = this.next++; b.chain = this; b.thread(this.axis); this.blocks.push(b); this.add(b); this.S.cast(b); return b; }
+  _make(o) { const b = o.isBlock ? o : new Block({ kind: this.kind, size: this.size, pays: this.pays, n: this.numbers ? this.S.num(this.next) : '', ...o }); b.i = this.next++; b.chain = this; b.thread(this.axis); this.blocks.push(b); this.add(b); this.S.cast(b); return b; }
   /** a chain that lies on its side keeps its newest block at `at` ; a chain that stands grows from `at`, and slides down once it is as tall as allowed */
   _goal(i = this.blocks.at(-1)?.i ?? this.first) { return -i + Math.min(this.room, i - this.first); }
   /** place of number i along the thread */
@@ -162,9 +177,20 @@ export class Chain extends THREE.Group {
   settle() {
     const r = this.root, last = r.lead ?? r.blocks.at(-1)?.i ?? 0, p = new THREE.Vector3(); for (const b of this.blocks) { if (!b.free) b.position.copy(this.place(b.i, p)); const age = r.room - (b.i + r.shift) - (this.max - 1), f = clamp(age + 0.15) * 0.999; b.fade(Math.max(f, b.gone || 0)); } void last;
     const B = this.blocks.filter(b => !b.free), head = B.at(-1), end = head ? head.position : this.base?.position; if (!end) return; let pts; if (this.base) { const a = this.base.position, f = B[0]?.position || this.place(this.first, p).clone(), m = this.step * 0.5; pts = [a, a.clone().addScaledVector(this.dir, m * 0.55).addScaledVector(this.lane, 0.1), f.clone().addScaledVector(this.dir, -m * 0.75).addScaledVector(this.lane, -0.04), f]; if (head && head !== B[0]) pts.push(end.clone()); this.line.u.uTail.value = 0; } else { const a = this.place(Math.max(this.first - 1.4, r.room - r.shift - this.max + 0.2), p).clone(); if (this.axis === 'y') a.y = Math.max(a.y, (this.S.floor ?? -9) + 0.02); pts = [a, end.clone()]; this.line.u.uTail.value = 0.18; } this.line.set(pts);
+    if (this.hope && head) { const h = this.hope; h.now = damp(h.now || 0, h.want || 0, 6, 0.016); h.k(h.now); if (h.now > 0.004) h.set([head.position.clone().addScaledVector(this.dir, this.size * 0.5), this.place(this.next, p).clone().addScaledVector(this.dir, -this.size * 0.5)]); }
   }
   /** a new block comes from `from` (default: from above) and hooks on */
   async push(o = {}, { from = [0, 2.6, 1.2], dur = 0.75, sound = 'lock', slide = true } = {}) { const c = this.S.ctx, b = this._make(o); b.free = true; const r = this.root; if (slide && !this.base) r.want = this._goal(b.i); const w0 = V(from); b.fade(0.99); await c.tween(dur, (k, t) => { const p = this.place(b.i); b.position.copy(p).addScaledVector(w0, Math.pow(1 - t, 2.4)); b.gone = 1 - Math.min(1, t * 2.2); b.fade(b.gone); }, 'lin'); b.free = false; b.gone = 0; c.sfx(sound); this.line.pulse(1); await c.tween(0.35, k => { b.lit(0.55 * (1 - k)); this.line.pulse(1 - k * 0.4); }, 'out'); this.line.pulse(-1); return b; }
+  /** a block that is already on the stage drops into its place at the end of the chain */
+  async hook(b, { dur = 0.26, sound = 'lock', slide = true } = {}) { const c = this.S.ctx, a = b.position.clone(), q = b.quaternion.clone(), one = new THREE.Quaternion(); this._make(b); b.free = true; const r = this.root; if (slide && !this.base) r.want = this._goal(b.i); await c.tween(dur, k => { b.position.lerpVectors(a, this.place(b.i), k); b.quaternion.slerpQuaternions(q, one, k); }, 'in'); b.free = false; this.wait(0); c.sfx(sound); this.line.pulse(1); await c.tween(0.35, k => { b.lit(0.55 * (1 - k)); this.line.pulse(1 - k * 0.4); }, 'out'); this.line.pulse(-1); return b; }
+  /** makes room for the next block before it comes. max = how many blocks stay in view from now on */
+  ahead(max = this.max) { this.max = max; if (this.axis === 'y') this.room = max - 1; this.want = this._goal(this.next); return this; }
+  /** the whole chain comes out of the light */
+  async show(dur = 0.8) { const c = this.S.ctx, L = [...this.blocks]; await c.tween(dur, k => { for (const b of L) b.gone = 1 - k; this.line.k(k); }, 'out'); return this; }
+  /** the whole chain moves so that its reference place (see _goal) comes to a point */
+  shiftTo(at, dur = 1.1) { const a = this.at.clone(), b = V(at); return this.S.ctx.tween(dur, k => { this.at.lerpVectors(a, b, k); }, 'io'); }
+  /** the thread goes on, dotted, towards the place that waits for the next block. k 0..1 */
+  wait(k = 1) { if (!this.hope) { if (k <= 0) return this; this.hope = new Thread([[0, 0, 0], [1, 0, 0]], { color: '#2a78ff', width: this.size * 0.026, dots: this.size * 0.15, tail: 0, head: 0.25 }); this.add(this.hope); } this.hope.want = k; return this; }
   /** removes the newest block: it lifts and melts */
   async pop({ dur = 0.5, to = [0, 1.6, 0.8] } = {}) { const c = this.S.ctx, b = this.blocks.at(-1); if (!b) return null; b.free = true; const p = b.position.clone(), w = V(to); await c.tween(dur, k => { b.position.copy(p).addScaledVector(w, k); b.gone = k; b.fade(k); }, 'in'); this.blocks.pop(); this.next--; this.remove(b); b.dispose(); return b; }
   /** another version of the story that starts from block number i. lane = how far aside it runs (never closer than 1.6 block sides) */
@@ -177,14 +203,14 @@ export class Chain extends THREE.Group {
   async seal(b) { const c = this.S.ctx, L = []; for (let q = b; q; q = q.chain.block(q.i - 1)) { L.push(q); if (L.length > 12) break; } await Promise.all(L.map((q, j) => c.tween(0.35 + Math.min(j, 5) * 0.09, (k, t) => { const s = clamp(t * (0.35 + Math.min(j, 5) * 0.09) / 0.35 - Math.min(j, 5) * 0.257); q.mint(Math.max(q.u.uMint.value, s)); q.lit(0.4 * Math.sin(s * Math.PI)); }, 'lin'))); }
   /** nobody follows this version any more: it turns grey and leaves */
   async abandon({ keep = 0.0, dur = 0.9 } = {}) { const c = this.S.ctx; await c.tween(dur, k => { for (const b of this.blocks) { b.tint('old', k); b.gone = k * (1 - keep); } this.line.k(1 - k * (1 - keep * 0.6)); }, 'io'); }
-  free() { this.removeFromParent(); this.blocks.forEach(b => b.dispose()); this.locks.forEach(l => l.dispose()); this.line.dispose(); }
+  free() { this.removeFromParent(); this.blocks.forEach(b => b.dispose()); this.locks.forEach(l => l.dispose()); this.line.dispose(); this.hope?.dispose(); }
 }
 
 // ---------- the stage of a chapter ----------
 export class Stage {
-  constructor(ctx) { this.ctx = ctx; this.g = new THREE.Group(); ctx.add(this.g); this.tags = []; this.safe = null; this.floor = 0; this.shades = new Set(); this.under = new THREE.Group(); ctx.app.scene.add(this.under); ctx.on(() => this._shade()); ctx.offs.push(() => { this.g.traverse(o => o.isBlock || o.isThread || o.isLock || o.isPrint || o.isLanterns || o.isKey ? o.dispose() : 0); for (const q of this.shades) q.material.dispose(); this.under.removeFromParent(); }); }
+  constructor(ctx) { this.ctx = ctx; this.g = new THREE.Group(); ctx.add(this.g); this.tags = []; this.safe = null; this.floor = 0; this.shades = new Set(); this.under = new THREE.Group(); ctx.app.scene.add(this.under); ctx.on(() => this._shade()); ctx.offs.push(() => { this.g.traverse(o => o !== this.g && o.dispose && (o.isBlock || o.isThread || o.isLock || o.isPrint || o.isLanterns || o.isKey || o.isPearl || o.isHammer) ? o.dispose() : 0); for (const q of this.shades) q.material.dispose(); this.under.removeFromParent(); }); }
   /** the light that falls through a block on the ground (S.floor = its height on the stage, null = no ground) */
-  cast(b) { const q = new Shade(b); this.shades.add(q); this.under.add(q); return b; }
+  cast(b) { for (const q of this.shades) if (q.b === b) return b; const q = new Shade(b); this.shades.add(q); this.under.add(q); return b; }
   _shade() { if (this.floor == null) { this.under.visible = false; return; } this.under.visible = true; const y = this.ctx.stage.localToWorld(new THREE.Vector3(0, this.floor, 0)).y; for (const q of this.shades) if (!q.tick(y)) { q.removeFromParent(); q.material.dispose(); this.shades.delete(q); } }
   /** numbers are written the way the player reads them */
   num(n) { return typeof n === 'number' ? n.toLocaleString(this.ctx.lang === 'fr' ? 'fr-FR' : 'en-US').replace(/\u202f/g, '\u2009') : n; }
@@ -197,6 +223,9 @@ export class Stage {
   print(o) { return this.add(new Print(o)); }
   lanterns(places, o) { return this.add(new Lanterns(places, o)); }
   key(o) { return this.add(new Key(o)); }
+  hammer(o) { return this.add(new Hammer(this, o)); }
+  /** the fingerprint of a block comes off its front, ready to be carried. z = how far in front it stops */
+  async peel(b, { seed = 1, size = 0.62, z = 0.5, to, dur = 0.7 } = {}) { const c = this.ctx, k = b.kind === 'clear' ? 'sys' : b.kind, p = this.print({ kind: k, seed, size: size * b.size / 1.5 }), a = b.position.clone().add(new THREE.Vector3(0, 0, b.size * 0.42)), e = to ? V(to) : a.clone().add(new THREE.Vector3(0, 0, z)); p.r = size * 0.5; p.position.copy(a); p.ink(0).glow(1); c.sfx('pick'); await c.tween(dur, (q, t) => { p.position.lerpVectors(a, e, q); p.scale.setScalar(0.35 + 0.65 * Math.min(1, t * 2)); p.ink(clamp(t * 2 - 0.4)); p.glow(1 - 0.8 * t); }, 'out'); return p; }
   /** two labels at most: the oldest leaves. side: r, l, t, b */
   label(obj, key, { side = 'r', vars, cls = '', gap = 0.32, text } = {}) { const s = (obj.size || obj.r * 2 || 1) / 2 + gap, dx = side === 'r' ? s : side === 'l' ? -s : 0, dy = side === 't' ? s : side === 'b' ? -s : 0, T = this.ctx.tag(obj, text ?? this.ctx.t(key, vars), { cls: `sd-${side} ${cls}`, dx, dy }); this.tags.push(T); while (this.tags.length > 2) this.tags.shift().remove(); return T; }
   unlabel() { this.tags.splice(0).forEach(t => t.remove()); }
@@ -215,6 +244,12 @@ export class Stage {
       const room = (D, i, k, L) => { let lo = -1e9, hi = 1e9; for (const q of Q) { const d = D - q[2]; if (d < 0.5) return null; lo = Math.max(lo, q[i] - L[1] * k * d); hi = Math.min(hi, q[i] - L[0] * k * d); } return [lo, hi]; }; let lo = 0.5, hi = 400; for (let i = 0; i < 44; i++) { const D = (lo + hi) / 2, h = room(D, 0, tx, X), v = room(D, 1, ty, U); if (h && v && h[0] <= h[1] && v[0] <= v[1]) hi = D; else lo = D; } const D = Math.max(hi, min, Math.max(...Q.map(q => q[2])) + 1.5 / (2 * Math.min(tx, ty) * big)), h = room(D, 0, tx, X), v = room(D, 1, ty, U), cx = (h[0] + h[1]) / 2, cy = (v[0] + v[1]) / 2, zm = Q.reduce((s, q) => s + q[2], 0) / Q.length, eye = r.clone().multiplyScalar(cx).addScaledVector(u, cy).addScaledVector(b, D); return { pos: eye, look: eye.clone().addScaledVector(b, -(D - zm)), fov }; };
     const f = solve(), box = { solve, safe: true }; return this.ctx.cam._go(f.pos, f.look, f.fov, 0, dur, ease, box);
   }
+  /**
+   * A picture composed like on the storyboard: places in % of the free area of the screen (x to the right, y down), one pair for a phone held upright, one for a wide screen.
+   *   const P = S.board({ at: [0, 2.8, 1], tall: 104, wide: 92 });    pixels for one metre: free area 350 x 480 on a phone, 1180 x 430 on a computer
+   *   block.position.copy(P([50, 34], [50, 44])); P.look({ dur: 1.2 }); P.m(96) = the length of 96 px of this picture
+   */
+  board({ at = [0, 2.8, 0], tall = 100, wide = 84 } = {}) { const port = this.ctx.portrait, px = port ? tall : wide, W = port ? 350 : 1180, H = port ? 480 : 430, c = V(at), f = (a, b = a, z = 0) => { const [x, y] = port ? a : b; return new THREE.Vector3(c.x + (x / 100 - 0.5) * W / px, c.y + (0.5 - y / 100) * H / px, c.z + z); }; f.m = n => n / px; f.box = { at: c.toArray(), w: W / px, h: H / px }; f.look = (o = {}) => this.frame([f.box], { big: 9, pitch: 0.12, ...o }); return f; }
   /** the scenery melts into the light around the lesson. k 0..1, r0 = metres that stay clear around the middle of the stage */
   calm(k = 0.8, { r0, r1, dur = 1.2 } = {}) { const E = this.ctx.env; E.calm?.({ k, ...(r0 != null && { r0 }), ...(r1 != null && { r1 }) }, dur); return this; }
   /** several things arrive one after the other */

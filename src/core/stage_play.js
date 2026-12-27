@@ -3,6 +3,7 @@
 //   await S.slide(pearl, block, { key: 'o1' });                    a dotted way shows where, a finger shows how after a moment
 //   await S.slide(tile, slot, { key: 'o2', no: [[other, 'e1']] });  other places answer no and say why
 //   const i = await S.pick([a, b], { key: 'o3', ok: 1, no: 'e2' }); touch the right one
+//   const q = await S.strike(block, { key: 'o4', miss: 'e4' });     touch while the needle is in the target of the dial: 0..1
 //   const q = await S.beat(block, { key: 'o4' });                   touch when the closing ring meets the outline: 0..1
 //   await S.trace(points, { key: 'o5' });                           follow a line with the finger
 //   await S.press(thing, { key: 'o6', time: 1.6, onTick });         keep the finger down
@@ -12,7 +13,7 @@
 import { THREE } from './kit.js';
 import { clamp, damp } from './noise.js';
 import { V, Thread } from './stage_base.js';
-import { Aim, Finger } from './stage_pieces.js';
+import { Aim, Dial, Finger } from './stage_pieces.js';
 
 const pos = o => o.isVector3 || Array.isArray(o) ? V(o) : null;
 export const PLAY = {
@@ -26,11 +27,11 @@ export const PLAY = {
    * The finger that shows the gesture. way: list of points (functions allowed, things may move) ; kind: slide | tap | hold | trace.
    * It waits, plays, and goes away as soon as the player starts. Returns { off(), rest() }.
    */
-  show(kind, way, { delay = 1.6, every = 2.6, dots = true } = {}) {
+  show(kind, way, { delay = 1.6, every = 2.6, dots = true, trim = [0, 0] } = {}) {
     const c = this.ctx, F = this.add(new Finger(0.3)), P = way.map(w => typeof w === 'function' ? w : () => this.where(w)), slide = kind === 'slide', line = slide && dots ? this.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color: '#2a78ff', width: 0.055, dots: 0.30, tail: 0.06, head: 0.06 })) : null; line && (line.renderOrder = 7, line.material.depthTest = false, line.k(0)); let t = -delay, off = false, busy = false, seen = 0; const q = new THREE.Vector3(), dur = kind === 'hold' ? 1.7 : kind === 'tap' ? 0.9 : kind === 'trace' ? 1.8 : 1.25;
     const run = c.on(dt => {
       const L = P.map(f => f()), a = L[0], b = L.at(-1), r = 29 / this.px(a); F.material.uniforms.uR.value = r * 2 * (c.app.touch ? 1.1 : 0.9);
-      if (line) { const m = a.clone().lerp(b, 0.5); m.y += a.distanceTo(b) * 0.16; seen = damp(seen, off || busy ? 0 : 1, 6, dt); line.set([a, m, b]); line.k(seen * 0.9); L.splice(1, 0, m); }
+      if (line) { const m = a.clone().lerp(b, 0.5); m.y += a.distanceTo(b) * 0.16; seen = damp(seen, off || busy ? 0 : 1, 6, dt); { const p = a.clone(), q_ = b.clone(); if (trim[0]) p.addScaledVector(m.clone().sub(a).normalize(), trim[0]); if (trim[1]) q_.addScaledVector(m.clone().sub(b).normalize(), trim[1]); line.set([p, m, q_]); } line.k(seen * 0.9); L.splice(1, 0, m); }
       if (off) { if (F.material.uniforms.uK.value <= 0.004 && seen < 0.02) { run(); F.removeFromParent(); F.dispose(); if (line) { line.removeFromParent(); line.dispose(); } } F.show(damp(F.material.uniforms.uK.value, 0, 14, dt)); return; }
       if (busy) { t = -2.4; F.show(damp(F.material.uniforms.uK.value, 0, 14, dt)); return; }
       t += dt; const T = dur + every, k = t < 0 ? -1 : (t % T) / dur; if (k < 0 || k > 1.25) { F.show(damp(F.material.uniforms.uK.value, 0, 10, dt)); return; }
@@ -41,17 +42,17 @@ export const PLAY = {
   },
   /** the whole screen is the button (finger, mouse, Space, Enter) */
   _wide({ onDown, onMove, onUp, at }) { const c = this.ctx, pad = this.add(new THREE.Object3D()), old = c.onKey; if (at) pad.position.copy(this.where(at)); const h = c.item(pad, { tol: 1e5, cursor: 'pointer', onDown, onMove, onUp }); h.pad = pad; c.onKey = k => { if (k !== ' ' && k !== 'Enter' || c.ui.dlg || document.querySelector('#card')) return false; onDown?.(null); c.wait(h.long || 0.05).then(() => onUp?.(null), () => {}); return true; }; const off = h.off; h.off = () => { off(); c.onKey = old; pad.removeFromParent(); }; return h; },
-  /** pulls something to a place. to: a block (goes in by the top), an object, a point or { obj, radius } ; no: [[place, 'text key'], ...] places that refuse */
-  async slide(o, to, { key, vars, icon = 'slide', no = [], radius = 0, tol = 60, land = true, onOver, delay } = {}) {
+  /** pulls something to a place. to: a block (goes in by the top), an object, a point or { obj, radius } ; no: [[place, 'text key'], ...] places that refuse ; miss: said when it is let go nowhere for the second time */
+  async slide(o, to, { key, vars, icon = 'slide', no = [], miss, radius = 0, tol = 60, land = true, onOver, delay, keep = false } = {}) {
     const c = this.ctx, spot = t => { if (t.isBlock) { const a = new THREE.Object3D(); a.position.set(0, t.size * 0.1, 0); t.add(a); a.home = t; a.temp = true; return a; } if (t.isObject3D) return t; const a = this.add(new THREE.Object3D()); a.position.copy(this.where(t)); a.temp = true; return a; }, goal = to.obj ? to : { obj: to }, T = [{ obj: spot(goal.obj), ok: true }, ...no.map(([p, w]) => ({ obj: spot(p), why: w }))]; if (key) this.goal(key, icon, vars);
     for (const t of T) t.radius = radius || goal.radius || Math.max(70, 0.9 * (t.obj.home?.size || 1.2) * this.px(this.where(t.obj)) * 0.75);
-    const G = this.show('slide', [() => this.where(o), () => this.where(T[0].obj)], { delay }), was = c.onKey; let h; const float = c.on((dt, t) => { if (h?.enabled && !h.dragging && o.ball) o.ball.position.y = Math.sin(t * 2.1) * 0.05; });
+    const G = this.show('slide', [() => this.where(o), () => this.where(T[0].obj)], { delay, trim: [(o.r || (o.size || 0.6) / 2) + 0.12, goal.obj.isBlock ? goal.obj.size * 0.30 : (goal.obj.r || 0) + 0.10] }), was = c.onKey; let h, far = 0; const float = c.on((dt, t) => { if (h?.enabled && !h.dragging && o.ball) o.ball.position.y = Math.sin(t * 2.1) * 0.05; });
     await c._p(done => {
       const win = () => { h.off(); c.onKey = was; c.hint = null; G.off(); float(); if (o.ball) o.ball.position.y = 0; T.forEach(t => t.obj.temp && t.obj.removeFromParent()); done(); };
-      h = c.drag(o, { targets: T, tol, lift: 0, onStart: () => G.rest(true), onOver: (t, i) => { for (const q of T) q.obj.home?.lit(q === t ? 0.35 : 0); onOver?.(t, i); }, onDrop: t => { G.rest(false); for (const q of T) q.obj.home?.lit(0); if (!t) return false; if (!t.ok) { c.mistake(t.why); return false; } win(); return true; } });
+      h = c.drag(o, { targets: T, tol, lift: 0, onStart: () => G.rest(true), onOver: (t, i) => { for (const q of T) q.obj.home?.lit(q === t ? 0.35 : 0); onOver?.(t, i); }, onDrop: t => { G.rest(false); for (const q of T) q.obj.home?.lit(0); if (!t) { if (miss && ++far % 2 === 0) c.toast(miss); return false; } if (!t.ok) { c.mistake(t.why); return false; } win(); return true; } });
       c.hint = { drag: h, to: T[0], do: () => c.onKey?.(' ') }; c.onKey = k => { if (k !== ' ' && k !== 'Enter' || c.ui.dlg || document.querySelector('#card') || !h.enabled) return false; h.enabled = false; const a = this.where(T[0].obj), p = o.parent.worldToLocal(c.stage.localToWorld(a)); c.move(o, p, 0.6, { ease: 'io' }).then(win, () => {}); return true; };
     });
-    if (land && o.into && goal.obj.isBlock) await o.into(goal.obj, { dur: 0.35 }); return this;
+    if (key && !keep) c.objective(null); if (land && o.into && goal.obj.isBlock) await o.into(goal.obj, { dur: 0.35 }); return this;
   },
   /** touch the right thing. Resolves with its index ; without `ok` every answer is good */
   async pick(list, { key, vars, icon = 'tap', ok = null, no, tol = 60, delay = 3.2, keep = false } = {}) {
@@ -69,6 +70,19 @@ export const PLAY = {
       const h = this._wide({ onDown: hit, at: at || o }); c.on(dt => { if (!live) return; seen = damp(seen, 1, 6, dt); idle += dt; k -= dt / (time * slow * (1 + Math.min(tries, 4) * 0.14)); if (k < -wide() - 0.1) k = 1.15; if (auto && k < 0.03) { hit(); if (!live) return; } this.where(at || o, A.position); A.set(k, clamp(1 - (Math.abs(k) - wide() * 0.8) / 0.06)); A.show(seen); }); c.hint = () => !live ? { wait: true } : { ...(Math.abs(k) < wide() * 0.55 ? { hold: h, ms: 40 } : { wait: true, tap: h }), do: () => { auto = true; } };
     });
   },
+  /**
+   * A strike on a dial: a needle turns around the thing, touch while it is in the target. After each miss the target grows by half; after three, the needle lingers in it.
+   * time = seconds for one turn, arc = part of the ring that is the target, target = where it is (turns, 0 = top). Resolves with the precision, 0 to 1. The dial stays in S.dial until S.undial().
+   */
+  async strike(o, { key, vars, icon = 'time', time = 2.4, arc = 0.2, target = 0.62, r, at, miss, onMiss } = {}) {
+    const c = this.ctx, R = r || (o.size || 1) * 0.92, A = this.dial = this.add(new Dial(R)), slow = c.app.reduced ? 1.4 : 1; if (key) this.goal(key, icon, vars); let a = 0, w = arc / 2, tries = 0, live = true, seen = 0, draw = 0, auto = false; A.show(0).draw(0); const G = this.show('tap', [() => this.where(at || o).add(new THREE.Vector3(0, -R * 0.2, 0))], { delay: 6, every: 3 }), off = () => Math.abs(((a - target) % 1 + 1.5) % 1 - 0.5);
+    return c._p(done => {
+      const hit = () => { if (!live || draw < 0.9) return; const d = off(); if (d <= w + 0.012) { live = false; h.off(); G.off(); c.hint = null; const p = clamp(1 - Math.max(0, d - 0.02) / w); if (key) c.objective(null); done(p); } else { tries++; c.sfx('drop'); c.mistakes += tries > 2 ? 0 : 0.5; onMiss?.(tries); if (miss) c.toast(miss, { kind: 'bad' }); w = Math.min(0.26, w * 1.5); } };
+      const h = this._wide({ onDown: hit, at: at || o }); c.on(dt => { if (!A.parent) return; seen = damp(seen, A.leave ? 0 : 1, 8, dt); draw = Math.min(1, draw + dt * 1.6); const d = off(), in_ = d <= w; if (live && draw >= 1) a = (a + dt / (time * slow) * (in_ && (tries > 2 || auto) ? 0.25 : 1)) % 1; if (auto && live && d < 0.02) { hit(); } this.where(at || o, A.position); A.draw(draw).set(a, target, w, in_ ? 1 : 0).show(seen); }); c.hint = () => !live ? { wait: true } : { ...(off() < w * 0.5 && draw >= 1 ? { hold: h, ms: 40 } : { wait: true, tap: h }), do: () => { auto = true; } };
+    });
+  },
+  /** the dial opens and leaves */
+  async undial(dur = 0.4) { const A = this.dial; if (!A) return; this.dial = null; await this.ctx.tween(dur, k => { A.hit(k); A.material.uniforms.uK.value = 1 - k; }, 'out'); A.removeFromParent(); A.dispose(); },
   /** draws a line with the finger, from the first point to the last. px = thickness of the ink on the screen. Returns the line that was drawn */
   async trace(points, { key, vars, icon = 'trace', px = 12, color = '#2f7dff', tol = 54, onTick, delay = 1.1 } = {}) {
     const c = this.ctx, curve = new THREE.CatmullRomCurve3(points.map(V), false, 'centripetal'), N = 96, P = curve.getSpacedPoints(N), m = 1 / this.px(P[N >> 1]), bed = this.thread(points, { color: '#1f6bff', width: 4.6 * m, seg: 220, dots: 17 * m }), ink = this.thread(points, { color, core: color, width: px * m / 2, seg: 260, pen: 1 }); for (const l of [bed, ink]) l.material.depthTest = false; bed.renderOrder = 5; ink.renderOrder = 6; ink.go(0); if (key) this.goal(key, icon, vars); let k = 0, on = false, live = true, show = 0; const G = this.show('trace', P.filter((_, i) => i % 4 === 0), { delay }), w = new THREE.Vector3(); c.on(dt => { if (bed.parent) { show = damp(show, live ? 1 : 0, 6, dt); bed.k(show); } });
