@@ -20,7 +20,7 @@ const flat = l => [...l.lo, ...l.hi, l.k, l.s, l.e, l.v, l.b, l.w];
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const SAFE = /* glsl */`vec3 safe(vec3 c){ return any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 60.0); } `;
-const DEPTH = /* glsl */`uniform sampler2D tDepth; uniform vec4 uPr; uniform vec2 uNF; float lin(float z){ return uNF.x*uNF.y/(uNF.y - z*(uNF.y-uNF.x)); } vec3 posAt(vec2 u){ float d = lin(texture2D(tDepth,u).r); return vec3((u*2.0-1.0+uPr.zw)*uPr.xy*d, d); } `;
+const DEPTH = /* glsl */`uniform sampler2D tDepth; uniform vec4 uPr; uniform vec2 uNF; float lin(float z){ return uNF.x*uNF.y/(uNF.y - z*(uNF.y-uNF.x)); } /* always the exact centre of a point of the depth map: between two of them, rounding draws stripes */ vec3 posAt(vec2 u){ vec2 S = vec2(textureSize(tDepth,0)); u = (floor(u*S)+0.5)/S; float d = lin(texture2D(tDepth,u).r); return vec3((u*2.0-1.0+uPr.zw)*uPr.xy*d, d); } `;
 const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(0.06711056,0.00583715)))); } ';
 
 // ---------- half size copy: colour without invalid pixels (one of them would blacken every blur), and in alpha the blur circle, negative in front of the focus ----------

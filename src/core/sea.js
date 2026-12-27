@@ -87,9 +87,9 @@ export class Sea {
         float into = max(dot(-V, normalize(uKeyDir*vec3(1.0,0.35,1.0))), 0.0); body += uShal*uKeyCol*0.10*shade*clamp(vSw.y*1.5+0.12+(r1.x+r2.y)*0.3,0.0,1.0)*into*into*(1.0-0.5*uNight);
         vec3 c = mix(body, refl, clamp(fres, 0.0, 0.96));
         // ---- sun and moon on the water: a wide, gentle road
-        vec2 g3 = rip(rot(p)*0.127 + vec2(t*0.017,-t*0.012)) + rip(rot(rot(p))*0.223 - vec2(t*0.021,t*0.016)); vec3 Ns = normalize(vec3(-sl.x*0.72-g3.x*0.52*near, 1.0, -sl.y*0.72-g3.y*0.52*near));
+        vec2 g3 = rip(rot(p)*0.127 + vec2(t*0.017,-t*0.012)) + rip(rot(rot(p))*0.223 - vec2(t*0.021,t*0.016)); vec3 Ns = normalize(vec3(-sl.x*0.80-g3.x*0.26*near, 1.0, -sl.y*0.80-g3.y*0.26*near));
         vec3 S1 = normalize(uSunDir+vec3(0.0,0.02,0.0)), H1 = normalize(V+S1), H2 = normalize(V+uMoonDir); float h1 = max(dot(Ns,H1),0.0), h2 = max(dot(Ns,H2),0.0), day = 1.0-uNight, sun = smoothstep(-0.04,0.05,uSunDir.y)*day*(1.0-uStorm);
-        c += uSunCol*(pow(h1,64.0)*0.30 + pow(h1,420.0)*1.7)*sun*(0.45+0.55*cl); c += vec3(0.74,0.84,1.0)*(pow(h2,70.0)*0.15 + pow(h2,460.0)*0.85)*uNight*uNight*(1.0-uStorm);
+        c += uSunCol*(pow(h1,56.0)*0.30 + pow(h1,260.0)*0.9)*sun*(0.45+0.55*cl); c += vec3(0.74,0.84,1.0)*(pow(h2,64.0)*0.15 + pow(h2,300.0)*0.50)*uNight*uNight*(1.0-uStorm);
         // a few soft sparks that open and close on it
         float spk = texture2D(tRip, rot(p)*0.113+vec2(t*0.021,0.0)).b*texture2D(tRip, p*0.079-vec2(0.0,t*0.016)).b; spk = smoothstep(0.42,0.56,spk); c += mix(uSunCol*0.7*sun, vec3(0.7,0.82,1.0)*0.35, uNight)*spk*(pow(h1,26.0)*sun+pow(h2,30.0)*uNight)*exp(-dist*0.0045);
         // ---- foam: one thin line along the shore, a fainter one that comes in behind it, the wake; crests only in a storm
@@ -139,7 +139,7 @@ export class Sea {
   /** once per frame, whatever the quality */
   prepare(camera) {
     const q = current(), t = uniforms.uTime.value, dt = clamp(t - (this._t ?? t), 0, 0.12); this._t = t; bake(this.renderer);
-    camera.getWorldPosition(this.eye); this.env.view = camera; this.u.uSwell.value = 1 + uniforms.uStorm.value * 1.3 + uniforms.uGust.value.w * 0.18; this.u.uAmbK.value = this.env.hemi.intensity; this.u.uBed.value = q.bed; this.u.uAmb.value = this.env.hemi.color;
+    camera.getWorldPosition(this.eye); this.env.view = camera; this.u.uSwell.value = 1 + uniforms.uStorm.value * 1.3 + uniforms.uGust.value.w * 0.18; this.u.uAmbK.value = this.env.hemi.intensity * 0.78; this.u.uBed.value = q.bed; this.u.uAmb.value = this.env.hemi.color;
     if (q.sea !== this._n) { this._n = q.sea; this.mesh.geometry.dispose(); this.mesh.geometry = disc(q.sea); }
     const f = this.env.far, m = f?.visible ? f.shadow.map?.depthTexture : null; this.u.uShade.value = m ? 1 : 0; this.u.tShade.value = m || noShade; if (m) { this.u.uShadeM.value.copy(f.shadow.matrix); }
     if (q.ripples && !this.ripples) this.ripples = new Ripples(this.renderer, q.ripples); else if (this.ripples && this.ripples.n !== q.ripples) { this.ripples.dispose(); this.ripples = q.ripples ? new Ripples(this.renderer, q.ripples) : null; }

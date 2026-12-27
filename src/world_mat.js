@@ -6,7 +6,7 @@ import { noiseTile } from './core/noise.js';
 
 let tile; export const noiseTex = () => { if (!tile) { tile = new THREE.DataTexture(noiseTile(256), 256, 256, THREE.RGBAFormat); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.minFilter = THREE.LinearMipmapLinearFilter; tile.magFilter = THREE.LinearFilter; tile.generateMipmaps = true; tile.anisotropy = 4; tile.needsUpdate = true; } return tile; };
 /** wind shared by every leaf: x, z = direction, y = phase of the travelling gust, w = strength. boat: x, y, z, how hard it blows the grass aside */
-export const W = { wind: { value: new THREE.Vector4(0.86, 0, 0.5, 1) }, boat: { value: new THREE.Vector4(0, -99, 0, 0) }, far: { value: 95 }, still: false };
+export const W = { wind: { value: new THREE.Vector4(0.86, 0, 0.5, 1) }, boat: { value: new THREE.Vector4(0, -99, 0, 0) }, far: { value: 46 }, still: false };
 export function blow(dt, t, boat, speed) {
   const w = W.wind.value, g = uniforms.uGust?.value, u = uniforms.uWind?.value, k = typeof u === 'number' ? u : u?.w ?? 1;
   if (g?.isVector4) { const l = Math.hypot(g.x, g.y) || 1; w.x = g.x / l || 0.86; w.z = g.y / l || 0.5; }
@@ -25,9 +25,11 @@ function extend(m, key, uni, { vp = '', v = '', fp = '', color = '', normal = ''
 }
 
 // ---------- ground and rocks ----------
+/** the greens of PAINT are what the eye should see in full light: the matter itself is darker than that */
+export const MEADOW = 0.70;
 const GROUND_V = 'attribute vec4 aM; varying vec4 vM; varying vec3 vTW; varying float vNy;';
 export function groundMat(p, detail = 1) {
-  const c = h => ({ value: new THREE.Color(h) }), uni = { ...own(), uGa: c(p.grass[0]), uGb: c(p.grass[1]), uGc: c(p.grass[2] || p.grass[0]), uRa: c(p.rock[0]), uRb: c(p.rock[1]), uSa: c(p.sand), uPa: c(p.path), uFx: { value: new THREE.Vector4(p.snow || 999, p.bed ?? 0.58, p.glow ? 1 : 0, p.moss ?? 0.3) }, uGl: c(p.glow || '#000') };
+  const c = h => ({ value: new THREE.Color(h) }), g = h => ({ value: new THREE.Color(h).multiplyScalar(p.snow === 1 ? 0.95 : MEADOW) }), uni = { ...own(), uGa: g(p.grass[0]), uGb: g(p.grass[1]), uGc: g(p.grass[2] || p.grass[0]), uRa: c(p.rock[0]), uRb: c(p.rock[1]), uSa: c(p.sand), uPa: c(p.path), uFx: { value: new THREE.Vector4(p.snow || 999, p.bed ?? 0.58, p.glow ? 1 : 0, p.moss ?? 0.3) }, uGl: c(p.glow || '#000') };
   const m = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: p.side || THREE.FrontSide }), { rim: 0.14 });
   return extend(m, 'ground' + detail, uni, {
     vp: GROUND_V, v: 'vM = aM; vTW = (modelMatrix * vec4(transformed, 1.0)).xyz; vNy = normal.y;',
@@ -44,7 +46,7 @@ export function groundMat(p, detail = 1) {
       float side = 1.0 - smoothstep(0.55, 0.92, vNy), u = (vTW.y + (n1.g - 0.5) * 5.0 + soft * 0.5) * uFx.y, id = floor(u), f = u - id, w = max(fwidth(u), 1e-4), nearK = 1.0 - smoothstep(0.12, 0.40, w), rare = smoothstep(0.50, 0.62, texture2D(uNz, vec2(0.67, (f < 0.5 ? id : id + 1.0) * 0.2137)).r);
       vec3 cr = mix(uRb, uRa, 0.50 + 0.50 * smoothstep(0.30, 0.68, texture2D(uNz, vec2(0.31, u * 0.093)).r)); cr *= 0.98 + 0.04 * fine;
       cr *= 1.0 - 0.09 * (1.0 - smoothstep(0.0, w * 1.2 + 0.02, min(f, 1.0 - f))) * nearK * side * rare; gBed = (f - 0.5) * 0.07 * nearK * side; cr = mix(cr, cr * 1.05 + 0.012, smoothstep(0.45, 0.85, vNy));
-      cr = mix(cr, uGb, smoothstep(0.62, 0.86, vNy + soft * 0.25) * uFx.w * step(1.4, vTW.y)); cr *= mix(1.0, 0.80, smoothstep(0.95, 0.2, vTW.y));
+      cr = mix(cr, uGb, smoothstep(0.62, 0.86, vNy + soft * 0.25) * uFx.w * step(1.4, vTW.y)); 
       vec3 cc = mix(cg, cs, kS); gG = (1.0 - kS) * (1.0 - gR); cc *= 1.0 - 0.10 * gR * (1.0 - gR) * 4.0 * (1.0 - kS); cc = mix(cc, cr, gR);
       // worn ways: pale and soft, no stones
       float pe = max(fwidth(vM.w), 0.03), kP = smoothstep(0.5 - pe, 0.5 + pe, vM.w + soft * 0.05); cc = mix(cc, uPa * (0.96 + 0.06 * fine), kP * 0.9); gR *= 1.0 - kP; gG *= 1.0 - kP;

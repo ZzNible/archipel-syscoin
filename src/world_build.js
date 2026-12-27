@@ -38,7 +38,7 @@ export class Site {
   add(g, c, m, M, kind = null) { this.b.add(g, c, M ? M.clone().multiply(m) : m, kind); return this; }
   glow(g, c, m, k, M) { this.b.glow(g, c, M ? M.clone().multiply(m) : m, k); return this; }
   /** a plant that the composition asks for, in the mesh of the trees of this place */
-  tree(type, x, y, z, s = 1, ry = 0, M = null) { const m = xf(x, y, z, 0, ry, 0, s); this.green.push(plantGeo(type, this.level ? 1 : 0).clone().applyMatrix4(M ? M.clone().multiply(m) : m)); return this; }
+  tree(type, x, y, z, s = 1, ry = 0, M = null) { const m = xf(x, y, z, 0, ry, 0, s); this.green.push(plantGeo(type, 0).clone().applyMatrix4(M ? M.clone().multiply(m) : m)); return this; }
   /** a light: halo in the air, pool on the ground */
   light(x, y, z, { size = 3.4, color = PAL.lamp, pool = 2.6, ground = null } = {}) { const p = this.world(x, y, z); this.W.lamps.push([p.x, p.y, p.z, size, color]); if (pool) { const h = ground ?? this.H(x, z); if (h > 0.1) { const r = pool, e = 0.8, n = V((this.H(x - e, z) - this.H(x + e, z)) / (2 * e), 1, (this.H(x, z - e) - this.H(x, z + e)) / (2 * e)).normalize().transformDirection(this.M); const q = this.world(x, h + 0.1, z); this.W.pools.push([q, n, r, color]); } } return this; }
   smoke(x, y, z, k = 1) { const p = this.world(x, y, z); this.W.smokes.push([p.x, p.y, p.z, k]); }
@@ -95,10 +95,10 @@ export class Site {
 // ---------- boats: one geometry each, drawn by instancing ----------
 /** a soft hull: the same skin outside and inside, a slim rail around it */
 function hull(S, L, w, h, trim) {
-  const n = 22, sec = 12, P = []; for (let i = 0; i <= n; i++) { const k = i / n * 2 - 1, q = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(k), k > 0 ? 2.1 : 3.4))) * 0.98 + 0.02, up = 0.34 * k * k * h + (k > 0 ? 0.25 * Math.pow(k, 4) * h : 0), row = []; for (let j = 0; j <= sec; j++) { const a = j / sec * Math.PI; row.push(V(-Math.cos(a) * w * q, up + h * (0.62 - Math.sin(a) * 0.95 * (0.35 + 0.65 * q)), k * L)); } P.push(row); }
+  const n = sd(18, 10), sec = 8, P = []; for (let i = 0; i <= n; i++) { const k = i / n * 2 - 1, q = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(k), k > 0 ? 2.1 : 3.4))) * 0.98 + 0.02, up = 0.34 * k * k * h + (k > 0 ? 0.25 * Math.pow(k, 4) * h : 0), row = []; for (let j = 0; j <= sec; j++) { const a = j / sec * Math.PI; row.push(V(-Math.cos(a) * w * q, up + h * (0.62 - Math.sin(a) * 0.95 * (0.35 + 0.65 * q)), k * L)); } P.push(row); }
   const N = P.map((r, i) => r.map((_, j) => { const a = P[Math.max(0, i - 1)][j], b = P[Math.min(n, i + 1)][j], c = r[Math.max(0, j - 1)], d = r[Math.min(sec, j + 1)]; return b.clone().sub(a).cross(d.clone().sub(c)).normalize(); })), out = C('#ffffff'), inn = C('#dcc29c'); if (N[n >> 1][sec >> 1].y > 0) N.forEach(r => r.forEach(v => v.negate()));
   for (let i = 0; i < n; i++) for (let j = 0; j < sec; j++) for (const [a, b] of [[i, j], [i, j + 1], [i + 1, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]]) { S.v(P[a][b], N[a][b], out, 0); S.v(V(P[a][b].x * 0.95, P[a][b].y + 0.05, P[a][b].z * 0.985), N[a][b].clone().negate(), inn, 0); }
-  for (const s of [0, sec]) S.add(K.tube(P.map(r => r[s]), 0.045, 24, 6), trim); return P;
+  for (const s of [0, sec]) S.add(K.tube(P.map(r => r[s]), 0.039, 18, 6), trim); return P;
 }
 /** a soft sail: a grid of points with its own smooth normals. f(u, v) gives a point, u along the foot, v up the mast */
 function sail(S, f, c0, c1, n = 7, m = 10, flex = 0.3) { const e = 0.02, N = (u, v) => f(u + e, v).sub(f(u - e, v)).cross(f(u, v + e).sub(f(u, v - e))).normalize(), a = C(c0), b = C(c1); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) for (const [p, q] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]) { const u = p / n, v = q / m; S.v(f(u, v), N(clamp(u, 0.03, 0.97), clamp(v, 0.03, 0.97)), a.clone().lerp(b, u * 0.7 + (1 - v) * 0.3), flex * u); } }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, noise2, noise3, fbm, rng, segDist } from './core/noise.js';
 import { SHAPES, ISLETS, sampleIsland, gridAt, wayAt } from './world_shape.js';
-import { groundMat } from './world_mat.js';
+import { groundMat, MEADOW } from './world_mat.js';
 
 /** what each land is made of. The same family everywhere, sage grass on pale stone; an island only leans towards one tone. bed: layers of stone per metre */
 export const PAINT = {
@@ -27,7 +27,7 @@ const mats = {}; export const paintOf = (k, detail = 1) => mats[k + detail] ||= 
 const grids = {}; export const gridOf = k => grids[k] ||= sampleIsland(k, SHAPES[k] ? 0.75 : 0.6);
 
 /** colour under a point, close enough to the shader for grass to melt into the ground */
-export function groundColor(k, x, z, out) { const p = PAINT[k], c = (gc[k] ||= p.grass.map(h => new THREE.Color(h))), v = fbm(x * 0.045 + 3, z * 0.045, 3); return out.copy(c[0]).lerp(c[1], smooth(-0.3, 0.35, v)).lerp(c[2], smooth(0.1, 0.5, noise2(x * 0.06, z * 0.06 + 9)) * 0.5); } const gc = {};
+export function groundColor(k, x, z, out) { const p = PAINT[k], c = (gc[k] ||= p.grass.map(h => new THREE.Color(h))), v = fbm(x * 0.045 + 3, z * 0.045, 3); return out.copy(c[0]).lerp(c[1], smooth(-0.3, 0.35, v)).lerp(c[2], smooth(0.1, 0.5, noise2(x * 0.06, z * 0.06 + 9)) * 0.5).multiplyScalar(MEADOW); } const gc = {};
 
 export function groundMesh(k, { step = 1, detail = 1 } = {}) {
   const G = gridOf(k), S = G.S, H = (x, z) => gridAt(G, x, z), wild = !SHAPES[k], r0 = wild ? 0 : S.plaza - 2.2, dr = (wild ? 0.62 : S.R > 60 ? 1.12 : 0.86) * step, R1 = S.R * 1.32, NR = Math.ceil((R1 - r0) / dr) & ~1, NA = Math.round(Math.PI * 2 * S.R * 0.94 / ((wild ? 0.8 : S.R > 60 ? 1.4 : 1.16) * step) / 2) * 2, n = (NR + 1) * NA;
