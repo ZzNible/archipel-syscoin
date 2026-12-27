@@ -13,9 +13,9 @@ export const soft = (pts, r = 0.02, n = 40) => { const P = []; pts.forEach(([x, 
 // ---------- the fingerprint of a block: a white tile with a drawing in the colour of the block ----------
 export class Print extends THREE.Group {
   constructor({ kind = 'sys', seed = 1, size = 0.8 } = {}) {
-    super(); this.isPrint = true; this.kind = kind; this.seed = seed; this.size = size; const u = this.u = { uSeed: { value: seed }, uInk: { value: C(GLASS[kind][0]) }, uSeen: { value: 1 }, uGlow: { value: 0 } };
-    const m = this.m = patch(new THREE.MeshPhysicalMaterial({ color: '#fbfcff', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2 }), { rim: 0.15, uni: u, key: 'print', pars: `uniform float uSeed, uSeen, uGlow; uniform vec3 uInk; ${PRINT_GLSL}`, surf: 'if (vON.z > 0.6) { float k_ = inkOf(vOP.xy/0.36, uSeed)*uSeen; diffuseColor.rgb = mix(diffuseColor.rgb, uInk, k_); totalEmissiveRadiance += mix(vec3(0.34, 0.35, 0.37)*(1.0 - 0.45*uNight), uInk*(0.25 + uGlow), k_); } else { totalEmissiveRadiance += uInk*uGlow*0.25; }' });
-    this.tile = new THREE.Mesh(once('st-tile', () => new RoundedBoxGeometry(1, 1, 0.16, 5, 0.075)), m); this.tile.scale.setScalar(size); this.add(this.tile);
+    super(); this.isPrint = true; this.kind = kind; this.seed = seed; this.size = size; const u = this.u = { uSeed: { value: seed }, uInk: { value: C(GLASS[kind][0]) }, uSeen: { value: 1 }, uGlow: { value: 0 }, uWide: { value: 0.36 } };
+    const m = this.m = patch(new THREE.MeshPhysicalMaterial({ color: '#fbfcff', roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2 }), { rim: 0.15, uni: u, key: 'print', pars: `uniform float uSeed, uSeen, uGlow, uWide; uniform vec3 uInk; ${PRINT_GLSL}`, surf: 'if (vON.z > 0.6) { float k_ = inkOf(vOP.xy/uWide, uSeed)*uSeen; diffuseColor.rgb = mix(diffuseColor.rgb, uInk, k_); totalEmissiveRadiance += mix(vec3(0.34, 0.35, 0.37)*(1.0 - 0.45*uNight), uInk*(0.25 + uGlow), k_); } else { totalEmissiveRadiance += uInk*uGlow*0.25; }' });
+    this.tile = new THREE.Mesh(once('st-tile', () => new RoundedBoxGeometry(1, 1, 0.16, 5, 0.075)), m); this.tile.scale.setScalar(size); this.add(this.tile); if (seed < 0) this.tile.onBeforeRender = () => { u.uWide.value = 0.42 * size * this.scale.x; }; // an exact drawing fills its tile at every size, as inside a block
   }
   /** its light 0..1, and how much of the drawing is there */
   glow(k) { this.u.uGlow.value = k; return this; } ink(k) { this.u.uSeen.value = k; return this; }
