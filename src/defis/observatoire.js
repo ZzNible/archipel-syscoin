@@ -39,7 +39,7 @@ export const defi = {
 
   async setup(g) {
     const S = stage(g), port = g.portrait, flat = !port && innerHeight < 480, M = g.lm = g.isle.landmark; g.S = S; S.calm(1, { r0: 72, r1: 110 }); M.reset(); M.setLit?.(0); g.offs.push(() => M.reset()); g.sky = night(g); g.sky.set(0.85); g.people = crew(g, { astra: port ? [-5.6, 0, -1.5, 0.6] : [-4.3, 0, 1.0, 0.7] });
-    const P = S.board({ at: [port ? 1.5 : 4.5, 3.5, 0], tall: 100, wide: 84 }), K = g.crown = crown(g, S, IDS, P); K.pali.budget(100, true); K.set('pali'); P.look({ dur: 1.8, pitch: port ? 0.06 : 0.05, area: port ? { y0: 0.135, y1: 0.76 } : { y0: flat ? 0.17 : 0.14, y1: flat ? 0.84 : 0.85 } });
+    const P = S.board({ at: [port ? 2.3 : 4.5, 3.5, 0], tall: 100, wide: 84 }), K = g.crown = crown(g, S, IDS, P); K.pali.budget(100, true); K.set('pali'); P.look({ dur: 1.8, pitch: port ? 0.06 : 0.05, area: port ? { y0: 0.135, y1: 0.76 } : { y0: flat ? 0.195 : 0.14, y1: flat ? 0.775 : 0.85 } });
     const c = g.comet = new Comet(g); Object.assign(c, { az: port ? -0.24 : -0.42, el: port ? 0.150 : 0.142, ang: 2.90, s: port ? 0.24 : 0.34, shine: 0 }); await g.wait(1.2);
   },
 
