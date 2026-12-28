@@ -28,6 +28,7 @@ import { Arena, runDefi, linkOf, dailyDefi, defiModes } from './arcade.js';
 import { Store } from './core/save.js';
 import { calling, change, guard, lenses, news, settle, settling, warm, WORDS } from './core/guard.js';
 import { Lamps } from './core/lamps.js';
+import { peek } from './core/easel.js';
 import { painting } from './core/paint.js';
 import { needs as props } from './spares.js';
 import { YARD } from './flight_progress.js';
@@ -60,7 +61,7 @@ class App {
    * The first living picture comes as soon as the place one goes to stands. The rest is made while one plays, behind a morning mist that goes back as the islands come (see haze).
    */
   async init() {
-    const S = this.first = window.__start || bare(this), W = this.works = new Works({ now: this.robot }), level = levelOf(Q[this.quality]), door = S.door; this.calls = 0;
+    const S = this.first = window.__start || bare(this), W = this.works = new Works({ now: this.robot }), level = levelOf(Q[this.quality]), door = S.door; this.calls = 0; if (!this.robot) W.look = peek;
     this.quarry = this.robot ? null : new Quarry(level, landsOf(level, this.near(door))); /* the other threads begin while the graphics card is being asked for */ if (!this.card()) { this.quarry?.close(); return void S.fail('webgl'); }
     W.add('frame', () => this.frame(), 12); W.add('paint', () => painting(this.renderer, { night: false, keys: BOAT, leaves: false }), 3, ['frame']); W.add('matter', () => this.held(painting(this.renderer, { night: false, few: !!this.clock || /^(voyage|go)$/.test(this.door) })), 3, ['paint']); W.add('dusk', () => this.held(painting(this.renderer, { night: true, keys: [], leaves: false, few: !!this.clock })), 1, ['paint']); W.add('grain', () => this.world.grain(), 1, ['frame']); W.add('heights', () => this.world.heights(), 4, ['grain']); W.add('ways', () => this.ways(), 4, ['heights']);
     for (const k of ORDER) { W.add('relief:' + k, () => this.world.relief(k), 2, ['grain']); W.add('isle:' + k, () => this.isle(k), 6, ['relief:' + k, 'ways']); }

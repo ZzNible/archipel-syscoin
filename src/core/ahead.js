@@ -15,8 +15,8 @@ const now = () => performance.now(), PIECE = 5; // milliseconds: how long a piec
 const gone = app => app.noRender || app.lost || app.renderer.getContext().isContextLost();
 /** somebody looks at pictures that follow each other: the card gets very little at a time, so that none of them has to wait */
 const live = app => !!app.clock && !app.waiting;
-/** how many shaders may be in the making at the same time. Without this extension the card makes them one after the other, and a picture waits behind them; before the first picture nobody sees that */
-const room = app => app.robot || !app.clock ? Infinity : live(app) ? app.renderer.extensions.has('KHR_parallel_shader_compile') ? 2 : 1 : 6;
+/** how many shaders may be in the making at the same time: as many as one likes while the first picture is awaited, very few once it is there. Without this extension the card makes them one after the other, and the next picture waits behind them all */
+const room = app => app.robot || !app.works?.single ? Infinity : app.renderer.extensions.has('KHR_parallel_shader_compile') ? live(app) ? 2 : 4 : 1;
 
 // ---------- the same conditions as in a picture ----------
 /** where a try is drawn: some points wide, but of the same nature as the picture of the lens (0), the one in the water (1) and a shadow map (2). The card prepares itself for one nature of picture, not for one size. Without a lens the picture goes straight to the page: isXRRenderTarget is how the engine is told to write its shaders for that */

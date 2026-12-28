@@ -5,8 +5,11 @@ import * as THREE from 'three';
 export const ready = (r, m) => { const L = r.properties.get(m).programs?.values() || []; for (const p of L) if (p.program && !p.isReady()) return false; return true; };
 /** the page answers and draws here, even when it is hidden behind another one: only timers are slowed down there */
 export const breath = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
+const eyes = new Set();
 /** looks from time to time. Nobody sees a hidden page: it does not have to be gentle, and timers are slow there */
-const soon = (look, every) => new Promise(ok => { const on = () => { let done = true; try { done = globalThis.document?.hidden || look(); } catch { /* the card is gone: nobody has to wait for it */ } if (done) ok(); else setTimeout(on, every); }; setTimeout(on, 0); });
+const soon = (look, every) => new Promise(ok => { const see = () => { if (!eyes.has(see)) return true; let done = true; try { done = globalThis.document?.hidden || look(); } catch { /* the card is gone: nobody has to wait for it */ } if (done) { eyes.delete(see); ok(); } return done; }, on = () => { if (!see()) setTimeout(on, every); }; eyes.add(see); setTimeout(on, 0); });
+/** all those who wait for the card look now. True when one of them has seen what it was waiting for. The works (works.js) do it between two pieces: timers come late when the page is busy */
+export const peek = () => { let seen = false; for (const see of [...eyes]) seen = see() || seen; return seen; };
 /** kept when the graphics card has done all that was asked so far */
 export const drained = r => { const g = r.getContext(); if (g.isContextLost()) return Promise.resolve(); const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); return soon(() => { if (s && !g.isContextLost() && g.clientWaitSync(s, 0, 0) === g.TIMEOUT_EXPIRED) return false; g.deleteSync(s); return true; }, 4); };
 /** kept when the shaders of these materials are made. The renderer has the same in compileAsync(), but stumbles over a material that is thrown away in the meantime: a shader that is gone (the player leaves the lesson) is never ready, and nobody needs it. A browser that cannot say so makes them one after the other: when it has done all that was asked, they are there */

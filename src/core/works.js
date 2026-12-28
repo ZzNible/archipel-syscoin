@@ -5,10 +5,10 @@
 
 /** plays a work to its end, at once; what it waits for is not waited for: only for works that never yield a promise */
 export const drain = g => { if (!g || typeof g.next !== 'function') return g; for (;;) { const r = g.next(); if (r.done) return r.value; } };
-/** the page may answer, draw and move here */
+/** the page may answer, draw and move here, and hear what the graphics card has finished: this piece waits behind all that has come in the meantime (scheduler.yield() would go before it) */
 const breath = (() => {
-  let c = null, n = 0; const L = [], open = () => { c = new MessageChannel(); c.port1.onmessage = () => L.shift()?.(); return c; }; // opened with the first use only: an open channel would keep a tool of the command line alive
-  return () => ++n % 8 === 0 || typeof MessageChannel !== 'function' ? new Promise(ok => setTimeout(ok, 0)) : globalThis.scheduler?.yield ? scheduler.yield() : new Promise(ok => { L.push(ok); (c || open()).port2.postMessage(0); });
+  let c = null; const L = [], open = () => { c = new MessageChannel(); c.port1.onmessage = () => L.shift()?.(); return c; }; // opened with the first use only: an open channel would keep a tool of the command line alive
+  return () => typeof MessageChannel !== 'function' ? new Promise(ok => setTimeout(ok, 0)) : new Promise(ok => { L.push(ok); (c || open()).port2.postMessage(0); });
 })();
 
 /** `yield CARD`: from here on this work asks things of the graphics card, until `yield FREE`. See only() */
@@ -43,15 +43,19 @@ export class Works {
   /** the first work that can go on now. For a robot always the first of the list, even when it has to be waited for: the same order each time */
   get next() { if (this.now) return this.list[0]?.wait ? undefined : this.list[0]; return this.list.find(w => !w.wait && !this.shut(w) && w.after.every(i => this.has(i))); }
   /** one piece of the first work. Returns false when there is nothing left */
-  piece() {
-    const w = this.next; if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
+  piece(w = this.next) {
+    if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
     const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > this.slice) this.slow.push([w.id, w.at, Math.round(ms)]); if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; w.card = false; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else { w.back = undefined; if (r.value === CARD || r.value === FREE) w.card = r.value === CARD; } return true;
   }
+  /** what one is waiting for is not finished yet: whatever is done meanwhile must not be in its way */
+  get tight() { return !!this.mine && !this.now && (this.closed || [...this.mine].some(i => !this.has(i))); }
+  /** asks the graphics card whether it has finished something (easel.js). Once per slice: it does not answer more often */
+  look = null;
   /** what the last slice has taken, in seconds */
   took = 0;
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
-    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; do more = this.piece(); while (more && !this.held && (this.now || performance.now() < end)); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) await this.rest(); }
+    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; const tight = this.tight; let w; do { w = this.next; more = this.piece(w); } while (more && !this.held && (this.now || performance.now() < end && (!tight || this.mine.has(w.id)))); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) { await this.rest(); if (this.look?.()) await null; /* those who were waiting for it are back in the list */ } }
     this.going = false;
   }
 }
