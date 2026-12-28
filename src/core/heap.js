@@ -3,20 +3,32 @@
 import * as THREE from 'three';
 
 const { sqrt } = Math, WORDS = { position: ['p', 3], normal: ['q', 3], color: ['c', 3], aS: ['S', 4], aU: ['U', 4] };
-/** room for `size` points: place, normal, colour, and for the lit ones the two attributes of surface.js */
-const block = (size, lit) => ({ size, n: 0, p: new Float32Array(size * 3), q: new Float32Array(size * 3), c: new Float32Array(size * 3), S: lit ? new Uint8Array(size * 4) : null, U: lit ? new Float32Array(size * 4) : null });
+/** blocks whose mesh is made: the next one writes over them, that is quicker than asking for new memory. They are let go once nothing has been made for a while */
+const FREE = [[], []]; let idle = 0; const give = B => { for (const b of B) { const F = FREE[b.S ? 1 : 0]; if (F.length < 12 && b.size <= 65536) F.push(b); } clearTimeout(idle); idle = setTimeout(() => { FREE[0].length = FREE[1].length = 0; }, 6000); idle.unref?.(); };
+/** room for `size` points, at least n: place, normal, colour, and for the lit ones the two attributes of surface.js (T: S again, four numbers at a time) */
+const block = (size, lit, n) => {
+  const F = FREE[lit ? 1 : 0]; let k = -1; for (let i = 0; i < F.length; i++) if (F[i].size >= n && (k < 0 || F[i].size > F[k].size)) k = i; if (k >= 0) { const b = F.splice(k, 1)[0]; b.n = 0; return b; }
+  const S = lit ? new Uint8Array(size * 4) : null; return { size, n: 0, p: new Float32Array(size * 3), q: new Float32Array(size * 3), c: new Float32Array(size * 3), S, T: lit ? new Uint32Array(S.buffer) : null, U: lit ? new Float32Array(size * 4) : null };
+};
 
 export class Heap {
   constructor(lit = false) { this.lit = lit; this.B = []; this.length = 0; this.at = null; this.o = 0; this.n = 0; }
   /** n points more. They go in the block `at`, from its point `o` on */
-  room(n) { let b = this.at; if (!b || b.n + n > b.size) this.B.push(b = block(Math.max(n, b ? Math.min(b.size * 4, 16384) : 768), this.lit)); this.at = b; this.o = b.n; this.n = n; b.n += n; this.length++; return b; }
+  room(n) { let b = this.at; if (!b || b.n + n > b.size) this.B.push(b = block(Math.max(n, b ? Math.min(b.size * 4, 16384) : 768), this.lit, n)); this.at = b; this.o = b.n; this.n = n; b.n += n; this.length++; return b; }
   /** all the pieces in one geometry; it can be left between two attributes */
   *merging() {
     const g = new THREE.BufferGeometry(), B = this.B; let n = 0; for (const b of B) n += b.n;
-    for (const name in WORDS) { const [k, w] = WORDS[name]; if (!B[0][k]) continue; let a; if (B.length === 1) a = B[0].n === B[0].size ? B[0][k] : B[0][k].slice(0, n * w); else { a = new B[0][k].constructor(n * w); let o = 0; for (const b of B) { a.set(b[k].subarray(0, b.n * w), o); o += b.n * w; } } g.setAttribute(name, new THREE.BufferAttribute(a, w)); if (n > 20000) yield; }
-    return g;
+    for (const name in WORDS) { const [k, w] = WORDS[name]; if (!B[0][k]) continue; let a; if (B.length === 1) a = B[0][k].slice(0, n * w); else { a = new B[0][k].constructor(n * w); let o = 0; for (const b of B) { a.set(b[k].subarray(0, b.n * w), o); o += b.n * w; } } g.setAttribute(name, new THREE.BufferAttribute(a, w)); if (n > 20000) yield; }
+    give(B); return g;
   }
 }
+
+/** the points V (three numbers each) of the corners I, written in `to` from its number j on */
+export function spread(V, I, to, j) { for (let i = 0, n = I.length; i < n; i++, j += 3) { const v = I[i] * 3; to[j] = V[v]; to[j + 1] = V[v + 1]; to[j + 2] = V[v + 2]; } }
+/** the same with two numbers each, from the beginning */
+export function spread2(V, I, to) { for (let i = 0, j = 0, n = I.length; i < n; i++, j += 2) { const v = I[i] * 2; to[j] = V[v]; to[j + 1] = V[v + 1]; } }
+/** one colour for the n points from o on */
+export function fill(c, o, n, r, g, b) { for (let j = o * 3, z = j + n * 3; j < z; j += 3) { c[j] = r; c[j + 1] = g; c[j + 2] = b; } }
 
 /** n points and their normals moved by the matrix m, with the arithmetic of three to the last bit. q may be null */
 export function move(p, q, o, n, m) {

@@ -41,39 +41,45 @@ export const ROUND = new Set(['CylinderGeometry', 'ConeGeometry', 'SphereGeometr
  * before it is moved by m, S, U: where the result goes, all of them from the point `o` on ; V: its uv from the start (only looked at for the ROUND ones) ; box: its box when it is known.
  * Modes (aS.w): 2 rectangle, 3 wraps around u, 4 wraps around v.
  */
-export function settle(src, P, N, V, o, n, m, kind, seed, S, U, box = null) {
-  const p = src.parameters || {}, t = src.type, grain = GRAIN.has(kind), end = o + n, e = m?.elements, sx = e ? Math.hypot(e[0], e[1], e[2]) : 1, sy = e ? Math.hypot(e[4], e[5], e[6]) : 1, sz = e ? Math.hypot(e[8], e[9], e[10]) : 1, sc = Math.cbrt(sx * sy * sz) || 1;
+export function settle(src, P, N, V, o, n, m, kind, seed, S, U, box = null, T = new Uint32Array(S.buffer, S.byteOffset, S.length >> 2)) {
+  const p = src.parameters || {}, t = src.type, grain = GRAIN.has(kind), end = o + n, e = m?.elements, sx = e ? Math.hypot(e[0], e[1], e[2]) : 1, sy = e ? Math.hypot(e[4], e[5], e[6]) : 1, sz = e ? Math.hypot(e[8], e[9], e[10]) : 1, sc = Math.cbrt(sx * sy * sz) || 1, stamp = (soft, mode) => (kind | seed << 8 | soft << 16 | mode << 24) >>> 0;
   if (V && (t === 'CylinderGeometry' || t === 'ConeGeometry')) {
     const r1 = p.radiusTop ?? 0, r2 = p.radius ?? p.radiusBottom, h = p.height * sc, K = p.radialSegments, R = Math.max(r1, r2) * sc, facet = 2 * R * Math.sin(Math.PI / K), round = K >= 8 ? facet < 0.72 : K >= 5 && facet < 0.2;
     if (round || K >= 7) {
-      const soft = round ? 255 : 0, C = (r1 + r2) * 0.5 * sc * (p.thetaLength ?? TAU); S.fill(0, o * 4, end * 4); U.fill(0, o * 4, end * 4);
-      for (const q of src.groups?.length ? src.groups : [{ start: 0, count: n, materialIndex: 0 }]) for (let i = q.start, z = Math.min(n, q.start + q.count), r = (q.materialIndex === 1 ? r1 : r2) * sc; i < z; i++) {
-        const x = V[i * 2] - 0.5, y = V[i * 2 + 1] - 0.5, j = (o + i) * 4; S[j] = kind; S[j + 1] = seed;
-        if (q.materialIndex !== 0) { U[j] = x * 2 * r; U[j + 1] = y * 2 * r; U[j + 2] = U[j + 3] = -r; S[j + 3] = 2; }
-        else if (grain) { U[j] = y * h; U[j + 1] = x * C; U[j + 2] = h / 2; U[j + 3] = C / 2; S[j + 2] = soft; S[j + 3] = 4; } else { U[j] = x * C; U[j + 1] = y * h; U[j + 2] = C / 2; U[j + 3] = h / 2; S[j + 2] = soft; S[j + 3] = 3; }
-      }
+      const soft = round ? 255 : 0, C = (r1 + r2) * 0.5 * sc * (p.thetaLength ?? TAU); T.fill(0, o, end); U.fill(0, o * 4, end * 4);
+      for (const q of src.groups?.length ? src.groups : [{ start: 0, count: n, materialIndex: 0 }]) { const z = Math.min(n, q.start + q.count), r = (q.materialIndex === 1 ? r1 : r2) * sc; if (z <= q.start) continue; T.fill(q.materialIndex !== 0 ? stamp(0, 2) : stamp(soft, grain ? 4 : 3), o + q.start, o + z);
+        if (q.materialIndex !== 0) along(U, V, o, q.start, z, 2 * r, 2 * r, -r, -r); else if (grain) across(U, V, o, q.start, z, C, h, h / 2, C / 2); else along(U, V, o, q.start, z, C, h, C / 2, h / 2); }
       return;
     }
   } else if (V) {
     const flat = t === 'CircleGeometry' || t === 'RingGeometry'; let L = 1, H = 1; if (flat) L = (p.radius ?? p.outerRadius) * sc; else if (t === 'SphereGeometry') { L = p.radius * (p.phiLength ?? TAU); H = p.radius * (p.thetaLength ?? Math.PI); } else if (t === 'TorusGeometry') { L = p.radius * TAU; H = p.tube * TAU; } else if (t === 'TubeGeometry') { L = (src.userData.len ||= p.path?.getLength?.() || 1); H = p.radius * TAU; } else { const b = src.boundingBox || (src.computeBoundingBox(), src.boundingBox); L = (b.max.x - b.min.x) * Math.PI; H = b.max.y - b.min.y; }
-    if (flat) { for (let i = 0, j = o * 4; i < n; i++, j += 4) { U[j] = (V[i * 2] - 0.5) * 2 * L; U[j + 1] = (V[i * 2 + 1] - 0.5) * 2 * L; U[j + 2] = U[j + 3] = -L; S[j] = kind; S[j + 1] = seed; S[j + 2] = 0; S[j + 3] = 2; } return; }
-    L *= sc; H *= sc; const soft = t === 'SphereGeometry' && p.widthSegments < 6 ? 0 : 255, turn = t !== 'TorusGeometry' && t !== 'TubeGeometry' && grain; for (let i = 0, j = o * 4; i < n; i++, j += 4) { const x = (V[i * 2] - 0.5) * L, y = (V[i * 2 + 1] - 0.5) * H; U[j] = turn ? y : x; U[j + 1] = turn ? x : y; U[j + 2] = U[j + 3] = FREE; S[j] = kind; S[j + 1] = seed; S[j + 2] = soft; S[j + 3] = 2; } return;
+    if (flat) { T.fill(stamp(0, 2), o, end); along(U, V, o, 0, n, 2 * L, 2 * L, -L, -L); return; }
+    L *= sc; H *= sc; T.fill(stamp(t === 'SphereGeometry' && p.widthSegments < 6 ? 0 : 255, 2), o, end); if (t !== 'TorusGeometry' && t !== 'TubeGeometry' && grain) across(U, V, o, 0, n, L, H, FREE, FREE); else along(U, V, o, 0, n, L, H, FREE, FREE); return;
   }
-  for (let j = o * 4, z = end * 4; j < z; j += 4) { S[j] = kind; S[j + 1] = seed; S[j + 3] = 2; }
-  if (src.userData.free) { // a sculpted form: read from the side each triangle looks at, in metres, without any edge
-    for (let i = o; i + 2 < end; i += 3) { const a = i * 3, ax = Math.abs(N[a] + N[a + 3] + N[a + 6]), ay = Math.abs(N[a + 1] + N[a + 4] + N[a + 7]), az = Math.abs(N[a + 2] + N[a + 5] + N[a + 8]), q = ay > ax * 1.3 && ay > az * 1.3 ? 1 : ax > az ? 0 : 2;
-      for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const u = q === 0 ? P[k + 2] * sz : P[k] * sx, v = q === 1 ? P[k + 2] * sz : P[k + 1] * sy; U[j] = grain ? v : u; U[j + 1] = grain ? u : v; U[j + 2] = U[j + 3] = FREE; S[j + 2] = 255; } } return;
-  }
+  if (src.userData.free) { T.fill(stamp(255, 2), o, end); T.fill(stamp(0, 2), o + n - n % 3, end); faced(P, N, U, o, end, sx, sy, sz, grain); return; } // a sculpted form: read from the side each triangle looks at, in metres, without any edge
   // flat faces: along the two natural axes of each face
-  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; if (box) { x0 = box.min.x; y0 = box.min.y; z0 = box.min.z; x1 = box.max.x; y1 = box.max.y; z1 = box.max.z; } else for (let i = o * 3, z = end * 3; i < z; i += 3) { const x = P[i], y = P[i + 1], w = P[i + 2]; x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, w); x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, w); }
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2 * sx, hy = (y1 - y0) / 2 * sy, hz = (z1 - z0) / 2 * sz, soft = t === 'RoundedBoxGeometry' ? 255 : 0;
+  if (box) { const { min: a, max: b } = box; _box[0] = a.x; _box[1] = a.y; _box[2] = a.z; _box[3] = b.x; _box[4] = b.y; _box[5] = b.z; } else bounds(P, o, end); T.fill(stamp(0, 2), o, end); faces(P, U, T, o, end, sx, sy, sz, grain, t === 'RoundedBoxGeometry', stamp(255, 2), stamp(0, 2));
+}
+// The loops stand alone, with nothing but numbers and arrays of numbers around them: the engine makes them fast once and for all.
+const _box = new Float64Array(6);
+/** u follows U.x over L metres, v follows U.y over H metres ; hx, hy: how far the piece goes. The points from `from` to `to` */
+function along(U, V, o, from, to, L, H, hx, hy) { for (let i = from, j = (o + from) * 4, k = from * 2; i < to; i++, j += 4, k += 2) { U[j] = (V[k] - 0.5) * L; U[j + 1] = (V[k + 1] - 0.5) * H; U[j + 2] = hx; U[j + 3] = hy; } }
+/** the same, turned: the matter runs along v */
+function across(U, V, o, from, to, L, H, hx, hy) { for (let i = from, j = (o + from) * 4, k = from * 2; i < to; i++, j += 4, k += 2) { U[j] = (V[k + 1] - 0.5) * H; U[j + 1] = (V[k] - 0.5) * L; U[j + 2] = hx; U[j + 3] = hy; } }
+function bounds(P, o, end) { let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; for (let i = o * 3, z = end * 3; i < z; i += 3) { const x = P[i], y = P[i + 1], w = P[i + 2]; x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, w); x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, w); } _box[0] = x0; _box[1] = y0; _box[2] = z0; _box[3] = x1; _box[4] = y1; _box[5] = z1; }
+function faced(P, N, U, o, end, sx, sy, sz, grain) {
+  for (let i = o; i + 2 < end; i += 3) { const a = i * 3, ax = Math.abs(N[a] + N[a + 3] + N[a + 6]), ay = Math.abs(N[a + 1] + N[a + 4] + N[a + 7]), az = Math.abs(N[a + 2] + N[a + 5] + N[a + 8]), q = ay > ax * 1.3 && ay > az * 1.3 ? 1 : ax > az ? 0 : 2;
+    for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const u = q === 0 ? P[k + 2] * sz : P[k] * sx, v = q === 1 ? P[k + 2] * sz : P[k + 1] * sy; U[j] = grain ? v : u; U[j + 1] = grain ? u : v; U[j + 2] = U[j + 3] = FREE; } }
+}
+function faces(P, U, T, o, end, sx, sy, sz, grain, round, soft, hard) {
+  const cx = (_box[0] + _box[3]) / 2, cy = (_box[1] + _box[4]) / 2, cz = (_box[2] + _box[5]) / 2, hx = (_box[3] - _box[0]) / 2 * sx, hy = (_box[4] - _box[1]) / 2 * sy, hz = (_box[5] - _box[2]) / 2 * sz, edge = round ? soft : hard;
   for (let i = o; i + 2 < end; i += 3) {
     const a = i * 3, tx = P[a + 3] - P[a], ty = P[a + 4] - P[a + 1], tz = P[a + 5] - P[a + 2], ux = P[a + 6] - P[a], uy = P[a + 7] - P[a + 1], uz = P[a + 8] - P[a + 2]; let nx = ty * uz - tz * uy, ny = tz * ux - tx * uz, nz = tx * uy - ty * ux, l = Math.sqrt(nx * nx + ny * ny + nz * nz); if (l > 1e-12) { l = 1 / l; nx *= l; ny *= l; nz *= l; } else { nx = 0; ny = 1; nz = 0; }
     const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), M = Math.max(ax, ay, az);
-    if (M > 0.97 || (soft && M < 0.999)) { const q = M === ay ? 1 : M === ax ? 0 : 2, hu = q === 0 ? hz : hx, hv = q === 1 ? hz : hy, turn = (grain || q === 1) && hv > hu; for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const x = (P[k] - cx) * sx, y = (P[k + 1] - cy) * sy, w = (P[k + 2] - cz) * sz, u = q === 0 ? w : x, v = q === 1 ? w : y; if (turn) { U[j] = v; U[j + 1] = u; U[j + 2] = hv; U[j + 3] = hu; } else { U[j] = u; U[j + 1] = v; U[j + 2] = hu; U[j + 3] = hv; } S[j + 2] = soft; } continue; }
+    if (M > 0.97 || (round && M < 0.999)) { const q = M === ay ? 1 : M === ax ? 0 : 2, hu = q === 0 ? hz : hx, hv = q === 1 ? hz : hy, turn = (grain || q === 1) && hv > hu; for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const x = (P[k] - cx) * sx, y = (P[k + 1] - cy) * sy, w = (P[k + 2] - cz) * sz, u = q === 0 ? w : x, v = q === 1 ? w : y; if (turn) { U[j] = v; U[j + 1] = u; U[j + 2] = hv; U[j + 3] = hu; } else { U[j] = u; U[j + 1] = v; U[j + 2] = hu; U[j + 3] = hv; } } T[i] = T[i + 1] = T[i + 2] = edge; continue; }
     nx /= sx; ny /= sy; nz /= sz; l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l; // a slope: one axis level, the other up the slope
     let px = nz - 0 * ny, py = 0 * nx - 0 * nz, pz = 0 * ny - nx; l = 1 / (Math.sqrt(px * px + py * py + pz * pz) || 1); px *= l; py *= l; pz *= l; if (!(px * px + py * py + pz * pz > 0.5)) { px = 1; py = pz = 0; } const qx = ny * pz - nz * py, qy = nz * px - nx * pz, qz = nx * py - ny * px;
-    for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const x = (P[k] - cx) * sx, y = (P[k + 1] - cy) * sy, w = (P[k + 2] - cz) * sz, u = x * px + y * py + w * pz, v = x * qx + y * qy + w * qz; U[j] = grain ? v : u; U[j + 1] = grain ? u : v; U[j + 2] = U[j + 3] = FREE; S[j + 2] = 0; }
+    for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const x = (P[k] - cx) * sx, y = (P[k + 1] - cy) * sy, w = (P[k + 2] - cz) * sz, u = x * px + y * py + w * pz, v = x * qx + y * qy + w * qz; U[j] = grain ? v : u; U[j + 1] = grain ? u : v; U[j + 2] = U[j + 3] = FREE; }
   }
 }
 const plainly = a => { if (!a) return null; if (!a.isInterleavedBufferAttribute && !a.normalized && a.array instanceof Float32Array) return a.array; const w = a.itemSize, r = new Float32Array(a.count * w); for (let i = 0; i < r.length; i++) r[i] = a.getComponent(i / w | 0, i % w); return r; };
