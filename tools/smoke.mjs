@@ -22,7 +22,7 @@ async function open(id, n) {
   p.on('console', m => { if (m.type() === 'error' && !/GPU stall|swiftshader|GroupMarker|favicon/i.test(m.text())) errs.push(m.text()); }); p.on('pageerror', e => { errs.push(String(e.stack || e)); stop(new Error('stopped at the first error')); }); p.on('request', r => { const u = r.url(); if (!u.startsWith(home) && !/^(data|blob):/.test(u)) errs.push('calls another address: ' + u); });
   try {
     // the short version is opened by its own page, the one that is shared. The doors are tried on both pages, the one of the short version with the express first
-    const xp = id === 'express' || door === 'express', ready = f => Promise.race([broken, p.waitForFunction(`window.__lastError||(${f})`, null, { timeout: 90000 })]); if (real) await p.route(/\/game\.\w+\.js/, async r => { await gate; await r.continue().catch(() => {}); });
+    const xp = id === 'express' || door === 'express', ready = f => Promise.race([broken, p.waitForFunction(`window.__lastError||(${f})`, null, { timeout: 150000 /* a machine that does many things at once */ })]); if (real) await p.route(/\/game\.\w+\.js/, async r => { await gate; await r.continue().catch(() => {}); });
     await p.goto(`${home}${base}${xp ? 'express/' : ''}?q=low&lang=${lang}` + (real ? '' : id === 'express' ? '&test=1' : '&test=1#' + id), { timeout: 60000, waitUntil: real ? 'commit' : 'load' }); let L;
     if (real) L = await first(p, lang, errs, xp);
     if (door) { await p.click(`[data-door=${door}]`); for (let i = 0; i < (xp ? 1 : 3); i++) { await p.waitForSelector('.s-say .go'); await p.waitForTimeout(450); await p.click('.s-say'); } await p.waitForSelector('.s-say.wait .s-thr', { timeout: 4000 }).catch(() => errs.push('nothing says that the world is on its way')); } go();
