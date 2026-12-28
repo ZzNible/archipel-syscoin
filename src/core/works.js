@@ -28,8 +28,8 @@ export class Works {
   share(...ids) { let a = 0, b = 0; for (const w of ids.length ? ids.map(i => this.all.get(i)).filter(Boolean) : this.all.values()) { b += w.weight; a += w.over ? w.weight : Math.min(0.9, w.n / 40) * w.weight; } return b ? a / b : 1; }
   /** somebody plays: nothing more is made until free() */
   hold() { this.held++; } free() { this.held = Math.max(0, this.held - 1); this.go(); }
-  /** the first work that can go on now */
-  get next() { return this.list.find(w => !w.wait && w.after.every(i => this.has(i))); }
+  /** the first work that can go on now. For a robot always the first of the list, even when it has to be waited for: the same order each time */
+  get next() { if (this.now) return this.list[0]?.wait ? undefined : this.list[0]; return this.list.find(w => !w.wait && w.after.every(i => this.has(i))); }
   /** one piece of the first work. Returns false when there is nothing left */
   piece() {
     const w = this.next; if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
