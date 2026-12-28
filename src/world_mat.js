@@ -33,7 +33,7 @@ export const MEADOW = 1;
 const GROUND_V = 'attribute vec4 aM; varying vec4 vM; varying float vNy;';
 /** detail: 2 = cliffs with two sizes of relief, 1 = one, 0 = the least that still shows stone and grass */
 export function groundMat(p, detail = 1) {
-  const c = h => ({ value: new THREE.Color(h) }), uni = { ...own(), ...matter, uGa: c(p.grass[0]), uGb: c(p.grass[1]), uGc: c(p.grass[2] || p.grass[0]), uRa: c(p.rock[0]), uRb: c(p.rock[1]), uSa: c(p.sand), uPa: c(p.path), uFx: { value: new THREE.Vector4(p.snow || 999, p.bed ?? 0.58, 0, p.moss ?? 0.3) } };
+  const c = h => ({ value: new THREE.Color(h) }), uni = { ...own(), ...matter, uGa: c(p.grass[0]), uGb: c(p.grass[1]), uGc: c(p.grass[2] || p.grass[0]), uRa: c(p.rock[0]), uRb: c(p.rock[1]), uSa: c(p.sand), uPa: c(p.path), uFx: { value: new THREE.Vector4(p.snow || 999, p.bed ?? 0.58, p.open ?? 0.08, p.moss ?? 0.3) } };
   const m = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: p.side || THREE.FrontSide }), { rim: 0.05, key: 'ground' + detail, uni,
     pars: `${MATTER_GLSL} varying vec4 vM; varying float vNy; uniform sampler2D uNz; uniform vec3 uGa, uGb, uGc, uRa, uRb, uSa, uPa; uniform vec4 uFx; uniform float uNightW, uTimeW; /* used by those who build on this ground, see lands_mat.js */`,
     surf: `
@@ -71,7 +71,7 @@ export function groundMat(p, detail = 1) {
       }
       M.c = mix(M.c, vec3(0.80, 0.84, 0.90), smoothstep(uFx.x, uFx.x + 6.0, P.y + soft*5.0)*smoothstep(0.30, 0.62, nn.y + mid*0.2));
       M.c *= mix(vec3(1.0), vec3(0.56, 0.51, 0.45), wet*(1.0 - kR)); M.r = mix(M.r, 0.30, wet*0.85*(1.0 - kR));
-      sysN = nn; roughnessFactor = M.r; float gz = 1.0 - clamp(abs(dot(N0, sysV)), 0.0, 1.0); diffuseColor.rgb *= M.c*mix(1.0, M.o, 0.85)*(1.0 + 0.30*turf*gz*gz);` });
+      sysN = nn; roughnessFactor = M.r; totalEmissiveRadiance += M.c*vColor.r*mix(uAnti, uLow, 0.5 + 0.5*dot(nn.xz, uSunDir.xz)/max(length(uSunDir.xz), 0.05))*uFx.z*(1.0 - 0.6*max(nn.y, 0.0))*mix(0.25, 1.0, kR); /* the bright horizon lights the shady side of a cliff. open: how much; more for a rock with water all round */ float gz = 1.0 - clamp(abs(dot(N0, sysV)), 0.0, 1.0); diffuseColor.rgb *= M.c*mix(1.0, M.o, 0.85)*(1.0 + 0.30*turf*gz*gz);` });
   return extend(m, 'ground' + detail, {}, { vp: GROUND_V, v: 'vM = aM; vNy = normal.y;' });
 }
 

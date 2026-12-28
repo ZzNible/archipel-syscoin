@@ -18,9 +18,9 @@ export const PAINT = {
   observatoire: { grass: ['#6d7f4c', '#56693f', '#8f9159'], rock: ['#c8c4bd', '#9a9795'], sand: '#cbb995', path: '#998d79', snow: 27, bed: 0.4, moss: 0.3 },
   winter: { grass: ['#e3e9f0', '#d3dce8', '#eef2f6'], rock: ['#c3cad2', '#98a2ad'], sand: '#dfe6ee', path: '#cfd7e0', snow: 1, moss: 0.5 },
   tiny: { grass: ['#728443', '#5a7036', '#989553'], rock: ['#d6c9b0', '#ac9e88'], sand: '#d4c099', path: '#ab9670' },
-  needle: { grass: ['#7a8547', '#606f3a', '#a0995a'], rock: ['#d9ccb3', '#b2a287'], sand: '#d4c099', path: '#ab9670', moss: 0.2 },
+  needle: { grass: ['#7a8547', '#606f3a', '#a0995a'], rock: ['#d9ccb3', '#b2a287'], sand: '#d4c099', path: '#ab9670', moss: 0.2, open: 0.12 },
   temple: { grass: ['#6c8040', '#546c33', '#929252'], rock: ['#d5d0c3', '#aaa79c'], sand: '#d3c19c', path: '#aa9874' },
-  cairn: { grass: ['#6f8045', '#576c39', '#949054'], rock: ['#c9c1b3', '#9c968a'], sand: '#cfbd97', path: '#a39474', moss: 0.35 },
+  cairn: { grass: ['#6f8045', '#576c39', '#949054'], rock: ['#c9c1b3', '#9c968a'], sand: '#cfbd97', path: '#a39474', moss: 0.35, open: 0.2 },
   tortue: { grass: ['#76853f', '#5d7134', '#9c9650'], rock: ['#c6ad85', '#998262'], sand: '#cfbd97', path: '#99825f', moss: 0.3 },
   mer: { grass: ['#6f8045', '#576c39', '#949054'], rock: ['#cfc6b4', '#a19888'], sand: '#cfbd97', path: '#a39474', moss: 0.35 },
 };
