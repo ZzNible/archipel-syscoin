@@ -112,7 +112,7 @@ export class Yard {
   /** a floor of the branch that is going away: pale glass, one thin outline */
   ghost(f, y, t, a = 1, i = 0) { const p = 0.5 + 0.5 * Math.sin(t * 5 - i * 0.7); for (const s of [0, 1]) { const x = (s ? 1 : -1) * f.r; this.stack.put(s, x, y, f.w, { seed: f.seed, off: 0.92, a: (0.26 + 0.10 * p) * a, lit: 0.1 }); this.stack.frame(x, y, f.w, STOP, (0.45 + 0.45 * p) * a, 0.3); } }
   /** the crane follows the pair. low: nothing is seen below this height */
-  carry(q, yy, dt, t) { const g = this.g; this.crane.tick(dt, t, q, yy, g.topY, H, g.view === 'end' ? -9 : g.camY - (g.portrait ? 13 : 8), g.pour?.on); }
+  carry(q, yy, dt, t) { const g = this.g; this.crane.tick(dt, t, q, yy, g.topY, H, g.view === 'end' ? -9 : g.camY - (g.portrait ? 18 : 10), g.pour?.on); }
   // ----- events
   fall(r, y, w, seed, dir, push) { this.crane.let(push < 1 ? 0 : 0.6); for (const s of [0, 1]) { const e = s ? 1 : -1; this.bits.push({ side: s, x: e * r, y, z: 0.1, w: Math.max(0.26, w), vx: e * dir * (0.35 + push * 0.5), vy: 0.6, vz: 1.5, rot: 0, vr: -e * dir * (1.7 + push), rx: 0, seed, t: 0, k: 1 }); } }
   /** glass that hits something: it breaks into two lumps and a handful of splinters */

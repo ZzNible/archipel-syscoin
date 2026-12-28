@@ -35,7 +35,7 @@ class Garden {
     this.row = i => P([10 + 16 * (i + 1), -4], [44 + 6.9 * (i + 1), 5]); this.home = [[[25, 27], [60, 48]], [[75, 27], [76, 48]], [[25, 66], [44, 48]], [[75, 66], [92, 48]]].map(q => P(...q)); this.foot = P.m(port ? 57 : flat ? 58 : 62); this.lane = P([1, 104], [flat ? 38 : 41.4, 95]); this.keys = port ? [0, 1, 2, 3] : [2, 0, 1, 3];
     { const at = (x, y) => P(...(port ? [[x, y], [0, 0]] : [[0, 0], [x, y]])), side = port ? [-3.5, 103.5] : [39.6, 98.6], x0 = at(side[0], 0).x, x1 = at(side[1], 0).x, ys = [...new Set((port ? this.home : this.home.slice(0, 1)).map(q => q.y))], r = this.row(0); // the shelves that carry all this
       this.shelf = new Shelves(S, { rows: ys.map(y => ({ y, x0, x1 })), rail: { y: r.y, x0: this.row(-1).x - this.a * (port ? 2.4 : 3.4), x1: this.row(AHEAD).x + this.a * (port ? 0.2 : -0.2) }, lane: { y: this.lane.y, x0: this.lane.x - 0.05, x1: x1 + (port ? 0.04 : 0) }, a: this.a, b: this.b, c: this.c, foot: this.foot, size: this.w / 2.3, z: r.z, x0: x0 + 0.06, x1: x1 - 0.06 }); }
-    for (let i = 0; i < AHEAD; i++) this.slot(FIRST + i, true); const t = this.tail = S.add(new Lot({ size: this.a, n: FIRST - 1, kind: 'sys' })); t.position.copy(this.row(-1)); const e = this.row(-1); this.line = S.add(new Links({ size: this.a, cut: () => [this.tail] })); this.line.set([e.clone().add(V(port ? -2 : -2.6, 0, 0)), e]); this.line.u.uTail.value = 0.4; g.on((dt, t) => this.tick(dt, t));
+    for (let i = 0; i < AHEAD; i++) this.slot(FIRST + i, true); const t = this.tail = S.add(new Lot({ size: this.a, n: FIRST - 1, kind: 'sys' })); t.position.copy(this.row(-1)); const e = this.row(-1); this.line = S.add(new Links({ size: this.a, cut: () => [this.tail] })); this.line.set([e.clone().add(V(port ? -1 : -1.9, 0, 0)), e]); this.line.u.uTail.value = 0.4; g.on((dt, t) => this.tick(dt, t));
   }
   slot(n, now) { const m = this.S.add(new Stop(this.S, n, this.a)), s = { n, m, state: 'empty', x: this.row(n - this.next + (now ? 0 : 1)).x }; m.position.copy(this.row(n - this.next)).x = s.x; m.k = now ? 1 : 0; this.slots.set(n, s); return s; }
   /** answers as soon as the finger lands ; the help button uses the same function */
@@ -97,7 +97,7 @@ export const defi = {
       lie: s => { if (!D.false_.length || g.k < D.false_[0] || g.helping || !g.live || s.redone) { s.redone = false; return false; } D.false_.shift(); s.redone = true; return true; },
       fake: s => { g.miss('fake', { at: s.at.toArray(), cost: 2 }); s.shake = 1; B.redo(s); }, seen: s => { if (g.live) g.hit('good', { at: s.at.toArray(), base: BASE, word: 'seen' }); }, raw: s => g.miss('raw', { at: s.at.toArray(), cost: 1 }),
     }, beat);
-    B.grow(); B.grow(); B.P.look({ dur: 1.6, pitch: 0.27, area: g.portrait ? { y0: 0.125, y1: 0.80 } : innerHeight < 480 ? { y0: 0.235, y1: 0.9 } : { y0: 0.13, y1: 0.86 } });
+    B.grow(); B.grow(); B.P.look({ dur: 1.6, pitch: 0.205, area: g.portrait ? { y0: 0.125, y1: 0.80 } : innerHeight < 480 ? { y0: 0.235, y1: 0.9 } : { y0: 0.13, y1: 0.86 } });
   },
   async run(g) {
     const { B, D } = g; let i = 0, wait = 0.05, full = 0, idle = { id: null, t: 0 }, acts = 0, beat = 0; const more = () => { const s = B.grow(); g.sfx('quest'); g.ui.pop(g.t('more'), { kind: 'great', ...g._xy(s.at.toArray()) }); g.act('zelie', 'proud'); };
