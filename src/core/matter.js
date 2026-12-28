@@ -48,6 +48,8 @@ export async function prepareMatter(renderer) {
 }
 /** the only thing a lighter level changes in pictures that are already there: fewer readings on what is seen at a slant */
 function ease(r, k) { const e = r.extensions.get('EXT_texture_filter_anisotropic'), g = r.getContext(); lean = k; if (e) for (const u of [matter.uMA, matter.uMB]) { const t = r.properties.get(u.value).__webglTexture; if (t) { r.state.bindTexture(g.TEXTURE_2D_ARRAY, t); g.texParameterf(g.TEXTURE_2D_ARRAY, e.TEXTURE_MAX_ANISOTROPY_EXT, k); } } }
+/** kept when the mean colour of every matter has been read: the card goes on painting while the rest of the game loads, and nobody waits for it before the first picture */
+export let known = Promise.resolve();
 /** paints everything for the quality in use; does nothing when it is already there, as fine or finer: a level that falls in the middle of a lesson paints nothing. again: the graphics card has lost it */
 export function bakeMatter(renderer, again = false) {
   const n = current().matter || 512; if (current().blind) return; if (size >= n && !again) { if (lean !== slant(n)) ease(renderer, slant(n)); return; } size = n; lean = slant(n); const K = ready || kit(); ready = null;
@@ -55,7 +57,7 @@ export function bakeMatter(renderer, again = false) {
   renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; const o = new THREE.Mesh(geo), stroke = (rt, i) => { rt.texture.generateMipmaps = i === KEYS.length - 1; renderer.setRenderTarget(rt, i); renderer.render(o, cam); }, u = K.u; o.frustumCulled = false;
   K.paint.forEach((m, i) => { o.material = m; stroke(A, i); m.dispose(); });
   u.tA.value = A.texture; u.uPx.value = 1 / n; o.material = K.slope; KEYS.forEach((k, i) => { const l = LAYERS[k]; u.uL.value = i; u.uK.value = l.relief / l.tile * n; u.uR.value.set(...l.rough); stroke(B, i); }); K.slope.dispose();
-  { const t = new THREE.WebGLRenderTarget(KEYS.length, 1, { depthBuffer: false }), m = brush(`varying vec2 vUv; uniform highp sampler2DArray tA; void main(){ gl_FragColor = textureLod(tA, vec3(0.5, 0.5, floor(vUv.x*${KEYS.length}.0)), 12.0); }`, { tA: { value: A.texture } }), px = new Uint8Array(KEYS.length * 4); o.material = m; renderer.setRenderTarget(t); renderer.render(o, cam); renderer.readRenderTargetPixels(t, 0, 0, KEYS.length, 1, px); KEYS.forEach((k, i) => matter.uMF.value[i].set(...[0, 1, 2].map(c => Math.max(0.01, (px[i * 4 + c] / 255) ** 2)))); m.dispose(); t.dispose(); }
+  { const t = new THREE.WebGLRenderTarget(KEYS.length, 1, { depthBuffer: false }), m = brush(`varying vec2 vUv; uniform highp sampler2DArray tA; void main(){ gl_FragColor = textureLod(tA, vec3(0.5, 0.5, floor(vUv.x*${KEYS.length}.0)), 12.0); }`, { tA: { value: A.texture } }), px = new Uint8Array(KEYS.length * 4); o.material = m; renderer.setRenderTarget(t); renderer.render(o, cam); known = renderer.readRenderTargetPixelsAsync(t, 0, 0, KEYS.length, 1, px).then(() => KEYS.forEach((k, i) => matter.uMF.value[i].set(...[0, 1, 2].map(c => Math.max(0.01, (px[i * 4 + c] / 255) ** 2)))), () => { /* the card is gone: the colours of the last painting stay */ }).then(() => { m.dispose(); t.dispose(); }); }
   bakeLeaves(renderer, again, K.leaf); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = auto; geo.dispose(); for (const [u, t] of [[matter.uMA, A], [matter.uMB, B]]) { u.rt?.dispose(); u.rt = t; u.value = t.texture; }
 }
 

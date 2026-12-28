@@ -26,7 +26,7 @@ import { Arena, runDefi, linkOf, dailyDefi, defiModes } from './arcade.js';
 import { Store } from './core/save.js';
 import { change, guard, news, warm, WORDS } from './core/guard.js';
 import { Lamps } from './core/lamps.js';
-import { prepareMatter } from './core/matter.js';
+import { prepareMatter, known } from './core/matter.js';
 import { YARD } from './flight_progress.js';
 import { Express } from './express/run.js';
 
@@ -56,7 +56,7 @@ class App {
     for (const k of ORDER) { const I = this.world.isles[k], L = LEVELS[k]; try { const lm = L.landmark?.(I, this) || {}; I.landmark = lm; if (lm.group) { I.stage.add(lm.group); this.world.far.watch(lm.group, { x: I.pos.x, z: I.pos.z, r: 16 }); } lm.setLit?.(this.progress.stars[k] ? 1 : 0); } catch (e) { console.error('landmark', k, e); I.landmark = {}; } mark(k); }
     this.ray = new Ray(this.scene); this.noMirror = [this.fx.pts, this.ambient.sg]; this.world.group.traverse(o => { if (o.userData.veg === 'tuft') this.noMirror.push(o); }); /* too small to be seen in the water */ await step(80);
     this.story = new Story(this); mark('story'); new Flight(this, await WONDERS); mark('flight'); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); this.ui.applySettings(); /* the flight follows the settings from now on */ addEventListener('resize', () => this.resize()); this.resize(); addEventListener('visibilitychange', () => { if (document.hidden) this.audio.sleep(); else { this.audio.wake(); this.clock = performance.now(); this._ad = null; } }); for (const n of ['pointerdown', 'click', 'keydown']) addEventListener(n, () => { if (this.audio.ctx || this.mode !== 'title') this.audio.start(); }, true); // browsers only allow sound after a gesture
-    mark('modes'); this.env.target = this.titleLight(); this.env.apply(this.env.target); mark('sky'); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k]), true); this.refreshMarks(); this.ui.refresh(); if (!this.straight(location.hash)) this.ui.title(); mark('title'); try { await document.fonts.ready; } catch { /* old browser */ } mark('fonts'); this.lamps = new Lamps(this.scene); guard(this, store); this.env.update(0, this.player.pos); this.warm(); await step(100); store.fine();
+    mark('modes'); this.env.target = this.titleLight(); this.env.apply(this.env.target); mark('sky'); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k]), true); this.refreshMarks(); this.ui.refresh(); if (!this.straight(location.hash)) this.ui.title(); mark('title'); try { await document.fonts.ready; } catch { /* old browser */ } mark('fonts'); this.lamps = new Lamps(this.scene); guard(this, store); this.env.update(0, this.player.pos); this.warm(); await step(100); await Promise.race([known, new Promise(ok => setTimeout(ok, 4000))]); store.fine();
     this.clock = performance.now(); mark('ready'); r.setAnimationLoop(() => this.loop()); setTimeout(() => boot.classList.add('off'), 120); setTimeout(() => boot.remove(), 1500);
     // when the page is replaced by a newer version while someone plays, the voyage resumes where it was
     const hot = window.claude?.hot, resume = d => { try { this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data);
