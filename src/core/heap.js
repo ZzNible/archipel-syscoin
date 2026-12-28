@@ -5,10 +5,10 @@ import * as THREE from 'three';
 const { sqrt } = Math, WORDS = { position: ['p', 3], normal: ['q', 3], color: ['c', 3], aS: ['S', 4], aU: ['U', 4] };
 /** blocks whose mesh is made: the next one writes over them, that is quicker than asking for new memory. They are let go once nothing has been made for a while */
 const FREE = [[], []]; let idle = 0; const give = B => { for (const b of B) { const F = FREE[b.S ? 1 : 0]; if (F.length < 12 && b.size <= 65536) F.push(b); } clearTimeout(idle); idle = setTimeout(() => { FREE[0].length = FREE[1].length = 0; }, 6000); idle.unref?.(); };
-/** room for `size` points, at least n: place, normal, colour, and for the lit ones the two attributes of surface.js (T: S again, four numbers at a time) */
+/** room for `size` points, at least n: place, normal, colour, and for the lit ones the two attributes of surface.js (T: S again, four numbers at a time ; P: p again, as whole numbers) */
 const block = (size, lit, n) => {
   const F = FREE[lit ? 1 : 0]; let k = -1; for (let i = 0; i < F.length; i++) if (F[i].size >= n && (k < 0 || F[i].size > F[k].size)) k = i; if (k >= 0) { const b = F.splice(k, 1)[0]; b.n = 0; return b; }
-  const S = lit ? new Uint8Array(size * 4) : null; return { size, n: 0, p: new Float32Array(size * 3), q: new Float32Array(size * 3), c: new Float32Array(size * 3), S, T: lit ? new Uint32Array(S.buffer) : null, U: lit ? new Float32Array(size * 4) : null };
+  const S = lit ? new Uint8Array(size * 4) : null; const p = new Float32Array(size * 3); return { size, n: 0, p, P: new Int32Array(p.buffer), q: new Float32Array(size * 3), c: new Float32Array(size * 3), S, T: lit ? new Uint32Array(S.buffer) : null, U: lit ? new Float32Array(size * 4) : null };
 };
 
 export class Heap {

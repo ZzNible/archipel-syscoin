@@ -9,6 +9,8 @@ export const GLASS = {
 };
 export const MINT = '#2fd9a8', GOLD = '#ffb72e';
 const kept = new Map(); export const once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); }; // shapes and matters shared by every lesson
+/** the same for a shape that is made in pieces (works.js): v = yield* onceIn('name', function* () { ... }) */
+export function* onceIn(k, f) { if (!kept.has(k)) { const v = yield* f(); if (!kept.has(k)) kept.set(k, v); } return kept.get(k); }
 export const C = h => new THREE.Color(h), V = p => p?.isVector3 ? p.clone() : p?.isObject3D ? p.position.clone() : new THREE.Vector3(...p), N = 10, Y = new THREE.Vector3(0, 1, 0);
 export const rnd = s => { const v = Math.sin(s * 91.7 + 12.3) * 43758.5453; return v - Math.floor(v); };
 

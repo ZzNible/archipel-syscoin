@@ -1,5 +1,5 @@
 // The forge: one tall bottle kiln of old brick at the edge of a paved plaza, and the person who keeps it. The lesson takes place in front.
-import { THREE, PAL, G, Builder, xf, glow, arch, villager, pure } from '../core/kit.js';
+import { THREE, PAL, G, Builder, xf, glow, arch, villager, pure, still } from '../core/kit.js';
 import { patch } from '../core/env.js';
 import { matter, MATTER_GLSL } from '../core/matter.js';
 import { turned, door } from '../core/stage_set.js';
@@ -30,7 +30,7 @@ export function* landmark(I, app) {
   // the kiln: a foot of cut stone, three lifts of brick held by iron bands, a neck blackened by the smoke
   const V = [[4.0, 0.4], [4.12, 1.4], [4.02, 3.2], [3.4, 5.6], [2.35, 8.2], [1.62, 10.4], [1.36, 12.4], [1.34, 13.6]], wall = new THREE.SplineCurve(V.map(p => new THREE.Vector2(...p))).getPoints(90), R = y => { let i = 1; while (i < wall.length - 1 && wall[i].y < y) i++; const p = wall[i - 1], q = wall[i]; return p.x + (q.x - p.x) * (y - p.y) / (q.y - p.y); };
   k.add(turned([[4.62, -0.2], [4.6, 0.34], [4.52, 0.46], [3.9, 0.47]], 72, 24), PAL.stone, null, 'ashlar'); yield;
-  const lifts = [0.4, 3.1, 5.4, 7.5, 9.5, 11.5, 13.6], soot = new THREE.Color('#2a2420'), clay = new THREE.Color(PAL.brick), _t = new THREE.Color(), burnt = (x, y, z) => { const up = Math.max(0, (y - 9.6) / 4), front = Math.max(0, 1 - Math.hypot(x / 2.1, (y - 3.9) / 1.9)) * (z > 0 ? 1 : 0); return Object.assign(_t.copy(clay).lerp(soot, Math.min(0.82, up * up * 0.75 + front * 0.8)), { pure: true }); };
+  const lifts = [0.4, 3.1, 5.4, 7.5, 9.5, 11.5, 13.6], soot = new THREE.Color('#2a2420'), clay = new THREE.Color(PAL.brick), _t = pure('#000000'), burnt = still((x, y, z) => { const up = Math.max(0, (y - 9.6) / 4), front = Math.max(0, 1 - Math.hypot(x / 2.1, (y - 3.9) / 1.9)) * (z > 0 ? 1 : 0); return _t.copy(clay).lerp(soot, Math.min(0.82, up * up * 0.75 + front * 0.8)); });
   for (let i = 0; i < 6; i++) { const y0 = lifts[i], y1 = lifts[i + 1], n = 14, pts = []; for (let j = 0; j <= n; j++) { const y = y0 + (y1 - y0) * j / n; pts.push(new THREE.Vector2(R(y), y)); } k.add(new THREE.LatheGeometry(pts, 88), burnt, null, 'brick'); yield; }
   for (const y of [3.1, 5.4, 7.5, 9.5, 11.5]) { const r = R(y) + 0.03; k.add(new THREE.LatheGeometry([[r - 0.03, y - 0.10], [r + 0.03, y - 0.095], [r + 0.035, y + 0.095], [r - 0.03, y + 0.10]].map(p => new THREE.Vector2(...p)), 72), PAL.iron, null, 'iron'); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + y; k.add(G.sph(0.045, 8, 6), PAL.iron, xf(Math.sin(a) * (r + 0.03), y, Math.cos(a) * (r + 0.03)), 'iron'); } const a = 0.9 + y * 0.7; k.add(G.box(0.34, 0.30, 0.10), PAL.iron, xf(Math.sin(a) * (r + 0.04), y, Math.cos(a) * (r + 0.04), 0, a), 'iron'); yield; }
   k.add(turned([[1.34, 13.5], [1.58, 13.62], [1.64, 13.9], [1.56, 14.12], [1.3, 14.18], [1.12, 14.0], [1.08, 13.0]], 64, 32), burnt, null, 'brick'); yield;

@@ -1,5 +1,5 @@
 // The twins: two old towers of the same height, one path between them. Core is a stack of round floors, laid like coins, in grey stone. NEVM is a slender tower of brick; its ramp turns and turns, like a program that runs.
-import { THREE, PAL, G, Builder, xf, arch, villager } from '../core/kit.js';
+import { THREE, PAL, G, Builder, xf, arch, villager, still } from '../core/kit.js';
 import { Lamp } from '../core/stage_set.js';
 import { sculpt, sweep, V as F } from '../core/sculpt.js';
 import { Foliage } from '../core/foliage.js';
@@ -54,7 +54,7 @@ function lantern(k, I, y, r, n, q) {
 }
 /** a cap of slate that flares at its foot, with its leaded rolls and its spike */
 function cap(k, y, r, q) {
-  const h = TIP - 0.42 - y, L = []; for (let i = 0; i <= 12; i++) { const t = i / 12; L.push(new THREE.Vector2(r * (1 - t) * (1 - 0.34 * sin(t * PI)) + 0.035 * t, y + t * h)); } k.add(new THREE.LatheGeometry(L, q.n > 70 ? 40 : 28), (x, yy, z) => Object.assign(new THREE.Color().setRGB(...aged(hue('#5d656b'), x * 2, yy, z * 2, { foot: -9, wet: 0.9 })), { pure: true }), null, 'slate'); k.add(new THREE.LatheGeometry([[0.02, y + 0.03], [r - 0.02, y - 0.03], [r + 0.012, y - 0.03], [r + 0.012, y + 0.02]].map(p => new THREE.Vector2(...p)), 32), PAL.iron, null, 'iron');
+  const h = TIP - 0.42 - y, L = []; for (let i = 0; i <= 12; i++) { const t = i / 12; L.push(new THREE.Vector2(r * (1 - t) * (1 - 0.34 * sin(t * PI)) + 0.035 * t, y + t * h)); } k.add(new THREE.LatheGeometry(L, q.n > 70 ? 40 : 28), still((x, yy, z) => Object.assign(new THREE.Color().setRGB(...aged(hue('#5d656b'), x * 2, yy, z * 2, { foot: -9, wet: 0.9 })), { pure: true })), null, 'slate'); k.add(new THREE.LatheGeometry([[0.02, y + 0.03], [r - 0.02, y - 0.03], [r + 0.012, y - 0.03], [r + 0.012, y + 0.02]].map(p => new THREE.Vector2(...p)), 32), PAL.iron, null, 'iron');
   k.add(new THREE.LatheGeometry([[0.0, TIP + 0.06], [0.012, TIP - 0.1], [0.018, TIP - 0.26], [0.055, TIP - 0.32], [0.055, TIP - 0.38], [0.025, TIP - 0.42], [0.075, TIP - 0.52], [0.07, TIP - 0.56]].map(p => new THREE.Vector2(...p)), 10), PAL.brass, null, 'brass');
 }
 
