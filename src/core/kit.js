@@ -113,8 +113,9 @@ export const G = {
 };
 
 /** what `tone` makes of a colour written as '#rrggbb', for each matter: the same few colours come back thousands of times */
-const TONED = new Map(); let _uv = new Float32Array(8192), _ink = new Float32Array(12288), _met = new Int32Array(4096), _turn = 0; const odd = a => a.isInterleavedBufferAttribute || a.normalized || !(a.array instanceof Float32Array);
-/** a colour that depends on the place and on nothing else (no dice, no count of the points): it is asked once for each point of the form, not once for each corner of each face */
+const TONED = new Map(); let _uv = new Float32Array(8192), _turn = 0; const _ink = new Float32Array(4096 * 3), _met = new Int32Array(4096 * 4);
+const odd = a => a.isInterleavedBufferAttribute || a.normalized || !(a.array instanceof Float32Array);
+/** a colour that depends on the place and on nothing else (no dice, no count of the points): the corners of the faces that meet in one point are asked once. It may give the same object every time */
 export const still = f => Object.assign(f, { still: true });
 const toned = (hex, kd, room) => { const key = room === 1 ? hex : hex + room; let L = TONED.get(key); if (!L) TONED.set(key, L = []); let v = L[kd]; if (!v) { _c.set(hex); if (!told(hex, _c)) tone(_c, kd, room); L[kd] = v = [_c.r, _c.g, _c.b]; } return v; };
 /** Merge many coloured primitives into one mesh (one draw call). Each piece is written straight into the arrays of the mesh, see heap.js */
@@ -132,19 +133,23 @@ export class Builder {
       else { let V = null; if (uv && ROUND.has(geo.type)) { V = uv.array; if (I) { if (_uv.length < n * 2) _uv = new Float32Array(n * 3); spread2(V, I, _uv); V = _uv; } } settle(geo, p, q, V, o, n, m, kd, seed, S, U, I ? null : geo.boundingBox, T); }
     }
     if (m) move(p, N ? q : null, o, n, m); if (!N) facets(p, q, o, n);
-    if (fn) this.tint(color, b, o, n, color.still ? I : null, A.count, lit, kd, k);
+    if (fn) { if (color.still) this.stain(color, b, o, n, lit, kd, k); else this.tint(color, b, o, n, lit, kd, k); }
     else { if (lit && typeof color === 'string') { const v = toned(color, kd, this.room); fill(c, o, n, v[0] * k, v[1] * k, v[2] * k); } else { _c.set(color); if (lit && !told(color, _c)) tone(_c, kd, this.room); fill(c, o, n, _c.r * k, _c.g * k, _c.b * k); } }
     return this;
   }
-  /** the colours of a piece, told by a function of the place. When it only looks at the place (see still), it is asked once for a point that several faces share: I are the corners, among `all` points */
-  tint(color, { p, c }, o, n, I, all, lit, kd, k) {
-    let was = null, r = 0, g = 0, l = 0; if (I && _ink.length < all * 3) { _ink = new Float32Array(all * 6); _met = new Int32Array(all * 2); } const turn = I ? ++_turn : 0;
-    for (let i = 0, j = o * 3; i < n; i++, j += 3) {
-      const v = I ? I[i] : 0; if (I && _met[v] === turn) { c[j] = _ink[v * 3]; c[j + 1] = _ink[v * 3 + 1]; c[j + 2] = _ink[v * 3 + 2]; continue; }
+  /** the colours of a piece, told by a function (x, y, z, number of the point) */
+  tint(color, { p, c }, o, n, lit, kd, k) {
+    let was = null, r = 0, g = 0, l = 0; for (let i = 0, j = o * 3; i < n; i++, j += 3) {
       const h = color(p[j], p[j + 1], p[j + 2], i), word = typeof h === 'string'; if (h !== was || !word) { // neighbours often share a colour: it is read once
-        if (lit && word) { const t = toned(h, kd, this.room); r = t[0]; g = t[1]; l = t[2]; } else { _c.set(h); if (lit && !told(h, _c)) tone(_c, kd, this.room); r = _c.r; g = _c.g; l = _c.b; } was = h; }
-      c[j] = r * k; c[j + 1] = g * k; c[j + 2] = l * k; if (I) { _met[v] = turn; _ink[v * 3] = c[j]; _ink[v * 3 + 1] = c[j + 1]; _ink[v * 3 + 2] = c[j + 2]; }
-    }
+        if (h.pure === true) { r = h.r; g = h.g; l = h.b; } else if (lit && word) { const t = toned(h, kd, this.room); r = t[0]; g = t[1]; l = t[2]; } else { _c.set(h); if (lit && !told(h, _c)) tone(_c, kd, this.room); r = _c.r; g = _c.g; l = _c.b; } was = h; }
+      c[j] = r * k; c[j + 1] = g * k; c[j + 2] = l * k; }
+  }
+  /** the same for a colour that only depends on the place (see still): the corners that meet in one point are asked once. P: the points as whole numbers, to tell them apart quickly */
+  stain(color, { p, P, c }, o, n, lit, kd, k) {
+    const turn = ++_turn; for (let i = 0, j = o * 3; i < n; i++, j += 3) {
+      const x = P[j], y = P[j + 1], z = P[j + 2], s = (Math.imul(x, 0x9E3779B1) ^ Math.imul(y, 0x85EBCA77) ^ Math.imul(z, 0xC2B2AE3D)) >>> 20, a = s * 4, b = s * 3; if (_met[a] === turn && _met[a + 1] === x && _met[a + 2] === y && _met[a + 3] === z) { c[j] = _ink[b]; c[j + 1] = _ink[b + 1]; c[j + 2] = _ink[b + 2]; continue; }
+      const h = color(p[j], p[j + 1], p[j + 2], i); let r = 0, g = 0, l = 0; if (h.pure === true) { r = h.r; g = h.g; l = h.b; } else if (lit && typeof h === 'string') { const t = toned(h, kd, this.room); r = t[0]; g = t[1]; l = t[2]; } else { _c.set(h); if (lit && !told(h, _c)) tone(_c, kd, this.room); r = _c.r; g = _c.g; l = _c.b; }
+      c[j] = _ink[b] = r * k; c[j + 1] = _ink[b + 1] = g * k; c[j + 2] = _ink[b + 2] = l * k; _met[a] = turn; _met[a + 1] = x; _met[a + 2] = y; _met[a + 3] = z; }
   }
   /** lit primitive. kind: name of the matter ('stone', 'ashlar', 'brick', 'wood', 'bark', 'plaster', 'slate', 'brass', 'iron', 'metal', 'cloth', 'paper', 'leaf', 'moss', 'leather', 'straw', 'rope', 'floor', 'plain'), guessed from the colour when left out. pure(colour) keeps a colour as it is */
   add(geo, color, m, kind = null) { return this._add(this.g, geo, color, m, 1, kind); }
@@ -158,6 +163,8 @@ export class Builder {
     for (let i = 0, k = 0, a = o * 3, j = o * 4; i < n; i++, k += w, a += 3, j += 4) { p[a] = f[k]; p[a + 1] = f[k + 1]; p[a + 2] = f[k + 2]; q[a] = f[k + 3]; q[a + 1] = f[k + 4]; q[a + 2] = f[k + 5]; U[j] = f[k + 6]; U[j + 1] = f[k + 7]; U[j + 2] = f[k + 8]; U[j + 3] = f[k + 9]; c[a] = f[k + 10]; c[a + 1] = f[k + 11]; c[a + 2] = f[k + 12]; S[j] = kd; S[j + 1] = w > 13 ? f[k + 13] : seed; S[j + 2] = 0; S[j + 3] = 2; }
     if (m) move(p, q, o, n, m); return this;
   }
+  /** room for n lit points that the caller writes himself, from the point o on: place p, normal q, colour c (three numbers each), and where they lie on their piece U (four numbers, the first one along the grain) */
+  blank(n, kind) { const b = this.g.room(n), o = this.g.o, seed = (this.n++ * 37 + 11) % 256; b.T.fill(((typeof kind === 'number' ? kind : KIND[kind] ?? 0) | seed << 8 | 2 << 24) >>> 0, o, o + n); return { p: b.p, q: b.q, c: b.c, U: b.U, o }; }
   /** the last lit piece takes this colour, exactly as it is written */
   paint(color) { _c.set(color); const { at: { c }, o, n } = this.g; for (let j = o * 3, z = j + n * 3; j < z; j += 3) { c[j] = _c.r; c[j + 1] = _c.g; c[j + 2] = _c.b; } return this; }
   /** the same as build(), for a work: it can be left on the way */
