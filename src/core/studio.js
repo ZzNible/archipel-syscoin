@@ -4,8 +4,11 @@
 // The light is a real one: many weak lamps, each with its own shadow, are added up, so that shadows are soft and the edges smooth.
 // It is done in small steps between two pictures of the game, only when a character enters the scene or a card needs a face, and never again.
 import * as THREE from 'three';
-import { sitter, casting, met, ROLES, HEAD, mimic } from './people.js';
+import * as people from './people.js';
 import { noiseTile } from './surface.js';
+import { Lane, made } from './easel.js';
+
+const { sitter, casting, met, ROLES, HEAD, mimic, sewn } = people; // sewn: a character made one piece at a time
 
 const COLS = 3, ROWS = 2, V3 = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 /** the six pictures: the bust without its head on its background, then the heads (transparent, they lie over the bust) */
@@ -97,27 +100,33 @@ function pose(p, mood) {
   J.cape.rotation.set(0.03, 0, 0); J.head.rotation.set(-0.015, HEADS, -0.045, 'YXZ'); mimic(J, { ...MOOD[mood], x: 0.29, y: 0.03 }); p.updateMatrixWorld(true); return p;
 }
 
-/** Takes the pictures of one character, one lamp at each step. The last value holds six data addresses, in the order of FRAMES. */
+/** leaves until a promise is kept, and comes back with what it brings */
+function* kept(p) { let v; yield p.then(x => { v = x; }); return v; }
+/** a picture as an address: the browser writes it beside the page */
+const sent = c => new Promise(ok => c.toBlob(b => { if (!b) return ok(null); const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(null); f.readAsDataURL(b); }, 'image/webp', 0.9));
+
+/** Takes the pictures of one character, one lamp at each step: a work (see works.js), which leaves with a promise where the graphics card has something to finish first. Its value: six data addresses, in the order of FRAMES. */
 export function* photograph(role, r) {
   const K = studio(), { S, W, H } = K, scene = new THREE.Scene(), dark = new THREE.Scene(), P = [], twin = (p, m, s) => { const q = p.userData.skin, t = new THREE.SkinnedMesh(q.geometry, m); t.bind(q.skeleton, q.bindMatrix); t.frustumCulled = false; t.position.copy(p.position); t.rotation.copy(p.rotation); s.add(t); return t; };
-  for (const m of FRAMES.slice(1)) { P.push(pose(sitter(role), m)); yield; }
+  if (!met(role) && sewn) yield* sewn(role, { lantern: true }); for (const m of FRAMES.slice(1)) { P.push(pose(sitter(role), m)); yield; }
   // the bones live in their own small tree: the meshes only borrow them
   const bones = new THREE.Group(); for (const p of P) bones.add(p); bones.updateMatrixWorld(true); const [cy, ch, hi, lo] = SHOT[role]; K.cam.position.set(0, cy + 0.045, ch / 2 / Math.tan(K.cam.fov * Math.PI / 360)); K.cam.lookAt(0, cy, 0); K.cam.updateMatrixWorld(); K.dev.uniforms.uHi.value.set(hi); K.dev.uniforms.uLo.value.set(lo); K.dev.uniforms.uSeed.value = ROLES.indexOf(role) * 3.1;
   twin(P[0], K.body, scene); P.forEach((p, i) => { twin(P[0], K.hides[i], scene).renderOrder = 1; twin(p, K.heads[i], scene).renderOrder = 2; }); twin(P[0], K.cast, dark); yield;
-  // the shaders are made ready first, away from the main thread where the browser can do it
-  if (!K.made && r.extensions.has('KHR_parallel_shader_compile')) { const t = r.getRenderTarget(), wait = []; let ok = false; for (const [o, c, to] of [[scene, K.cam, K.one], [dark, K.sun, K.shadow]]) { r.setRenderTarget(to); wait.push(r.compileAsync(o, c)); r.setRenderTarget(t); yield; } for (const [m, to] of [[K.add, K.sum], [K.dev, K.out]]) { K.tri.material = m; r.setRenderTarget(to); wait.push(r.compileAsync(K.tri, K.flat)); } r.setRenderTarget(t); Promise.allSettled(wait).then(() => { ok = true; }); while (!ok) yield 'wait'; K.made = true; }
+  // the shaders first: all asked for at once, and nobody waits for them
+  if (!K.made) { const t = r.getRenderTarget(), L = new Set(), ask = (o, c, to) => { r.setRenderTarget(to); try { for (const m of r.compile(o, c)) L.add(m); } finally { r.setRenderTarget(t); } }; for (const [m, to] of [[K.add, K.sum], [K.dev, K.out]]) { K.tri.material = m; ask(K.tri, K.flat, to); } yield; ask(dark, K.sun, K.shadow); ask(scene, K.cam, K.one); yield made(r, L); K.made = true; }
+  const lane = new Lane(r);
   const old = new THREE.Color(), draw = f => { const t = r.getRenderTarget(), a = r.getClearAlpha(), au = r.autoClear, sa = r.shadowMap.autoUpdate; r.getClearColor(old); r.setClearColor(0, 0); r.shadowMap.autoUpdate = false; r.autoClear = false; try { f(); } finally { r.setRenderTarget(t); r.setClearColor(old, a); r.autoClear = au; r.shadowMap.autoUpdate = sa; } }, quad = (m, to) => { K.tri.material = m; r.setRenderTarget(to); r.render(K.tri, K.flat); };
   for (let i = 0; i < LAMPS.length; i++) {
     draw(() => {
       const L = LAMPS[i], U = K.U; K.sun.position.copy(L.d).multiplyScalar(3).add(V3(0, 1.36, 0)); K.sun.up.set(0, Math.abs(L.d.y) > 0.98 ? 0 : 1, Math.abs(L.d.y) > 0.98 ? 1 : 0); K.sun.lookAt(0, 1.36, 0); K.sun.updateMatrixWorld(); U.uLM.value.multiplyMatrices(K.sun.projectionMatrix, K.sun.matrixWorldInverse); U.uL.value.copy(L.d); U.uC.value.copy(L.c);
       U.uJit.value.set(0, 0); r.setRenderTarget(K.shadow); r.clear(); r.render(dark, K.sun); U.uJit.value.set(((i * 0.754877 + 0.5) % 1 - 0.5) * 2 / S, ((i * 0.569840 + 0.5) % 1 - 0.5) * 2 / S);
       r.setRenderTarget(K.one); r.clear(); r.render(scene, K.cam); if (!i) { r.setRenderTarget(K.sum); r.clear(); } quad(K.add, K.sum);
-    }); yield;
+    }); yield* lane.pass();
   }
-  draw(() => { r.setRenderTarget(K.out); r.clear(); quad(K.dev, K.out); }); const px = new Uint8Array(W * H * 4); let ready = false, bad = false; r.readRenderTargetPixelsAsync(K.out, 0, 0, W, H, px).then(() => { ready = true; }, () => { bad = true; });
-  while (!ready && !bad) yield 'wait'; for (const p of P) p.userData.skin.skeleton.dispose(); if (bad) return null;
+  draw(() => { r.setRenderTarget(K.out); r.clear(); quad(K.dev, K.out); }); const px = new Uint8Array(W * H * 4); let bad = false; yield r.readRenderTargetPixelsAsync(K.out, 0, 0, W, H, px).catch(() => { bad = true; });
+  for (const p of P) p.userData.skin.skeleton.dispose(); if (bad) return null;
   { const o = ((H - 1 - (S >> 1)) * W + S + (S >> 1)) * 4; if (px[o + 3] < 200) return null; } // the middle of a face is never empty
-  const c = document.createElement('canvas'), x = c.getContext('2d'), L = []; c.width = c.height = S; for (let n = 0; n < FRAMES.length; n++) { const im = x.createImageData(S, S), ox = n % COLS * S, oy = H - 1 - (n / COLS | 0) * S; for (let j = 0; j < S; j++) { const o = ((oy - j) * W + ox) * 4; im.data.set(px.subarray(o, o + S * 4), j * S * 4); } x.putImageData(im, 0, 0); L.push(c.toDataURL('image/webp', 0.9)); yield; } return L;
+  const c = document.createElement('canvas'), x = c.getContext('2d'), L = []; c.width = c.height = S; for (let n = 0; n < FRAMES.length; n++) { const im = x.createImageData(S, S), ox = n % COLS * S, oy = H - 1 - (n / COLS | 0) * S; for (let j = 0; j < S; j++) { const o = ((oy - j) * W + ox) * 4; im.data.set(px.subarray(o, o + S * 4), j * S * 4); } x.putImageData(im, 0, 0); L.push(sent(c)); yield; } const all = yield* kept(Promise.all(L)); return all.every(Boolean) ? all : null;
 }
 
 // ---------- the queue: who is photographed, and when ----------
@@ -130,17 +139,20 @@ const awaited = () => !!document.querySelector?.('svg[data-face]');
 /** never while the player flies or plays: at the title, while somebody speaks, on a card */
 const calm = g => g.mode === 'title' || g.mode === 'cut' || g.mode === 'level' && !g.ctx?.live || !!document.getElementById('card') || awaited();
 function tick() {
-  timer = 0; if (dead || !job && !wish.length) return; const g = app(), r = g?.renderer; if (!r || !g.clock || document.hidden) return later(300); /* not before the first living picture */
-  if (!job) { if (!trusted() || !r.extensions?.has?.('EXT_color_buffer_float') && !r.extensions?.has?.('EXT_color_buffer_half_float') || /[?&]nr\b/.test(location.search)) { dead = true; return; } }
-  if (r.getContext().isContextLost()) { if (job) wish.push(job.role); job = null; kit?.free(); return later(1500); } if (!calm(g)) return later(400);
+  timer = 0; if (dead || job?.held || !job && !wish.length) return; const g = app(), r = g?.renderer; if (!r || !g.clock || document.hidden) return later(300); /* not before the first living picture */
+  if (!job && !able(r)) { dead = true; return; } if (r.getContext().isContextLost()) { if (job) wish.push(job.role); job = null; kit?.free(); return later(1500); } if (!calm(g)) return later(400);
   // only faces that are already in the world or that somebody asked for: building the others now would be work for nothing
   let at = wish.length - 1; if (!job) { while (at >= 0 && !met(wish[at]) && !asked.has(wish[at])) at--; if (at < 0) return later(1500); }
   const rush = awaited(), t0 = performance.now(), room = (rush ? 9 : 2) + Math.min(40, Math.max(0, t0 - due - 50) * 0.3); let s; // a slow device shows few pictures a second: more work fits between two of them
-  try { if (!job) { const [role] = wish.splice(at, 1); job = { role, g: photograph(role, r) }; } do s = job.g.next(); while (!s.done && s.value !== 'wait' && performance.now() - t0 < room); } catch (e) { console.warn('portraits: the drawings stay.', e?.message || e); dead = true; job = null; kit?.free(); return; }
-  if (!s.done) return later(s.value === 'wait' ? 12 : rush ? 4 : 28);
-  const { role } = job; job = null; if (!s.value) { dead = true; kit?.free(); return; }
-  const swap = hang?.(role, s.value), two = s.value.slice(0, 2); Promise.all(two.map(u => { const im = new Image(); im.src = u; return im.decode(); })).then(() => { got.set(role, two); swap?.(); }, () => { dead = true; }).finally(() => { if (wish.length) later(60); else kit?.free(); });
+  try { if (!job) { const [role] = wish.splice(at, 1); job = { role, g: photograph(role, r) }; } do s = job.g.next(); while (!s.done && !s.value && performance.now() - t0 < room); } catch (e) { return spoiled(e); }
+  if (s.value && !s.done) { const j = job; j.held = true; s.value.then(() => { j.held = false; if (job === j) later(0); }, spoiled); return; } if (!s.done) return later(rush ? 4 : 28);
+  const { role } = job; job = null; shown(role, s.value);
 }
+/** this browser can show what the card has drawn, and draws finely enough */
+const able = r => trusted() && (r.extensions?.has?.('EXT_color_buffer_float') || r.extensions?.has?.('EXT_color_buffer_half_float')) && !/[?&]nr\b/.test(location.search);
+const spoiled = e => { console.warn('portraits: the drawings stay.', e?.message || e); dead = true; job = null; kit?.free(); };
+/** the pictures take the place of the drawing once the browser has read them */
+const shown = (role, L) => { if (!L) { dead = true; kit?.free(); return; } const swap = hang?.(role, L), two = L.slice(0, 2); return Promise.all(two.map(u => { const im = new Image(); im.src = u; return im.decode(); })).then(() => { got.set(role, two); swap?.(); }, () => { dead = true; }).finally(() => { if (wish.length) later(60); else if (!job) kit?.free(); }); };
 const later = ms => { if (!timer && !dead) { due = performance.now() + ms; timer = setTimeout(tick, ms); } };
 casting.on = first;
 export const faces = {
@@ -148,5 +160,11 @@ export const faces = {
   /** asks for a face as soon as possible. false: there will never be one */
   want(role) { if (dead || !ROLES.includes(role)) return false; if (!got.has(role)) { asked.add(role); first(role); if (timer) { clearTimeout(timer); timer = 0; } later(0); } return true; },
   start(fn) { hang = fn; first('nova'); later(900); },
+  /** the same as a work of the start (works.js), behind the still picture: the first who speaks has a face from the first word */
+  *work(role) {
+    const r = app()?.renderer; if (dead || got.has(role) || !ROLES.includes(role) || !r || !able(r)) return; while (job) { yield new Promise(ok => setTimeout(ok, 30)); if (dead || got.has(role)) return; }
+    const i = wish.indexOf(role), me = job = { role, held: true }; if (i >= 0) wish.splice(i, 1); let L = null; try { L = yield* photograph(role, r); } catch (e) { return spoiled(e); } if (job !== me) return; job = null;
+    if (r.getContext().isContextLost()) { wish.push(role); kit?.free(); return later(1500); } yield shown(role, L);
+  },
 };
 export { ROLES };

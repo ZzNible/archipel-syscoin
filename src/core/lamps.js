@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const all = new Set(), OWN = 1, GUESTS = 2; // the lamp at the bow is always there ; a chapter or a challenge brings two more at most
 /** every point light goes through here: track(new PointLight(...)). Those of a thing that is made ready before it is shown are found by themselves, see ahead.js */
-export const track = l => { all.add(l); return l; };
+export const track = l => { if (l.name !== 'dark') all.add(l); return l; };
 
 export class Lamps {
   /** as soon as there is a scene, before any shader is asked for: the number is the same with an empty world and with a full one */

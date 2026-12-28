@@ -17,8 +17,10 @@ export class Lane {
   *pass() { this.L.push(drained(this.r)); if (this.L.length > this.n) yield this.L.shift(); else yield; }
   *end() { yield Promise.all(this.L.splice(0)); }
 }
-/** plays a work by itself (works.js does the same for many of them): one piece, a breath for the page, the next one */
-export async function play(g) { for (;;) { const x = g.next(); if (x.done) return x.value; await (x.value || breath()); } }
+/** the time of a picture of the game: one piece of work after each, while somebody plays */
+export const beat = () => new Promise(ok => globalThis.document?.hidden ? setTimeout(ok, 60) : requestAnimationFrame(() => setTimeout(ok, 0)));
+/** plays a work by itself (works.js does the same for many of them): one piece, a breath for the page, the next one. quiet: never more than one piece for each picture */
+export async function play(g, quiet = false) { for (;;) { const x = g.next(); if (x.done) return x.value; await (x.value || breath()); if (quiet) await beat(); } }
 
 /** what stops a painting whose pictures are not wanted any more */
 export const OVER = Symbol('over');
