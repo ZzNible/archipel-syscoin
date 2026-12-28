@@ -84,11 +84,15 @@ export function* laying(S, { R, y0, y1, h = 0.34, w = 0.62, holes = [], out = ()
 /** angles of the corners of a stone, their sines and cosines ; how much shorter the normal of an edge gets: none, one or two edges meet */
 const _A = new Float64Array(5), _S = new Float64Array(5), _K = new Float64Array(5), LEAN = [1 / hypot(1, 0, 0), 1 / hypot(1, 0.75, 0), 1 / hypot(1, 0.75, 0.75)];
 /** one round skin with real holes in it: the mortar behind the stones, or a wall of brick. n: how many sides ; lump: metres by which it is not a perfect circle */
-export function shaft(s, { R, y0, y1, n = 96, step = 0.4, holes = [], color = () => [0.2, 0.18, 0.15], lump = 0 }) {
+export function shaft(s, o) { drain(shafting(s, o)); }
+/** the same as a work in pieces. Only two rows of points are kept at a time, and they are put back after each breath */
+export function* shafting(s, { R, y0, y1, n = 96, step = 0.4, holes = [], color = () => [0.2, 0.18, 0.15], lump = 0 }) {
   const Y = [], da = TAU / n, H = holes.map(o => { const top = o.y + o.H + (o.flat ? 0 : o.r * 0.96), r = R((o.y + top) / 2), k = max(1, round(o.r * 2 / (r * da))) / 2, c = round(o.a / da - k) + k; Y.push(o.y, top); return { c, k, a: o.y, b: top }; }); const m = max(1, round((y1 - y0) / step)); for (let i = 0; i <= m; i++) Y.push(y0 + (y1 - y0) * i / m);
-  const L = Y.filter(y => y >= y0 - 1e-6 && y <= y1 + 1e-6).sort((a, b) => a - b).filter((y, i, l) => !i || y - l[i - 1] > 1e-3), rm = R((y0 + y1) / 2), N = n + 1, A = new Float64Array(N * 3); for (let i = 0; i < N; i++) { const a = A[i * 3] = (i - n / 2) * da; A[i * 3 + 1] = sin(a); A[i * 3 + 2] = cos(a); } table(L.length * N);
-  for (let j = 0; j < L.length; j++) { const y = L[j], ry = R(y); for (let i = 0; i < N; i++) { const a = A[i * 3], sa = A[i * 3 + 1], ca = A[i * 3 + 2], r = ry + (lump ? lump * noise3(sa * 2.1 + 9, y * 0.9, ca * 2.1) : 0), x = sa * r, z = ca * r; point(j * N + i, x, y, z, sa, 0, ca, (i - n / 2) * da * rm, y, FREE, FREE, color(x, y, z, a)); } }
-  for (let j = 0; j < L.length - 1; j++) { const ym = (L[j] + L[j + 1]) / 2, on = H.filter(o => ym > o.a && ym < o.b); for (let i = 0; i < n; i++) { const c = i + 0.5 - n / 2; let open = false; for (const o of on) { let d = abs(c - o.c) % n; if (d > n / 2) d = n - d; if (d < o.k) { open = true; break; } } if (!open) { const o = j * N + i; s.four(o, o + 1, o + N + 1, o + N); } } }
+  const L = Y.filter(y => y >= y0 - 1e-6 && y <= y1 + 1e-6).sort((a, b) => a - b).filter((y, i, l) => !i || y - l[i - 1] > 1e-3), rm = R((y0 + y1) / 2), N = n + 1, A = new Float64Array(N * 3); for (let i = 0; i < N; i++) { const a = A[i * 3] = (i - n / 2) * da; A[i * 3 + 1] = sin(a); A[i * 3 + 2] = cos(a); } table(2 * N);
+  for (let j = 0; j < L.length; j++) {
+    if (j && j % 14 === 0) { const keep = T.slice(0, 2 * N * 13); yield; table(2 * N); T.set(keep); } const y = L[j], ry = R(y), b = (j % 2) * N, a = N - b; for (let i = 0; i < N; i++) { const t = A[i * 3], sa = A[i * 3 + 1], ca = A[i * 3 + 2], r = ry + (lump ? lump * noise3(sa * 2.1 + 9, y * 0.9, ca * 2.1) : 0), x = sa * r, z = ca * r; point(b + i, x, y, z, sa, 0, ca, (i - n / 2) * da * rm, y, FREE, FREE, color(x, y, z, t)); }
+    if (!j) continue; const ym = (L[j - 1] + y) / 2, on = H.filter(o => ym > o.a && ym < o.b); for (let i = 0; i < n; i++) { const c = i + 0.5 - n / 2; let open = false; for (const o of on) { let d = abs(c - o.c) % n; if (d > n / 2) d = n - d; if (d < o.k) { open = true; break; } } if (!open) s.four(a + i, a + i + 1, b + i + 1, b + i); }
+  }
 }
 /** a flat ring that looks up (or down): the top of a step, the floor behind a parapet */
 export function ringTop(s, r0, r1, y, color, n = 48, up = 1) {
@@ -100,14 +104,16 @@ export function ringTop(s, r0, r1, y, color, n = 48, up = 1) {
  * Small arches in a row, along any path. at(s, out, up): the point s metres along, `out` metres from the wall, `up` metres above the path ; depth: from the wall to the face ;
  * high: from the foot of the arches to the top of the band ; pier: width of what is left between two arches
  */
-export function arcade(s, { at, len, bays, out0 = 0, out1 = 0.4, high = 0.42, pier = 0.12, seg = 6, back = false, color }) {
+export function arcade(s, o) { drain(arcading(s, o)); }
+/** the same as a work in pieces */
+export function* arcading(s, { at, len, bays, out0 = 0, out1 = 0.4, high = 0.42, pier = 0.12, seg = 6, back = false, color }) {
   const p = len / bays, r = (p - pier) / 2, rise = min(r, high * 0.72), P = at, m = seg + 3, M = (out0 + out1) / 2; table(m * 2);
   /** the point u, o, v of the path, and which way the wall looks there */
   const stand = (k, u, o, v, sgn) => { const a = P(u, o, v), b = P(u, o + 0.05, v), l = hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); point(k, a[0], a[1], a[2], (b[0] - a[0]) / l * sgn, (b[1] - a[1]) / l * sgn, (b[2] - a[2]) / l * sgn, u, v, FREE, FREE, color(a[0], a[1], a[2], v)); };
-  const row = (o, sgn) => { for (let i = 0; i < bays; i++) { const u0 = i * p, um = u0 + p / 2, X = [u0]; for (let k = 0; k <= seg; k++) X.push(um - r * cos(k / seg * Math.PI)); X.push(u0 + p);
+  const row = function* (o, sgn) { for (let i = 0; i < bays; i++) { if (i && i % 16 === 0) yield; const u0 = i * p, um = u0 + p / 2, X = [u0]; for (let k = 0; k <= seg; k++) X.push(um - r * cos(k / seg * Math.PI)); X.push(u0 + p);
     for (let k = 0; k < m; k++) { stand(k * 2, X[k], o, k === 0 || k === m - 1 ? -high : -high + rise * sin((k - 1) / seg * Math.PI), sgn); stand(k * 2 + 1, X[k], o, 0, sgn); } for (let k = 0; k < m - 1; k++) if (!(X[k + 1] - X[k] < 1e-4)) s.four(k * 2, k * 2 + 2, k * 2 + 3, k * 2 + 1); } };
-  row(out1, 1); if (back) row(out0, -1);
-  for (let i = 0; i < bays; i++) { const u0 = i * p, um = u0 + p / 2, L = [[u0, -high, 0, -1], [um - r, -high, 0, -1]], run = [0]; for (let k = 0; k <= seg; k++) { const t = k / seg * Math.PI; L.push([um - r * cos(t), -high + rise * sin(t), cos(t), -sin(t)]); } L.push([um + r, -high, 0, -1], [u0 + p, -high, 0, -1]); L.forEach((q, k) => { if (k) run[k] = run[k - 1] + hypot(q[0] - L[k - 1][0], q[1] - L[k - 1][1]); }); table(L.length * 2); // the vault under each arch
+  yield* row(out1, 1); if (back) yield* row(out0, -1);
+  for (let i = 0; i < bays; i++) { if (i % 16 === 0) yield; const u0 = i * p, um = u0 + p / 2, L = [[u0, -high, 0, -1], [um - r, -high, 0, -1]], run = [0]; for (let k = 0; k <= seg; k++) { const t = k / seg * Math.PI; L.push([um - r * cos(t), -high + rise * sin(t), cos(t), -sin(t)]); } L.push([um + r, -high, 0, -1], [u0 + p, -high, 0, -1]); L.forEach((q, k) => { if (k) run[k] = run[k - 1] + hypot(q[0] - L[k - 1][0], q[1] - L[k - 1][1]); }); table(L.length * 2); // the vault under each arch
     for (let k = 0; k < L.length; k++) { const [x, y, a, b] = L[k], c = P(x + a * 0.05, M, y + b * 0.05), d = P(x, M, y); for (let e = 0; e < 2; e++) { const o = e ? out1 : out0, q = P(x, o, y); point(k * 2 + e, q[0], q[1], q[2], (c[0] - d[0]) * 20, (c[1] - d[1]) * 20, (c[2] - d[2]) * 20, o, run[k], FREE, FREE, shade(color(q[0], q[1], q[2], -high), e ? 0.85 : 0.55)); } }
     for (let k = 0; k < L.length - 1; k++) if (!(hypot(L[k + 1][0] - L[k][0], L[k + 1][1] - L[k][1]) < 1e-4)) s.four(k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2); }
 }
