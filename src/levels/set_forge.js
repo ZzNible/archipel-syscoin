@@ -2,7 +2,7 @@
 import { THREE, PAL, G, Builder, xf, glow, arch, villager, pure } from '../core/kit.js';
 import { patch } from '../core/env.js';
 import { matter, MATTER_GLSL } from '../core/matter.js';
-import { turned, door, hoop } from '../core/stage_set.js';
+import { turned, door } from '../core/stage_set.js';
 
 export const KILN = { x: -8.8, z: -7.6, ry: 0.72 };
 /** The inside of the kiln, seen through its mouth: a deep vault lit by the embers. Nothing is modelled: the ray of the eye is followed to the wall it meets.

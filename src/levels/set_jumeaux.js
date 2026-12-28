@@ -8,7 +8,7 @@ import { rng, clamp, noise3 } from '../core/noise.js';
 import { Soup, soups, hue, mix, shade, aged, lime, courses, shaft, ringTop, arcade, band, frame, face, light, leaded, oldTree } from './masonry.js';
 
 export const TWINS = { x: -8.4, z: -8.4, ry: 0.62, gap: 3.5, h: 11.2 }, CORE = '#2f7dff', NEVM = '#8a5cf0';
-const { PI, sin, cos, min, max, floor, hypot, pow } = Math, TAU = PI * 2, BASE = 0.44, FLOORS = 7, TIP = 14.5, LAMP = 12.1, M4 = () => new THREE.Matrix4();
+const { PI, sin, cos, min, max, floor, hypot, pow } = Math, TAU = PI * 2, BASE = 0.44, FLOORS = 7, TIP = 14.5, LAMP = 12.1;
 
 /** Core: seven rounds of fitted stone, a buttress, a crown of battlements, a lantern under slate */
 function core(k, q) {

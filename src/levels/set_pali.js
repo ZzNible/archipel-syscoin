@@ -4,7 +4,7 @@ import { current } from '../core/quality.js';
 import { noise3 } from '../core/noise.js';
 import { sweep } from '../core/sculpt.js';
 import { Foliage } from '../core/foliage.js';
-import { turned, Lamp } from '../core/stage_set.js';
+import { Lamp } from '../core/stage_set.js';
 import { memo } from './set_ancre.js';
 
 export const GATE = { x: -8.0, z: -8.2, ry: 0.72, r: 2.95, y: 3.36, s: 0.86 };

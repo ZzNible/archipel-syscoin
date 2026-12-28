@@ -73,7 +73,7 @@ const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3
  */
 export function sweep(pts, r = 0.1, { sides = 8, steps = 0, flat = 1, lobes = null, caps = true, twist = 0 } = {}) {
   const C = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)), false, 'centripetal'), n = steps || max(2, (pts.length - 1) * 4), W = typeof r === 'function' ? r : Array.isArray(r) ? t => { const x = t * (r.length - 1), i = min(r.length - 2, floor(x)); return r[i] + (r[i + 1] - r[i]) * (x - i); } : () => r;
-  const pos = [], nor = [], U = [], idx = [], L = C.getLength(), up = new THREE.Vector3(); C.getTangentAt(0, _t); up.set(abs(_t.y) < 0.9 ? 0 : 1, abs(_t.y) < 0.9 ? 1 : 0, 0); up.sub(_u.copy(_t).multiplyScalar(up.dot(_t))).normalize(); const old = _t.clone();
+  const pos = [], U = [], idx = [], L = C.getLength(), up = new THREE.Vector3(); C.getTangentAt(0, _t); up.set(abs(_t.y) < 0.9 ? 0 : 1, abs(_t.y) < 0.9 ? 1 : 0, 0); up.sub(_u.copy(_t).multiplyScalar(up.dot(_t))).normalize(); const old = _t.clone();
   const mid = W(0.5) || W(0), round = Math.PI * 2 * max(mid, 1e-3);
   for (let i = 0; i <= n; i++) { const t = i / n; C.getPointAt(t, _p); C.getTangentAt(t, _t); up.applyQuaternion(_q.setFromUnitVectors(old, _t)); old.copy(_t); _u.copy(up); _v.crossVectors(_t, _u); const w = W(t);
     for (let j = 0; j <= sides; j++) { const a = j / sides * Math.PI * 2, b = a + twist * t, k = lobes ? 1 + lobes[1] * Math.cos(b * lobes[0]) : 1, c = Math.cos(b), s = Math.sin(b) * flat; pos.push(_p.x + (_u.x * c + _v.x * s) * w * k, _p.y + (_u.y * c + _v.y * s) * w * k, _p.z + (_u.z * c + _v.z * s) * w * k); U.push(t * L, (j / sides - 0.5) * round, FREE, FREE); } }

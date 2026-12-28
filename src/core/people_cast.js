@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { G as K, PAL, lum, tone, xf } from './kit.js';
 import { V, sculpt } from './sculpt.js';
 import { noise3, rng } from './noise.js';
-import { Work, garment, sleeve, bareArm, trouser, knee, bend, armAt, turned, strand, shell, path, col, grey, mix, dim, sat, step, lerp, bell } from './people_form.js';
+import { Work, garment, sleeve, bareArm, trouser, knee, bend, armAt, turned, strand, shell, col, grey, mix, dim, sat, step, lerp, bell } from './people_form.js';
 import { face, comb, knot, braid, beard, lock, hand, boot, skull, H, HM, HS, HC, GRIP } from './people_head.js';
 
 const { sin, cos, abs, max, min, PI, round } = Math, TAU = PI * 2, X4 = THREE.Matrix4, WR = [0.238, 0.735, 0.012];

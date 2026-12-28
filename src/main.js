@@ -1,7 +1,7 @@
 import * as stageKit from './core/stage.js';
 import { Q } from './core/quality.js';
 import * as THREE from 'three';
-import { Env, uniforms } from './core/env.js';
+import { Env } from './core/env.js';
 import { makeSky } from './core/sky.js';
 import { Sea } from './core/sea.js';
 import { Post } from './core/post.js';

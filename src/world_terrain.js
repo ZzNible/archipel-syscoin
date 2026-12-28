@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, noise2, noise3, fbm, rng, segDist } from './core/noise.js';
-import { SHAPES, ISLETS, sampleIsland, gridAt, wayAt, terrace } from './world_shape.js';
+import { SHAPES, sampleIsland, gridAt, wayAt, terrace } from './world_shape.js';
 import { groundMat, MEADOW } from './world_mat.js';
 import { face, seen, carve, crease, crust, debris, block, bare, bareAt, leanAt } from './world_rock.js';
 
@@ -33,7 +33,7 @@ export function groundColor(k, x, z, out) { const p = PAINT[k], c = (gc[k] ||= p
 /** the ground of an island in one mesh: turf, paths and beaches on a round net whose rings follow the water line, then the broken crust of the cliffs and what has fallen from them (world_rock.js) */
 export function groundMesh(k, { step = 1, detail = 1 } = {}) {
   const G = gridOf(k), S = G.S, H = (x, z) => gridAt(G, x, z), wild = !SHAPES[k], large = S.R > 60, r0 = wild ? 0 : S.plaza - 2.2, dr = (wild ? 0.66 : large ? 1.2 : 0.90) * step, R1 = S.R * 1.32, NR = Math.ceil((R1 - r0) / dr) & ~1, NA = Math.round(Math.PI * 2 * S.R * 0.94 / ((wild ? 0.86 : large ? 1.5 : 1.22) * step) / 2) * 2, n = (NR + 1) * NA;
-  const B = bare(G, S === SHAPES.forge ? (x, z, y) => smooth(11, 18, y) : null), e = 0.7, dig = new Float32Array(n), CS = [0, 1, 2, 3, 4, 5].map(q => [Math.cos(q * 1.047), Math.sin(q * 1.047)]);
+  bare(G, S === SHAPES.forge ? (x, z, y) => smooth(11, 18, y) : null); const e = 0.7, dig = new Float32Array(n), CS = [0, 1, 2, 3, 4, 5].map(q => [Math.cos(q * 1.047), Math.sin(q * 1.047)]);
   // crust: cells of the near and of the far drawing
   const c1 = (wild ? 0.75 : large ? 1.5 : 1.08) * [1.75, 1.25, 1][FINE.level], L1 = crust(G, c1, { wild: wild ? 0.6 : 1, big: large ? 1.35 : wild ? 0.6 : 1 }), L2 = crust(G, c1 * 2.4, { wild: wild ? 0.6 : 1, big: large ? 1.35 : wild ? 0.6 : 1 }), fall = debris(G, Math.round((wild ? 8 : large ? 60 : 38) * [0.35, 0.65, 1][FINE.level]), [1, 1, 2][FINE.level]);
   const rocks = [L1, fall[0], L2, fall[1]].map(g => { const q = crease(g.pos, g.idx, 0.70); q.shade = g.shade; return q; }), total = n + rocks.reduce((a, q) => a + q.from.length, 0);

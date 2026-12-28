@@ -79,7 +79,7 @@ export function tone(c, kind = 0, room = 1) {
   c.setRGB(q(4.0767416621 * l2 - 3.3077115913 * m2 + 0.2309699292 * s2), q(-1.2684380046 * l2 + 2.6097574011 * m2 - 0.3413193965 * s2), q(-0.0041960863 * l2 - 0.7034186147 * m2 + 1.707614701 * s2), THREE.LinearSRGBColorSpace);
   const to = { [KIND.wood]: PAL.wood, [KIND.brass]: PAL.brass, [KIND.iron]: PAL.iron, [KIND.straw]: PAL.sand }[kind]; return to ? c.lerp(LEAN[kind] ||= new THREE.Color(to), kind === KIND.wood ? 0.5 : 0.45) : c;
 }
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color();
+const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color();
 export function xf(x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 }
