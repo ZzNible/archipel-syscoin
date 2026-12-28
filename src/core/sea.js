@@ -31,7 +31,7 @@ export class Sea {
   constructor(renderer, env, depthTex, extent) {
     this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5; this.extent = extent; this.depth = depthTex; bake(renderer); bakeMatter(renderer);
     this.rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 0 });
-    this.cam = new THREE.PerspectiveCamera(); this.texM = new THREE.Matrix4(); this.eye = new THREE.Vector3(); this.ripples = null; this.boat = { k: 0, v: new THREE.Vector4() };
+    this.cam = new THREE.PerspectiveCamera(); this.cam.name = 'mirror'; this.texM = new THREE.Matrix4(); this.eye = new THREE.Vector3(); this.ripples = null; this.boat = { k: 0, v: new THREE.Vector4() };
     this.u = {
       ...uniforms, ...maps,
       tRefl: { value: this.rt.texture }, uTexM: { value: this.texM }, uRefl: { value: 1 },

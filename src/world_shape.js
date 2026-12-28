@@ -99,7 +99,7 @@ export const ISLET_POS = { winter: pol(-7, 232), tiny: pol(41, 176), needle: pol
 export const ISLETS = {
   winter: { R: 17, seed: 71, coast: 0.95, rough: 0.1, wild: true, base: 1.6, lobes: [[70, 30, 3], [-110, 30, 2]], coves: [], spits: [[-6, 14, -14, 21, 2.2, 0.8]], beach: 5, shelf: 5, cliff: (x, z) => smooth(4, -4, z) * 0.8, relief: (x, z, n) => hill(x, z, 1, -4, 15, 19, 0.85) + hill(x, z, -8, 1, 8, 6, 1) + ridge(x, z, 0.12, 4) * 1.6 * smooth(14, 6, hyp(x, z + 3)) + n, canyon: [[-24, -9], [-9, -5], [1, -3], [11, -5], [24, -10]], canyonW: 3.7, roof: [1.02, 2.98, 9.2] },
   tiny: { R: 6, seed: 77, coast: 0.95, rough: 0.14, wild: true, base: 0.9, lobes: [], coves: [[5.5, 3, 2.4]], spits: [[-3, 3, -9, 6, 1.2, 0.5]], beach: 3.4, shelf: 7, cliff: () => 0, relief: (x, z) => hill(x, z, 0, 0, 5, 1, 1) },
-  needle: { R: 7, seed: 83, coast: 0.86, rough: 0.12, wild: true, base: 15.5, lobes: [], coves: [], spits: [], beach: 2, shelf: 4, cliff: () => 1, relief: (x, z, n) => n * 0.6, pads: [[0, 0, 3.6]] },
+  needle: { R: 7, seed: 83, clefts: [[60, 3.3, 1.45], [-30, 3.1, 1.4], [-97, 3.2, 1.4], [-165, 2.9, 1.3], [93, 1.8, 0.8]], coast: 0.86, rough: 0.12, wild: true, base: 15.5, lobes: [], coves: [], spits: [], beach: 2, shelf: 4, cliff: () => 1, relief: (x, z, n) => n * 0.6, pads: [[0, 0, 3.6]] },
   temple: { R: 20, seed: 91, coast: 0.62, rough: 0.12, wild: true, base: -2.6, lobes: [], coves: [], spits: [], beach: 1, shelf: 12, lagoon: 2.7, pass: 4.6, cliff: () => 0, relief: () => 0 },
   cairn: { R: 11, seed: 97, coast: 0.92, rough: 0.12, wild: true, base: 2.2, lobes: [[40, 30, 2]], coves: [[-9, 5, 4]], spits: [[5, 8, 12, 13, 1.6, 0.6]], beach: 4, shelf: 6, cliff: (x, z) => smooth(0, -5, z) * 0.9, relief: (x, z, n) => mesa(x, z, 1, -2, 3, 6, 4.4) + n, pads: [[1, -2, 3.4]] },
 };
@@ -109,12 +109,14 @@ function stats(S) { // positions along a path, with a smoothed height for each
 /** Behind a lesson the land stays low: the eye of the player (20 m in front of the plaza) meets a meadow, the sea and the sky. 1 in the middle of that window, 0 on its sides, where the hills frame it. S.view = its two sides, as slopes from that eye */
 export const opening = (S, x, z) => { if (S.wild) return 0; const a = S.view ? S.view[0] : -0.16, b = S.view ? S.view[1] : 0.30, t = x / (22 - z); return smooth(-S.plaza * 0.4, -S.plaza - 4, z) * smooth(a - 0.17, a, t) * smooth(b + 0.17, b, t); };
 /** the island before paths, ponds and houses touch it. Returns metres above the sea. d (optional) receives the distance to the coast */
+/** the deep vertical cracks of a lone rock, clefts [where (degrees), how deep, how wide (metres)]: how far the wall steps back here ; cleftAt.k: 0 outside .. 1 at the bottom of one */
+function cleftAt(S, a, r) { let d = 0, k = 0; const out = smooth(0.32, 0.74, r / S.R); /* the heart of the rock stays whole */ if (out) for (const C of S.clefts) { let e = Math.abs(a - C[0] / 57.29578) % 6.28319; if (e > 3.14159) e = 6.28319 - e; e *= r / C[2]; if (e < 3) { const g = Math.exp(-e * e) * out; d += C[1] * g; if (g > k) k = g; } } cleftAt.k = k; return d; }
 export function rawHeight(S, x, z, o) {
   const r = hyp(x, z), py = S.py || PLAZA_Y; if (!S.wild && r < S.plaza - 0.5) { if (o) o.d = S.R; return py - 0.05; }
   const a = Math.atan2(x, z), ca = Math.cos(a), sa = Math.sin(a), s = S.seed;
   let Rc = S.R * (S.coast + S.rough * fbm(ca * 1.4 + s, sa * 1.4 + s * 2, 2) + 0.02 * noise2(ca * 4 + s, sa * 4)); for (let i = 0; i < S.lobes.length; i++) { const L = S.lobes[i], g = L[0], w = L[1], m = L[2]; let e = Math.abs(a * 57.29578 - g) % 360; if (e > 180) e = 360 - e; Rc += m * Math.exp(-e * e / (w * w)); }
   let D = Rc - r + noise2(x * 0.15 + s, z * 0.15) * 0.5; for (let i = 0; i < S.coves.length; i++) { const C = S.coves[i]; D = smin(D, hyp(x - C[0], z - C[1]) - C[2], 5); }
-  const cl = S.cliff(x, z); if (cl > 0.02 && D > -9 && D < 14) { const g = noise2(x * 0.13 + s, z * 0.13 - s), v = noise2(x * 0.31 - s, z * 0.31); D += cl * (1.9 - Math.sqrt(g * g + 0.004) * 6.2 + v * 0.8) * (S.wild ? 0.4 : 1) * smooth(13, 5, D); } // buttresses, and gullies between them
+  const cl = S.cliff(x, z); if (cl > 0.02 && D > -9 && D < 14) { const g = noise2(x * 0.13 + s, z * 0.13 - s), v = noise2(x * 0.31 - s, z * 0.31); D += cl * (1.9 - Math.sqrt(g * g + 0.004) * 6.2 + v * 0.8) * (S.wild ? 0.4 : 1) * smooth(13, 5, D); if (S.clefts) D -= cleftAt(S, a, r); } // buttresses, and gullies between them
   let main = D, sh = 0.9; for (let i = 0; i < S.spits.length; i++) { const P = S.spits[i], w = P[4], h = P[5], d = segD(x, z, P[0], P[1], P[2], P[3]); if (w * 1.35 - d < D - 3.5) continue; const e = w * (0.8 + 0.5 * noise2(x * 0.12 + s, z * 0.12)) - d; if (e > D - 3) sh = Math.max(sh, h); D = smax(D, e, 3.5); }
   let h = 0; if (D > 0) { // hills, terraces and meadows exist on land only: nothing is worked out for the sea bed
   const out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.045 + s, z * 0.045 - s, 2);
@@ -143,7 +145,7 @@ export function sampleIsland(k, cell = 0.75) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = at(i), z = at(j), r = hyp(x, z), id = j * N + i; if (r > ext) continue; let h = rawHeight(S, x, z);
     if ((S.wild || r > S.plaza - 1) && h > -3) {
-      for (const p of pads) { const d = hyp(x - p.x, z - p.z); if (d < p.r + 3) calm[id] = 1; if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
+      const cut = S.clefts ? cleftAt(S, Math.atan2(x, z), r) : 0; for (const p of pads) { const d = hyp(x - p.x, z - p.z) + cut; /* a crack goes up to the rim of the flat place */ if (d < p.r + 3) calm[id] = 1; if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
       for (const p of paths) { if (out4(p.box, x, z)) continue; let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const dx = p.q[q][0] - x, dz = p.q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], d1 = segD(x, z, A[0], A[1], M[0], M[1]), k1 = segK, d2 = segD(x, z, M[0], M[1], B[0], B[1]), k2 = segK, f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], clamp(0.5 + (w - d) * 0.3)); /* a distance, not a mask: its edge stays clean between two samples */ } }
       let wet = false;
       for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 1.6) soft[id] = 0; if (d < e + 2) calm[id] = 1; if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
@@ -161,7 +163,7 @@ export function sampleIsland(k, cell = 0.75) {
   }
   // the sea has polished everything: two passes of a small blur round every edge, except at the lip of the water and of the caves
   const T = new Float32Array(H.length); for (let q = 0; q < 2; q++) for (const [A, B, d] of [[H, T, 1], [T, H, N]]) for (let i = 0; i < A.length; i++) { const x = i % N, z = i / N | 0; B[i] = soft[i] && x && z && x < N - 1 && z < N - 1 && hyp(at(x), at(z)) > (S.plaza || -1) ? (A[i - d] + 2 * A[i] + A[i + d]) / 4 : A[i]; }
-  return { S, k, ext, N, cell, H, way, top, raw, calm, paths, streams, pads };
+  return { S, k, ext, N, cell, H, way, top, raw, calm, paths, streams, pads, cleft: S.clefts ? (x, z) => { cleftAt(S, Math.atan2(x, z), hyp(x, z)); return cleftAt.k; } : null };
 }
 const bil = (A, G, x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= G.N - 1 || j >= G.N - 1) return -10; const a = u - i, b = v - j, k = j * G.N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.N] * (1 - a) + A[k + G.N + 1] * a) * b; };
 export const gridAt = (G, x, z) => bil(G.H, G, x, z);

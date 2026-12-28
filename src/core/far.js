@@ -23,7 +23,7 @@ export class Far {
   /** everything still under root: spot { x, z, r } is where it stands and how wide it is (it may be a position that moves) */
   watch(root, spot) {
     const E = { spot, meshes: [], tiny: [], now: 0 }; root.updateWorldMatrix(true, true);
-    root.traverse(m => { if (!still(m)) return; const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; g.boundingSphere || g.computeBoundingSphere(); const s = m.getWorldScale(size).x || 1; if (m.isInstancedMesh) { if (g.boundingSphere.radius * s < 0.3) E.tiny.push(m); return; } if (n < 500) return; const e = { m, near: g, far: this.steps.map(() => undefined), s }; E.meshes.push(e); this.todo.push(e); });
+    root.traverse(m => { if (!still(m)) return; const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; g.boundingSphere || g.computeBoundingSphere(); const s = m.getWorldScale(size).x || 1; if (m.isInstancedMesh) { if (g.boundingSphere.radius * s < 0.3) E.tiny.push(m); return; } if (n < 500) return; const e = { m, near: g, far: this.steps.map(() => undefined), s, n: n * (m.isInstancedMesh ? m.count : 1), E }; E.meshes.push(e); this.todo.push(e); });
     this.list.push(E); return this;
   }
   /** a mesh that already has its two forms, changed by somebody else: the mirror always takes the coarse one */
@@ -31,9 +31,9 @@ export class Far {
   /** the picture in the water is small and rippled: coarse forms are enough there. begin() before it is drawn, end() after */
   begin() { const L = this.lent; for (const E of this.list) for (const e of E.meshes) { const g = e.far[E.now ? 1 : 0] || e.far[0]; if (g && e.m.geometry !== g && (e.m.geometry === e.near || e.far.includes(e.m.geometry))) { L.push([e.m, e.m.geometry]); e.m.geometry = g; } } for (const [m, g] of this.twins) if (m.geometry !== g) { L.push([m, m.geometry]); m.geometry = g; } }
   end() { for (const [m, g] of this.lent) m.geometry = g; this.lent.length = 0; }
-  /** pace: one form is prepared every so many pictures */
-  update(cam, pace = 5) {
-    if (this.todo.length && ++this.beat % pace === 0) { const e = this.todo.shift(), g = e.near; let q = this.made.get(g); if (!q) { q = this.steps.map(s => { try { return coarse(g, s[1] / e.s); } catch { return null; } }); this.made.set(g, q); } e.far = q.map((f, i) => f || (i ? q[i - 1] : null)); }
+  /** pace: forms are prepared every so many pictures, the heaviest of the far ones first: one at least, more if they take less than ms thousandths of a second in all */
+  update(cam, pace = 5, ms = 0) {
     for (const E of this.list) { const d = Math.hypot(cam.x - E.spot.x, cam.z - E.spot.z) - E.spot.r; let k = 0; this.steps.forEach((s, i) => { if (d > s[0] * (E.now > i ? 0.92 : 1)) k = i + 1; }); E.now = k; for (const e of E.meshes) { const g = (k && e.far[k - 1]) || e.near; if (e.m.geometry !== g && (e.m.geometry === e.near || e.far.includes(e.m.geometry))) e.m.geometry = g; } for (const m of E.tiny) m.visible = k < 1; }
+    if (this.todo.length && ++this.beat % pace === 0) { const t0 = performance.now(); do { let at = 0, most = -1; this.todo.forEach((e, i) => { const w = e.E.now ? e.n : e.n * 0.01; if (w > most) { most = w; at = i; } }); const e = this.todo.splice(at, 1)[0], g = e.near; let q = this.made.get(g); if (!q) { q = []; for (const s of this.steps) { let f = null; try { f = (q[q.length - 1] && coarse(q[q.length - 1], s[1] / e.s)) || coarse(g, s[1] / e.s); } catch { /* it keeps its near form */ } q.push(f); } this.made.set(g, q); } e.far = q.map((f, i) => f || (i ? q[i - 1] : null)); } while (this.todo.length && performance.now() - t0 < ms); }
   }
 }

@@ -39,8 +39,8 @@ export function groundMat(p, detail = 1) {
     surf: `
       vec3 P = vWP, Px = dFdx(P), Py = dFdy(P); vec2 g = P.xz; vec4 n1 = texture2D(uNz, g*0.0137), n2 = texture2D(uNz, vec2(g.x*0.8 - g.y*0.6, g.x*0.6 + g.y*0.8)*0.046 + n1.rg*0.10), n3 = texture2D(uNz, vec2(g.x*0.6 + g.y*0.8, g.y*0.6 - g.x*0.8)*0.19 + n1.ba*0.2);
       float soft = n2.r - 0.5, mid = n3.r - 0.5, near = 1.0 - smoothstep(40.0, 160.0, sysD);
-      vec3 gN = cross(Px, Py); float gy = abs(gN.y)/max(length(gN), 1e-9), torn = smoothstep(0.16, 0.36, sysN.y - gy)*smoothstep(0.70, 0.55, gy); // a bank steeper than its light says: bare rock, read from the side
-      float kR = smoothstep(0.30, 0.62, vM.x + soft*0.34 + mid*0.20 + 0.8*smoothstep(0.66, 0.52, sysN.y) + torn), kS = smoothstep(0.30, 0.70, vM.y + soft*0.34 + mid*0.20)*(1.0 - 0.6*kR), kP = smoothstep(0.34, 0.66, vM.w + soft*0.26 + mid*0.22);
+      vec3 gN = cross(Px, Py); float gy = abs(gN.y)/max(length(gN), 1e-9), ge = clamp(length(dFdx(vM.x)*cross(Py, gN) + dFdy(vM.x)*cross(gN, Px))/max(dot(gN, gN), 1e-20), 0.35, 6.0), rim = (vM.x - 0.46)/ge + soft*1.5 + mid*1.1, torn = smoothstep(0.16, 0.36, sysN.y - gy)*smoothstep(0.70, 0.55, gy)*smoothstep(-0.45, -0.10, rim); // rim: how many metres to the edge of the turf, the same wobble whatever the size of the triangles. torn: a bank steeper than its light says: bare rock, read from the side
+      float kV = 0.46 + 1.6*rim + 0.8*smoothstep(0.66, 0.52, sysN.y) + torn, kR = smoothstep(0.30, 0.62, kV), kS = smoothstep(0.30, 0.70, vM.y + soft*0.34 + mid*0.20)*(1.0 - 0.6*kR), kP = smoothstep(0.34, 0.66, vM.w + soft*0.26 + mid*0.22);
       Mat M = Mat(vec3(0.3), vec2(0.0), 0.95, 1.0, 0.5); float turf = (1.0 - kS)*(1.0 - kP), bump = 1.0;
       if (kR < 0.999) {
         if (kS < 0.999) { // meadow: three tones, dry on the humps, deep green in the hollows, clumps one step wide
@@ -66,6 +66,7 @@ export function groundMat(p, detail = 1) {
         // rain leaves grey tears below the ledges, algae darken the foot, moss and grass hold where water stays
         float tear = texture2D(uNz, vec2((P.x + P.z)*0.21, P.y*0.018)).g; R.c *= 1.0 - 0.34*smoothstep(0.52, 0.76, tear)*(1.0 - smoothstep(0.35, 0.8, abs(rn.y))); float tide = smoothstep(1.5, 0.45, P.y + soft*1.3 + mid*0.6); R.c *= mix(vec3(1.0), vec3(0.47, 0.47, 0.39), tide); R.r = mix(R.r, 0.60, tide*tide);
         float grow = smoothstep(0.58, 0.80, rn.y + mid*0.35 + soft*0.2)*uFx.w*1.7*smoothstep(1.4, 2.6, P.y)*smoothstep(0.38, 0.62, N0.y); if (grow > 0.01) { Mat a = matG(M_moss, g/TILE_moss, Px.xz/TILE_moss, Py.xz/TILE_moss); a.c = a.c/matFar(M_moss)*mix(uGb, uGa, n3.g)*0.62; float e = matEdge(R.h, a.h*0.6, clamp(grow, 0.0, 1.0)*0.75, 0.25); R = matMix(R, a, e); }
+        R.c *= mix(vec3(0.66, 0.64, 0.57), vec3(1.0), max(smoothstep(0.0, 1.7, rim), 1.0 - smoothstep(0.62, 0.86, sysN.y))); /* a slab in the grass is grey with dust and lichen along its rim */ float soil = smoothstep(0.92, 0.60, kV + (n2.b - 0.5)*0.35)*(1.0 - kS)*smoothstep(1.4, 2.4, P.y); if (soil > 0.01) { float root = texture2D(uNz, vec2((P.x - P.z)*0.63, P.y*0.10 + soft)).b; R.c = mix(R.c, vec3(0.082, 0.061, 0.042)*(0.45 + 0.9*n3.g + 1.0*smoothstep(0.40, 0.10, root)*smoothstep(0.90, 0.60, sysN.y)), soil*0.85); R.h = mix(R.h, 0.25, soil); } // the turf hangs over a hand of dark earth and roots
         float e = kR > 0.999 ? 1.0 : matEdge(M.h*0.55, R.h, kR, 0.10); if (kR < 0.999) R.c *= 1.0 - 0.45*(1.0 - smoothstep(0.55, 1.0, e))*step(0.01, e); /* the foot of a stone sits in its own shade */ M = matMix(M, R, e); nn = normalize(mix(nn, rn, e)); turf *= 1.0 - e;
       }
       M.c = mix(M.c, vec3(0.80, 0.84, 0.90), smoothstep(uFx.x, uFx.x + 6.0, P.y + soft*5.0)*smoothstep(0.30, 0.62, nn.y + mid*0.2));
@@ -146,8 +147,8 @@ export function lavaMat() {
     fragmentShader: `${SKY_GLSL}
 ${HAZE_GLSL}
       uniform sampler2D uNz; varying vec4 vF; varying vec3 vP;
-      void main(){ float t = uTime * 0.02 * vF.w; vec2 p = vF.z > 0.5 ? vec2(vF.y * 0.35, vF.x * 0.045 - t) : vP.xz * 0.045 + vec2(t * 0.25, -t * 0.16); vec4 a = texture2D(uNz, p), b = texture2D(uNz, p * 2.1 + a.rg * 0.13 + vec2(-t * 0.3, t * 0.2)); float crust = smoothstep(0.10, 0.42, b.b) * smoothstep(0.25, 0.65, a.r + 0.12); float e = vF.z > 0.5 ? min(vF.y, 1.0 - vF.y) * 2.0 : 1.0 - vF.y; crust = max(crust * 0.92, smoothstep(0.30, 0.0, e));
-        vec3 c = mix(vec3(3.2, 1.05, 0.16) * (0.85 + 0.25 * sin(uTime * 0.8 + a.g * 9.0)), vec3(0.16, 0.045, 0.05), crust); float d = distance(cameraPosition, vP); vec3 vd = (vP - cameraPosition) / max(d, 1e-3); vec4 hz = sysAir(vd, d, cameraPosition.y); c = mix(sysMelt(c, hz.rgb, sysCalm(vP)), hz.rgb, hz.w * 0.9); gl_FragColor = vec4(c, 1.0);
+      void main(){ float t = uTime * 0.02 * vF.w; vec2 p = vF.z > 0.5 ? vec2(vF.y * 0.35, vF.x * 0.045 - t) : vP.xz * 0.045 + vec2(t * 0.25, -t * 0.16); vec4 a = texture2D(uNz, p), b = texture2D(uNz, p * 2.1 + a.rg * 0.13 + vec2(-t * 0.3, t * 0.2)); float crust = smoothstep(0.10, 0.42, b.b) * smoothstep(0.25, 0.65, a.r + 0.12); float e = vF.z > 0.5 ? min(vF.y, 1.0 - vF.y) * 2.0 : 1.0 - vF.y; if (vF.z > 0.5) { float m = texture2D(uNz, vec2(vF.x * 0.085, step(0.5, vF.y) * 0.41 + 0.13)).g * 0.55 + texture2D(uNz, vec2(vF.x * 0.46, vF.y * 0.21)).r * 0.45; e = (e - 0.08 - 0.80 * smoothstep(0.30, 0.72, m)) / 0.6; if (e < 0.0) discard; } /* a river of fire has torn banks */ crust = max(crust * 0.92, smoothstep(0.45, 0.0, e));
+        vec3 c = mix(vec3(2.6, 0.70, 0.085) * (0.85 + 0.25 * sin(uTime * 0.8 + a.g * 9.0)), vec3(0.16, 0.045, 0.05), crust); float d = distance(cameraPosition, vP); vec3 vd = (vP - cameraPosition) / max(d, 1e-3); vec4 hz = sysAir(vd, d, cameraPosition.y); c = mix(sysMelt(c, hz.rgb, sysCalm(vP)), hz.rgb, hz.w * 0.9); gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
