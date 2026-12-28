@@ -76,7 +76,7 @@ async function run(g) {
   const drop = () => {
     const q = g.pair; if (!q || q.gone || q.t < 0.1 || q.lift > 0.1) return; if (q.dark) { q.lift = 0.05; trip('dark', [q.p, F.length * H + HANG + 0.6, 1.2], 2); return; }
     const f = top(), off = q.p - f.r, a = Math.abs(off), fine = 0.095 + q.v * 0.008, left = q.w - a, y = F.length * H, at = [0, y + 0.7, 1.2];
-    if (left < Math.max(0.24, q.w * 0.3)) { q.gone = true; Y.fall(q.p, y + HANG, q.w, q.seed, Math.sign(off) || 1, 1); trip('slip', at, 3); app.audio.play('drop'); const now = g.misses; g.wait(1.7).then(() => { if (g.misses === now) g.fresh(); }, () => {}); return next(0.34); }
+    if (left < Math.max(0.24, q.w * 0.3)) { q.gone = true; Y.fall(q.p, y + HANG, q.w, q.seed, Math.sign(off) || 1, 1); trip('slip', [0, y + 0.7 + H * 0.6, 1.2], 3); /* above the points of the pair before */ app.audio.play('drop'); const now = g.misses; g.wait(1.7).then(() => { if (g.misses === now) g.fresh(); }, () => {}); return next(0.34); }
     fails = 0; const best = a <= fine, half = W0 / 2; let w = best ? q.w : left, r = best ? f.r : f.r + off / 2; streak = best ? streak + 1 : 0; let grown = false; if (best && streak >= 3 && w < W0) { w = Math.min(W0, w + 0.22); grown = true; } if (w < WMIN) w = WMIN; r = clamp(r, D - half + w / 2, D + half - w / 2);
     F.push({ r, w, lamp: best ? 0.8 : 0.35, seed: q.seed, gold: 0, best, t: 0 }); q.gone = true; if (q.tag) { q.tag.remove(); q.tag = null; }
     const quality = best ? 'perfect' : a < 0.36 ? 'great' : 'good'; g.hit(quality, { at, base: ((q.bonus ? 40 : 20) + Math.max(0, F.length - 20)) * (fin && best ? 2 : 1), word: q.bonus && q.first ? 'branch' : null }); g.cam.shake(best ? 0.06 : 0.12); app.audio.play('drop'); if (best) g.zoom = Math.min(0.05, 0.02 + streak * 0.004); if (!best) Y.fall(f.r + Math.sign(off) * (q.w / 2 + a / 2), y, a, q.seed, Math.sign(off), 0.6);
@@ -88,7 +88,7 @@ async function run(g) {
   let mile = 25; const party = y => { app.audio.play('star'); for (let i = 0; i < 6; i++) g.wait(i * 0.16).then(() => { const s = i & 1 ? 1 : -1; g.burst([s * (6 + (i >> 1) * 2.4), y + 2 + (i % 3) * 1.6, -5], s < 0 ? PAL.sysLight : PAL.nevmLight, 20, { speed: 7, life: 1.4 }); }, () => {}); };
   const undo = () => {
     const R = g.reo; if (!R) { if (grace > 0 || !g.pair) return; return trip('keep', [0, F.length * H, 1.2], 2); }
-    const f = F.pop(), y = F.length * H; R.left--; fails = 0; Y.lift(f, y); app.audio.play('whoosh', { pitch: (R.n - R.left) * 2 }); g.hit('great', { at: [0, y + 0.6, 1.2], base: 14 + (R.left <= 0 && R.clean ? 14 * R.n : 0) });
+    const f = F.pop(), y = F.length * H; R.left--; fails = 0; Y.lift(f, y); app.audio.play('whoosh', { pitch: (R.n - R.left) * 2 }); g.hit('great', { at: [0, y + 0.6, 1.2], by: [0, y - H * 1.15, 1.2], /* the word of the reorganisation stays readable */ base: 14 + (R.left <= 0 && R.clean ? 14 * R.n : 0) });
     if (R.left <= 0) { g.reo = null; grace = 0.45; bonus = R.n; first = true; Y.arrows(0); app.audio.play('good'); if (g.word) g.word.t = 0; next(0.12); } else Y.arrows(R.left);
   };
   const reorg = k => { const free = F.length - 1 - Math.max(locked, 1), m = Math.min(k, free); if (m < 1) return false; g.fresh(); g.reo = { n: m, left: m, id: n, clean: true }; if (g.pair) g.pair.lift = 0.8; Y.arrows(m); app.audio.play('alarm'); word(g, g.t('reo'), p => p.set(0, F.length * H + 0.68, 0.8), { cls: 'bad', s: 99 }); return true; };

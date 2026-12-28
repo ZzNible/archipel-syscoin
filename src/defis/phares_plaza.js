@@ -2,7 +2,6 @@
 import { stage } from '../core/stage.js';
 import { THREE, glow } from '../core/kit.js';
 import { damp } from '../core/noise.js';
-import { uniforms } from '../core/env.js';
 import { Ray, Rain, wave } from '../levels/phares_parts.js';
 import { tier } from '../core/stage_glass.js';
 import { Shore } from './phares_sea.js';
