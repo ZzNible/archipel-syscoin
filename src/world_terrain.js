@@ -46,7 +46,7 @@ export function groundMesh(k, { step = 1, detail = 1 } = {}) {
     let s1 = 0, s2 = 0, held = 0; if (y < -1.2) s1 = s2 = 6 * y; else for (let q = 0; q < 6; q++) { const c = CS[q][0], s = CS[q][1]; const w = Math.max(-1, H(x + c * 1.8, z + s * 1.8)); s1 += w; if (w > y - 2) held++; s2 += Math.max(-1, H(x + c * 5.5, z + s * 5.5)); } const cav = clamp(1 - Math.max(0, s1 / 6 - y) * 0.24 - Math.max(0, s2 / 6 - y) * 0.06, 0.55, 1) + clamp((y - s1 / 6) * 0.12, 0, 0.10);
     const way = wayAt(G, x, z); aM[id * 4] = smooth(0.62, 0.95, b); aM[id * 4 + 1] = smooth(1.55 + v * 0.2, 1.15, y); aM[id * 4 + 2] = smooth(0.25, 1.1, s1 / 6 - y + (s2 / 6 - y) * 0.18) * smooth(-0.1, 0.3, noise2(x * 0.17, z * 0.17 + 5) + 0.35) * (1 - way); aM[id * 4 + 3] = way;
     // under the crust the smooth ground steps back
-    const back = dig[id] = smooth(0.45, 0.85, b) * (y > -1.5 ? 1 : 0) * (wild ? 0.62 : 1); if (back) { x -= dx * L * 1.5 * back; y -= L * 1.5 * back; z -= dz * L * 1.5 * back; if (held < 2 && y > 1) y = Math.min(y, Math.max(0, s1 / 6)); }
+    const back = dig[id] = smooth(0.63, 0.88, b) * (y > -1.5 ? 1 : 0) * (wild ? 0.62 : 1); if (back) { x -= dx * L * 1.5 * back; y -= L * 1.5 * back; z -= dz * L * 1.5 * back; if (held < 2 && y > 1) y = Math.min(y, Math.max(0, s1 / 6)); }
     pos[id * 3] = x; pos[id * 3 + 1] = y; pos[id * 3 + 2] = z; nor[id * 3] = dx * L; nor[id * 3 + 1] = L; nor[id * 3 + 2] = dz * L; col[id * 3] = cav * (1 + v * 0.02); col[id * 3 + 1] = cav; col[id * 3 + 2] = cav * (1 - v * 0.015) + (1 - Math.min(1, cav)) * 0.03;
   }
   // stone: everything but the ledges and the tops, where the turf comes back

@@ -58,7 +58,7 @@ export function leafMat(fade = 0) {
   patch(mat, { rim: 0.05, uni: { ...leaves, uGust: uniforms.uGust, uPress: press, uFade: { value: fade } }, key: 'leaf', extraVert: WIND, pars: READ, surf: /* glsl */`
     if (!gl_FrontFacing) sysN = -sysN; vec4 lf = sysLeaf(); if (lf.a < 0.05) discard; diffuseColor.a = lf.a;
     diffuseColor.rgb = mix(diffuseColor.rgb*mix(vec3(0.84, 0.95, 0.78), vec3(1.20, 1.08, 0.86), lf.b), vTwo, lf.g)*(0.28 + 1.40*lf.r); sysN = normalize(sysN + (vec3(lf.b, lf.r, fract(lf.b*7.0)) - 0.5)*0.55); roughnessFactor = 0.72;`,
-  extraFrag: 'outgoingLight += diffuseColor.rgb*vec3(1.10, 1.12, 0.52)*(uKeyCol*sysSh*(0.075 + 0.32*pow(max(dot(sysV, uKeyDir), 0.0), 3.0)) + uBounce*0.10); // the sun comes through' });
+  extraFrag: 'outgoingLight += diffuseColor.rgb*vec3(1.10, 1.12, 0.52)*(uKeyCol*sysSh*(0.075 + 0.32*pow(max(dot(sysV, uKeyDir), 0.0), 3.0)) + uBounce*0.10); /* the sun comes through */ if (uNight > 0.01) { float nl = dot(outgoingLight, vec3(0.30, 0.59, 0.11)); outgoingLight = mix(outgoingLight, mix(vec3(nl)*vec3(0.80, 0.96, 1.16), outgoingLight, 0.58)*0.68, uNight); } // under the moon a tree is a quiet mass, nearly without color' });
   const old = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { old(sh, r); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VPARS}\nuniform vec4 uGust;\n${GUST_GLSL}`); }; return mat;
 }
 /** the same cut for the shadows: mesh.customDepthMaterial = leafDepth() */
