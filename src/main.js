@@ -58,9 +58,9 @@ class App {
   async init() {
     const S = this.first = window.__start || bare(this), W = this.works = new Works({ now: this.robot }), level = levelOf(Q[this.quality]), door = S.door; this.calls = 0;
     this.quarry = this.robot ? null : new Quarry(level, landsOf(level, this.near(door))); /* the other threads begin while the graphics card is being asked for */ if (!this.card()) { this.quarry?.close(); return void this.refused('webgl'); }
-    W.add('frame', () => this.frame(), 12); W.add('heights', () => this.world.heights(), 4, ['frame']); W.add('ways', () => this.ways(), 4, ['heights']);
-    for (const k of ORDER) { W.add('relief:' + k, () => this.world.relief(k), 2, ['frame']); W.add('isle:' + k, () => this.isle(k), 6, ['relief:' + k, 'ways']); }
-    W.add('open', () => this.open(), 6, ['ways']); W.add('bed', () => this.world.seabed(), 2, ['heights']); W.add('life', () => this.life(), 2, ['ways']); W.add('far', () => this.far(), 1, ['frame']); W.add('whole', () => this.complete(), 3, [...W.all.keys()]);
+    W.add('frame', () => this.frame(), 12); W.add('grain', () => this.world.grain(), 1, ['frame']); W.add('heights', () => this.world.heights(), 4, ['grain']); W.add('ways', () => this.ways(), 4, ['heights']);
+    for (const k of ORDER) { W.add('relief:' + k, () => this.world.relief(k), 2, ['grain']); W.add('isle:' + k, () => this.isle(k), 6, ['relief:' + k, 'ways']); }
+    W.add('open', () => this.open(), 6, ['ways']); W.add('bed', () => this.world.seabed(), 2, ['heights']); W.add('life', () => this.life(), 2, ['ways']); W.add('far', () => this.far(), 1, ['grain']); W.add('whole', () => this.complete(), 3, [...W.all.keys()]);
     if (this.robot) { await W.empty(); return this.live(); } W.add('light', () => this.light(), 3, ['frame']);
     this.toward(door || (this.progress.seenIntro ? 'go' : 'voyage')); S.on(d => this.toward(d)); return this.arrive(await Promise.race([new Promise(ok => S.on(ok)), W.empty().then(() => null)]));
   }

@@ -2,14 +2,14 @@
 // islands is in flight_thread.js, shapes are in world_shape.js, ground in world_terrain.js, plants in world_flora.js,
 // houses and boats in world_build.js, the composition of each island in world_places.js.
 import { THREE } from './core/kit.js';
-import { fbm, clamp, lerp, smooth, rng, segDist } from './core/noise.js';
+import { fbm, clamp, lerp, smooth, rng, segDist, tiling } from './core/noise.js';
 import { SHAPES, PLAZA_Y, gridAt, ISLES, ISLET_POS, toWorld, toStage } from './world_shape.js';
 import { heightAt, STACKS, boat } from './world_height.js';
 import { bedding } from './world_bed.js';
 import { FINE, gridOf, groundMesh, vaultGeo, paintOf, stackGeo, boulders, mergeRocks } from './world_terrain.js';
 import { gridIf, gridding, grounding, vaulting } from './world_relief.js';
 import { drain } from './core/works.js';
-import { blow } from './world_mat.js';
+import { blow, setGrain } from './world_mat.js';
 import { furnishing } from './world_places.js';
 import { Forest } from './world_flora.js';
 import { buildingWonders, guests, SPOTS, COURSE_GATES, PLACES, WONDERS, UPDRAFTS } from './world_wonders.js';
@@ -39,7 +39,7 @@ const stepOf = (k, level) => SHAPES[k] ? [1.7, 1.3, 1][level] : level === 2 ? 1 
 export const landsOf = (level, first = []) => [...new Set([...first, ...ORDER, ...Object.keys(ISLET_POS)])].map(k => [k, stepOf(k, level)]);
 /**
  * The archipelago before anything stands on it: eight empty places in the open sea. The rest is made by works (core/works.js), in the order in which the player needs it:
- *   heights(): how high the ground is everywhere, for the boat, the roads of light and the map ; relief(k): the ground of an island and the shallows round it ; furnish(k): what stands and grows on it ; far(): the mountains of the horizon ;
+ *   grain(): the noise that all materials share ; heights(): how high the ground is everywhere, for the boat, the roads of light and the map ; relief(k): the ground of an island and the shallows round it ; furnish(k): what stands and grows on it ; far(): the mountains of the horizon ;
  *   open(): the rocks, the islets and the wonders between the islands ; seabed(): the shallows and the shores, for the rocks that stand so far ; life(): lamps, smoke, boats, animals, people, for all that stands so far.
  * After each of them the world is whole again and can be shown.
  */
@@ -60,6 +60,7 @@ export function frameWorld(scene, quality, quarry = null) {
   }); };
   /** the numbers of a relief, with those of the roof of its cave: from another thread when there is one */
   W.numbers = function* (k) { const far = quarry && (yield quarry.relief(k)); if (far) { W.vaults[k] = far.V; return far.R; } const R = yield* grounding(k, stepOf(k, level)); W.vaults[k] = yield* vaulting(k); return R; };
+  W.grain = function* () { setGrain(quarry && (yield quarry.grain) || (yield* tiling())); };
   W.heights = function* () { if (quarry && (yield quarry.heights())) return; for (const [k] of landsOf(level)) yield* gridding(k); };
   W.relief = function* (k) {
     const { p, r } = ISLES[k], I = W.isles[k], ground = groundMesh(k, { detail }, yield* W.numbers(k)); I.land.add(ground); const vg = vaultGeo(k, W.vaults[k]); if (vg) { const m = new THREE.Mesh(vg, paintOf(k, detail)); m.castShadow = m.receiveShadow = true; m.name = 'vault'; I.land.add(m); W.hard.push(m); }
@@ -94,4 +95,4 @@ export function frameWorld(scene, quality, quarry = null) {
   return W;
 }
 /** the whole archipelago at once */
-export function buildWorld(scene, quality) { const W = frameWorld(scene, quality); drain((function* () { for (const k of ORDER) { yield* W.relief(k); yield* W.furnish(k); } yield* W.open(); yield* W.seabed(); yield* W.life(); yield* W.distance(); })()); return W; }
+export function buildWorld(scene, quality) { const W = frameWorld(scene, quality); drain((function* () { yield* W.grain(); for (const k of ORDER) { yield* W.relief(k); yield* W.furnish(k); } yield* W.open(); yield* W.seabed(); yield* W.life(); yield* W.distance(); })()); return W; }

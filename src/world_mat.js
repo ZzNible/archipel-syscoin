@@ -6,7 +6,9 @@ import { patch, uniforms, SKY_GLSL, HAZE_GLSL } from './core/env.js';
 import { noiseTile } from './core/noise.js';
 import { matter, MATTER_GLSL } from './core/matter.js';
 
-let tile; export const noiseTex = () => { if (!tile) { tile = new THREE.DataTexture(noiseTile(256), 256, 256, THREE.RGBAFormat); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.minFilter = THREE.LinearMipmapLinearFilter; tile.magFilter = THREE.LinearFilter; tile.generateMipmaps = true; tile.anisotropy = 4; tile.needsUpdate = true; } return tile; };
+/** the noise has been made elsewhere (see W.grain in world.js) */
+let tile, grain = null; export const setGrain = d => { grain = d; };
+export const noiseTex = () => { if (!tile) { tile = new THREE.DataTexture(grain || noiseTile(256), 256, 256, THREE.RGBAFormat); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.minFilter = THREE.LinearMipmapLinearFilter; tile.magFilter = THREE.LinearFilter; tile.generateMipmaps = true; tile.anisotropy = 4; tile.needsUpdate = true; } return tile; };
 /** wind shared by every leaf: x, z = direction, y = phase of the travelling gust, w = strength. boat: x, y, z, how hard it blows the grass aside */
 export const W = { wind: { value: new THREE.Vector4(0.86, 0, 0.5, 1) }, boat: { value: new THREE.Vector4(0, -99, 0, 0) }, far: { value: 46 }, still: false };
 export function blow(dt, t, boat, speed) {

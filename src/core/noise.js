@@ -43,15 +43,17 @@ export function segDist(x, z, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 export const smax = (a, b, k) => -smin(-a, -b, k);
 /** four tiling noises in one 256 x 256 RGBA image: R soft clouds, G other clouds, B cells, A fine grain */
-export function noiseTile(N = 256) {
+export const noiseTile = N => drain(tiling(N));
+/** the same as a work in pieces (works.js) */
+export function* tiling(N = 256) {
   const out = new Uint8Array(N * N * 4), lat = (x, y, p, s) => h2(((x % p) + p) % p + s * 131, ((y % p) + p) % p + s * 71);
   const vn = (x, y, p, s) => { const xi = Math.floor(x), yi = Math.floor(y), u = fade(x - xi), v = fade(y - yi), a = lat(xi, yi, p, s), b = lat(xi + 1, yi, p, s), c = lat(xi, yi + 1, p, s), d = lat(xi + 1, yi + 1, p, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
   const C = 14, px = [], py = []; for (let i = 0; i < C * C; i++) { px.push(h2(i, 7)); py.push(h2(i, 19)); }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  for (let j = 0; j < N; j++) { if (j % 16 === 15) yield 'noise'; for (let i = 0; i < N; i++) {
     const x = i / N, y = j / N; let r = 0, g = 0, a = 0.52; for (let o = 0, p = 5; o < 4; o++, p *= 2) { r += a * vn(x * p, y * p, p, o + 1); g += a * vn(x * p, y * p, p, o + 9); a *= 0.52; }
     const cx = x * C, cy = y * C, ix = Math.floor(cx), iy = Math.floor(cy); let d1 = 9, d2 = 9; for (let m = -1; m <= 1; m++) for (let n = -1; n <= 1; n++) { const k = ((iy + m + C) % C) * C + (ix + n + C) % C, dx = ix + n + px[k] - cx, dy = iy + m + py[k] - cy, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
     const f = vn(x * 90, y * 90, 90, 21) * 0.6 + vn(x * 45, y * 45, 45, 22) * 0.4, k = (j * N + i) * 4;
     out[k] = clamp((r - 0.5) * 1.75 + 0.5) * 255; out[k + 1] = clamp((g - 0.5) * 1.75 + 0.5) * 255; out[k + 2] = clamp((Math.sqrt(d2) - Math.sqrt(d1)) * 1.6) * 255; out[k + 3] = f * 255;
-  }
+  } }
   return out;
 }
