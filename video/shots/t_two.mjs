@@ -1,0 +1,4 @@
+export default { id: 't_two', hash: 'forge', sec: 9,
+  pre: async (g, F) => { await F.until(g => g.mode === 'level' && g.ctx); await F.robot(g => /empreinte/i.test(F.obj()), { max: 200 }); await F.wait(0.8); const L = []; g.ctx.stage.traverse(o => { if (o.isBlock && o.visible) L.push([o.n || '', o.position.toArray().map(v => +v.toFixed(2)), F.at(o).map(v => +v.toFixed(2)), o.size]); }); return F.where() + JSON.stringify(L) + ' cam ' + JSON.stringify(g.camera.position.toArray().map(v => +v.toFixed(2))) + g.camera.fov.toFixed(1); },
+  each: (g, F, t, i) => { if (i === 9) g.doHint(g.getHint()); if (i % 15 === 0) console.warn(t.toFixed(2) + ' ' + F.where()); const d = document.querySelector('#dlg'); if (d && !d.classList.contains('wait') && !F.once && t > 2) { console.warn(t.toFixed(2) + ' says ' + F.says()); } },
+};

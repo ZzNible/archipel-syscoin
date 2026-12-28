@@ -1,0 +1,1 @@
+export default { id: 'x_obs', hash: 'observatoire', sec: 30, pre: async (g, F) => { await F.until(g => g.mode === 'level' && g.ctx); await F.robot(g => /Appuie, et rel/i.test(F.obj()), { max: 260 }); await F.wait(0.5); return F.where(); }, each: () => {} };

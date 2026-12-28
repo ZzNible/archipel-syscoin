@@ -1,0 +1,4 @@
+export default { id: 't_drag', hash: 'forge', sec: 4.5,
+  pre: async (g, F) => { await F.until(g => g.mode === 'level' && g.ctx); await F.robot(g => /clé/i.test(F.obj())); await F.wait(1.2); return F.where() + ' ' + JSON.stringify(F.at(g.getHint().drag.obj).map(v => +v.toFixed(2))) + JSON.stringify(F.at(g.getHint().to.obj).map(v => +v.toFixed(2))) + JSON.stringify(g.camera.position.toArray().map(v => +v.toFixed(2))); },
+  each: (g, F, t, i) => { const h = g.getHint(); if (!F.a && h?.drag) { F.a = g.hintPoint(h); F.b = g.hintPoint({ tap: h.to }); } if (t < 0.4) return; const k = F.ease.sine((t - 0.9) / 1.1); if (t < 0.9) F.finger({ x: F.a.x, y: F.a.y, down: false }); else if (t < 2.05) F.finger({ x: F.mix(F.a.x, F.b.x, k), y: F.mix(F.a.y, F.b.y, k) - Math.sin(Math.PI * k) * 26, down: true }); else if (F.hand) { F.finger(null); console.warn('released'); } },
+};
