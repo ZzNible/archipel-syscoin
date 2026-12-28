@@ -99,6 +99,7 @@ html.night #boot{background:radial-gradient(46vmax 20vmax at 74% 57%,#7f9be066,#
 /* ---------- the middle of a sheet scrolls, its name and its button stay. The text melts at both ends ---------- */
 .scr{flex:1 1 auto;min-height:0;margin:0 -26px;padding:10px 26px 14px;overflow:hidden auto;scrollbar-width:thin;overscroll-behavior:contain;-webkit-mask:linear-gradient(#0000,#000 12px,#000 calc(100% - 22px),#0000);mask:linear-gradient(#0000,#000 12px,#000 calc(100% - 22px),#0000)}
 .mn .sheet:has(>.scr){overflow:hidden}.scr:last-child{margin-bottom:-22px;padding-bottom:24px}
+.scr+*{position:relative}.scr+*:before{content:'';position:absolute;left:50%;top:-25px;width:9px;height:9px;margin-left:-5px;border:solid var(--ink3);border-width:0 2px 2px 0;border-radius:0 0 2px;rotate:45deg;opacity:0;transition:opacity .2s;pointer-events:none}.scr.more+*:before{opacity:1}
 @media (max-width:560px) and (min-height:561px){.scr{margin:0 -20px;padding-inline:20px}.scr:last-child{margin-bottom:-18px}}
 
 /* ---------- map ---------- */
