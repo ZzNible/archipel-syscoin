@@ -11,6 +11,7 @@ import { track } from './core/lamps.js';
 import { sitter, later } from './core/people.js';
 import { coarse } from './core/far.js';
 import { current } from './core/quality.js';
+import { pearlMat } from './core/stage_glass.js'; // the pearl at the bow is the pearl of the lessons: same nacre, same light
 import { birdGeo, flyMat } from './life_shapes.js';
 import { pal } from './flight_pals.js';
 import { V3, C, TAU, span, fine, N, Form, boatMat, hullGeo, skin, BEND, DRY, MAST, HORSE, BOW, FLOOR, Z0, BRASS, OAK, ROPE } from './flight_hull.js';
@@ -116,11 +117,9 @@ function lanternGeo() {
   const K = new Form(), z = 0.200; K.lathe([[0.210, 0], [0.216, 0.010], [0.206, 0.020], [0.150, 0.058], [0.098, 0.088], [0.088, 0.092], [0.088, 0.112], [0.104, 0.116], [0.104, 0.124], [0.060, 0.146], [0.020, 0.158], [0, 0.160]], T(0, 0, z), [BRASS], n); K.lathe([[0.206, 0], [0.120, 0.052], [0, 0.090]], T(0, -0.002, z), [BRASS, 0.5], n); K.geo(new THREE.TorusGeometry(0.045, 0.0058, 5, N(20)), T(0, 0.200, z), [BRASS]); K.tube([V3(-0.03, 0, -0.008), V3(0.03, 0, -0.008)], 0.009, [BRASS], { sides: 6, steps: 2, cap: true });
   return { cage: F.build(), cap: K.build(), glass: new THREE.LatheGeometry([[0.128, 0.052], [0.168, 0.085], [0.192, 0.14], [0.200, 0.21], [0.198, 0.29], [0.184, 0.38], [0.172, 0.436], [0.168, 0.436], [0.180, 0.38], [0.194, 0.29], [0.196, 0.21], [0.188, 0.14], [0.164, 0.088], [0.126, 0.056]].map(q => new THREE.Vector2(...q)), N(40)) };
 }
-/** a golden pearl: silk over depth. Light sinks in and comes back gold, its rim turns rose and green like all mother-of-pearl, its heart gives a little light of its own */
-const pearlMat = () => { const v = h => { const c = C(h); return `vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)})`; }; return patch(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.42, emissive: '#ffa81c', emissiveIntensity: 0.3 }), { rim: 0.05, key: 'pearl', local: true, surf: `float f = 1.0 - clamp(-dot(sysV, sysN), 0.0, 1.0), y = texture2D(tNoise, vOP.xy*1.3 + vOP.z*0.9).r, w = texture2D(tNoise, vec2(vOP.x*0.5 - vOP.z*0.4, vOP.y*2.6 + y*0.35)).r; vec3 c = mix(${v('#b07412')}, ${v('#f1b93e')}, clamp(0.15 + 0.55*w + 0.45*(1.0 - f), 0.0, 1.0)); vec3 orient = 0.5 + 0.5*cos(6.2831*(f*f*1.15 + w*0.22 + vec3(0.0, 0.31, 0.60))); c *= mix(vec3(1.0), 0.72 + 0.56*orient, 0.25 + 0.75*f*f); diffuseColor.rgb = c*(1.0 - 0.30*pow(f, 3.0)); roughnessFactor = 0.24 + 0.14*w; ${DRY}`, extraFrag: '{ float f = 1.0 - clamp(-dot(sysV, sysN), 0.0, 1.0), l = clamp(dot(sysN, uKeyDir)*0.6 + 0.4, 0.0, 1.0); outgoingLight += vec3(1.0, 0.62, 0.16)*uKeyCol*l*l*(1.0 - f)*0.045; outgoingLight += vec3(1.0, 0.86, 0.72)*uKeyCol*pow(f, 4.0)*0.06; }' }); };
 /** the golden pearl and what holds it: 0 the lantern, 1 a small block of blue glass, 2 the same block with its thin mint ring */
 function payment(M) {
-  const g = new THREE.Group(), S = shape().lantern, pm = pearlMat(), pearl = mesh(new THREE.SphereGeometry(0.15, 36, 26), pm, { receive: false }), cup = new THREE.Group(), glass = mesh(S.glass, glassMat(), { cast: false, receive: false }), cap = mesh(S.cap, M); glass.renderOrder = 3; cap.position.set(0, 0.468, -0.200); cup.add(mesh(S.cage, M), cap, glass); pearl.position.y = 0.212;
+  const g = new THREE.Group(), S = shape().lantern, pm = pearlMat(true, true), pearl = mesh(new THREE.SphereGeometry(0.15, 48, 32), pm, { receive: false }), cup = new THREE.Group(), glass = mesh(S.glass, glassMat(), { cast: false, receive: false }), cap = mesh(S.cap, M); glass.renderOrder = 3; pm.uniforms.uG.value = 1.15; cap.position.set(0, 0.468, -0.200); cup.add(mesh(S.cage, M), cap, glass); pearl.position.y = 0.212;
   const bm = blockMat(), block = mesh(new RoundedBoxGeometry(1, 1, 1, 5, 0.115), bm, { receive: false }), mint = new THREE.MeshBasicMaterial({ color: lum('#4fe3b5', 1.25) }), ring = new THREE.Group(); ring.add(mesh(new THREE.TorusGeometry(0.8, 0.024, 10, 72).rotateX(Math.PI / 2), mint, { cast: false, receive: false })); { const c = mesh(new RoundedBoxGeometry(0.17, 0.13, 0.09, 3, 0.04), mint, { cast: false, receive: false }); c.position.z = -0.8; ring.add(c); } block.add(ring);
   const halo = glow('#ffb347', 1.5, 0.4); halo.position.y = 0.22; halo.renderOrder = 4; g.add(pearl, cup, block, halo); const st = { n: 0, b: 0, l: 0, pop: 0, /** the pearl leaves its lantern and comes close to the eye: 0..1, and where it goes */ up: 0, rise: 0 };
   /** n: 0, 1 or 2; still: without the little ceremony */
@@ -129,7 +128,7 @@ function payment(M) {
     st.b = damp(st.b, st.n > 0 ? 1 : 0, 5, dt); st.l = damp(st.l, st.n > 1 ? 1 : 0, 5, dt); st.pop = damp(st.pop, 0, 1.6, dt); const b = st.b > 0.004, A = 0.43, k = A * smooth(0, 1, st.b) * (1 + 0.16 * Math.sin(st.pop * Math.PI)); block.visible = b; cup.visible = pearl.visible = st.b < 0.6; cup.scale.setScalar(1 - smooth(0, 0.6, st.b) * 0.5);
     if (b) { block.scale.setScalar(Math.max(k, 1e-3)); block.position.y = 0.03 + A / 2 + Math.sin(t * 1.7) * 0.012; block.rotation.y = Math.sin(t * 0.6) * 0.10; bm.uniforms.uLock.value = st.l; ring.visible = st.l > 0.01; ring.scale.setScalar(lerp(1.7, 1, smooth(0, 1, st.l))); }
     st.up = damp(st.up, st.rise, st.rise ? 2.4 : 4.6, dt); { const e = smooth(0.12, 1, st.up); cap.rotation.x = -2.1 * smooth(0, 0.35, st.up); pearl.position.y = 0.212 + e * (0.58 + Math.sin(t * 1.3) * 0.02); pearl.scale.setScalar(1 + 0.75 * smooth(0.45, 1, st.up)); halo.position.y = 0.22 + 0.58 * e; }
-    const n = uniforms.uNight.value; pm.emissiveIntensity = 0.12 + 0.55 * n; halo.material.opacity = (0.16 + 0.42 * n) * (1 - 0.86 * st.b) + st.pop * 0.4; halo.scale.setScalar(1.1 + 0.9 * n + st.pop * 1.4 + Math.sin(t * 1.9) * 0.04);
+    const n = uniforms.uNight.value; pm.uniforms.uGlow.value = 0.02 + 0.40 * n; halo.material.opacity = (0.16 + 0.42 * n) * (1 - 0.86 * st.b) + st.pop * 0.4; halo.scale.setScalar(1.1 + 0.9 * n + st.pop * 1.4 + Math.sin(t * 1.9) * 0.04);
   }; g.hold(0, true); return g;
 }
 
