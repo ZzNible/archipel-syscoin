@@ -58,7 +58,7 @@ class App {
     this.quarry = this.robot ? null : new Quarry(level, landsOf(level, this.near(S?.door)));
     W.add('frame', () => this.frame(), 12); W.add('heights', () => this.world.heights(), 4, ['frame']); W.add('ways', () => this.ways(), 4, ['heights']);
     for (const k of ORDER) { W.add('relief:' + k, () => this.world.relief(k), 2, ['frame']); W.add('isle:' + k, () => this.isle(k), 6, ['relief:' + k, 'ways']); }
-    W.add('far', () => this.world.distance(), 1, ['frame']); W.add('open', () => this.world.open(), 6, all('isle:')); W.add('life', () => this.world.life(), 2, ['open']); W.add('whole', () => this.complete(), 2, ['far', 'life']);
+    W.add('far', () => this.world.distance(), 1, ['frame']); W.add('open', () => this.world.open(), 6, all('isle:')); W.add('bed', () => this.world.seabed(), 2, ['open']); W.add('life', () => this.world.life(), 2, ['bed']); W.add('whole', () => this.complete(), 2, ['far', 'life']);
     if (this.robot) { await W.empty(); return this.live(); }
     await W.need('frame', 'heights', 'ways'); this.live(); await W.empty();
   }

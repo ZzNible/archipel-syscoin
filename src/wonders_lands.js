@@ -157,7 +157,10 @@ function* chimneys(W, level) {
 /** lands: name -> its Site, ground already there */
 export function* buildingLands(W, level, lands) {
   yield* winter(W, level, lands.winter); yield* tiny(W, level, lands.tiny); yield* needle(W, level, lands.needle); yield* temple(W, level, lands.temple); yield* cairn(W, level, lands.cairn);
-  // ----- the fall of seven colours -----
-  { const g = W.isles.genesis, w = g.site.wonder; if (w?.rainbow) { const p = g.site.world(...w.rainbow), bow = rainbow(9.5), e = new THREE.Euler().setFromRotationMatrix(g.land.matrixWorld, 'YXZ'); bow.position.set(p.x, 0.4, p.z); bow.rotation.y = e.y + w.dir + 0.35; bow.material.uniforms.uK.value = 0.4; W.group.add(bow); here.rainbow = V(p.x, 7, p.z); W.lods.push({ x: p.x, z: p.z, r: 10, set: d => { const n = uniforms.uNight.value; bow.visible = d < 200; bow.material.uniforms.uK.value = lerp(0.4, 0.2, n) * smooth(200, 110, d); } }); } }
   yield* islet(W, level); yield* gate(W, level); yield* chimneys(W, level);
+}
+
+/** the fall of seven colours, once its island is there */
+export function fall(W) {
+  const g = W.isles.genesis, w = g.site.wonder; if (w?.rainbow) { const p = g.site.world(...w.rainbow), bow = rainbow(9.5), e = new THREE.Euler().setFromRotationMatrix(g.land.matrixWorld, 'YXZ'); bow.position.set(p.x, 0.4, p.z); bow.rotation.y = e.y + w.dir + 0.35; bow.material.uniforms.uK.value = 0.4; W.group.add(bow); here.rainbow = V(p.x, 7, p.z); W.lods.push({ x: p.x, z: p.z, r: 10, set: d => { const n = uniforms.uNight.value; bow.visible = d < 200; bow.material.uniforms.uK.value = lerp(0.4, 0.2, n) * smooth(200, 110, d); } }); }
 }

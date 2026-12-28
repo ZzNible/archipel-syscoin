@@ -60,7 +60,7 @@ export const uniforms = {
   uBounce: { value: C('#000000') }, // light sent back by the ground
   uCloudOff: { value: new THREE.Vector4(0, 0, 0.0017, 0.4) }, // drift (x, z), scale and strength of the shadows of clouds
   tNoise: maps.tNoise,
-  uCalm: { value: new THREE.Vector4(0, 0, 0, 0) }, // see THE CALM above: centre of the stage (x, y, z), strength 0..1
+  uCalm: { value: new THREE.Vector4(0, 0, 0, 0) }, // see THE CALM above: x, z = centre of the stage, w = strength 0..1. y: the morning mist, see mist()
   uCalmR: { value: new THREE.Vector2(18, 52) }, // radius of the stage, radius where the mist is complete
 };
 
@@ -141,16 +141,18 @@ export class Env {
     u.uKeyCol.value.copy(this.key.color).multiplyScalar(this.key.intensity);
     this.t = t;
   }
+  /** the morning mist: nothing is seen beyond d metres; 0 or Infinity: no mist. It hides what has not been made yet */
+  mist(d) { uniforms.uCalm.value.y = d > 0 && d < 4000 ? 1.4 / d : 0; }
   /** the island where a chapter is being played, or null */
   here() { const g = globalThis.__game; return g?.mode === 'level' && g.level ? g.world?.isles?.[g.level.id] || null : null; }
   /** melts the scenery away from the stage into the light. See THE CALM at the top of this file */
   calm(o, dur = 1.2) {
     const u = uniforms, c = u.uCalm.value, r = u.uCalmR.value, I = this.here(), d = I ? { x: I.pos.x, z: I.pos.z, r0: I.spec.plaza + CALM.pad, r1: I.spec.plaza + CALM.pad + CALM.soft, k: CALM.k } : { x: c.x, z: c.z, r0: r.x, r1: r.y, k: CALM.k };
     this._isle = I; const b = o === null ? { x: c.x, z: c.z, r0: r.x, r1: r.y, k: 0 } : { ...d, ...(typeof o === 'object' ? o : null) }; if (o && typeof o === 'object' && o.r1 == null && o.r0 != null) b.r1 = b.r0 + CALM.soft;
-    if (c.w < 0.004) { c.set(b.x, 0, b.z, c.w); r.set(b.r0, b.r1); } // nothing is melted yet: only the strength has to move
+    if (c.w < 0.004) { c.set(b.x, c.y, b.z, c.w); r.set(b.r0, b.r1); } // nothing is melted yet: only the strength has to move
     this._calm = { t: 0, dur, a: [c.x, c.z, r.x, r.y, c.w], b: [b.x, b.z, b.r0, Math.max(b.r1, b.r0 + 1), clamp(b.k)] }; if (dur <= 0) this._melt(1);
   }
-  _melt(dt) { const m = this._calm; if (!m) return; m.t += dt; const k = m.dur > 0 ? Math.min(1, m.t / m.dur) : 1, e = k * k * (3 - 2 * k), v = i => lerp(m.a[i], m.b[i], e); uniforms.uCalm.value.set(v(0), 0, v(1), v(4)); uniforms.uCalmR.value.set(v(2), v(3)); if (k >= 1) this._calm = null; }
+  _melt(dt) { const m = this._calm; if (!m) return; m.t += dt; const k = m.dur > 0 ? Math.min(1, m.t / m.dur) : 1, e = k * k * (3 - 2 * k), v = i => lerp(m.a[i], m.b[i], e); { const c = uniforms.uCalm.value; c.set(v(0), c.y /* the morning mist, see mist */, v(1), v(4)); } uniforms.uCalmR.value.set(v(2), v(3)); if (k >= 1) this._calm = null; }
   /** turns the key light so that the stage of a chapter is lit from the side, whatever the direction it faces */
   pose(front) {
     const u = uniforms, want = (d) => { if (front == null) return 0; let e = Math.atan2(d.x, d.z) - front; e = Math.atan2(Math.sin(e), Math.cos(e)); // 0 = the light comes from behind the player
@@ -212,7 +214,7 @@ export const HAZE_GLSL = /* glsl */`
 uniform vec4 uCalm; uniform vec2 uCalmR;
 vec4 sysAir(vec3 v, float dist, float y0){
   float k = v.y * dist * 0.0135, od = uFog * dist * exp(-max(y0,0.0)*0.0135) * (abs(k) > 0.002 ? (1.0-exp(-clamp(k,-30.0,30.0)))/k : 1.0-k*0.5);
-  float a = 1.0 - exp(-pow(max(od, 0.0), 1.42)); vec3 c = skyBase(normalize(vec3(v.x, max(v.y, 0.012), v.z)));
+  float mo = dist*uCalm.y, a = 1.0 - exp(-pow(max(od, 0.0) + mo*mo*mo, 1.42)); vec3 c = skyBase(normalize(vec3(v.x, max(v.y, 0.012), v.z)));
   float s = max(dot(v, uSunDir), 0.0); s *= s; s *= s; c += uSunCol * s * s * 0.20 * (1.0 - uNight*0.85); return vec4(c, clamp(a, 0.0, 1.0)); }
 /** 0..1: how much the point p of the world melts. The mist lies on the ground: what rises above it stays a little clearer */
 float sysCalm(vec3 p){ if (uCalm.w < 0.002) return 0.0; return uCalm.w * smoothstep(uCalmR.x, uCalmR.y, distance(p.xz, uCalm.xz)) * (1.0 - 0.22*smoothstep(6.0, 34.0, p.y)); }

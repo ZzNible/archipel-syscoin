@@ -10,7 +10,7 @@ const breath = (() => { const c = typeof MessageChannel === 'function' && new Me
 
 export class Works {
   /** now: everything at once, for the robots that test the game. slice: how long the page may wait, in milliseconds */
-  constructor({ now = false, slice = 12 } = {}) { this.now = now; this.slice = slice; this.list = []; this.all = new Map(); this.going = false; this.held = 0; this.log = []; this.tell = null; }
+  constructor({ now = false, slice = 12 } = {}) { this.now = now; this.slice = slice; this.list = []; this.all = new Map(); this.going = false; this.held = 0; this.log = []; this.tell = null; /** how the page breathes between two slices: the game puts its own way here once pictures are drawn (one slice after each picture) */ this.rest = breath; }
   /** a new work, after those that are waiting. make: a generator function, or a plain function. weight: how long it takes compared with the others, for the thread of the first screen. after: works that must be finished before this one starts. Resolves with what it returns; a work that fails says so in the console and gives null: the game goes on without it */
   add(id, make, weight = 1, after = []) { if (this.all.has(id)) return this.all.get(id).done; const w = { id, make, weight, after, g: null, over: false, ms: 0, top: 0, n: 0, at: '' }; w.done = new Promise(ok => { w.ok = ok; }); this.all.set(id, w); this.list.push(w); this.stir?.(); this.go(); return w.done; }
   /** these works come next, in this order, each behind those it cannot start without */
@@ -34,7 +34,7 @@ export class Works {
   }
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
-    while (this.list.length && !this.held) { const end = performance.now() + this.slice; let more; do more = this.piece(); while (more && !this.held && (this.now || performance.now() < end)); if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) await breath(); }
+    while (this.list.length && !this.held) { const end = performance.now() + this.slice; let more; do more = this.piece(); while (more && !this.held && (this.now || performance.now() < end)); if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) await this.rest(); }
     this.going = false;
   }
 }

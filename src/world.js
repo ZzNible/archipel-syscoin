@@ -12,7 +12,7 @@ import { drain } from './core/works.js';
 import { blow } from './world_mat.js';
 import { furnishing } from './world_places.js';
 import { Forest } from './world_flora.js';
-import { buildingWonders, SPOTS, COURSE_GATES, PLACES, WONDERS, UPDRAFTS } from './world_wonders.js';
+import { buildingWonders, guests, SPOTS, COURSE_GATES, PLACES, WONDERS, UPDRAFTS } from './world_wonders.js';
 import { awaken } from './world_life.js';
 import { Far } from './core/far.js';
 import { farRanges } from './world_far.js';
@@ -40,7 +40,7 @@ export const landsOf = (level, first = []) => [...new Set([...first, ...ORDER, .
 /**
  * The archipelago before anything stands on it: eight empty places in the open sea. The rest is made by works (core/works.js), in the order in which the player needs it:
  *   heights(): how high the ground is everywhere, for the boat, the roads of light and the map ; relief(k): the ground of an island and the shallows round it ; furnish(k): what stands and grows on it ; far(): the mountains of the horizon ;
- *   open(): the rocks, the islets and the wonders between the islands, once all of them are there ; life(): lamps, smoke, boats, animals, people, for all that stands so far.
+ *   open(): the rocks, the islets and the wonders between the islands ; seabed(): the shallows and the shores, for the rocks that stand so far ; life(): lamps, smoke, boats, animals, people, for all that stands so far.
  * After each of them the world is whole again and can be shown.
  */
 export function frameWorld(scene, quality, quarry = null) {
@@ -50,6 +50,7 @@ export function frameWorld(scene, quality, quarry = null) {
     const stage = new THREE.Group(); stage.position.y = plazaY(k); stage.rotation.y = I.ry; g.add(stage); W.group.add(g);
     W.isles[k] = { key: k, spec: I, group: g, land, stage, landmark: {}, pos: new THREE.Vector3(I.p[0], plazaY(k), I.p[1]), /** height of the terrain in stage coordinates (0 = plaza) */ ground: (x, z) => gridAt(gridOf(k), x, z) - plazaY(k) };
   }
+  W.group.updateMatrixWorld(true);
   /** the bed of the sea, for all the lands and for the rocks that stand in the water so far. What it was made of is given to whenDeep */
   W.seabed = function* () { const far = quarry && (yield quarry.bed(STACKS)), bed = far || (yield* bedding(STACKS)); yield 'sea'; W.bed = bed; W.whenDeep?.(bed); };
   // where the feet of the arches stand in the water, the sea draws its foam and the boat finds a floor
@@ -66,13 +67,12 @@ export function frameWorld(scene, quality, quarry = null) {
   };
   W.furnish = function* (k) {
     const I = W.isles[k]; yield* furnishing(k, I, W, level); yield 'watch'; for (const o of I.land.children) if (o.name === 'arch' || o.children.some(c => c.name === 'site')) W.far.watch(o, { x: I.pos.x, z: I.pos.z, r: I.spec.r * 0.8 });
-    yield 'feet'; feet(I.land); yield* W.forest.growing(); W.fresh();
+    yield 'feet'; feet(I.land); yield 'guests'; guests(k, W, level); yield* W.forest.growing(); W.fresh();
   };
   W.distance = function* () { W.group.add(yield* farRanges(level)); };
-  W.open = function* () {
-    yield* seaRocks(W, detail); const before = new Set(W.group.children); yield* buildingWonders(W, level); for (const o of W.group.children) if (!before.has(o)) { yield 'watch'; W.far.watch(o, Object.defineProperties({ r: 18 }, { x: { get: () => o.position.x }, z: { get: () => o.position.z } })); feet(o); }
-    yield* W.forest.growing(); W.fresh(); yield* W.seabed(); // every rock and every arch is known now
-  };
+  // what stands in the open sea has a place of its own: it is shown when all of it is there
+  const sea = W.sea = new THREE.Group(); sea.name = 'sea'; W.group.add(sea); const at = new Proxy(W, { get: (t, k) => k === 'group' ? sea : t[k] });
+  W.open = function* () { yield* seaRocks(at, detail); const rocks = sea.children.length; yield* buildingWonders(at, level); for (const o of sea.children.slice(rocks)) { yield 'watch'; W.far.watch(o, Object.defineProperties({ r: 18 }, { x: { get: () => o.position.x }, z: { get: () => o.position.z } })); feet(o); } yield* W.forest.growing(); W.fresh(); };
   // who lives in the water and on the beaches of the lands that are there
   const seas = () => { const fish = [], crabs = [], RR = rng(7); for (const k of ORDER) { if (!gridIf(k)) continue; const I = ISLES[k]; let n = 0; for (let i = 0; i < 90 && n < (I.r > 60 ? 5 : 3); i++) { const a = RR() * 6.28, r = I.r * (0.95 + RR() * 0.4), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r; if (heightAt(x, z) > -2.2 || heightAt(x, z) < -8 || [0, 1, 2, 3].some(q => heightAt(x + Math.cos(q * 1.57) * 5, z + Math.sin(q * 1.57) * 5) > -0.7)) continue; fish.push([x, z, 5, [4, 6, 9][level], 0.16, 0.75 + RR() * 0.5, '#2b6076']); n++; } n = 0; for (let i = 0; i < 160 && n < 4; i++) { const a = RR() * 6.28, r = I.r * (0.8 + RR() * 0.35), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r, h = heightAt(x, z); if (h < 0.35 || h > 1.1) continue; const g = Math.atan2(heightAt(x, z + 1) - heightAt(x, z - 1), heightAt(x + 1, z) - heightAt(x - 1, z)); crabs.push({ x, z, a: g + 1.57, h: heightAt }); n++; } }
     for (const k in ISLET_POS) fish.push([ISLET_POS[k][0], ISLET_POS[k][1], 21, 10, 0.16, 0.8, '#2b6076']); return { fish: fish.concat(W.fish), crabs }; };
@@ -94,4 +94,4 @@ export function frameWorld(scene, quality, quarry = null) {
   return W;
 }
 /** the whole archipelago at once */
-export function buildWorld(scene, quality) { const W = frameWorld(scene, quality); drain((function* () { for (const k of ORDER) { yield* W.relief(k); yield* W.furnish(k); } yield* W.open(); yield* W.life(); yield* W.distance(); })()); return W; }
+export function buildWorld(scene, quality) { const W = frameWorld(scene, quality); drain((function* () { for (const k of ORDER) { yield* W.relief(k); yield* W.furnish(k); } yield* W.open(); yield* W.seabed(); yield* W.life(); yield* W.distance(); })()); return W; }
