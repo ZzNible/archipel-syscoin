@@ -5,12 +5,13 @@ import { stage, Block, Lock } from '../core/stage.js';
 import { lit, once } from '../core/stage_base.js';
 import { Links } from '../core/stage_metal.js';
 import { piece, tool, turn } from '../core/stage_craft.js';
+import { Sparks } from './sparks.js';
 import { Canyon } from './fourches_canyon.js';
 import { clamp, damp, lerp } from '../core/noise.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z), ease = t => t * t * (3 - 2 * t);
 /** size and density of a block for each weight: the light ones are nearly clear, the heavy ones deep and dark. between = the air two eyes and one link need */
-export const SIZE = { 1: [0.640, -0.62], 2: [0.90, 0.25], 4: [1.16, 1.5] }, SKY = 0.46, OURS = 1.0, LINK = 1.0, SLIP = 0.22, LAND = 0.82; // a wrong branch lets go at SLIP, the right one is reached at LAND
+export const SIZE = { 1: [0.627, -0.52], 2: [0.90, 0.25], 4: [1.16, 1.5] }, SKY = 0.46, OURS = 1.0, LINK = 1.0, SLIP = 0.22, LAND = 0.82; // a wrong branch lets go at SLIP, the right one is reached at LAND
 const between = (a, b) => 0.085 + 0.066 * (a + b);
 /** a hoop of brass that waits for a pearl: two lips, and blue enamel between them, turned to us */
 const hoop = () => once('fk-hoop', () => { const g = turn([[0.378, -0.030], [0.378, 0.030], [0.368, 0.050], [0.396, 0.062], [0.424, 0.046], [0.436, 0.020], [0.436, -0.020], [0.424, -0.046], [0.396, -0.062], [0.368, -0.050]], { r: 0.007, n: 72, closed: true }); g.rotateX(Math.PI / 2); return piece(g, 'brass', { rub: (x, y) => Math.hypot(x, y) > 0.42 ? 0.9 : 0.35 }); });
@@ -22,7 +23,7 @@ export class Climb {
     // the picture: our block low in the middle, the branches above it
     const H = port ? 10.4 : flat ? 7.6 : 10, W = port ? 4.5 : 9; this.H = H; const c = V(0, 10, 1.2), y0 = c.y - H / 2; this.base = y0 + (port ? 2.8 : flat ? 0.9 : 2.35); this.z = c.z; this.top = c.y + H / 2; this.deep = flat ? 0.6 : 1.75; // on a phone held sideways there is no room for the block under ours
     S.area = () => port ? { x0: 0.03, x1: 0.97, y0: 0.105, y1: 0.955 } : flat ? { x0: 0.05, x1: 0.95, y0: 0.13, y1: 0.97 } : { x0: 0.05, x1: 0.95, y0: 0.12, y1: 0.96 }; S.frame([{ at: c.toArray(), w: W, h: H }], { big: 9, pitch: 0.06, dur: 1.4 });
-    const b = this.b = S.add(new Block({ size: OURS, pays: 1, ours: true, seed: 5 })); b.thread('y'); b.position.set(0, this.base, this.z); this.home = S.add(new THREE.Object3D()); this.home.position.copy(b.position).y += 1.25; this.rock = new Canyon(S, { y: c.y, h: H, wide: !port }); this.spare = []; this.line = this.links(() => [b, this.last()]); this.line.u.uTail.value = 0.2; this.up = this.links(() => [b]); this.up.u.uHead.value = 0.3;
+    const b = this.b = S.add(new Block({ size: OURS, pays: 1, ours: true, seed: 5 })); b.thread('y'); b.position.set(0, this.base, this.z); this.home = S.add(new THREE.Object3D()); this.home.position.copy(b.position).y += 1.25; this.rock = new Canyon(S, { y: c.y, h: H, wide: !port }); this.sparks = new Sparks(S, { n: 34, hot: '#ffffff', cold: '#ffd9a0', size: 0.022, solid: 0.35 }); this.spare = []; this.line = this.links(() => [b, this.last()]); this.line.u.uTail.value = 0.2; this.up = this.links(() => [b]); this.up.u.uHead.value = 0.3;
     // where the pearls are caught: two thin rings, one on each side
     this.X = port ? 1.42 : 1.7; this.rings = [-1, 1].map(s => { const r = S.add(new THREE.Mesh(hoop(), tool())); r.position.set(s * this.X, this.base, this.z); r.castShadow = true; r.raycast = () => {}; const e = new THREE.Mesh(once('fk-enamel', () => new THREE.RingGeometry(0.383, 0.415, 72).translate(0, 0, 0.0635)), lit('#3f8cff', 0.75)); e.raycast = () => {}; r.add(e); r.mark = S.add(new THREE.Object3D()); r.mark.position.copy(r.position).y -= 0.8; return r; }); this.ringK = 1; this.fall = port ? 3.1 : 2.9;
     this.beads = Array.from({ length: 10 }, () => { const p = S.pearl({ ours: false, r: 0.26 }); p.visible = false; return p; }); this.pool = []; this.old = []; this.fly = []; g.on(dt => this.tick(dt));
@@ -49,7 +50,7 @@ export class Climb {
     const d = Math.abs((p.s - this.s) / Math.max(4, this.v) - 0.1), q = d < 0.085 ? 'perfect' : d < 0.19 ? 'great' : 'good'; p.got = 1; this.bank++; r.pop = 1; this.catch(r, q); if (p.o) { this.fly.push({ o: p.o, a: p.o.position.clone(), t: 0, i: this.bank }); p.o = null; } this.on.pay?.(p, q); return 'pay';
   }
   /** a pearl is caught: a splash of nacre, and its light on the rock */
-  catch(r, q) { const g = this.g, at = g.world(r.position), n = q === 'perfect' ? 26 : 16, calm = g.app.reduced; this.rock.flash(r.position.x, r.position.y, q === 'perfect' ? 1.5 : 1, '#ffeedd'); g.fx.burst(at, ['#ffffff', '#ffe9cc', '#cfe0ff'], calm ? 6 : n, { speed: 3.4, size: 0.20, life: 0.55, grav: -5, up: 1.4 }); if (!calm) g.fx.ring(at, '#fff1dd', { size: 0.72, dur: 0.36, width: 0.045, normal: this.front ||= new THREE.Vector3(0, 0, 1).transformDirection(g.stage.matrixWorld) }); }
+  catch(r, q) { const g = this.g, at = g.world(r.position), calm = g.app.reduced; this.rock.flash(r.position.x, r.position.y, q === 'perfect' ? 1.5 : 1, '#ffeedd'); if (!calm) this.sparks.throw(r.position, q === 'perfect' ? 0.8 : 0.4); g._spark?.(at, '#fff0d8', q === 'perfect' ? 2.4 : 1.7); if (!calm) g.fx.ring(at, '#fff1dd', { size: 0.72, dur: 0.36, width: 0.045, normal: this.front ||= new THREE.Vector3(0, 0, 1).transformDirection(g.stage.matrixWorld) }); }
   near(dir) { let b = null; for (let i = this.pi; i < this.pays.length; i++) { const p = this.pays[i], d = (p.s - this.s) / Math.max(4, this.v); if (d > 0.52) break; if (p.got || p.side !== dir || d < -0.12) continue; if (!b || Math.abs(d - 0.1) < b.d) b = { p, d: Math.abs(d - 0.1) }; } return b?.p; }
   choose(f, dir) { const i = f.lanes.length < 3 ? (dir < 0 ? 0 : 1) : clamp((f.lane ?? 1) + dir, 0, 2), same = i === f.lane; f.lane = i; f.touched = true; if (!same) { f.at = this.t; this.g.sfx('dock'); } this.on.choose?.(f, i, same); }
 
@@ -74,7 +75,7 @@ export class Climb {
     this.rock.shade(bx, by, OURS / 2, 0.66); for (const q of [f?.shown ? f : null, cur, ...this.old]) q?.lanes.forEach(l => { for (const o of l.blocks) if (o.b?.visible) this.rock.shade(o.b.position.x, o.b.position.y, o.b.side * o.b.scale.x / 2, 0.70 * (1 - o.b.u.uFade.value)); }); this.rock.end(dt);
   }
   /** our block sits down on the branch: a little dust, and the chain takes the weight */
-  thud(x, y, f) { const g = this.g; if (g.app.reduced) return; g.fx.burst(g.world(V(x, y, this.z)), ['#e9dcc6', '#cdbb9d'], 10, { speed: 1.7, size: 0.30, life: 0.6, grav: -0.6, up: 0.1, kind: 4, add: 0, k: 0.8 }); g.cam?.shake?.(0.05); f.nod = 1; }
+  thud(x, y, f) { const g = this.g; if (g.app.reduced) return; g.fx.burst(g.world(V(x, y, this.z)), ['#e9dcc6', '#cdbb9d'], 10, { speed: 1.7, size: 0.55, life: 0.6, grav: -0.6, up: 0.1, kind: 4, add: 0, k: 0.8 }); g.cam?.shake?.(0.05); f.nod = 1; }
   /** the foot of the branches, before the way moves */
   foot(f, x) { return this.base + OURS / 2 + 1.25 + (f.state ? 0 : f.dy) + x; }
   draw(f, dt, now) {
@@ -84,7 +85,7 @@ export class Climb {
       // from our block to the foot of the branch, then along it
       const a = f.state ? this.base + my : this.base, X0 = mx, m = y0 - a - OURS / 2, q = (u, v) => V(X0 + (x - X0) * u, a + OURS / 2 + m * v, this.z); l.line.set([q(0, 0), q(0.03, 0.16), q(0.26, 0.38), q(0.74, 0.62), q(0.97, 0.84), q(1, 1), V(x, Math.max(end, y0 + 0.01) + sink, this.z)]); l.line.k(clamp(f.t * 4) * (1 - out) * (1 - l.dim * 0.6) * (seen ? 1 : 0)); l.line.color(l.grey > 0.5 ? '#aeb9c8' : '#4c97ff');
     }); }
-  dust(x, y) { if (!this.g.app.reduced) this.g.fx.burst(this.g.world(V(x, y, this.z)), ['#e9dcc6', '#cdbb9d'], 7, { speed: 1.5, size: 0.26, life: 0.5, grav: -0.8, up: 0, kind: 4, add: 0, k: 0.8 }); }
+  dust(x, y) { if (!this.g.app.reduced) this.g.fx.burst(this.g.world(V(x, y, this.z)), ['#e9dcc6', '#cdbb9d'], 7, { speed: 1.5, size: 0.48, life: 0.5, grav: -0.8, up: 0, kind: 4, add: 0, k: 0.8 }); }
   /** the pearls come down on both sides, straight into the rings */
   pearls(dt, free) {
     this.ringK = damp(this.ringK, free ? 1 : 0, 9, dt); let near = null; const fall = this.fall;
