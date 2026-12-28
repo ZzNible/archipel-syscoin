@@ -41,10 +41,10 @@ function stage(g, dt, t) {
   const { yard: Y, floors: F, app } = g, K = Y.stack, rig = app.rig, n = F.length - (g.reo ? g.reo.left : 0), y = F.length * H, q = g.pair;
   g.topY = damp(g.topY, y, 9, dt); g.camY = damp(g.camY, y, 3.6, dt);
   // ----- the storeys
-  Y.begin(); const wave = g.wave, from = Math.max(0, g.view === 'end' ? 0 : F.length - (g.portrait ? 18 : 14)); for (let i = from; i < F.length; i++) {
+  Y.begin(); const wave = g.wave, near = Math.max(0, F.length - (g.portrait ? 18 : 14)), from = g.view === 'end' ? 0 : near; for (let i = from; i < F.length; i++) {
     const f = F[i], doomed = i >= n, base = i * H; f.t += dt; const fall = f.t < 0.075 ? HANG * (1 - (f.t / 0.075) ** 2) : 0, k = f.t - 0.075, kick = k > 0 && k < 0.16 && !app.reduced ? Math.sin(k / 0.16 * Math.PI) * 0.035 * (1 - k / 0.16) : 0, run = !f.best || k <= 0 || k > 1.5 ? 0 : k < 0.32 ? k / 0.32 : 1 + (k - 0.32) / 1.18;
     if (f.want && f.gold < 1) f.gold = Math.min(1, f.gold + dt * 2.2); f.lamp = damp(f.lamp, 0, 4, dt); let lit = f.lamp; if (wave != null) lit += 0.9 * Math.exp(-(((wave - i) / 2.2) ** 2)); if (doomed) { Y.ghost(f, base + fall, t, 1, i); continue; }
-    const o = { lit, seed: f.seed, gold: f.gold, run }, h = base + fall + kick; K.put(0, -f.r, h, f.w, { ...o, n: i + 1 }); K.put(1, f.r, h, f.w, o); Y.weave(f, h, run, i > from ? F[i - 1] : null);
+    const o = { lit, seed: f.seed, gold: f.gold, run, far: i < near /* only the last view goes down there */ }, h = base + fall + kick; K.put(0, -f.r, h, f.w, { ...o, n: i + 1 }); K.put(1, f.r, h, f.w, o); Y.weave(f, h, run, i > from ? F[i - 1] : null);
   }
   // ----- the pair that swings, and the place that waits for it
   let held = 0; if (q) {
