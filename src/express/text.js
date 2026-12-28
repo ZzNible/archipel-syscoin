@@ -20,8 +20,8 @@ export const text = {
   en: {
     _name: 'One payment, three moves', _teach: 'Syscoin in two minutes',
     a1: '**Syscoin** is an account book copied worldwide. This **golden pearl** is our payment: 80 SYS.',
-    a2: 'It’s now in a **block**, a page of the book. Hooking it to the **chain** is **mining**: a huge computation.',
-    a2b: '**Bitcoin**, the orange chain, already does this. We slip our block’s **fingerprint** into its own block.',
+    a2: 'It’s now in a **block**, a page of the book. A huge computation hooks it to the **chain**: that’s **mining**.',
+    a2b: '**Bitcoin**, the orange chain, already does this. Its next block will carry our block’s **fingerprint**.',
     o1: 'Strike when the needle is in the target', miss: 'Missed, no harm done. Wait until the needle enters the target.', mined: 'Mined!',
     a3: 'The same computation can serve both chains. But a brand-new block can still be replaced.',
     five: 'Four blocks later',

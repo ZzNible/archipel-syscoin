@@ -33,11 +33,11 @@ H.dataset.motion = calm ? 'less' : 'full'; if (set.hand) H.dataset.hand = 'left'
 // ---------- pictures ----------
 const node = (kind, cls, html = '') => { const e = D.createElement(kind); e.className = cls; e.innerHTML = html; return e; }, upright = () => innerHeight > innerWidth, pics = one('.s-pics'), shots = {}; let shown = null, turn = 0, tall = upright();
 /** a picture of the story in the framing of this screen, ready to be painted at once */
-const shot = n => { const f = `${n}-${upright() ? 'tall' : 'wide'}`; return shots[f] ||= (async () => { const i = new Image(); i.alt = ''; i.fetchPriority = 'high'; i.src = at(f); try { await i.decode(); return i; } catch { delete shots[f]; return null; } })(); };
+const shot = n => { const f = `${n}-${upright() ? 'tall' : 'wide'}`; return shots[f] ||= (async () => { const i = new Image(); i.alt = ''; i.fetchPriority = 'high'; i.decoding = 'sync'; i.src = at(f); try { await i.decode(); return i; } catch { delete shots[f]; return null; } })(); };
 /** melts into picture n. A page that carries only the first one comes closer to the pearl instead, step k */
 async function show(n, k) {
   shown = [n, k]; if (!G.shots) { one('.s-zoom').dataset.at = k; return; }
-  const my = ++turn, i = await shot(n); if (!i || my !== turn || S.gone) return; const old = [...pics.children].slice(0, -1), p = node('div', 's-pic'); p.append(i); pics.append(p); later(() => old.forEach(o => o.remove()), calm ? 60 : 950); /* the one before stays under it: a busy device paints a picture long after it is said to be ready */
+  const my = ++turn, i = await shot(n); if (!i || my !== turn || S.gone || pics.lastElementChild?.contains(i) /* turned, and turned back at once */) return; const old = [...pics.children].slice(0, -1), p = node('div', 's-pic'); p.append(i); pics.append(p); later(() => old.forEach(o => o.remove()), calm ? 60 : 950); /* the one before stays under it: a busy device paints a picture long after it is said to be ready */
 }
 { const p = one('.s-pic'), i = p?.querySelector('img'), tiny = one('.s-tiny'), here = () => { p.classList.remove('soon'); later(() => tiny?.remove(), 700); }; if (i && !i.complete) { p.classList.add('soon'); i.onload = here; } else here(); }
 addEventListener('resize', () => { if (!S.gone) fit(one('.hn')); if (upright() === tall) return; tall = !tall; if (shown && G.shots && !S.gone) show(...shown); });
@@ -66,13 +66,13 @@ let bubble = null, text = null, since = 0, over = null, heard;
 const rise = (cls, html) => { close(); bubble = node('div', 's-say ' + cls, html); box.append(bubble); }, close = () => { const b = bubble; bubble = null; if (b) { b.classList.add('out'); later(() => b.remove(), calm ? 0 : 240); } };
 function line() {
   if (!bubble) { rise('', `<div class="who"><span class="pt"><img src="${S.face}" alt=""></span><b>Nova</b></div><p></p><button class="go">${G.next}</button>`); bubble.setAttribute('role', 'group'); bubble.setAttribute('aria-label', 'Nova'); if (keys || media('(hover:hover)')) one('.s-say .go').focus({ preventScroll: true }); }
-  const p = node('p', '', text[lang]); p.dataset.say = S.read; one('.s-say p').replaceWith(p); one('.s-say .go').setAttribute('aria-label', W.next); say('Nova. ' + p.textContent);
+  const p = node('p', '', text[lang]); bubble.classList.remove('soon'); p.dataset.say = S.read; one('.s-say p').replaceWith(p); one('.s-say .go').setAttribute('aria-label', W.next); say('Nova. ' + p.textContent);
 }
 /** one sentence after the other, each over its own picture. A touch anywhere or a key goes on. stop: after that many the living scene takes over, and tells the rest itself */
 let stop = 9;
 async function recite(list) {
   hello.classList.add('out'); hello.inert = true; box.append(cap); mode = 'read';
-  for (const [i, [t, n, k]] of list.entries()) { text = t; show(n, k); if (list[i + 1] && G.shots) later(() => shot(list[i + 1][1]), 300); line(); since = performance.now(); await new Promise(ok => { over = ok; }); over = null; S.read = i + 1; if (S.read >= stop) break; }
+  for (const [i, [t, n, k]] of list.entries()) { if (i && G.shots) { bubble?.classList.add('soon'); await Promise.race([shot(n), wait(600)]); if (kind) return; } /* the words come with their picture, which is nearly always there already */ text = t; show(n, k); if (list[i + 1] && G.shots) later(() => shot(list[i + 1][1]), 300); line(); since = performance.now(); await new Promise(ok => { over = ok; }); over = null; S.read = i + 1; if (S.read >= stop) break; }
   close(); mode = 'told'; heard(); later(() => { if (mode === 'told' && !bye) { mode = 'wait'; patience(); later(useful, 3400); } }, 350);
 }
 const go = () => { if (over && performance.now() - since > 260) over(); };

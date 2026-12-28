@@ -159,6 +159,8 @@ export class Env {
       const g = 1.2, a = g - e; return Math.atan2(Math.sin(a), Math.cos(a)); };
     return [want(u.uSunDir.value), want(u.uMoonDir.value)];
   }
+  /** for a scene that nobody has seen yet: the hour, the side of the light, the storm and the haze round the stage are at once what the scene wants, instead of coming there under the eyes of the player */
+  now() { const I = this.here(); if (I !== this._isle) this.calm(I ? 'isle' : null, 0); this._melt(1e4); this._posed = undefined; uniforms.uStorm.value = this.storm = this.stormTarget; this.apply(this.target); }
   update(dt, focus) {
     const u = uniforms, q = current(), isle = this.here(), d = Math.min(dt, 0.1), ease = k => 1 - Math.exp(-d * k);
     if (isle !== this._isle) this.calm(isle ? 'isle' : null); this._melt(d); u.uTime.value += dt; let dirty = Math.abs(this.t - this.target) > 0.0005;

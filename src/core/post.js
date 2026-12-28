@@ -115,7 +115,7 @@ export class Post {
   }
   /** asks for the shaders of its passes before the first picture needs them, and says which materials they belong to. Only the last pass draws on the screen, which has other colours than the pictures in between */
   ask(first = false) {
-    if (!this.all || this.q !== current()) this.build(current()); const r = this.r, old = r.getRenderTarget(), last = this.mats.includes(this.mFx) ? this.mFx : this.mFinal, some = this.mats.filter(m => m !== last && !(first && (m === this.mSh || m === this.mDof && !this.f.blur))) /* the rays of the sun and the soft distance: not in every picture */, go = (L, to) => { const s = new THREE.Scene(); for (const m of L) s.add(new THREE.Mesh(this.tri.geometry, m)); r.setRenderTarget(to); return r.compile(s, this.cam); };
+    if (!this.all || this.q !== current()) this.build(current()); const r = this.r, old = r.getRenderTarget(), last = this.mats.includes(this.mFx) ? this.mFx : this.mFinal, some = this.mats.filter(m => m !== last && !(first && (m === this.mSh || m === this.mDof && !this.f.blur && !this.f.cut))) /* the rays of the sun and the soft distance: not in every picture */, go = (L, to) => { const s = new THREE.Scene(); for (const m of L) s.add(new THREE.Mesh(this.tri.geometry, m)); r.setRenderTarget(to); return r.compile(s, this.cam); };
     try { return [...go(some, this.half), ...go([last], null)]; } finally { r.setRenderTarget(old); }
   }
   /** both of them are drawn once, in pictures that nobody reads before they are drawn again */

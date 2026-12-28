@@ -13,7 +13,7 @@ const SIZE = { wide: [1600, 900], tall: [900, 1600] };
 /** a lesson leaves room for its words, which are as large on every screen: its pictures are framed for a screen of the usual size, and painted finer */
 const VIEW = { wide: [1280, 720], tall: [450, 800] }, LESSON = ['page', 'twin'];
 /** heaviest file, in bytes */
-const MOST = { 'poster-wide': 90e3, 'poster-tall': 70e3 }, REST = 60e3;
+const MOST = { 'poster-wide': 90e3, 'poster-tall': 70e3, 'page-wide': 90e3, 'twin-wide': 90e3 }, REST = 60e3;
 
 /** runs in the page: the game stands still, and moves only when a picture asks for it */
 export const kit = () => {
