@@ -83,7 +83,7 @@ export class Sea {
           float lick = 0.40 + 0.40*sin(c*12.566+vOut.z*9.0) + 1.1*(lace-0.4) + r2.x*1.4, ring = smoothstep(lick+0.9, lick-0.8, sd)*steep*0.80; surf = max(surf, smoothstep(0.84-ring*0.78, 1.15-ring*0.58, net)*smoothstep(0.0,0.25,ring)*(0.5+0.45*ring));
           float wd = vWP.y - ht; film = smoothstep(0.34, 0.02, wd)*(1.0-steep)*step(-3.0, sd); float rim = smoothstep(0.02,0.05+sf,wd)*smoothstep(0.16+sf*1.5,0.05,wd); surf = max(surf, rim*smoothstep(0.22,0.60,net)*0.75*(1.0-0.5*steep)); // the wet edge draws a thin broken line
         }
-        vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); float nv = max(dot(N,V), 0.0);
+        vec3 N = normalize(vec3(-sl.x, 1.0, -sl.y)); float nv = clamp(dot(N,V), 0.0, 1.0);
         // ---- what the surface reflects
         float fres = 0.022 + 0.978*pow(1.0-nv, 5.0); fres = mix(fres, 0.42, smoothstep(120.0, 900.0, dist)*smoothstep(0.35,0.95,fres)*0.35);
         vec3 R = reflect(-V, uRefl > 0.5 ? N : normalize(vec3(N.x*0.62, N.y, N.z*0.62))); R.y = abs(R.y)+0.012; R = normalize(R); vec3 sky = skyBase(R), refl = sky;
