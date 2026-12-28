@@ -2,12 +2,12 @@
 import { THREE, glow } from '../core/kit.js';
 import { uniforms, patch, SKY_GLSL } from '../core/env.js';
 import { sweep } from '../core/sculpt.js';
-import { MINT, once, C, V, rnd, Thread, PRINT_GLSL } from '../core/stage_base.js';
+import { MINT, once, C, V, Thread, PRINT_GLSL } from '../core/stage_base.js';
 import { soft, lampCase, lampGlass, lampMat } from '../core/stage_pieces.js';
 import { tool } from '../core/stage_craft.js';
 import { Links, Lock, steel, join } from '../core/stage_metal.js';
 
-const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lathe = (p, n) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), n);
+const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
 // ---------- the crowd: eight rings of lanterns around the foot of a lighthouse, 400 in all, the same gap everywhere ----------
 const RINGS = [26, 33, 40, 47, 53, 60, 67, 74];

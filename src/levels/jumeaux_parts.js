@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { THREE } from '../core/kit.js';
 import { patch } from '../core/env.js';
 import { clamp, damp } from '../core/noise.js';
-import { GLASS, C, once, Thread } from '../core/stage_base.js';
+import { GLASS, C, once } from '../core/stage_base.js';
+import { Links, steel, eyesGeo } from '../core/stage_metal.js';
 import { soft } from '../core/stage_pieces.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), FONT = '"Google Sans Flex Rounded", sans-serif';
@@ -75,13 +76,20 @@ export class Place extends THREE.Group {
   dispose() { this.m.dispose(); }
 }
 
+/** an eye bolt on one side of a block, for the shackle that holds its twin. s = 1 right, -1 left */
+const boltGeo = () => once('jm-bolt', () => { const g = eyesGeo(), h = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) h.setAttribute(k, g.attributes[k]); h.setIndex([...g.index.array.slice(0, g.index.count / 2)]); return h; });
+const BIG = 1.5; // one strong link and its two eyes, larger than those of a chain: this one holds two halves, it does not follow them
+export function bolt(b, s) { if (b.bolt) return b; const m = b.bolt = new THREE.Mesh(boltGeo(), steel({ color: '#b2b6ba' })), f = b.fade; S = b.body.scale.x; m.scale.setScalar(S * BIG); m.position.x = s * S * (1 - BIG) / 2; if (s < 0) m.rotation.z = Math.PI; m.castShadow = true; m.raycast = () => {}; b.add(m); b.fade = k => { f.call(b, k); m.visible = k < 0.4; return b; }; return b; }
+/** the shackle between two twins: forged links from one bolt to the other */
+export const shackle = (a, b) => { bolt(a, 1); bolt(b, -1); return new Links({ size: a.size * BIG, color: '#8fb0ff', cut: () => [a, b] }).set([a.position, b.position]); };
+
 /**
- * The pile: one pair of twins per floor, blue on the left, violet on the right, a short thread between the two and one thread under each.
+ * The pile: one pair of twins per floor, blue on the left, violet on the right, a shackle between the two and one chain under each.
  * at = place of floor 0 ; `low` = how many floors have gone down: floor i is at at.y + (i - low) * step ; turn = every block looks a little to the side, towards the eye. What is lower than `deep` floors fades.
  */
 export class Pile extends THREE.Group {
   constructor(S, { size = 1.3, gap = 0.27, rise = 0.24, at, turn = 0 }) {
-    super(); this.turn = turn; this.S = S; this.size = size; this.gap = gap; this.step = size + rise; this.at = at.clone(); this.low = 0; this.goal = 0; this.deep = 1.55; this.pairs = []; const w = size * 0.036; this.lines = ['#4c97ff', '#9b80ff'].map(color => { const l = new Thread([[0, 0, 0], [0, 1, 0]], { color, width: w, tail: 0 }); this.add(l); return l; });
+    super(); this.turn = turn; this.S = S; this.size = size; this.gap = gap; this.step = size + rise; this.at = at.clone(); this.low = 0; this.goal = 0; this.deep = 1.55; this.pairs = []; const hold = (p, q) => ({ visible: q.visible && !p.free, body: q.body, scale: q.scale, position: q.position.clone().add(p.position) }); this.lines = ['#4c97ff', '#9b80ff'].map((color, i) => { const l = new Links({ size, color, cut: () => this.pairs.map(p => hold(p, i ? p.b : p.a)) }); this.add(l); return l; });
     this.off = S.ctx.on(dt => { this.low = damp(this.low, this.goal, 5.5, dt); this.settle(); });
   }
   side(s) { return s * (this.size + this.gap) / 2; }
@@ -89,7 +97,7 @@ export class Pile extends THREE.Group {
   /** a pair that is not on the pile yet */
   pair(n, o = {}, a = null, b = null) {
     const S = this.S, p = new THREE.Group(); p.a = a || S.block({ kind: 'sys', size: this.size, n: S.num(n), pays: 5, seed: n, ...o }); p.b = b || S.block({ kind: 'nevm', size: this.size, pays: 4, seed: n + 40 }); this.add(p); [p.a, p.b].forEach((q, i) => { p.add(q); q.scale.setScalar(1); q.position.set(this.side(i ? 1 : -1), 0, 0); q.rotation.set(0, this.turn, 0); });
-    p.link = new Thread([[-this.gap / 2 - 0.02, 0, 0], [this.gap / 2 + 0.02, 0, 0]], { color: '#8fb0ff', width: this.size * 0.045 }); p.add(p.link); return p;
+    p.link = shackle(p.a, p.b); p.add(p.link); return p;
   }
   fade(p, k) { p.a.fade(k); p.b.fade(k); p.link.k(1 - k); return p; }
   /** the pair joins the pile */
