@@ -1,10 +1,12 @@
 // What the greenhouse adds to the lesson kit: a batch (a long block of violet glass with three places), its data (a sheet of fine lines), the curtain of dots with its real
 // error-correcting code, the lotus flowers that make proofs, and the proof itself, a spark in a crystal.
-import { THREE, glow } from '../core/kit.js';
+import { THREE, Builder, glow } from '../core/kit.js';
 import { uniforms, patch } from '../core/env.js';
-import { clamp, damp } from '../core/noise.js';
-import { Block } from '../core/stage.js';
+import { clamp, damp, noise3 } from '../core/noise.js';
+import { Block, brickGeo } from '../core/stage.js';
 import { once, C } from '../core/stage_base.js';
+import { ring, raw } from '../core/masonry.js';
+import { pool } from './set_ancre.js';
 
 const FONT = '"Google Sans Flex Rounded", sans-serif', PALE = '#cdbcff', RED = '#ff3f58';
 
@@ -14,7 +16,7 @@ const LEN = 2.8, BAY = 0.655, FLOOR = -0.365;
 function figure(s) { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'); x.font = `640 128px ${FONT}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 128, 102); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
 /** Makes the glass of a block longer than it is high: D = what is added on each side. Returns the tool that changes the drawing of the glass */
 function longer(b, D) {
-  const d = D.toFixed(3), sw = (a, c) => { const f = b.m.fragmentShader; if (!f.includes(a)) console.warn('batch: the glass has changed', a); b.m.fragmentShader = f.replaceAll(a, c); }; if (D) { const G = b.body.geometry; b.body.geometry = once('gen-long' + d, () => { const g = G.clone(), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sign(p.getX(i)) * D); g.boundingBox = g.boundingSphere = null; return g; }); } // the same edges as a block, only further apart
+  const d = D.toFixed(3), sw = (a, c) => { const f = b.m.fragmentShader; if (!f.includes(a)) console.warn('batch: the glass has changed', a); b.m.fragmentShader = f.replaceAll(a, c); }; if (D) b.body.geometry = once('gen-long' + d, () => brickGeo(1 + 2 * D, 1, 1)); // the same edges as a block, only further apart
  
   sw('const float S = 0.485,', `const vec3 L = vec3(${(0.485 + D).toFixed(3)}, 0.485, 0.485); const float S = 0.485,`); sw('(vec3(S) - o*sign(r))', '(L - o*sign(r))'); sw('clamp(vO, vec3(-S), vec3(S))', 'clamp(vO, -L, L)'); sw('vec3 a = abs(e); float m', `vec3 a = abs(e) - vec3(${d}, 0.0, 0.0); float m`);
   sw('vec2 pc = e.xz -', `vec2 pc = vec2(max(abs(e.x) - ${d}, 0.0), e.z) -`); sw('vec3 q = abs(o + r*tb); float b', `vec3 fp = o + r*tb, q = abs(fp) - vec3(${d}, 0.0, 0.0); float b`); return sw;
@@ -173,15 +175,17 @@ const heartGeo = () => once('gen-heart', () => { const P = [], K = [], tri = (a,
   for (let i = 0; i < 46; i++) { const a = i * 2.39996, l = 0.20 + 0.07 * ((i * 7) % 5) / 5, o = 0.16 + 0.09 * ((i * 3) % 7) / 7, s = Math.sin(a), c = Math.cos(a), p = (t, w) => [s * (0.06 + o * t) + c * w, 0.01 + l * Math.sqrt(t), c * (0.06 + o * t) - s * w], A = [0.72, 0.62, 0.66], B = [0.86, 0.80, 0.66]; tri(p(0, 0.006), p(0, -0.006), p(0.72, 0.005), [A]); tri(p(0, -0.006), p(0.72, -0.005), p(0.72, 0.005), [A]); tri(p(0.70, 0.016), p(0.70, -0.016), p(1.1, 0), [B]); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.computeVertexNormals(); return g; });
 const RINGS = [[5, 0.08, 0.72, -0.20, 0.34], [7, 0.13, 0.90, -0.21, 0.72], [8, 0.17, 1.02, -0.225, 1.06], [9, 0.20, 1.00, -0.24, 1.36]], jit = n => { const v = Math.sin(n * 91.7 + 12.3) * 43758.5453; return v - Math.floor(v) - 0.5; }; // how many petals, distance from the heart, length, angle when closed, angle when open
+/** the bowl a lotus grows in: thin stoneware under a grey-green glaze that ran down and stopped above the foot, dark water up to the lip. For a flower of one metre */
+const DISH = 0.86, bowlOf = () => once('gen-dish', () => { const b = new Builder(3), t = Object.assign(new THREE.Color(), { pure: true }), glaze = raw('#c3d0bd'), thin = raw('#b79a70'), clay = raw('#8a6c52'), deep = raw('#8fa694'); b.add(ring([[0.24, -0.40], [0.27, -0.39], [0.28, -0.345], [0.46, -0.27], [0.70, -0.14], [0.83, -0.01], [DISH, 0.045], [DISH - 0.012, 0.062], [DISH - 0.045, 0.055], [DISH - 0.075, -0.01], [DISH - 0.10, -0.06]], 56), (x, y, z) => { const n = noise3(x * 3, y * 5, z * 3); t.copy(glaze).lerp(deep, clamp(0.45 + n * 0.8 - (y + 0.15) * 1.2)); if (y > 0.03) t.lerp(thin, 0.75); return y < -0.31 + n * 0.05 ? t.copy(clay) : t; }, null, 'plain'); return b.build(); });
 export class Lily extends THREE.Group {
-  constructor(S, { size = 0.7, proof = true } = {}) {
+  constructor(S, { size = 0.7, proof = true, dish = false } = {}) {
     super(); S.ctx.offs.push(() => this.dispose()); this.size = size; this.r = size * 0.8; this.k = 0; this.want = 0; this.glow_ = 0; const n = RINGS.reduce((s, r) => s + r[0], 0); this.u = { uGlow: { value: 0 } }; this.m = petalMat(this.u);
     this.mesh = new THREE.InstancedMesh(petal(), this.m, n); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.scale.setScalar(size); this.add(this.mesh);
-    this.pad = new THREE.Mesh(leafGeo(), leafStuff()); this.pad.castShadow = this.pad.receiveShadow = true; this.line = new THREE.Mesh(heartGeo(), once('gen-heartm', () => patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { rim: 0.05, key: 'gen-heart' }))); this.line.raycast = () => {}; this.line.scale.setScalar(size); this.add(this.pad, this.line);
+    this.pad = new THREE.Mesh(leafGeo(), leafStuff()); this.pad.castShadow = this.pad.receiveShadow = true; this.line = new THREE.Mesh(heartGeo(), once('gen-heartm', () => patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { rim: 0.05, key: 'gen-heart' }))); this.line.raycast = () => {}; this.line.scale.setScalar(size); this.add(this.pad, this.line); this.leaf = dish ? 0.24 : 0.86; if (dish) { const d = bowlOf().clone(), w = pool(DISH - 0.095); d.scale.setScalar(size); w.scale.setScalar(size); w.position.y = -0.045 * size; this.add(d, w); }
     this.proof = proof ? S.add(new Proof(S, { size: size * 0.86 })) : null; this.o = new THREE.Object3D(); this.o.rotation.order = 'YXZ'; this.set(0); S.ctx.on(dt => { if (Math.abs(this.want - this.k) > 1e-3 || this.hum !== this.want) { this.hum = this.want; this.set(damp(this.k, this.want, 6.5, dt)); } });
   }
   /** 0 = a closed bud, 1 = open. Its proof comes out with the light */
-  set(k) { this.k = k; let n = 0; const o = this.o, L = RINGS.length - 1; RINGS.forEach(([c, r, len, a, b], q) => { for (let i = 0; i < c; i++) { const e = clamp(k * 1.3 - (L - q) * 0.10), t = e * e * (3 - 2 * e), az = (i + (q % 2) * 0.5) / c * Math.PI * 2 + q * 0.13 + jit(n) * 0.14 * t, l = len * (1 + jit(n + 50) * 0.10); o.rotation.set(a + (b - a) * t + jit(n + 90) * 0.20 * t, az, jit(n + 130) * 0.16 * t); o.position.set(Math.sin(az) * r, 0, Math.cos(az) * r); o.scale.set(l * (0.90 + 0.06 * t), l, l); o.updateMatrix(); this.mesh.setMatrixAt(n++, o.matrix); } }); this.mesh.instanceMatrix.needsUpdate = true; this.u.uGlow.value = k; this.pad.scale.setScalar((1.10 + 0.86 * k) * this.size); this.line.visible = k > 0.05; const p = this.proof; if (p && !this.held) { const s = clamp((k - 0.35) / 0.5); p.visible = s > 0.01 && this.visible; p.scale.setScalar(Math.max(0.001, s)); this.heart(p.position); } return this; }
+  set(k) { this.k = k; let n = 0; const o = this.o, L = RINGS.length - 1; RINGS.forEach(([c, r, len, a, b], q) => { for (let i = 0; i < c; i++) { const e = clamp(k * 1.3 - (L - q) * 0.10), t = e * e * (3 - 2 * e), az = (i + (q % 2) * 0.5) / c * Math.PI * 2 + q * 0.13 + jit(n) * 0.14 * t, l = len * (1 + jit(n + 50) * 0.10); o.rotation.set(a + (b - a) * t + jit(n + 90) * 0.20 * t, az, jit(n + 130) * 0.16 * t); o.position.set(Math.sin(az) * r, 0, Math.cos(az) * r); o.scale.set(l * (0.90 + 0.06 * t), l, l); o.updateMatrix(); this.mesh.setMatrixAt(n++, o.matrix); } }); this.mesh.instanceMatrix.needsUpdate = true; this.u.uGlow.value = k; this.pad.scale.setScalar((1.10 + this.leaf * k) * this.size); this.line.visible = k > 0.05; const p = this.proof; if (p && !this.held) { const s = clamp((k - 0.35) / 0.5); p.visible = s > 0.01 && this.visible; p.scale.setScalar(Math.max(0.001, s)); this.heart(p.position); } return this; }
   /** where its proof shines, in the space of the stage */
   heart(out = new THREE.Vector3()) { return out.copy(this.position).setY(this.position.y + this.size * (0.40 + 0.30 * this.k)); }
   open(v = 1) { this.want = v; return this; }
