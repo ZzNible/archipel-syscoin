@@ -4,15 +4,16 @@ import { THREE } from '../core/kit.js';
 import { clamp } from '../core/noise.js';
 import { landmark, crew } from './set_fourches.js';
 import { Balance, Bowl, Shell } from './fourches_parts.js';
+import { meet } from './meet.js';
 import { text, where } from './fourches_text.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), LIGHT = { size: 0.86, gap: 0.27, heavy: -0.32 }, HEAVY = { size: 0.95, gap: 0.47, heavy: 1 }, BIG = 1.1; // a light block, a heavy one, and the side of a heavy one
+const V = (x, y, z) => new THREE.Vector3(x, y, z), LIGHT = { size: 0.86, gap: 0.27, heavy: -0.17 }, HEAVY = { size: 0.95, gap: 0.47, heavy: 1 }, BIG = 1.1; // a light block, a heavy one, and the side of a heavy one
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, say = (k, who = 'orso') => ctx.say(k, { who }); S.steps = 4; S.calm(); crew(ctx);
+  const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, say = (k, who = 'orso') => ctx.say(k, { who }); S.steps = 4; S.calm(); await meet(ctx, S, crew(ctx).bear, { tall: 1.14 });
 
   // 1. two branches on a balance: four light blocks, three heavy ones
-  let P = S.board({ at: [0, port ? 4.1 : 3.7, 1.2], tall: 70, wide: flat ? 60 : 66 }); P.look({ dur: 1.9, pitch: 0.08 });
+  let P = S.board({ at: [0, port ? 4.1 : 3.7, 1.2], tall: 70, wide: flat ? 55 : 72 }); P.look({ dur: 1.9, pitch: 0.08 });
   const root = P([50, 92], [64, flat ? 83 : 90]), T = S.chain({ at: root.toArray(), axis: 'y', first: 2997, count: 1, size: 0.9, max: 4 }), W = new Balance(ctx, { arm: port ? 1.6 : 2.3 }); W.position.copy(root).y += 0.45; S.add(W); T.settle(); T.show(0.7).catch(() => {});
   const low = W.position.y; W.visible = false; ctx.wait(0.45).then(() => { W.visible = true; return ctx.tween(0.55, (k, t) => { W.position.y = low + 1.3 * (1 - k); W.scale.setScalar(Math.max(0.01, Math.min(1, t * 1.6))); }, 'out'); }).then(() => ctx.sfx('drop')).catch(() => {});
   const side = (o, s) => { const c = T.branch(2997, { lane: [s * W.arm, 0, 0], ...o }); c.line.from(9); return c; }, L = side({ size: LIGHT.size, gap: LIGHT.gap }, -1), R = side({ size: HEAVY.size, gap: HEAVY.gap }, 1), arms = [L, R], half = [LIGHT.size * (1 + LIGHT.heavy * 0.16) / 2, BIG / 2], tmp = V(0, 0, 0); let glued = true;
@@ -52,11 +53,11 @@ async function play(ctx) {
   await into(pearl, 1); S.leave(bowl).catch(() => {}); await Promise.all(pals.map((p, i) => ctx.wait(i * 0.14).then(() => into(p, i ? 2 : 0)))); b.pays = 3; await close(ctx, b); await A.hook(b, { slide: false }); await say('r8');
 
   // 4. every block above the pearl is one more that a cheater must make again
-  P = S.board({ at: [0, port ? 5.2 : 3.6, 1.2], tall: 60, wide: 84 }); span(3001, 5); A.max = 6; const gone = A.blocks.filter(q => q.i < 3001); ctx.tween(0.8, k => gone.forEach(q => { q.gone = k; }), 'io').catch(() => {}); A.shiftTo(P([28, 92], [44, 76]), 1.3).catch(() => {}); P.look({ dur: 1.5, pitch: 0.1 }); await ctx.wait(0.9);
+  P = S.board({ at: [0, port ? 5.2 : 3.6, 1.2], tall: 60, wide: 84 }); span(3001, 5); A.max = 6; const gone = A.blocks.filter(q => q.i < 3001); ctx.tween(0.8, k => gone.forEach(q => { q.gone = k; }), 'io').catch(() => {}); A.shiftTo(P([28, 92], [44, 76]), 1.3).catch(() => {}); const near = port ? S.board({ at: [0, 3.35, 1.2], tall: 84 }) : P; near.look({ dur: 1.5, pitch: 0.1 }); await ctx.wait(0.9);
   const lift = port ? [P.m(162), 0, 0] : [0, P.m(195), 0], C = A.branch(3000, { kind: 'bad', lane: lift, numbers: false }); C.line.k(0); ctx.on(() => { C.line.u.uTail.value = 0.05; }); const theirs = C._make({ heavy: 1, pays: 4, seed: 23 }); theirs.gone = 0.99;
   ctx.tween(0.9, k => { theirs.gone = 1 - k; C.line.k(k); }, 'out').catch(() => {}); ctx.sfx('drop'); const crown = S.add(new THREE.Object3D()), high = { v: 0 }; crown.size = BIG; ctx.on(() => { C.place(3001, crown.position); if (port) crown.position.y += high.v * C.step; }); C.place(3001, crown.position); S.label(crown, 'l5', { side: 't' }); await say('r9');
   const shells = [], ghost = () => { const q = S.block({ clear: true, pays: 4, size: HEAVY.size, heavy: 1, n: S.num(A.next), seed: A.next }); q.position.copy(hang(A)); S.enter(q, { dur: 0.35 }).catch(() => {}); return q; }; let now = ghost(), n = 0; A.wait(1); const beat = ctx.on((dt, t) => { if (now) now.lit(0.10 + 0.10 * Math.sin(t * 4)); });
-  await taps(ctx, S, () => now ? now.position.clone().add(V(0, 0, 0.4)) : A.place(A.next), { key: 'o4', times: 4, on: async j => {
+  await taps(ctx, S, () => now ? now.position.clone().add(V(0, 0, 0.4)) : A.place(A.next), { key: 'o4', times: 4, on: async j => { if (port && j === 0) P.look({ dur: 1.2, pitch: 0.1 }); // four blocks more: the eye steps back
     const q = now; now = null; ctx.tween(0.24, k => { q.tint('sys', k); q.clear(1 - k); }, 'io').catch(() => {}); ctx.sfx('ring', { pitch: j }); const done = A.hook(q, { slide: false, dur: 0.24, sound: 'drop' }); ctx.wait(0.24).then(() => ctx.cam.shake(0.05 + j * 0.03)).catch(() => {});
     ctx.wait(0.15).then(() => { const s = S.add(new Shell(BIG)); s.position.copy(C.place(3002 + n)); shells.push(s); n++; const h0 = high.v, h1 = n; s.show(0); return ctx.tween(0.35, k => { s.show(k); high.v = Math.max(high.v, h0 + (h1 - h0) * k); }, 'out'); }).catch(() => {});
     await ctx.wait(0.42); if (j < 3) now = ghost(); else await done; } }); beat(); A.wait(0);
