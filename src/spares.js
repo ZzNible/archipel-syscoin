@@ -1,0 +1,63 @@
+// What the lessons bring on their stage. One thing of each sort is made ahead, never shown, and kept: its shape is cut, its shader is known and stays known, so that a lesson begins and goes on without a stop.
+//   needs(app, id)     a work (works.js): what the lesson of this island asks of the graphics card. 'express' = the first move of the short version, at the forge ; 'guard' = the two others, at the lighthouses
+//   needs.kept()       everything made so far, for whoever changes the quality
+// This is not the lesson: it makes its own things when it begins, out of the same moulds.
+import { THREE, glow } from './core/kit.js';
+import { Block, Pearl, Links, Thread, Print, Lanterns, Key, Hammer, Lock, Basin } from './core/stage.js';
+import { Shade } from './core/stage_glass.js';
+import { Aim, Dial, Finger } from './core/stage_pieces.js';
+import { person } from './core/people.js';
+import { CAST } from './core/people_cast.js';
+import { settling } from './core/ahead.js';
+import { ring } from './express/mine.js';
+import { Shaft } from './express/props.js';
+import { Trace } from './express/cut.js';
+import { warm as glass } from './express/shatter.js';
+import { Balance, Bowl, Shell } from './levels/fourches_parts.js';
+import { Crowd, Ray, Eyelet, Lead, Rain, Seal, wave } from './levels/phares_parts.js';
+import { Coin, Account, Place, bolt } from './levels/jumeaux_parts.js';
+import { Batch, Sheet as Account2, Curtain, Lily } from './levels/genesis_parts.js';
+import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
+import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet } from './levels/pali_parts.js';
+import { Slot, Knot, Halo } from './levels/observatoire_parts.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), never = () => new Promise(() => {});
+/** a lesson where nothing ever happens, for the things that live with the time of a lesson */
+const still = { on: () => () => {}, offs: [], wait: never, tween: never, add() {}, portrait: false, time: 0, lang: 'en', t: k => k }, S = { ctx: still, floor: 0, num: String, add: o => o, cast: o => o };
+/** what a function adds to the stage by itself */
+const by = f => { const g = new THREE.Group(); Promise.resolve(f(g)).catch(() => {}); return g; };
+/** somebody of the story, with the lantern: the costume is sewn now, the portrait is asked for */
+const who = role => () => person(CAST[role].cloak, { role });
+
+/** each function makes one thing: one piece of work */
+const PARTS = {
+  block: [() => new Block({ kind: 'clear' }).open(1).thread('x'), () => new Block().fade(0.5), () => new Shade(new Block())],
+  pearl: [() => new Pearl(S), () => new Pearl(S, { ours: false }), () => glow('#fff', 1, 0.5)],
+  chain: [() => new Links(), () => new Thread([[0, 0, 0], [1, 0, 0]])],
+  print: [() => new Print()], key: [() => new Key()], hammer: [() => new Hammer(S)],
+  hand: [() => new Aim(), () => new Finger()], dial: [() => new Dial()],
+  lock: [() => new Lock().set(1).clip(1), () => new Lock().set(1).clip(1).fade(0.5)],
+  lanterns: [() => new Lanterns([[0, 0, 0]], { light: 'mint' })], basin: [() => new Basin(), () => new Basin().fade(0.5)],
+  ring: [() => by(g => ring(still, g, V(), 0.3, 1))], wave: [() => by(g => wave(still, g, V(), 0.3, 1))],
+  shaft: [() => new Shaft(V(), V(1, 0, 0))], broken: [() => by(g => glass(still, g))], trace: [() => new Trace()], rain: [() => new Rain()],
+  hook: [() => new Eyelet(), () => new Lead([[0, 0, 0], [1, 0, 0]])], ray: [() => new Ray(V(), V(1, 0, 0))], crowd: [() => new Crowd([[0, 0, 0, 0, 0]])], seal: [() => new Seal()],
+  scales: [() => new Balance(still), () => new Bowl(), () => new Shell(1)],
+  account: [() => new Coin('1'), () => new Account(S, 1), () => new Place(1, 0.3), () => bolt(new Block(), 1)],
+  batch: [() => new Batch({ n: '1' }), () => new Account2(S), () => new Curtain(S), () => new Lily(S)],
+  anchor: [() => new Anchor(), () => new Line(V(), V(1, 0, 0)), () => water(1), () => new Clip(), () => new Gleam()],
+  door: [() => new Case(), stand, () => new Padlock(), () => new Crystal(), () => new Beam(1, 1), () => new Door(), () => new Address('1'), () => new Gate(S), () => new Stack(20), () => new Sheet(['1', '2'])],
+  sky: [() => new Slot(1), () => new Knot(), () => new Halo()],
+  ferro: [who('ferro')], vega: [who('vega')], orso: [who('orso')], noe: [who('noe')], ida: [who('ida')], zelie: [who('zelie')], maren: [who('maren')], hana: [who('hana')], astra: [who('astra')],
+};
+/** first what comes first */
+const LISTS = {
+  express: 'pearl block chain print hammer dial hand ring', guard: 'vega block pearl chain shaft lock wave broken lanterns rain hook trace hand',
+  forge: 'ferro pearl key block chain hammer dial hand print', fourches: 'orso pearl block chain scales lanterns hand', phares: 'vega pearl block chain hammer lanterns crowd ray hook lock seal wave rain hand', jumeaux: 'ida noe pearl basin account block chain print hand',
+  genesis: 'zelie pearl basin block chain batch hand', ancre: 'maren block chain hammer lanterns anchor hand', pali: 'hana pearl key door print hand', observatoire: 'astra block pearl chain hammer key hook lock ray wave lanterns sky hand',
+};
+const kept = new THREE.Group(), done = new Map();
+export function* needs(app, id) {
+  for (const k of (LISTS[id] || '').split(' ')) for (const f of PARTS[k] || []) { let g = done.get(f); if (!g) { try { g = f(); } catch (e) { console.error('spare', k, e); g = new THREE.Group(); } done.set(f, g); kept.add(g); yield; } }
+  const G = new Set((LISTS[id] || '').split(' ').flatMap(k => PARTS[k] || []).map(f => done.get(f))); if (G.size) yield* settling(app, { traverse: f => { for (const g of G) g.traverse(f); } });
+}
+needs.kept = () => kept;

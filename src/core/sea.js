@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { uniforms, SKY_GLSL, HAZE_GLSL, GUST_GLSL } from './env.js';
 import { clamp, smooth } from './noise.js';
-import { maps, bake } from './render_bake.js';
-import { bakeMatter } from './matter.js';
+import { maps } from './render_bake.js';
+import { tend } from './paint.js';
 import { current } from './quality.js';
 import { Ripples } from './render_ripples.js';
 
@@ -31,7 +31,7 @@ function disc(n) {
 const nowhere = new THREE.DataTexture(new Uint16Array([-10, 60].map(THREE.DataUtils.toHalfFloat)), 1, 1, THREE.RGFormat, THREE.HalfFloatType); nowhere.needsUpdate = true;
 export class Sea {
   constructor(renderer, env, extent = 282) {
-    this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5; this.extent = extent; bake(renderer); bakeMatter(renderer);
+    this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5; this.extent = extent;
     this.rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 0 });
     this.cam = new THREE.PerspectiveCamera(); this.cam.name = 'mirror'; this.texM = new THREE.Matrix4(); this.eye = new THREE.Vector3(); this.ripples = null; this.boat = { k: 0, v: new THREE.Vector4() };
     this.u = {
@@ -153,9 +153,11 @@ export class Sea {
   wake(x, z, yaw, strength = 1) { this.ripples?.boat(x, z, yaw, strength); this.boat.v.set(x, z, yaw, Math.max(this.boat.v.w, strength)); this.boat.k = strength; }
   /** something falls into the water */
   splash(x, z, radius = 2, strength = 1) { this.ripples?.drop(x, z, radius, strength); }
+  /** what it draws besides itself is asked for: the small square of living water. Returns its materials */
+  ask() { const r = this.renderer, q = current(), old = r.getRenderTarget(); if (!q.ripples) return []; this.ripples ||= new Ripples(r, q.ripples); r.setRenderTarget(this.ripples.b); try { return [...r.compile(this.ripples.q, this.ripples.cam)]; } finally { r.setRenderTarget(old); } }
   /** once per frame, whatever the quality */
   prepare(camera) {
-    const q = current(), t = uniforms.uTime.value, dt = clamp(t - (this._t ?? t), 0, 0.12); this._t = t; bake(this.renderer, false, uniforms.uNight.value > 0.12); bakeMatter(this.renderer);
+    const q = current(), t = uniforms.uTime.value, dt = clamp(t - (this._t ?? t), 0, 0.12); this._t = t; tend(this.renderer);
     camera.getWorldPosition(this.eye); this.env.view = camera; this.u.uSwell.value = 1 + uniforms.uStorm.value * 1.3 + uniforms.uGust.value.w * 0.18; this.u.uAmbK.value = this.env.hemi.intensity * 0.78; this.u.uBed.value = q.bed; this.u.uAmb.value = this.env.hemi.color;
     if (q.sea !== this._n) { this._n = q.sea; this.mesh.geometry.dispose(); this.mesh.geometry = disc(q.sea); }
     const f = this.env.far, m = f?.visible ? f.shadow.map?.depthTexture : null; this.u.uShade.value = m ? 1 : 0; this.u.tShade.value = m || noShade; if (m) { this.u.uShadeM.value.copy(f.shadow.matrix); }

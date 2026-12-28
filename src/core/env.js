@@ -172,9 +172,11 @@ export class Env {
     gs.set(Math.cos(a), Math.sin(a), gs.z + d * (0.9 + this.gust * 0.9), this.gust); const co = u.uCloudOff.value; co.x -= gs.x * d * 3.2; co.y -= gs.y * d * 3.2; co.w = q.post ? lerp(0.20, 0.12, u.uNight.value) * (1 - u.uCalm.value.w) : 0; // hardly there, and gone during a lesson
     this.shadows(d, focus, q);
   }
+  /** the wide shadow map is there or not, as the level in use wants it. The number of lights is written in every shader: it must be right before any of them is asked for */
+  lights(q = current()) { const f = this.far, on = this.key.castShadow && q.far > 0; if (f.visible !== on) { f.visible = f.castShadow = on; this.setShadowSpan(this.span); this._farAge = 99; } return on; }
   /** shadow frames move by whole texels of the light's own grid: nothing swims when the camera moves */
   shadows(dt, focus, q) {
-    const s = this.key.shadow, f = this.far, on = this.key.castShadow && q.far > 0; if (f.visible !== on) { f.visible = f.castShadow = on; this.setShadowSpan(this.span); this._farAge = 99; }
+    const s = this.key.shadow, f = this.far, on = this.lights(q);
     if (on && f.shadow.mapSize.x !== q.far) { const m = f.shadow; if (m.map) { m.map.depthTexture?.dispose(); m.map.dispose(); m.map = null; } m.mapSize.set(q.far, q.far); this._farAge = 99; }
     f.shadow.normalBias = 2.1 * 524 / (q.far || 1024); if (this._mapSize !== s.mapSize.x) { this._mapSize = s.mapSize.x; this.setShadowSpan(this.span); }
     if (focus) {
@@ -270,11 +272,12 @@ const FILL = /* glsl */`
     radiance += mix(uBounce*0.9 + uAnti*0.10, s, up) * (1.0 - 0.45*material.roughness); }
   #endif`;
 
-let patchId = 0;
+/** materials with the same additions share one shader, wherever they are made */
+const known = new Map(), nameOf = (...t) => { const s = t.join('\n\n'); let k = known.get(s); if (!k) known.set(s, k = known.size + 1); return k; };
 /** Give a built-in material our light, haze, optional wind sway and rim light. See the top of this file. */
 export function patch(mat, { sway = 0, rim = 0.22, extraVert = '', extraFrag = '', surf = '', pars = '', local = false, uni = null, key = '' } = {}) {
   const lit = !!(mat.isMeshLambertMaterial || mat.isMeshStandardMaterial || mat.isMeshPhongMaterial || mat.isMeshToonMaterial), std = !!mat.isMeshStandardMaterial, add = mat.blending === THREE.AdditiveBlending, obj = !!surf || local;
-  const k = `sys2|${sway}|${rim}|${lit ? 1 : 0}${std ? 1 : 0}${add ? 1 : 0}${obj ? 1 : 0}|${key || (extraVert || extraFrag || surf || pars ? ++patchId : '')}`;
+  const k = `sys2|${sway}|${rim}|${lit ? 1 : 0}${std ? 1 : 0}${add ? 1 : 0}${obj ? 1 : 0}|${key || (extraVert || extraFrag || surf || pars ? nameOf(extraVert, extraFrag, surf, pars) : '')}`;
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, uniforms, uni || {});
     sh.vertexShader = sh.vertexShader
@@ -329,6 +332,6 @@ export function patch(mat, { sway = 0, rim = 0.22, extraVert = '', extraFrag = '
         if (roughnessFactor < 0.98) { float gl = 1.0-roughnessFactor; vec3 hv = normalize(uKeyDir - sysV); float sp = pow(max(dot(sysN, hv), 0.0), exp2(2.0 + 8.0*gl)); totalEmissiveRadiance += uKeyCol * sysSh * sp * gl * gl * 0.55 * mix(vec3(1.0), diffuseColor.rgb, metalnessFactor) + skyBase(normalize(reflect(sysV, sysN) + vec3(0.0,0.02,0.0))) * gl * 0.16 * pow(1.0-clamp(-dot(sysN, sysV),0.0,1.0), 3.0); }`);
     sh.fragmentShader = fs;
   };
-  mat.customProgramCacheKey = () => k;
+  mat.customProgramCacheKey = () => mat.toneMapped ? k : k + '|raw';
   return mat;
 }

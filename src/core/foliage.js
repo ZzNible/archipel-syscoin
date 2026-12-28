@@ -12,7 +12,7 @@ import { rng, clamp } from './noise.js';
 
 export const CUTS = ['broad', 'small', 'olive', 'maple', 'pine', 'fern', 'palm', 'ivy', 'grass', 'reed', 'bloom', 'blossom'], CUT = Object.fromEntries(CUTS.map((k, i) => [k, i]));
 /** R shade, G share of the second colour (petals, ears), B how young and yellow the leaf is, A cut */
-export const leaves = { uLeaf: { value: null } };
+export const leaves = { uLeaf: { value: (() => { const t = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; return t; })() } }; // before the painting there is only the wood
 /** what blows from above (the boat): x, y, z, strength */
 export const press = { value: new THREE.Vector4(0, -99, 0, 0) };
 
@@ -38,12 +38,12 @@ const PAINT = `${HASH} varying vec2 vUv; uniform float uCut, uPx; float R = 0.45
     else { line(p, vec2(0.0, -1.0), vec2(0.10, 0.72), 0.034, 0.24, 0.0, 0.0); for (int i = 0; i < 26; i++) { float f = float(i), a = f*2.39996, r = sqrt(1.0 - f/26.0)*0.74; vec2 o = vec2(cos(a)*0.82, sin(a))*r + vec2(0.05, 0.0); if (i % 6 == 0) leaf(p, o, a, 0.28, 0.24, 0.45, f + 300.0, 0.0); flower(p, o, 0.165*(0.8 + 0.4*r1(f + 6.0)), f + 20.0); } }
     gl_FragColor = vec4(clamp(vec3(R, G, B), 0.0, 1.0), A); }`;
 let size = 0;
-export const leafBrush = () => new THREE.ShaderMaterial({ uniforms: { uCut: { value: 0 }, uPx: { value: 0.01 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: PAINT });
-/** called by bakeMatter() */
-export function bakeLeaves(renderer, again = false, m = leafBrush()) {
-  const n = current().leaf || 256; if (size >= n && !again) return m.dispose(); size = n; const t = new THREE.WebGLArrayRenderTarget(n, n, CUTS.length, { depthBuffer: false }), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), old = renderer.getRenderTarget(); o.frustumCulled = false;
-  Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: n > 200 ? 4 : 1, generateMipmaps: false }); m.uniforms.uPx.value = 2 / n; CUTS.forEach((k, i) => { m.uniforms.uCut.value = i; t.texture.generateMipmaps = i === CUTS.length - 1; renderer.setRenderTarget(t, i); renderer.render(o, cam); });
-  renderer.setRenderTarget(old); m.dispose(); o.geometry.dispose(); leaves.uLeaf.rt?.dispose(); leaves.uLeaf.rt = t; leaves.uLeaf.value = t.texture;
+export const lacksLeaves = () => !current().blind && size < (current().leaf || 256);
+export function leafKit(E) { const m = E.brush(PAINT, { uCut: { value: 0 }, uPx: { value: 0.01 } }); return { n: current().leaf || 256, m, all: [m] }; }
+/** all the cuts, one after the other; the stack is used once the last one is finished */
+export function* paintLeaves(E, { n, m }) {
+  const t = new THREE.WebGLArrayRenderTarget(n, n, CUTS.length, { depthBuffer: false }), end = CUTS.length - 1; Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: n > 200 ? 4 : 1 }); m.uniforms.uPx.value = 2 / n;
+  try { for (let i = 0; i <= end; i++) { m.uniforms.uCut.value = i; yield* E.paint(m, t, { at: i, last: i === end, load: 0.25 }); } leaves.uLeaf.rt?.dispose(); leaves.uLeaf.rt = t; leaves.uLeaf.value = t.texture; size = n; } finally { m.dispose(); if (leaves.uLeaf.rt !== t) t.dispose(); }
 }
 
 const VPARS = 'attribute vec4 aLf; attribute vec3 aTwo; varying vec4 vLf; varying vec3 vTwo; uniform vec4 uPress; uniform float uFade;', READ = `uniform highp sampler2DArray uLeaf; varying vec4 vLf; varying vec3 vTwo;
