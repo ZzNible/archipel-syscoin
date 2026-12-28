@@ -1,9 +1,10 @@
 // "Le ballet des preuves": batches wait in line, each flower needs time for its proof, and each proof settles its own batch, in order.
 import { THREE, PAL } from '../core/kit.js';
-import { stage, Thread } from '../core/stage.js';
+import { stage, Links } from '../core/stage.js';
 import { clamp, damp } from '../core/noise.js';
 import { crew, DOME } from '../levels/set_genesis.js';
-import { Lot, Slot, Lily } from '../levels/genesis_parts.js';
+import { Lot, Lily } from '../levels/genesis_parts.js';
+import { Shelves, Stop } from './genesis_pond.js';
 
 const text = {
   fr: {
@@ -32,13 +33,15 @@ class Garden {
     Object.assign(this, { g, S, on, beat, queue: [], st: [], slots: new Map(), next: FIRST, chain: 0 }); const port = this.port = g.portrait, flat = !port && innerHeight < 480, P = this.P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 });
     this.a = P.m(port ? 46 : flat ? 62 : 60); this.b = P.m(port ? 54 : 62); this.c = P.m(port ? 50 : flat ? 78 : 68); this.gap = P.m(port ? 11 : flat ? 16 : 20); this.w = P.m(port ? 152 : 184); this.reach = port ? 46 : flat ? 30 : 48;
     this.row = i => P([10 + 16 * (i + 1), -4], [44 + 6.9 * (i + 1), 5]); this.home = [[[25, 27], [60, 48]], [[75, 27], [76, 48]], [[25, 66], [44, 48]], [[75, 66], [92, 48]]].map(q => P(...q)); this.foot = P.m(port ? 57 : flat ? 58 : 62); this.lane = P([1, 104], [flat ? 38 : 41.4, 95]); this.keys = port ? [0, 1, 2, 3] : [2, 0, 1, 3];
-    for (let i = 0; i < AHEAD; i++) this.slot(FIRST + i, true); const t = this.tail = S.add(new Lot({ size: this.a, n: FIRST - 1, kind: 'sys' })); t.position.copy(this.row(-1)); const e = this.row(-1); this.line = S.add(new Thread([e.clone().add(V(port ? -2 : -2.6, 0, -0.05)), e.clone().add(V(0, 0, -0.05))], { width: this.a * 0.05, tail: 0.5 })); g.on((dt, t) => this.tick(dt, t));
+    { const at = (x, y) => P(...(port ? [[x, y], [0, 0]] : [[0, 0], [x, y]])), side = port ? [-3.5, 103.5] : [39.6, 98.6], x0 = at(side[0], 0).x, x1 = at(side[1], 0).x, ys = [...new Set((port ? this.home : this.home.slice(0, 1)).map(q => q.y))], r = this.row(0); // the shelves that carry all this
+      this.shelf = new Shelves(S, { rows: ys.map(y => ({ y, x0, x1 })), rail: { y: r.y, x0: this.row(-1).x - this.a * (port ? 2.4 : 3.4), x1: this.row(AHEAD).x + this.a * (port ? 0.2 : -0.2) }, lane: { y: this.lane.y, x0: this.lane.x - 0.05, x1: x1 + (port ? 0.04 : 0) }, a: this.a, b: this.b, c: this.c, foot: this.foot, size: this.w / 2.3, z: r.z, x0: x0 + 0.06, x1: x1 - 0.06 }); }
+    for (let i = 0; i < AHEAD; i++) this.slot(FIRST + i, true); const t = this.tail = S.add(new Lot({ size: this.a, n: FIRST - 1, kind: 'sys' })); t.position.copy(this.row(-1)); const e = this.row(-1); this.line = S.add(new Links({ size: this.a, cut: () => [this.tail] })); this.line.set([e.clone().add(V(port ? -2 : -2.6, 0, 0)), e]); this.line.u.uTail.value = 0.4; g.on((dt, t) => this.tick(dt, t));
   }
-  slot(n, now) { const m = this.S.add(new Slot(this.S, n, this.a)), s = { n, m, state: 'empty', x: this.row(n - this.next + (now ? 0 : 1)).x }; m.position.copy(this.row(n - this.next)).x = s.x; m.k = now ? 1 : 0; this.slots.set(n, s); return s; }
+  slot(n, now) { const m = this.S.add(new Stop(this.S, n, this.a)), s = { n, m, state: 'empty', x: this.row(n - this.next + (now ? 0 : 1)).x }; m.position.copy(this.row(n - this.next)).x = s.x; m.k = now ? 1 : 0; this.slots.set(n, s); return s; }
   /** answers as soon as the finger lands ; the help button uses the same function */
   press(obj, fn, tol, up = 0) { let done = false; const h = this.g.item(obj, { tol, cursor: 'pointer', onDown: () => { done = true; fn(); }, onUp: () => queueMicrotask(() => { done = false; }), onTap: () => { if (!done) fn(); } }); h.center = V(0, up, 0); return h; }
   /** one more machine: a closed flower comes up */
-  grow() { const i = this.st.length, l = this.S.add(new Lily(this.S, { size: this.w / 2.3 })), s = { i, l, state: 'new', p: 0, left: 0, age: 0, shake: 0, lot: null, at: this.home[i] }; l.held = true; l.proof.visible = false; l.position.copy(s.at); this.st.push(s); const spot = this.S.add(new THREE.Object3D()); spot.position.copy(s.at).y -= this.foot * 0.2; s.h = this.press(spot, () => this.touch(s), this.reach * 1.25, 0); s.h.station = s; quiet(this.S.enter(l, { dur: 0.6 }).then(() => { s.state = 'idle'; })); return s; }
+  grow() { const i = this.st.length, l = this.S.add(new Lily(this.S, { size: this.w / 2.3 })), s = { i, l, state: 'new', p: 0, left: 0, age: 0, shake: 0, lot: null, at: this.home[i] }; l.held = true; l.proof.visible = false; l.heart = out => Lily.prototype.heart.call(l, out).add(V(0, this.w * 0.22 * l.k, this.w * 0.12 * l.k)); /* it rises above the petals: it is what one waits for */ l.position.copy(s.at); this.st.push(s); const spot = this.S.add(new THREE.Object3D()); spot.position.copy(s.at).y -= this.foot * 0.2; s.h = this.press(spot, () => this.touch(s), this.reach * 1.25, 0); s.h.station = s; s.tray = this.shelf.under(this.home[i]); this.shelf.stir(i); quiet(this.S.enter(s.tray, { dur: 0.5 })); quiet(this.S.enter(l, { dur: 0.6 }).then(() => { s.state = 'idle'; })); return s; }
   get free() { return this.st.find(s => s.state === 'idle'); }
   lowest() { return this.queue.reduce((a, q) => !a || q.item.n < a.item.n ? q : a, null); }
   /** a batch joins the line */
@@ -52,12 +55,12 @@ class Garden {
   }
   /** what a finger on a flower means now */
   touch(s) { if (s.state === 'ripe') return this.send(s); if (s.state === 'false') return this.on.fake(s); if (s.state === 'work') { if (s.left < 0.2) { s.early = true; return; } s.shake = 1; const d = Math.min(0.8, s.p * s.need); s.p -= d / s.need; s.left += d; return this.on.raw(s); } const q = s.state === 'idle' && this.lowest(); if (q) this.feed(q, s); }
-  ripen(s, bad) { s.age = 0; s.state = bad ? 'false' : 'ripe'; s.l.held = false; s.l.proof.bad(bad); s.l.open(1); this.on.ripe(s, bad); if (!bad && s.early) this.send(s); }
+  ripen(s, bad) { s.age = 0; s.state = bad ? 'false' : 'ripe'; s.l.held = false; s.l.proof.bad(bad); s.l.open(1); this.shelf.stir(s.i); this.on.ripe(s, bad); if (!bad && s.early) this.send(s); }
   /** the false proof is gone, the good one follows */
   redo(s) { s.state = 'work'; s.need = 0.5; s.left = 0.5; s.p = 0; s.l.held = true; s.early = false; const p = s.l.proof, k0 = p.scale.x; quiet(this.g.tween(0.2, k => p.scale.setScalar(k0 * (1 - k) + 1e-3)).then(() => { p.visible = false; })); s.l.open(0.34); }
   /** the proof goes down into its batch, and the batch goes to its own place in the chain */
   send(s) {
-    const sl = this.slots.get(s.item.n), p = s.l.proof, old = s.lot, a = p.position.clone(), b = old.position.clone(), age = s.age; s.state = 'idle'; s.lot = null; s.l.held = true; s.l.open(0); const k0 = p.scale.x; this.on.send(); sl.state = 'fly'; sl.age = age; sl.big = s.item.big;
+    const sl = this.slots.get(s.item.n), p = s.l.proof, old = s.lot, a = p.position.clone(), b = old.position.clone(), age = s.age; s.state = 'idle'; s.lot = null; s.l.held = true; s.l.open(0); this.shelf.stir(s.i); const k0 = p.scale.x; this.on.send(); sl.state = 'fly'; sl.age = age; sl.big = s.item.big;
     const lot = sl.lot = old.long ? this.S.add(new Lot({ size: this.c, n: sl.n })) : old, z = this.b / this.c, z1 = this.a / this.c; if (lot !== old) { lot.position.copy(b); lot.visible = false; }
     quiet((async () => { await this.g.tween(0.13, k => { p.position.lerpVectors(a, b, k); p.scale.setScalar(k0 * (1 - 0.7 * k)); old.lit(0.5 * k); }, 'in'); if (s.state !== 'ripe' && s.state !== 'false') p.visible = false; if (lot !== old) { old.removeFromParent(); old.dispose(); lot.visible = true; }
       await this.g.tween(0.27, (k, t) => { lot.position.lerpVectors(b, sl.m.position, k); lot.position.z += Math.sin(Math.PI * t) * 0.8; lot.scale.setScalar(z + (z1 - z) * k); lot.lit(0.5 * (1 - k)); }, 'sine'); sl.state = 'wait'; sl.m.visible = false; if (sl.n === this.next) this.settle(sl); else this.on.wait(sl); })());
@@ -77,7 +80,7 @@ class Garden {
       else if (s.state === 'ripe') s.age += dt; else if (s.state === 'false') { s.age += dt; if (s.age > 1.35) { this.on.seen(s); this.redo(s); } } else if (s.state === 'idle' && !s.lot) s.l.open(this.queue.length ? 0.05 + 0.05 * Math.sin(t * 4 + s.i) : 0);
     }
     for (const s of this.slots.values()) { const i = s.n - this.next, m = s.m; s.x = damp(s.x, this.row(i).x, 11, dt); m.k = damp(m.k, 1, 8, dt); m.position.x = s.x; m.scale.setScalar(m.size * (0.7 + 0.3 * m.k)); m.u.uK.value = m.k; m.u.uOn.value = damp(m.u.uOn.value, i ? 0 : 1, 10, dt); if (s.lot && s.state !== 'fly') s.lot.position.set(s.x, this.row(0).y, this.row(0).z); }
-    const o = this.tail; o.position.x = damp(o.position.x, this.row(-1).x, 11, dt); o.position.y = this.row(-1).y; o.scale.setScalar(this.a / o.size);
+    this.shelf.tick(dt, this.st.map(s => s.l)); const o = this.tail; o.position.x = damp(o.position.x, this.row(-1).x, 11, dt); o.position.y = this.row(-1).y; o.scale.setScalar(this.a / o.size);
   }
 }
 
@@ -94,7 +97,7 @@ export const defi = {
       lie: s => { if (!D.false_.length || g.k < D.false_[0] || g.helping || !g.live || s.redone) { s.redone = false; return false; } D.false_.shift(); s.redone = true; return true; },
       fake: s => { g.miss('fake', { at: s.at.toArray(), cost: 2 }); s.shake = 1; B.redo(s); }, seen: s => { if (g.live) g.hit('good', { at: s.at.toArray(), base: BASE, word: 'seen' }); }, raw: s => g.miss('raw', { at: s.at.toArray(), cost: 1 }),
     }, beat);
-    B.grow(); B.grow(); B.P.look({ dur: 1.6, area: g.portrait ? { y0: 0.125, y1: 0.80 } : innerHeight < 480 ? { y0: 0.235, y1: 0.9 } : { y0: 0.13, y1: 0.86 } });
+    B.grow(); B.grow(); B.P.look({ dur: 1.6, pitch: 0.27, area: g.portrait ? { y0: 0.125, y1: 0.80 } : innerHeight < 480 ? { y0: 0.235, y1: 0.9 } : { y0: 0.13, y1: 0.86 } });
   },
   async run(g) {
     const { B, D } = g; let i = 0, wait = 0.05, full = 0, idle = { id: null, t: 0 }, acts = 0, beat = 0; const more = () => { const s = B.grow(); g.sfx('quest'); g.ui.pop(g.t('more'), { kind: 'great', ...g._xy(s.at.toArray()) }); g.act('zelie', 'proud'); };
@@ -119,7 +122,7 @@ export const defi = {
     await g.until(() => !g.live);
   },
   async end(g) { // every flower opens, and the greenhouse shines as much as it has worked
-    const { B } = g, k = clamp(g.done / 45); for (const s of B.st) { if (s.state === 'false') s.l.proof.bad(false); s.l.held = false; s.l.open(1); } g.act('zelie', 'joy', 'camera'); g.sfx('star'); g.isle.landmark.setLit?.(0.3 + 0.7 * k); await g.wait(1.3); const all = [...B.queue.map(q => q.lot), ...B.st.flatMap(s => [s.l, s.l.proof, s.lot]), ...[...B.slots.values()].flatMap(s => [s.m, s.lot]), B.tail, B.line].filter(Boolean); B.over = true; g.tween(0.4, k => { for (const o of all) { o.position.y -= 0.05 * k; o.scale.multiplyScalar(1 - 0.25 * k); if (k >= 1) o.visible = false; } }, 'in').catch(() => {});
+    const { B } = g, k = clamp(g.done / 45); for (const s of B.st) { if (s.state === 'false') s.l.proof.bad(false); s.l.held = false; s.l.open(1); } g.act('zelie', 'joy', 'camera'); g.sfx('star'); g.isle.landmark.setLit?.(0.3 + 0.7 * k); await g.wait(1.3); const all = [...B.queue.map(q => q.lot), ...B.shelf.all, ...B.st.flatMap(s => [s.l, s.l.proof, s.lot, s.tray]), ...[...B.slots.values()].flatMap(s => [s.m, s.lot]), B.tail, B.line].filter(Boolean); B.over = true; g.tween(0.4, k => { for (const o of all) { o.position.y -= 0.05 * k; o.scale.multiplyScalar(1 - 0.25 * k); if (k >= 1) o.visible = false; } }, 'in').catch(() => {});
     g.cam.frame(g.portrait ? { at: [DOME.x, 4.2, DOME.z], w: 11, h: 15, pitch: 0.12, fov: 36 } : { at: [DOME.x + 3, 3.6, DOME.z], w: 20, h: 11, pitch: 0.12, fov: 36 }, 1.8).catch(() => {}); await g.wait(1.2);
   },
 };
