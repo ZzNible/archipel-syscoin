@@ -35,8 +35,8 @@ export class Stop extends THREE.Mesh {
   dispose() { this.material.dispose(); this.u.uNum.value.dispose(); }
 }
 
-/** the tray under a flower: a plate of brass with a rolled edge, hung by two rods. The batch of this flower lies on it. o = middle of the batch */
-const trayGeo = (w, d, up) => { const n = pick(6, 8, 18), L = [piece(hewn(w, 0.022, d, 3, { cut: 0.006, chip: 0, rough: 0 }), 'brass', { rub: 0.45 }), rodX(-w / 2, w / 2, 0.014, d / 2, 0.022, 'brass'), rodX(-w / 2, w / 2, 0.014, -d / 2, 0.022, 'brass')]; for (const s of [-1, 1]) L.push(piece(forged([[-0.03, 0.013, 0.013], [up, 0.013, 0.013]], { n, steps: 2, dent: 0.001 }), 'steel', { rub: 0.3, m: T(s * (w / 2 - 0.02), 0, 0) }), piece(turn([[0.001, -0.05], [0.030, -0.035], [0.030, -0.018], [0.001, -0.012]], { r: 0.006, n }), 'steel', { rub: 0.5, m: T(s * (w / 2 - 0.02), 0, 0) })); return together(...L); };
+/** the tray under a flower: a board of oak with an edge of brass, hung by two rods. The batch of this flower lies on it. o = middle of the batch */
+const trayGeo = (w, d, up) => { const n = pick(6, 8, 18), L = [piece(hewn(w, 0.022, d, 3, { cut: 0.006, chip: 0, rough: 0 }), 'wood', { rub: 0.2 }), rodX(-w / 2, w / 2, 0.014, d / 2, 0.022, 'brass'), rodX(-w / 2, w / 2, 0.014, -d / 2, 0.022, 'brass')]; for (const s of [-1, 1]) L.push(piece(forged([[-0.03, 0.013, 0.013], [up, 0.013, 0.013]], { n, steps: 2, dent: 0.001 }), 'steel', { rub: 0.3, m: T(s * (w / 2 - 0.02), 0, 0) }), piece(turn([[0.001, -0.05], [0.030, -0.035], [0.030, -0.018], [0.001, -0.012]], { r: 0.006, n }), 'steel', { rub: 0.5, m: T(s * (w / 2 - 0.02), 0, 0) })); return together(...L); };
 
 /** rows: [{ y, x0, x1 }] the troughs ; rail, lane: { y, x0, x1 } ; a, c: size of a batch in the chain, in the line ; z: middle of the board */
 export class Shelves {
