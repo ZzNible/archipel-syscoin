@@ -41,10 +41,10 @@ function stage(g, dt, t) {
   const { yard: Y, floors: F, app } = g, K = Y.stack, rig = app.rig, n = F.length - (g.reo ? g.reo.left : 0), y = F.length * H, q = g.pair;
   g.topY = damp(g.topY, y, 9, dt); g.camY = damp(g.camY, y, 3.6, dt);
   // ----- the storeys
-  Y.begin(); const wave = g.wave, from = Math.max(0, g.view === 'end' ? 0 : F.length - (g.portrait ? 18 : 14)); for (let i = from; i < F.length; i++) {
+  Y.begin(); const wave = g.wave, near = Math.max(0, F.length - (g.portrait ? 18 : 14)), from = g.view === 'end' ? 0 : near; for (let i = from; i < F.length; i++) {
     const f = F[i], doomed = i >= n, base = i * H; f.t += dt; const fall = f.t < 0.075 ? HANG * (1 - (f.t / 0.075) ** 2) : 0, k = f.t - 0.075, kick = k > 0 && k < 0.16 && !app.reduced ? Math.sin(k / 0.16 * Math.PI) * 0.035 * (1 - k / 0.16) : 0, run = !f.best || k <= 0 || k > 1.5 ? 0 : k < 0.32 ? k / 0.32 : 1 + (k - 0.32) / 1.18;
     if (f.want && f.gold < 1) f.gold = Math.min(1, f.gold + dt * 2.2); f.lamp = damp(f.lamp, 0, 4, dt); let lit = f.lamp; if (wave != null) lit += 0.9 * Math.exp(-(((wave - i) / 2.2) ** 2)); if (doomed) { Y.ghost(f, base + fall, t, 1, i); continue; }
-    const o = { lit, seed: f.seed, gold: f.gold, run }, h = base + fall + kick; K.put(0, -f.r, h, f.w, { ...o, n: i + 1 }); K.put(1, f.r, h, f.w, o); Y.weave(f, h, run, i > from ? F[i - 1] : null);
+    const o = { lit, seed: f.seed, gold: f.gold, run, far: i < near /* only the last view goes down there */ }, h = base + fall + kick; K.put(0, -f.r, h, f.w, { ...o, n: i + 1 }); K.put(1, f.r, h, f.w, o); Y.weave(f, h, run, i > from ? F[i - 1] : null);
   }
   // ----- the pair that swings, and the place that waits for it
   let held = 0; if (q) {
@@ -76,7 +76,7 @@ async function run(g) {
   const drop = () => {
     const q = g.pair; if (!q || q.gone || q.t < 0.1 || q.lift > 0.1) return; if (q.dark) { q.lift = 0.05; trip('dark', [q.p, F.length * H + HANG + 0.6, 1.2], 2); return; }
     const f = top(), off = q.p - f.r, a = Math.abs(off), fine = 0.095 + q.v * 0.008, left = q.w - a, y = F.length * H, at = [0, y + 0.7, 1.2];
-    if (left < Math.max(0.24, q.w * 0.3)) { q.gone = true; Y.fall(q.p, y + HANG, q.w, q.seed, Math.sign(off) || 1, 1); trip('slip', at, 3); app.audio.play('drop'); const now = g.misses; g.wait(1.7).then(() => { if (g.misses === now) g.fresh(); }, () => {}); return next(0.34); }
+    if (left < Math.max(0.24, q.w * 0.3)) { q.gone = true; Y.fall(q.p, y + HANG, q.w, q.seed, Math.sign(off) || 1, 1); trip('slip', [0, y + 0.7 + H * 0.6, 1.2], 3); /* above the points of the pair before */ app.audio.play('drop'); const now = g.misses; g.wait(1.7).then(() => { if (g.misses === now) g.fresh(); }, () => {}); return next(0.34); }
     fails = 0; const best = a <= fine, half = W0 / 2; let w = best ? q.w : left, r = best ? f.r : f.r + off / 2; streak = best ? streak + 1 : 0; let grown = false; if (best && streak >= 3 && w < W0) { w = Math.min(W0, w + 0.22); grown = true; } if (w < WMIN) w = WMIN; r = clamp(r, D - half + w / 2, D + half - w / 2);
     F.push({ r, w, lamp: best ? 0.8 : 0.35, seed: q.seed, gold: 0, best, t: 0 }); q.gone = true; if (q.tag) { q.tag.remove(); q.tag = null; }
     const quality = best ? 'perfect' : a < 0.36 ? 'great' : 'good'; g.hit(quality, { at, base: ((q.bonus ? 40 : 20) + Math.max(0, F.length - 20)) * (fin && best ? 2 : 1), word: q.bonus && q.first ? 'branch' : null }); g.cam.shake(best ? 0.06 : 0.12); app.audio.play('drop'); if (best) g.zoom = Math.min(0.05, 0.02 + streak * 0.004); if (!best) Y.fall(f.r + Math.sign(off) * (q.w / 2 + a / 2), y, a, q.seed, Math.sign(off), 0.6);
@@ -88,7 +88,7 @@ async function run(g) {
   let mile = 25; const party = y => { app.audio.play('star'); for (let i = 0; i < 6; i++) g.wait(i * 0.16).then(() => { const s = i & 1 ? 1 : -1; g.burst([s * (6 + (i >> 1) * 2.4), y + 2 + (i % 3) * 1.6, -5], s < 0 ? PAL.sysLight : PAL.nevmLight, 20, { speed: 7, life: 1.4 }); }, () => {}); };
   const undo = () => {
     const R = g.reo; if (!R) { if (grace > 0 || !g.pair) return; return trip('keep', [0, F.length * H, 1.2], 2); }
-    const f = F.pop(), y = F.length * H; R.left--; fails = 0; Y.lift(f, y); app.audio.play('whoosh', { pitch: (R.n - R.left) * 2 }); g.hit('great', { at: [0, y + 0.6, 1.2], base: 14 + (R.left <= 0 && R.clean ? 14 * R.n : 0) });
+    const f = F.pop(), y = F.length * H; R.left--; fails = 0; Y.lift(f, y); app.audio.play('whoosh', { pitch: (R.n - R.left) * 2 }); g.hit('great', { at: [0, y + 0.6, 1.2], by: [0, y - H * 1.15, 1.2], /* the word of the reorganisation stays readable */ base: 14 + (R.left <= 0 && R.clean ? 14 * R.n : 0) });
     if (R.left <= 0) { g.reo = null; grace = 0.45; bonus = R.n; first = true; Y.arrows(0); app.audio.play('good'); if (g.word) g.word.t = 0; next(0.12); } else Y.arrows(R.left);
   };
   const reorg = k => { const free = F.length - 1 - Math.max(locked, 1), m = Math.min(k, free); if (m < 1) return false; g.fresh(); g.reo = { n: m, left: m, id: n, clean: true }; if (g.pair) g.pair.lift = 0.8; Y.arrows(m); app.audio.play('alarm'); word(g, g.t('reo'), p => p.set(0, F.length * H + 0.68, 0.8), { cls: 'bad', s: 99 }); return true; };

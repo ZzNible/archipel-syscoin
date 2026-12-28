@@ -5,7 +5,8 @@ import { clamp, damp } from '../core/noise.js';
 import { uniforms } from '../core/env.js';
 import { Finger } from '../core/stage_pieces.js';
 import { once } from '../core/stage_base.js';
-import { forged, piece, together, tool } from '../core/stage_craft.js';
+import { forged, piece, together, tool, turn } from '../core/stage_craft.js';
+import { tier } from '../core/stage_glass.js';
 import { Swing } from './forge_dial.js';
 import { Sparks } from './sparks.js';
 
@@ -34,6 +35,10 @@ const at = (T, k) => { let i = 1; while (i < T.length - 1 && k > T[i][0]) i++; c
 const anvil = () => once('fg-anvil', () => together(
   piece(forged([[-1.50, 0.004], [-1.46, 0.035, 0.045, 2, 0, 0.055], [-1.30, 0.075, 0.13, 2, 0, 0.035], [-1.08, 0.110, 0.21, 2.1, 0, 0.02], [-0.90, 0.138, 0.27, 2.4, 0, 0.004], [-0.885, 0.150, 0.40, 6, 0, 0], [-0.80, 0.158, 0.45, 9, 0, 0], [0.88, 0.158, 0.45, 9, 0, 0], [1.02, 0.150, 0.43, 8, 0, 0], [1.10, 0.120, 0.38, 6, 0, 0.026], [1.115, 0.004, 0.02, 3, 0, 0.03]], { axis: 'x', n: 44, steps: 4, dent: 0.006, seed: 3 }), 'steel', { s: 0.03, rub: (x, y) => clamp((y - 0.10) * 16) * 0.9 }),
   piece(forged([[-0.145, 0.62, 0.30, 5], [-0.30, 0.50, 0.24, 4.4], [-0.40, 0.44, 0.21, 4], [-0.402, 0.02, 0.02, 3]].reverse(), { axis: 'y', n: 36, steps: 3, dent: 0.006, seed: 8 }), 'steel', { s: 0.03 })));
+/** what it stands on: a length of oak sawn by hand, held by two hoops of iron. It is made lying down, because the grain of the wood runs along x. h: from the anvil down to the ground */
+const stump = h => once('fg-stump' + h.toFixed(2), () => { const n = tier() ? 36 : 18, foot = -0.396, at = k => foot - (h + foot) * k, R = k => 0.565 + 0.025 * Math.sin(k * 5 + 1) + 0.10 * k * k, L = [0.97, 0.80, 0.62, 0.44, 0.26, 0.10, 0.025];
+  return together(piece(turn([[0, -h], [R(1) - 0.02, -h], ...L.map(k => [R(k), at(k)]), [0.52, foot], [0, foot]], { r: 0.02, n, bend: 1, wave: 0.045 }), 'wood', { rub: 0.12, s: 0.03 }),
+    ...[0.13, 0.80].map(k => piece(turn([[R(k) - 0.02, at(k) - 0.045], [R(k) + 0.026, at(k) - 0.045], [R(k) + 0.026, at(k) + 0.045], [R(k) - 0.02, at(k) + 0.045]], { r: 0.008, n, closed: true, bend: 1 }), 'steel', { s: 0.03, rub: 0.15 }))).rotateZ(PI / 2); });
 /** where the hammer fell: the glass is white hot, then orange, then it is over */
 class Scar extends THREE.Mesh {
   constructor(size) { super(new THREE.PlaneGeometry(size * 1.05, size * 1.05).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 }, tNoise: uniforms.tNoise }, vertexShader: 'varying vec2 vP; void main(){ vP = uv*2.0 - 1.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: 'varying vec2 vP; uniform float uK; uniform sampler2D tNoise; void main(){ float r = length(vP), n = texture2D(tNoise, vP*0.35 + 0.2).r, a = smoothstep(1.0, 0.1, r + (n - 0.5)*0.7)*uK; vec3 c = mix(vec3(1.0, 0.26, 0.05), vec3(1.0, 0.86, 0.60), smoothstep(0.35, 0.95, a)); gl_FragColor = vec4(c, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.raycast = () => {}; this.renderOrder = 3; this.set(0); }
@@ -46,7 +51,7 @@ class Forge {
     this.home = P([50, 65], [50, 53]); this.R = 1.88; this.dial = S.add(new Swing(this.R, SWING + 0.09, flat ? 1.35 : 1)); this.dial.position.copy(this.home); this.dial.draw(0); this.top = this.home.clone().add(V(0, SIDE / 2, 0)); this.lift = port ? 0.46 : 0.5; this.under = this.home.clone().add(V(0, -this.R - P.m(port ? 50 : 48), 0)); this.word = flat ? this.home.clone().add(V(-1.95, 2.18, 0)) : this.under; // a phone held sideways has no room for a word under the dial
     const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: flat ? 0.34 : 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
     this.sys = row('sys', a, 17, 20, port ? 184 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 184 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
-    this.bed = S.add(new THREE.Mesh(anvil(), tool())); this.bed.receiveShadow = true; this.bed.raycast = () => {}; this.bed.y = this.home.y - SIDE / 2 - 0.175; this.bed.position.copy(this.home).setY(this.bed.y);
+    this.bed = S.add(new THREE.Mesh(anvil(), tool())); this.bed.receiveShadow = true; this.bed.raycast = () => {}; this.bed.y = this.home.y - SIDE / 2 - 0.175; this.bed.position.copy(this.home).setY(this.bed.y); { const o = new THREE.Mesh(stump(this.bed.y + 0.02), tool()); o.rotation.z = -PI / 2; o.castShadow = o.receiveShadow = true; o.raycast = () => {}; this.bed.add(o); }
     this.sparks = new Sparks(S, { n: 46, cold: '#ff5a12', solid: 1 }); this.scar = S.add(new Scar(SIDE)); this.scar.position.copy(this.home).y += SIDE / 2 + 0.012; g.offs.push(() => { this.scar.geometry.dispose(); this.scar.material.dispose(); });
     this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.24 : 0.85; this.ham.traverse(o => { o.castShadow = false; }); /* its shadow would fall far aside, a stain without a cause */ this.ham.position.copy(this.top).add(V(port ? -0.11 : 0, this.lift, 0)); g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
   }
@@ -79,7 +84,7 @@ class Forge {
   lose(b) { const s = this.n % 2 ? 1 : -1; return this.g.tween(0.46, (k, t) => { const q = clamp(t * 6); b.tint('old', q); b.clear(1 - q); b.u.uDense.value = 1 + 1.5 * q; b.position.copy(this.home).add(V(s * 0.35 * k, -0.6 * k, -1.8 * k)); b.rotation.z = -s * 0.4 * k; b.fade(clamp((t - 0.45) / 0.5) * 0.99); }, t => t * t * (1.6 - 0.6 * t)).then(() => this.drop(b)); }
   tick(dt) {
     for (const c of [this.sys, this.btc]) c.shift = damp(c.shift, c.want, 18, dt); // room is made before the new block lands
-    const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.y = this.top.y + this.lift * k; this.ham.up = k * LEAN; this.heat = damp(this.heat || 0, 0, this.heat > 0.5 ? 5 : 2.6, dt); this.scar.set(this.heat); this.bed.position.y = this.bed.y - (h < 0.05 ? 0 : 0.075 * Math.exp(-(h - 0.05) * 13) * Math.cos((h - 0.05) * 34)); this.bed.scale.setScalar(this.dial.u.uK.value);
+    const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.y = this.top.y + this.lift * k; this.ham.up = k * LEAN; this.heat = damp(this.heat || 0, 0, this.heat > 0.5 ? 5 : 2.6, dt); this.scar.set(this.heat); this.bed.position.y = this.bed.y - (h < 0.05 ? 0 : 0.075 * Math.exp(-(h - 0.05) * 13) * Math.cos((h - 0.05) * 34));
   }
 }
 

@@ -74,27 +74,29 @@ void main(){ float w = fwidth(vP.x) + fwidth(vP.y) + 1e-5, d, k; vec3 c = vCol; 
   #include <colorspace_fragment>
 }`];
 const storey = () => once('jy-box', () => brickGeo(1, BODY, DEEP, 0.052));
+/** the storey seen from afar, when the whole work is shown: only the first and the last line of points of each bevel, so the same outline with a fifth of the triangles */
+const plain = () => once('jy-far', () => { const g = storey().clone(), n = Math.sqrt(g.attributes.position.count / 6), L = [0, n / 2 - 1, n / 2, n - 1], I = []; for (let f = 0; f < 6; f++) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const k = (a, b) => (f * n + L[a]) * n + L[b], p = k(i, j), q = k(i + 1, j), r = k(i, j + 1), s = k(i + 1, j + 1); I.push(...(f % 2 ? [p, r, q, r, s, q] : [p, q, r, r, q, s])); } g.setIndex(I); return g; });
 
 /** All the storeys of both towers, the pair that swings, the pieces that fall, and the lines: a handful of draw calls whatever the height */
 class Stack {
   constructor(cap) {
     const g = this.group = new THREE.Group(), inst = (geo, mat, n, attrs, cast) => { const q = geo.clone(), m = new THREE.InstancedMesh(q, mat, n); for (const [k, s] of attrs) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, a); } m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = !!cast; m.count = 0; m.raycast = () => {}; g.add(m); return m; };
     const old = GLASS.old.map(C), mat = (kind, soft) => { const T = GLASS[kind].map(C); return new THREE.ShaderMaterial({ uniforms: { ...uniforms, uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uOa: { value: old[0] }, uOb: { value: old[1] }, uOc: { value: old[2] }, uDig: { value: digits() } }, vertexShader: VERT, fragmentShader: FRAG(tier()), transparent: soft, depthWrite: !soft }); }, at = [['aA', 4], ['aB', 4]];
-    this.full = ['sys', 'nevm'].map(k => inst(storey(), mat(k, false), cap, at, true)); this.pale = ['sys', 'nevm'].map(k => inst(storey(), mat(k, true), 24, at, false)); this.pale.forEach(m => { m.renderOrder = 3; });
-    this.line = inst(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { uH: { value: innerHeight } }, vertexShader: LINE[0], fragmentShader: LINE[1] }), 260, [['aL', 4], ['aC', 3]], false); this.line.renderOrder = 4; this.begin();
+    this.full = ['sys', 'nevm'].map(k => inst(storey(), mat(k, false), cap, at, true)); this.far = ['sys', 'nevm'].map(k => inst(plain(), mat(k, false), cap, at, true)); this.pale = ['sys', 'nevm'].map(k => inst(storey(), mat(k, true), 24, at, false)); this.pale.forEach(m => { m.renderOrder = 3; });
+    this.line = inst(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { uH: { value: innerHeight } }, vertexShader: LINE[0], fragmentShader: LINE[1] }), 260, [['aL', 4], ['aC', 3]], false); this.line.renderOrder = 4; this.all = [...this.full, ...this.far, ...this.pale, this.line]; this.begin();
   }
-  begin() { this.line.material.uniforms.uH.value = innerHeight; for (const m of [...this.full, ...this.pale, this.line]) m.count = 0; }
-  /** one storey. side 0 = Core, 1 = NEVM; y = its underside; w = its width; o: { z, rot, rx, lit (negative: a green edge), gold 0..1, run = the line of light (0..1 its head, 1..2 it fades), off 0..1 = grey glass, a = opacity, n = number, sq = squash } */
-  put(side, x, y, w, { z = 0, rot = 0, rx = 0, lit = 0, gold = 0, run = 0, off = 0, a = 1, n = 0, sq = 1, k = 1, seed = 0 } = {}) {
-    const m = a < 0.995 ? this.pale[side] : this.full[side], i = m.count; if (i >= m.instanceMatrix.count || a < 0.004) return; m.count++; Q.setFromEuler(E.set(rx, 0, rot)); O.set(0, BODY / 2 * sq + (H - BODY) / 2, 0).multiplyScalar(k).applyQuaternion(Q);
+  begin() { this.line.material.uniforms.uH.value = innerHeight; for (const m of this.all) m.count = 0; }
+  /** one storey. side 0 = Core, 1 = NEVM; y = its underside; w = its width; o: { z, rot, rx, lit (negative: a green edge), gold 0..1, run = the line of light (0..1 its head, 1..2 it fades), off 0..1 = grey glass, a = opacity, n = number, sq = squash, far = the simple form } */
+  put(side, x, y, w, { z = 0, rot = 0, rx = 0, lit = 0, gold = 0, run = 0, off = 0, a = 1, n = 0, sq = 1, k = 1, seed = 0, far = false } = {}) {
+    const m = (a < 0.995 ? this.pale : far ? this.far : this.full)[side], i = m.count; if (i >= m.instanceMatrix.count || a < 0.004) return; m.count++; Q.setFromEuler(E.set(rx, 0, rot)); O.set(0, BODY / 2 * sq + (H - BODY) / 2, 0).multiplyScalar(k).applyQuaternion(Q);
     const ww = w * (1.6 - 0.6 * sq); M.compose(P.set(x + O.x, y + O.y, z + O.z), Q, S.set(ww * k, sq * k, k)); m.setMatrixAt(i, M); m.geometry.attributes.aA.setXYZW(i, ww, lit, gold, run); m.geometry.attributes.aB.setXYZW(i, seed * 40, n, a, off);
   }
   _ink(mode, x, y, z, w, h, color, a) { const m = this.line, i = m.count; if (i >= m.instanceMatrix.count || a < 0.01) return; m.count++; m.setMatrixAt(i, M.makeScale(w, h, 1).setPosition(x, y, z)); m.geometry.attributes.aL.setXYZW(i, w, h, mode, a); CL.set(color); m.geometry.attributes.aC.setXYZ(i, CL.r, CL.g, CL.b); }
   /** the outline of a storey. full: the whole of it, not only its foot */ frame(x, y, w, color, a, full = 0, z = FRONT + 0.02, grow = 0) { this._ink(full, x, y + H / 2, z, w + 0.06 + grow, BODY + 0.06 + grow, color, a); }
   /** a thread, lying or standing */ lie(x0, x1, y, z, t, color, a = 1) { this._ink(1, (x0 + x1) / 2, y, z, Math.max(t, Math.abs(x1 - x0) + t), t, color, a); } stand(x, y0, y1, z, t, color, a = 1) { this._ink(1, x, (y0 + y1) / 2, z, t, Math.max(t, y1 - y0), color, a); }
   arrow(x, y, z, k, color, a) { const m = this.line, i = m.count; if (i >= m.instanceMatrix.count) return; m.count++; m.setMatrixAt(i, M.makeScale(k, k * 0.6, 1).setPosition(x, y, z)); m.geometry.attributes.aL.setXYZW(i, 1, 0.6, 2, a); CL.set(color); m.geometry.attributes.aC.setXYZ(i, CL.r, CL.g, CL.b); }
-  end() { for (const m of [...this.full, ...this.pale, this.line]) { m.visible = m.count > 0; if (!m.visible) continue; for (const a of [m.instanceMatrix, ...Object.values(m.geometry.attributes).filter(q => q.isInstancedBufferAttribute)]) { a.clearUpdateRanges(); a.addUpdateRange(0, m.count * a.itemSize); a.needsUpdate = true; } } }
-  dispose() { for (const m of [...this.full, ...this.pale, this.line]) { m.geometry.dispose(); m.material.dispose(); m.dispose(); } }
+  end() { for (const m of this.all) { m.visible = m.count > 0; if (!m.visible) continue; for (const a of [m.instanceMatrix, ...Object.values(m.geometry.attributes).filter(q => q.isInstancedBufferAttribute)]) { a.clearUpdateRanges(); a.addUpdateRange(0, m.count * a.itemSize); a.needsUpdate = true; } } }
+  dispose() { for (const m of this.all) { m.geometry.dispose(); m.material.dispose(); m.dispose(); } }
 }
 
 export class Yard {

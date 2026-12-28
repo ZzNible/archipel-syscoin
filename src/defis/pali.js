@@ -105,12 +105,12 @@ export const defi = {
     while (g.live) {
       const s = R.next(); g.fresh(); s.limit = limit(s); s.t = 0; s.over = false; s.A = R.a[ai ^= 1].set(s.a); s.B = R.b[bi ^= 1].set(s.b); if (s.kind === 'lock' && !frame) { frame = true; g.status('integration'); }
       if (s.first && s.kind !== 'pay' && !told[s.kind]) { told[s.kind] = 1; g.toast('w_' + s.kind); g.sfx('quest'); } const far = R.port ? V(0, 0, 0) : V(0, 0, 0); come(s.A, R.left, far.clone().set(-R.far, 0, 0), 0.22); come(s.B, R.right, far.clone().set(R.far, 0, 0), 0.26); g.sfx('page'); cur = s; const d = await Promise.race([g._p(ok => { s.done = ok; }), over]); if (d === 'end') return;
-      const { A, B } = s, at = R.out(B.position.clone().add(V(0, half * 0.4, 0.2))).toArray();
-      if (d === 'late') { if (s.ans === 'right') { g.miss('late', { at, cost: 1 }); await g.wait(0.5); } else g.sfx('drop'); off(B, -1); }
+      const { A, B } = s, at = R.out(B.position.clone().add(V(0, half * 0.4, 0.2))).toArray(), by = R.out(R.right.clone().add(V(1.16 * k, half * 1.06, 0.2))).toArray(); // the points sit on the free corner: the next sheet is read at once
+      if (d === 'late') { if (s.ans === 'right') { g.miss('late', { at, by, cost: 1 }); await g.wait(0.5); } else g.sfx('drop'); off(B, -1); }
       else if (d === s.ans) {
-        g.hit(grade(s), { at, base: s.kind === 'key' ? 90 : BASE, ring: 0 }); if (s.row != null) B.mark(s.row); if (d === 'right') { await sign(B); B.glad(1); g.sfx('lock'); await g.wait(0.09); off(B, 1); } else { g.sfx('whoosh', { d: 0.25 }); await g.wait(0.07); off(B, -1); }
+        g.hit(grade(s), { at, by, base: s.kind === 'key' ? 90 : BASE, ring: 0 }); if (s.row != null) B.mark(s.row); if (d === 'right') { await sign(B); B.glad(1); g.sfx('lock'); await g.wait(0.09); off(B, 1); } else { g.sfx('whoosh', { d: 0.25 }); await g.wait(0.07); off(B, -1); }
       } else { // the wrong answer is played out, slowly enough to be read
-        g.miss(d === 'right' ? s.why : 'r_ok', { at, cost: d === 'right' ? 3 : 2 }); A.mark(s.row); B.mark(s.row); if (d === 'right') { await sign(B); await g.wait(1.05); off(B, 1, 0.4); } else { A.glad(0.6); B.glad(0.6); await g.wait(1.05); A.glad(0); off(B, -1, 0.4); }
+        g.miss(d === 'right' ? s.why : 'r_ok', { at, by, cost: d === 'right' ? 3 : 2 }); A.mark(s.row); B.mark(s.row); if (d === 'right') { await sign(B); await g.wait(1.05); off(B, 1, 0.4); } else { A.glad(0.6); B.glad(0.6); await g.wait(1.05); A.glad(0); off(B, -1, 0.4); }
       }
       cur = null; await g.wait(0.08); off(A, -1, 0.2); await g.wait(0.05);
     }

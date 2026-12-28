@@ -40,16 +40,16 @@ export class Arena extends Ctx {
   /** a new situation is on the table: the message about the last one goes away. Call it at each new block, paper, fork... */
   fresh() { this.ui.unsay(); }
   _xy(at) { if (!at) return { x: innerWidth / 2, y: innerHeight * 0.36 }; const v = this.world(at).project(this.app.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (0.5 - v.y * 0.5) * innerHeight }; }
-  /** a good move. quality: 'good' | 'great' | 'perfect'; at: object or stage position; word: text key shown instead of the points */
-  hit(quality = 'good', { at = null, base = 100, word = null, quiet = false, ring = 1.6 } = {}) {
+  /** a good move. quality: 'good' | 'great' | 'perfect'; at: object or stage position; by: where the points are written, when what is at that place must stay readable; word: text key shown instead of the points */
+  hit(quality = 'good', { at = null, by = at, base = 100, word = null, quiet = false, ring = 1.6 } = {}) {
     if (!this.live) return 0; const p = Math.round(base * QUAL[quality] * this.mult / 10) * 10; this.points += p; this.combo++; this.hits++; this.row = 0; this.ui.unsay('bad'); if (quality === 'perfect') this.perfects++; this.top = Math.max(this.top, this.combo);
-    const { x, y } = this._xy(at); this.ui.pop(word ? this.t(word) : `+${p}`, { kind: quality, x, y }); this._show();
+    const { x, y } = this._xy(by); this.ui.pop(word ? this.t(word) : `+${p}`, { kind: quality, x, y }); this._show();
     if (!quiet) this.audio.play(quality === 'good' ? 'ring' : quality, { pitch: Math.min(12, this.combo) }); if (at) { this.burst(at, quality === 'perfect' ? PAL.lamp : PAL.good, quality === 'perfect' ? 26 : 12, { speed: quality === 'perfect' ? 5 : 3, life: 0.7 }); if (quality === 'perfect' && ring) this.ring(at, PAL.lamp, { size: ring, dur: 0.5 }); }
     if (this.combo && this.combo % 10 === 0) { this.app.post?.pulse?.(this.app.reduced ? 0.2 : 0.6); this.audio.play('combo'); } return p;
   }
   /** a wrong move: the streak is halved, a few seconds go (never more than LOST in one game), and the reason is said. It is kept for the result card */
-  miss(key, { at = null, cost = 3, vars } = {}) {
-    if (!this.live) return; cost = Math.max(0, Math.min(cost, LOST - this.lost)); this.lost += cost; this.misses++; this.row++; this.combo = Math.floor(this.combo / 2); this.left = Math.max(0, this.left - cost); this.audio.play('bad'); this.act(null, 'worry'); this.cam.shake(0.22); const { x, y } = this._xy(at); this.ui.pop(cost ? `−${this.num1(cost)} s` : '×', { kind: 'miss', x, y }); this._show();
+  miss(key, { at = null, by = at, cost = 3, vars } = {}) {
+    if (!this.live) return; cost = Math.max(0, Math.min(cost, LOST - this.lost)); this.lost += cost; this.misses++; this.row++; this.combo = Math.floor(this.combo / 2); this.left = Math.max(0, this.left - cost); this.audio.play('bad'); this.act(null, 'worry'); this.cam.shake(0.22); const { x, y } = this._xy(by); this.ui.pop(cost ? `−${this.num1(cost)} s` : '×', { kind: 'miss', x, y }); this._show();
     if (key) { const t = this.t(key, vars), w = this.wrong.get(key) || { n: 0 }; this.wrong.set(key, { t, n: w.n + 1, at: this.time }); this.ui.toast(t, 'bad'); }
   }
   /** neither good nor bad (being careful for nothing): no points, no seconds lost, the streak is halved, a quiet word */
