@@ -1,8 +1,8 @@
 // Forms of the small lands: hewn blocks, fluted columns, menhirs, an islet torn from the ground, hollow columns of tuff, a vault of ice with its icicles, crystals.
 import * as THREE from 'three';
 import { clamp, lerp, smooth, noise2, noise3, rng } from './core/noise.js';
-import { face, seen, carve, block, crease } from './world_rock.js';
-import { FINE } from './world_terrain.js';
+import { face, seen, block, crease } from './world_rock.js';
+import { FINE, carve } from './world_terrain.js';
 import { gemMat } from './lands_mat.js';
 
 const TAU = Math.PI * 2, V = (x, y, z) => new THREE.Vector3(x, y, z), pick = (a, b, c) => [a, b, c][FINE.level];

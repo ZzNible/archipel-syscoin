@@ -131,8 +131,10 @@ export function rawHeight(S, x, z, o) {
   return S.wild ? h : lerp(py - 0.05, h, smooth(S.plaza - 0.5, S.plaza + (S.blend || 7), r));
 }
 
+/** how deep in a crack of the cliffs a point stands, or null for an island without cracks */
+export const cleftOf = S => S.clefts ? (x, z) => { cleftAt(S, Math.atan2(x, z), hyp(x, z)); return cleftAt.k; } : null;
 /** samples the island once. Cells are `cell` metres wide, the grid is centred on the plaza. */
-export function sampleIsland(k, cell = 0.75) {
+export function* sampling(k, cell = 0.75) {
   const S = SHAPES[k] || ISLETS[k], ext = S.R * 1.42, N = Math.ceil(ext * 2 / cell) + 1, H = new Float32Array(N * N).fill(-10), way = new Float32Array(N * N), soft = new Uint8Array(N * N).fill(1), calm = new Uint8Array(N * N), top = S.roof ? new Float32Array(N * N).fill(-99) : null, raw = S.roof ? new Float32Array(N * N).fill(-10) : null, at = i => -ext + i * cell;
   const base = (x, z) => rawHeight(S, x, z); const dens = stats(S);
   const paths = (S.paths || []).map(p => { const q = dens(p.slice(1)), y = q.map(([x, z]) => Math.max(base(x, z), 0.5)), ys = y.map((_, i) => { let s = 0, c = 0; for (let j = -3; j <= 3; j++) if (y[i + j] != null) { s += y[i + j]; c++; } return s / c; }); return { w: p[0], q, y: ys, box: boxOf(q, 5.6) }; });
@@ -148,7 +150,7 @@ export function sampleIsland(k, cell = 0.75) {
     for (let k = 0; k < q.length; k++) { const X = q[k][0], Z = q[k][1], a = lo(X), b = hi(X), e = hi(Z); for (let j = lo(Z); j <= e; j++) { const dz = Z - at(j); for (let i = a, c = (j - j0) * w + a - i0; i <= b; i++, c++) { const dx = X - at(i), d = dx * dx + dz * dz; if (d < D[c]) { D[c] = d; K[c] = k; } } } }
     return (i, j) => { if (i < i0 || i > i1 || j < j0 || j > j1) return 1e9; const c = (j - j0) * w + i - i0; at0 = K[c]; return D[c]; };
   }, byPath = paths.map(p => nearest(p, 5.48)), byStream = streams.map(p => nearest(p, p.w + 3));
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  yield 'ways'; const row = j => { for (let i = 0; i < N; i++) {
     const x = at(i), z = at(j), r = hyp(x, z), id = j * N + i; if (r > ext) continue; let h = rawHeight(S, x, z);
     if ((S.wild || r > S.plaza - 1) && h > -3) {
       const cut = S.clefts ? cleftAt(S, Math.atan2(x, z), r) : 0; for (const p of pads) { const d = hyp(x - p.x, z - p.z) + cut; /* a crack goes up to the rim of the flat place */ if (d < p.r + 3) calm[id] = 1; if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
@@ -165,11 +167,12 @@ export function sampleIsland(k, cell = 0.75) {
     if (raw) raw[id] = h; if (gorge && !out4(gorge, x, z)) { const d = poly(x, z, S.canyon), u = polyU; if (d < cw + 4.11) { const w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (S.roof && d < w + 2.4) soft[id] = 0; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } } }
     if (r > S.R * 1.13 && h > -3) h = lerp(h, -3.2, smooth(S.R * 1.13, S.R * 1.3, r + noise2(x * 0.12, z * 0.12) * 1.5)); // sand banks sink before the end of the mesh
     H[id] = h;
-  }
+  } };
+  for (let j = 0; j < N; j++) { row(j); if (j % 10 === 9) yield 'grid'; }
   // the sea has polished everything: two passes of a small blur round every edge, except at the lip of the water and of the caves
   const T = new Float32Array(H.length), worn = new Int32Array(H.length); let n = 0; for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) if (soft[z * N + x] && hyp(at(x), at(z)) > (S.plaza || -1)) worn[n++] = z * N + x;
-  for (let q = 0; q < 2; q++) for (const [A, B, d] of [[H, T, 1], [T, H, N]]) { B.set(A); for (let k = 0; k < n; k++) { const i = worn[k]; B[i] = (A[i - d] + 2 * A[i] + A[i + d]) / 4; } }
-  return { S, k, ext, N, cell, H, way, top, raw, calm, paths, streams, pads, cleft: S.clefts ? (x, z) => { cleftAt(S, Math.atan2(x, z), hyp(x, z)); return cleftAt.k; } : null };
+  for (let q = 0; q < 2; q++) for (const [A, B, d] of [[H, T, 1], [T, H, N]]) { yield 'grid'; B.set(A); for (let k = 0; k < n; k++) { const i = worn[k]; B[i] = (A[i - d] + 2 * A[i] + A[i + d]) / 4; } }
+  return { S, k, ext, N, cell, H, way, top, raw, calm, paths, streams, pads, cleft: cleftOf(S) };
 }
 const bil = (A, G, x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= G.N - 1 || j >= G.N - 1) return -10; const a = u - i, b = v - j, k = j * G.N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.N] * (1 - a) + A[k + G.N + 1] * a) * b; };
 export const gridAt = (G, x, z) => bil(G.H, G, x, z);
