@@ -5,6 +5,7 @@ import { THREE, rng } from '../core/kit.js';
 import { stage } from '../core/stage.js';
 import { crew } from '../levels/set_pali.js';
 import { Padlock } from '../levels/pali_parts.js';
+import { unseen } from './unseen.js';
 import { desk, dish, Leaf, Seal, Stroke } from './pali_desk.js';
 
 const text = {
@@ -29,8 +30,6 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {}
 const T_MAX = 0.20, T_ADDR = 0.40, T_LOCK = 0.62;
 /** an answer counts once the sheet has landed; before READ nobody has compared anything, so it is never better than 'good' (in seconds). Then two shares of the time given */
 const LANDED = 0.28, READ = 0.55, PERFECT = 0.36, GREAT = 0.62, BASE = 60;
-/** how far under a padlock its slip of paper lies */
-const SLIP = -1.02;
 /** people, and the name that looks like theirs */
 const NAMES = [['Nova', 'Nora'], ['Orso', 'Orsa'], ['Maren', 'Karen'], ['Vega', 'Vera'], ['Zélie', 'Amélie'], ['Ida', 'Ada'], ['Noé', 'Zoé'], ['Ferro', 'Ferry']], SUMS = [12, 15, 18, 24, 25, 32, 36, 45, 48, 52, 64, 75, 85, 96, 120, 140, 180, 250], HEX = '0123456789ABCDEF';
 
@@ -60,25 +59,25 @@ function draw(g) {
   };
 }
 
-/** a sheet, or a padlock: what comes, is compared, and leaves. `mark` underlines a row in red. A padlock that asks for a signature brings a slip of paper with it */
+/** a sheet, or a padlock: what comes, is compared, and leaves. `mark` underlines a row in red. A padlock that asks for a signature brings a slip of paper with it: under it on a phone, beside it on a wide screen */
 class Card extends THREE.Group {
-  constructor(size, mine) { super(); this.k = size; this.mine = mine; this.sheet = new Leaf({ tint: mine ? '#cfdcf2' : '#fbf6ea', K: 300, rule: false, spot: 0 }); this.lock = new Padlock({ kind: 'print', seen: 1 }); this.lock.position.set(0, mine ? -0.06 : 0.10, 0.29); this.add(this.sheet, this.lock); if (!mine) { this.slip = new Leaf({ w: 1.90, h: 0.62, tint: '#fbf6ea', K: 60, rule: false, spot: 0 }); this.slip.position.y = SLIP; this.slip.print.position.set(0.62, 0, 0.05); this.add(this.slip); } this.visible = false; }
+  constructor(size, mine, port) { super(); this.at = port ? { x: 0, y: -1.02, w: 1.90 } : { x: 1.42, y: -0.12, w: 1.50 }; this.k = size; this.mine = mine; this.sheet = new Leaf({ tint: mine ? '#cfdcf2' : '#fbf6ea', K: 300, rule: false, spot: 0 }); this.lock = new Padlock({ kind: 'print', seen: 1 }); this.lock.position.set(0, mine ? -0.06 : 0.10, 0.29); this.add(this.sheet, this.lock); if (!mine) { this.slip = new Leaf({ w: this.at.w, h: 0.62, tint: '#fbf6ea', K: 60, rule: false, spot: 0 }); this.slip.position.set(this.at.x, this.at.y, 0); this.slip.print.position.set(this.at.w / 2 - 0.33, 0, 0.05); this.add(this.slip); } this.visible = false; }
   set(v) { this.isLock = typeof v === 'number'; this.sheet.visible = !this.isLock; this.lock.visible = this.isLock; if (this.slip) { this.slip.visible = this.isLock; this.slip.print.k(0); } if (this.isLock) { this.lock.draw(v).show(1); this.lock.turn.rotation.y = 0; } else { const three = v.length > 2, S = this.sheet; S.type = three ? 0.255 : 0.30; S.lead = three ? 0.325 : 0.375; S.write(v); S.bad(0, 0); S.ok(0); S.tear(0); S.fade(0); S.print.k(0); } this.rotation.set(0, 0, 0); this.scale.setScalar(this.k); return this; }
   mark(i, k = 1) { if (!this.isLock && i != null) this.sheet.bad(i, k); } glad(k) { if (this.isLock) this.lock.warm(k); else this.sheet.ok(k * 0.6); }
   /** the print of the seal is there */
   signed() { (this.isLock ? this.slip : this.sheet).print.k(0.93); }
   /** where the seal comes down */
-  get spot() { return (this.isLock ? V(0.62, SLIP, 0.04) : this.sheet.spot().setZ(0.04)).multiplyScalar(this.k).applyQuaternion(this.quaternion).add(this.position); }
+  get spot() { return (this.isLock ? V(this.at.x + this.at.w / 2 - 0.33, this.at.y, 0.04) : this.sheet.spot().setZ(0.04)).multiplyScalar(this.k).applyQuaternion(this.quaternion).add(this.position); }
   dispose() { this.sheet.dispose(); this.lock.dispose(); this.slip?.dispose(); }
 }
 
 export const defi = {
   id: 'pali', status: 'mainnet', statuses: ['mainnet', 'integration'], gesture: 'swipe', seconds: 75, medals: [4000, 10000, 15500], text,
   async setup(g) {
-    const S = g.S = stage(g), port = g.portrait, flat = !port && innerHeight < 480, cy = 2.9, TOP = 0.86, P = S.board({ at: [0, cy, 0], tall: 100, wide: 84 }), R = g.room = { P, port }; S.calm(); S.floor = TOP; { const c = g.cam.rig, v = c.sway; c.sway = 0.2; g.offs.push(() => { c.sway = v; }); } /* seen from above, the breath of the camera turns what one reads */ g.env.target = 0.36; crew(g, { hana: [-11.5, 0, -1.5, 0.9] });
+    const S = g.S = stage(g), port = g.portrait, flat = !port && innerHeight < 480, cy = 2.9, TOP = 0.86, P = S.board({ at: [0, cy, 0], tall: 100, wide: 84 }), R = g.room = { P, port }; S.calm(); S.floor = TOP; unseen(g, g.isle.landmark.group); { const c = g.cam.rig, v = c.sway; c.sway = 0.2; g.offs.push(() => { c.sway = v; }); } /* seen from above, the breath of the camera turns what one reads */ g.env.target = 0.36; crew(g, { hana: [-11.5, 0, -1.5, 0.9] });
     const bed = R.bed = S.add(new THREE.Group()); bed.rotation.x = -Math.PI / 2; bed.position.set(0, TOP, cy); bed.updateMatrix(); /** from the bed to the stage */ R.out = p => p.clone().applyMatrix4(bed.matrix); const T = S.add(port ? desk({ y: TOP, z: 0.95, w: 4.75, d: 7.7, tools: [[-0.95, 2.95, 1.45, 0.72]], petals: [[1.55, 2.3], [1.2, 3.1], [1.75, -3.3], [-1.6, -3.35], [0.75, 3.45]] }) : desk({ y: TOP, z: 0.35, w: 13.9, d: 6.7, tools: [[-3.4, 2.3, 1.45, 0.9]], petals: [[-5.7, 1.6], [-6.1, 2.4], [6.0, -2.4], [5.6, 2.6], [0.2, 2.7], [-0.1, -2.6]] })); g.offs.push(() => T.dispose()); g.messages('low'); /* below the sheets, never behind them */
     const w = P.m(port ? 318 : flat ? 470 : 430), k = R.k = w / 3.12; R.left = P([50, 17], flat ? [27, 36] : [29, 38]); R.right = P([50, 65], flat ? [73, 36] : [71, 38]); R.far = P.m(port ? 420 : 620); R.pr = P.m(port ? 15 : flat ? 20 : 19); const y = P([50, 104], flat ? [50, 78] : [50, 82]).y, dx = P.m(port ? 92 : 118); R.no = V(R.right.x - dx, y, 0.1); R.yes = V(R.right.x + dx, y, 0.1);
-    R.a = [0, 1].map(() => new Card(k, true)); R.b = [0, 1].map(() => new Card(k, false)); R.right.z = 0.006; const D = dish(R.pr); R.seal = new Seal(S, R.pr); R.home = V(R.right.x, y, 0); D.position.copy(R.home); R.rest = R.home.clone().setZ(0.095 * R.seal.s); R.seal.position.copy(R.rest); R.seal.rotation.z = 0.12; bed.add(...R.a, ...R.b, D, R.seal); g.offs.push(() => { [...R.a, ...R.b].forEach(c => c.dispose()); R.seal.dispose(); R.line.dispose(); });
+    R.a = [0, 1].map(() => new Card(k, true, port)); R.b = [0, 1].map(() => new Card(k, false, port)); R.right.z = 0.006; const D = dish(R.pr); R.seal = new Seal(S, R.pr); R.home = V(R.right.x, y, 0); D.position.copy(R.home); R.rest = R.home.clone().setZ(0.095 * R.seal.s); R.seal.position.copy(R.rest); R.seal.rotation.z = 0.12; bed.add(...R.a, ...R.b, D, R.seal); g.offs.push(() => { [...R.a, ...R.b].forEach(c => c.dispose()); R.seal.dispose(); R.line.dispose(); });
     R.line = new Stroke(); bed.add(R.line); R.line.visible = false; R.next = draw(g); const xy = g._xy; g._xy = at => { const p = xy.call(g, at), m = Math.min(130, innerWidth * 0.31); p.x = clamp(p.x, m, innerWidth - m); return p; };
     const hw = (port ? 350 : 1180) / 2 / (port ? 100 : 84), hh = (port ? 480 : 430) / 2 / (port ? 100 : 84); await S.frame([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => R.out(V(x * hw, cy + y * hh, 0))), { big: 9, pitch: port ? 1.42 : 1.36, dur: 1.6, area: port ? { y0: 0.125, y1: 0.80 } : flat ? { y0: 0.235, y1: 0.9 } : { y0: 0.13, y1: 0.86 } });
   },
@@ -93,7 +92,7 @@ export const defi = {
       const ptr = g.pointer, held = ptr.down && !g.app.input.active && g.live && !g.paused, dx = held ? (ptr.x - ptr.sx) / Math.min(70, innerWidth * 0.12) : 0; lean = damp(lean, clamp(dx, -1.1, 1.1), held ? 34 : 14, dt);
       if (!cur || !g.live || g.paused || cur.over) { R.line.visible = false; g.hint = { wait: true }; return; } cur.t += dt; let show = lean;
       if (cur.slow && cur.t > 1.5) { const q = ((cur.t - 1.5) % 1.7) / 1.7; show += (cur.ans === 'right' ? 1 : -1) * Math.sin(Math.min(1, q * 1.8) * Math.PI) * 0.55; if (cur.row != null) { cur.A.mark(cur.row); cur.B.mark(cur.row); } } // the first two: the sheet itself shows the way
-      const B = cur.B, h = R.right; if (cur.t > LANDED) { B.position.set(h.x + show * P.m(34), h.y + Math.sin(t * 1.7) * 0.004, h.z + Math.abs(show) * 0.05); B.rotation.z = -show * 0.09; } const left = clamp(1 - cur.t / cur.limit), L = R.line, wide = (B.isLock ? 0.95 : 2.05) * k; L.visible = left > 0.01; L.size(wide, 0.075 * k).k(left); L.rotation.z = B.rotation.z; L.position.set((B.isLock ? -0.72 : -1.56 + 0.24) * k, (B.isLock ? SLIP : -0.51) * k, 0.055 * k).applyQuaternion(B.quaternion).add(B.position); L.color(left < 0.3 ? '#c4182c' : '#1d50cf');
+      const B = cur.B, h = R.right; if (cur.t > LANDED) { B.position.set(h.x + show * P.m(34), h.y + Math.sin(t * 1.7) * 0.004, h.z + Math.abs(show) * 0.05); B.rotation.z = -show * 0.09; } const left = clamp(1 - cur.t / cur.limit), L = R.line, wide = (B.isLock ? B.at.w / 2 : 2.05) * k; L.visible = left > 0.01; L.size(wide, 0.075 * k).k(left); L.rotation.z = B.rotation.z; L.position.set((B.isLock ? B.at.x - B.at.w / 2 + 0.20 : -1.56 + 0.24) * k, (B.isLock ? B.at.y : -0.51) * k, 0.055 * k).applyQuaternion(B.quaternion).add(B.position); L.color(left < 0.3 ? '#c4182c' : '#1d50cf');
       if (cur.t >= cur.limit) { cur.over = true; cur.done('late'); return; } g.hint = { key: cur.ans, id: cur.id, in: Math.max(0, cur.think - cur.t), bad: { key: cur.bad } };
     });
     const over = g.until(() => !g.live).then(() => 'end'), grade = s => { const f = s.t / s.limit; return s.t < READ ? 'good' : f < PERFECT ? 'perfect' : f < GREAT ? 'great' : 'good'; }, limit = s => (s.slow ? 9 : s.first ? g.ramp(5.4, 2.9) * 1.5 : g.ramp(5.4, 2.9)) * ({ addr: 1.15, key: 0.9 }[s.kind] || 1) * (g.helping ? 1.4 : 1);
