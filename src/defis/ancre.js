@@ -61,7 +61,7 @@ export const defi = {
     const a = g.int(0, 1) + 4; sky.set({ ref: 100, cand: { h: 103, on: 'a' }, a: { tip: 100 + a }, b: null, age: 12 }, 0.5); g.btop = 100 + a; g.ref = 100; await g.wait(1.2);
   },
   async run(g) {
-    const sky = g.sky, P = g.pads, port = g.portrait, flat = !port && innerHeight < 480, spotA = sky.P([50, 105], [50, flat ? 108 : 115]), spotB = sky.P([50, 116], [50, flat ? 119 : 123.5]); /* the two words always come at the same place, under the chain: the figure, then the name of the case */ P.dim(1, 1); let n = 0, cur = null, t = 0, T = 3, busy = false, last = [], tags = [], told = false; const seen = new Set(), clear = () => { tags.forEach(x => x.remove()); tags = []; };
+    const sky = g.sky, P = g.pads, port = g.portrait, flat = !port && innerHeight < 480, spotA = sky.spotAt([50, 105], [50, flat ? 108 : 115]), spotB = sky.spotAt([50, 116], [50, flat ? 119 : 123.5]); /* the two words always come at the same place, under the chain: the figure, then the name of the case */ P.dim(1, 1); let n = 0, cur = null, t = 0, T = 3, busy = false, last = [], tags = [], told = false; const seen = new Set(), clear = () => { tags.forEach(x => x.remove()); tags = []; };
     // what comes next: first the plain cases with their name, then numbers and decoys, then things that change under your eyes, then a sprint
     const pick = () => {
       const k = g.k; if (n < 4) return ['ok', 'orphan', 'ok', 'rival'][n]; const sprint = g.left < 9.5; let bag;
