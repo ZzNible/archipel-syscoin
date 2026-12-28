@@ -1,6 +1,5 @@
 // "La course des branches": the next block carries our pearl. On the way it catches payments, and at every fork it goes on top of the branch that a node would keep.
 import { clamp, lerp } from '../core/noise.js';
-import { crew } from '../levels/set_fourches.js';
 import { Climb } from './fourches_climb.js';
 
 const text = {
@@ -57,7 +56,7 @@ export const defi = {
   id: 'fourches', status: 'mainnet', gesture: 'tap', seconds: SECONDS, medals: [1800, 7000, 11000], text,
   async setup(g) {
     // three wrong branches in a row: everything slows down until the next right one
-    const D = draw(g); let calm = 1; g.on(dt => { calm += ((g.helping ? 0.7 : 1) - calm) * Math.min(1, dt * 1.5); }); const base = () => (plan(g.elapsed) + Math.min(4, (g.mult - 1) * 1.9) * (g.app.reduced ? 0.6 : 1)) * calm; g.plan = D; g.messages('side'); crew(g); g.ride = new Climb(g, { ...D, speed: base });
+    const D = draw(g); let calm = 1; g.on(dt => { calm += ((g.helping ? 0.7 : 1) - calm) * Math.min(1, dt * 1.5); }); const base = () => (plan(g.elapsed) + Math.min(4, (g.mult - 1) * 1.9) * (g.app.reduced ? 0.6 : 1)) * calm; g.plan = D; g.messages('side'); g.ride = new Climb(g, { ...D, speed: base });
   },
   async run(g) {
     const ride = g.ride, { forks, pays } = g.plan; ride.go = true; g.sfx('go'); g.burst = () => {}; g.ring = () => {}; const at = ride.home;
