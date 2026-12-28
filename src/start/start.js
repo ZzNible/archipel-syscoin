@@ -101,7 +101,7 @@ const S = window.__start = {
   leave({ still = !!D.getElementById('title') } = {}) {
     return bye ||= (async () => { share = alive = 1; pull(); S.leaving = true; ui.inert = false; if (keys || media('(hover:hover)')) ui.querySelector('#card :is([data-af],.nx,.foot .btn),#chap .btn,#dlg .go')?.focus({ preventScroll: true }); /* what the game has opened behind could not take it */ box.classList.toggle('still', still); box.classList.add('bye'); const x = D.activeElement?.closest?.('#boot [data-x]')?.dataset.x; await wait(calm ? 60 : 930); box.remove(); S.gone = true; last.splice(0).forEach(f => f()); if (x) D.querySelector(`#title [data-x=${x}]`)?.focus({ preventScroll: true }); })();
   },
-  fail(k) { if (bye || kind) return; kind = has(W, k) ? k : 'code'; over = null; close(); mode = 'fail'; hello.classList.remove('out'); hello.inert = false; hello.append(cap); draw(); },
+  fail(k) { if (bye || kind) return; kind = has(W, k) ? k : 'code'; over = null; close(); if (k === 'lost') heard(); /* the game comes by itself if the card is given back */ mode = 'fail'; hello.classList.remove('out'); hello.inert = false; hello.append(cap); draw(); },
   run(f) { alive = 1; if (mode === 'doors') peek(one('[data-door]')); if (slow && mode === 'wait') patience(); if (slow && mode === 'place') draw(); /* the slow connection is behind us */ const start = () => { try { f(); } catch (e) { S.fail('crash'); throw e; } }; if (painted || S.gone || D.hidden) start(); else requestAnimationFrame(() => later(start, 0)); },
   /** the file of the game did not come: it is asked for again. A page kept by the browser may want a file that has been replaced since: the fresh page knows the new one */
   async miss(el) {

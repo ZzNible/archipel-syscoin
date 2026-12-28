@@ -15,6 +15,8 @@ html.night{color-scheme:dark;--ink:#f3f7ff;--ink2:#bccae6;--ink3:#98a8ca;--paper
 --blue:#5b96ff;--blue2:#9cc0ff;--bluebg:#1f3b78;--mint:#6be8c1;--mintbg:#0f4a40;--red:#ff98a1;--redbg:#5b1a2b;--orange:#ffb669;--orangebg:#533109;--violet:#c3b0ff;--violetbg:#33276e;
 --shadow:0 1px 2px #0003,0 14px 36px -16px #000a;--shadow2:0 1px 2px #0003,0 30px 70px -28px #000c}
 *{box-sizing:border-box;min-width:0}
+/* two fingers would magnify the whole page, and the sea would never let it shrink again */
+html{touch-action:pan-x pan-y}
 html,body{height:100%;margin:0;overflow:hidden;background:#bcd8f2;color:var(--ink);font:460 16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 html.night,html.night body{background:#0b1a38}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}

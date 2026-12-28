@@ -37,8 +37,11 @@ export function doors(W, s) {
 export const big = (t, tag = 'p') => { let a = t, two = ''; if (t.length > 12) for (let i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1)) if (Math.max(i, t.length - i - 1) < Math.max(a.length, two.length)) [a, two] = [t.slice(0, i), t.slice(i + 1)]; return `<${tag} class="hn" style="--n:${Math.max(a.length, two.length, 5)};--m:${t.length}"><span>${a}</span>${two ? ` <span>${two}</span>` : ''}</${tag}>`; };
 /** the name of the game, one sentence, two doors. next: the arrow. data-x is what the title of the game listens to */
 export const home = (W, s, next) => `${big(W.title, 'h1')}<p>${W.pitch}</p><div class="start" role="group" aria-label="${W.doors}">${doors(W, s).map((d, i) => `<button class="btn door${i ? ' alt' : ''}${d.name.length > 20 ? ' wordy' : ''}" data-x="${d.id === 'express' ? d.id : 'go'}" data-door="${d.id}"><span><b>${d.name}</b><small>${d.sub}</small></span>${next}</button>`).join('')}</div><small class="ft">${W.note}</small>`;
-/** letters larger than expected (some browsers enlarge them all): the name of the game never leaves the screen */
-export const fit = h => { if (!h) return; h.style.scale = ''; const k = h.clientWidth / h.scrollWidth; if (k < 0.99) { h.style.transformOrigin = '0 100%'; h.style.scale = k.toFixed(3); } };
+/** letters larger than expected (some browsers enlarge them all), or a very small window: the name of the game never leaves the screen, and does not go under the buttons of the corner */
+export const fit = h => {
+  if (!h) return; h.style.scale = ''; const g = document.createRange(); g.selectNodeContents(h); const a = g.getBoundingClientRect(), b = h.closest('#hello,#title')?.querySelector('.cap')?.getBoundingClientRect(), left = h.getBoundingClientRect().left, near = b && b.width && b.bottom > a.top && b.top < a.bottom && b.left > left;
+  const k = Math.max(0.55, (Math.min(left + h.clientWidth, near ? b.left - 10 : 1e5) - left) / Math.max(1, a.right - left)); if (k < 0.99) { h.style.transformOrigin = '0 100%'; h.style.scale = k.toFixed(3); }
+};
 /** the sound, which can be cut before anything has been heard. two: its pictures, on and off */
 export const noise = (W, on, two) => { const t = on ? W.sound : W.soundOff; return `<button data-x="sound" aria-label="${t}" data-tip="${t}">${two[on ? 0 : 1]}</button>`; };
 /** the button that changes the language: always at the far end, on the first screen as in the title */

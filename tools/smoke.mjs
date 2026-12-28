@@ -1,4 +1,4 @@
-// Opens the site exactly as it will be served (site/, made by tools/pages.mjs) and makes sure that nothing is broken: the first screen answers before the game is there, the title takes its place without a jump, both doors open, and every island and every challenge starts and is drawn, without an error and without calling another address.
+// Opens the site exactly as it will be served (site/, made by tools/pages.mjs) and makes sure that nothing is broken: the first screen answers before the game is there, the title takes its place without a jump, both doors open, the way back of a phone opens the pause, and every island and every challenge starts and is drawn, without an error and without calling another address.
 // node tools/smoke.mjs [title,door=voyage,door=express,express,forge,defi=forge,...]   Exit code 1 if anything fails.
 import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import { slot } from './slot.mjs'; import { WORDS, doors } from '../src/start/words.js'; await slot();
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
@@ -30,6 +30,7 @@ async function open(id, n) {
     if (idle) for (const [i, a] of (await seen(p, '#title')).entries()) { const e = L[i]; if (!e || a.t !== e.t || Math.max(Math.abs(a.x - e.x), Math.abs(a.y - e.y), Math.abs(a.w - e.w), Math.abs(a.h - e.h)) > 1.5) errs.push(`the title does not take the place of the first screen: ${JSON.stringify([e, a])}`); }
     if (door && new URL(p.url()).pathname !== base + (xp ? 'express/' : '')) errs.push('the address in the bar is ' + p.url()); if (door === 'voyage' && !await p.evaluate("JSON.parse(localStorage.getItem('archipel-syscoin-v1')).seenIntro")) errs.push('the voyage has begun and nothing is kept');
     const t = await p.evaluate('__game.time'); await Promise.race([broken, p.waitForFunction(t => window.__lastError || window.__game.time > t + 1.2, t, { timeout: 90000 })]); // a few moments of play, really drawn
+    if (door === 'express') { await p.evaluate('setTimeout(() => history.back(), 0)'); await p.waitForFunction("document.querySelector('#card[data-pause]')", null, { timeout: 15000 }).catch(() => errs.push('the way back leaves the game: it should open the pause')); }
     await p.evaluate("document.head.insertAdjacentHTML('beforeend','<style>html,body,#view{background:#000!important}body>:not(#view){display:none!important}</style>')"); v = await spread(p, await p.screenshot({ timeout: 60000 })); if (v < 6) errs.push(`the picture is almost one flat color (${v.toFixed(1)})`);
     const e = await p.evaluate('window.__lastError'); if (e) errs.push(e);
   } catch (e) { errs.push(String(e.message || e)); }

@@ -18,7 +18,7 @@ export function watch(app) {
   const r = app.renderer, dom = r.domElement; let veil = null; app.losses = 0;
   const cover = () => { if (veil || !app.ui) return; const L = WORDS[app.lang] || WORDS.fr; veil = document.createElement('div'); veil.className = 'card mid quiet'; veil.id = 'lost'; veil.innerHTML = `<div class="sheet" role="alertdialog" aria-label="${L.lost}"><h2>${L.lost}</h2><p>${L.lostText}</p><div class="foot"><button class="btn line">${L.reload}</button></div></div>`; veil.querySelector('button').onclick = () => location.reload(); app.ui.el.append(veil); };
   dom.addEventListener('webglcontextlost', () => {
-    app.lost = true; app.losses++; if (app.clock) { app.save(); cover(); } const S = app.first; if (S && !S.gone) setTimeout(() => { if (app.lost && !S.gone) S.fail('lost'); }, 6000); // the first screen still stands in front of everything: it says so itself
+    app.lost = true; app.losses++; if (app.clock) { app.save(); cover(); } const S = app.first, look = n => setTimeout(() => { if (!app.lost || S.gone) return; if (n) look(document.hidden ? n : n - 1); else S.fail('lost'); }, 1000); if (S && !S.gone) look(5); // the first screen still stands in front of everything: it says so itself, after six seconds that somebody has really seen
   });
   dom.addEventListener('webglcontextrestored', () => setTimeout(() => {
     if (r.getContext().isContextLost()) return; // gone again
