@@ -1,5 +1,5 @@
 // The relief of an island, in numbers only: the grid of its heights, its ground with the crust of its cliffs, the roof of its cave.
-// Nothing here knows how to draw, so that another thread can do this work while the first pictures are shown (relief_worker.js). world_terrain.js makes meshes of it.
+// Nothing here knows how to draw, so that another thread can do this work while the first pictures are shown (relief_worker.js, world_quarry.js). world_terrain.js makes meshes of it.
 import { clamp, lerp, smooth, noise2, noise3 } from './core/noise.js';
 import { SHAPES, sampling, gridAt, wayAt, cleftOf, ISLETS } from './world_shape.js';
 import { face, seen, creasing, crusting, falling, baring, bareAt, leanAt } from './world_rock.js';

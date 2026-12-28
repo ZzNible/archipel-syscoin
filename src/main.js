@@ -12,7 +12,9 @@ import { Input } from './core/input.js';
 import { Interface } from './core/ui.js';
 import { Rig, Ctx, ABORT } from './core/flow.js';
 import { PAL } from './core/kit.js';
-import { buildWorld, ORDER } from './world.js';
+import { frameWorld, landsOf, levelOf, ORDER } from './world.js';
+import { Works } from './core/works.js';
+import { Quarry } from './world_quarry.js';
 import { LightChain, Ray } from './flight_thread.js';
 import { LEVELS } from './levels/index.js';
 import { UI } from './content/ui.js';
@@ -41,23 +43,62 @@ const store = new Store({ isles: ORDER, langs: Object.keys(UI), levels: Object.k
 
 class App {
   constructor() {
-    this.steps = []; const s = store.open(), url = new URLSearchParams(location.search); this.test = url.has('test'); this.touch = matchMedia('(pointer:coarse)').matches; this.reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const s = store.open(), url = new URLSearchParams(location.search); this.test = url.has('test'); /** robots wait for the whole world; ?real=1 starts the game for them as it does for a player */ this.robot = this.test && !url.has('real'); this.touch = matchMedia('(pointer:coarse)').matches; this.reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
     this.progress = { stars: s.stars, seenIntro: s.seenIntro, shards: s.shards, v2: s.v2, born: s.born }; this.lang = url.get('lang') || s.lang || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); if (!Object.hasOwn(UI, this.lang)) this.lang = 'fr'; document.documentElement.lang = this.lang; document.title = UI[this.lang].title;
     this.manual = !!s.manual; this.measured = s.sharp !== undefined; this.sharp = s.sharp ?? (this.touch && (navigator.deviceMemory ? navigator.deviceMemory >= 8 && navigator.hardwareConcurrency >= 8 : devicePixelRatio >= 3) ? 0.5 : 0); /* a guess for strong phones, so that the first picture is already fine: adapt() measures, and has the last word */ this.quality = url.get('q') || s.quality || (this.touch || innerWidth < 800 ? 'medium' : 'high'); if (!Object.hasOwn(Q, this.quality)) this.quality = 'high'; this.levels = LEVELS; this.order = ORDER; this.mode = 'title'; this.time = 0;
     /** extra games: { id: { start(app, opts), update(dt, t, helm), stop(), own } }. own: the game has the whole screen and its own camera (app.mode is then 'play') */ this.modes = {}; this.game = null; this.defis = DEFIS; /** opened inside another page: ?embed=1 */ this.embed = url.has('embed') && url.get('embed') !== '0'; if (this.embed) document.documentElement.classList.add('embed'); /** robots that only check the rules draw nothing */ this.noRender = this.blind = this.test && url.has('nr');
   }
+  /**
+   * The start. Everything that has to be made is a work (core/works.js), played in small pieces behind the first screen (window.__start, see start/first.js), which is there before this code and asks where to go.
+   * The first living picture comes as soon as the place one goes to stands. The rest of the archipelago is made behind the morning mist, which opens when nothing is missing any more.
+   */
   async init() {
-    const boot = document.getElementById('boot'), bar = boot.querySelector('b'); if (location.hash !== '#express') document.getElementById('boot-t').textContent = UI[this.lang].loading; /* the short version has said its own words */ const mark = k => this.steps.push([k, Math.round(performance.now())]), step = async k => { mark(k); bar.style.width = k + '%'; await new Promise(r => setTimeout(r, 16)); };
-    const q = Q[this.quality]; let r; try { r = new THREE.WebGLRenderer({ antialias: !q.post, powerPreference: 'high-performance' }); } catch { const at = location.href.split('?')[0].split('#')[0] + (location.hash || ''); document.querySelector('.boot-in').innerHTML = `<p style="max-width:34ch">${UI[this.lang].nowebgl}</p>${/^https?:/.test(at) ? '<a target="_blank" rel="noopener"></a>' : ''}`; const link = document.querySelector('.boot-in a'); if (link) { link.href = at; link.textContent = at.replace(/^https?:\/\//, ''); } return; } // the address, ready to be opened in another browser
-    this.renderer = r; document.getElementById('view').append(r.domElement); r.shadowMap.enabled = true; /* the key light decides, so that a better quality chosen later brings the shadows back */ r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; const brushes = prepareMatter(r); await step(25);
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 2400); this.env = new Env(this.scene); this.env.key.shadow.mapSize.set(q.sh, q.sh); this.env.key.castShadow = q.shadow; this.sky = makeSky(); this.scene.add(this.sky); await step(40);
-    this.world = buildWorld(this.scene, { veg: q.veg }); await step(56); await brushes; await step(62); this.sea = new Sea(r, this.env, this.world.depthTex, this.world.extent); this.sea.enabled = q.refl > 0; this.sea.scale = q.refl || 0.3; this.scene.add(this.sea.mesh); mark('sea');
-    this.fx = new FX(this.scene); this.audio = new AudioKit(); this.audio.on = store.get().sound !== false; this.chain = new LightChain(this.scene); mark('small things'); this.post = new Post(r, this.scene, this.camera); this.post.on = q.post; this.rig = new Rig(this); mark('lens'); this.ui = new Interface(this); this.express = new Express(this); mark('interface'); this.input = new Input(r.domElement, this); this.player = new Player(this.scene, this.fx); mark('boat'); this.shardList = CX['SHARDS'] || []; this.ambient = new Ambient(this); this.ambient.setShards(this.shardList, this.progress.shards); mark('ambient');
-    for (const k of ORDER) { const I = this.world.isles[k], L = LEVELS[k]; try { const lm = L.landmark?.(I, this) || {}; I.landmark = lm; if (lm.group) { I.stage.add(lm.group); this.world.far.watch(lm.group, { x: I.pos.x, z: I.pos.z, r: 16 }); } lm.setLit?.(this.progress.stars[k] ? 1 : 0); } catch (e) { console.error('landmark', k, e); I.landmark = {}; } mark(k); }
-    this.ray = new Ray(this.scene); this.noMirror = [this.fx.pts, this.ambient.sg]; this.world.group.traverse(o => { if (o.userData.veg === 'tuft') this.noMirror.push(o); }); /* too small to be seen in the water */ await step(80);
-    this.story = new Story(this); mark('story'); new Flight(this, await WONDERS); mark('flight'); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); this.ui.applySettings(); /* the flight follows the settings from now on */ addEventListener('resize', () => this.resize()); this.resize(); addEventListener('visibilitychange', () => { if (document.hidden) this.audio.sleep(); else { this.audio.wake(); this.clock = performance.now(); this._ad = null; } }); for (const n of ['pointerdown', 'click', 'keydown']) addEventListener(n, () => { if (this.audio.ctx || this.mode !== 'title') this.audio.start(); }, true); // browsers only allow sound after a gesture
-    mark('modes'); this.env.target = this.titleLight(); this.env.apply(this.env.target); mark('sky'); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k]), true); this.refreshMarks(); this.ui.refresh(); if (!this.straight(location.hash)) this.ui.title(); mark('title'); try { await document.fonts.ready; } catch { /* old browser */ } mark('fonts'); this.lamps = new Lamps(this.scene); guard(this, store); this.env.update(0, this.player.pos); this.warm(); await step(100); await Promise.race([known, new Promise(ok => setTimeout(ok, 4000))]); store.fine();
-    this.clock = performance.now(); mark('ready'); r.setAnimationLoop(() => this.loop()); setTimeout(() => boot.classList.add('off'), 120); setTimeout(() => boot.remove(), 1500);
+    const S = this.first = window.__start || null, level = levelOf(Q[this.quality]), W = this.works = new Works({ now: this.robot }), all = pre => ORDER.map(k => pre + k);
+    if (!this.card()) return void this.refused('webgl');
+    this.quarry = this.robot ? null : new Quarry(level, landsOf(level, this.near(S?.door)));
+    W.add('frame', () => this.frame(), 12); W.add('heights', () => this.world.heights(), 4, ['frame']); W.add('ways', () => this.ways(), 4, ['heights']);
+    for (const k of ORDER) { W.add('relief:' + k, () => this.world.relief(k), 2, ['frame']); W.add('isle:' + k, () => this.isle(k), 6, ['relief:' + k, 'ways']); }
+    W.add('far', () => this.world.distance(), 1, ['frame']); W.add('open', () => this.world.open(), 6, all('isle:')); W.add('life', () => this.world.life(), 2, ['open']); W.add('whole', () => this.complete(), 2, ['far', 'life']);
+    if (this.robot) { await W.empty(); return this.live(); }
+    await W.need('frame', 'heights', 'ways'); this.live(); await W.empty();
+  }
+  /** the islands that the first living picture needs, for each door of the first screen */
+  near(door) { const [w, k] = String(door || '').split(':'), last = [...ORDER].reverse().find(q => this.progress.stars[q]); return w === 'express' ? ['forge', 'phares'] : w === 'isle' && Object.hasOwn(LEVELS, k) ? [k] : w === 'defi' ? [linkOf(location.hash.slice(1), DEFIS)?.id || 'forge'] : [...new Set([this.nextKey(), last || 'forge'])]; }
+  /** the graphics card. false: this browser has none to give */
+  card() {
+    const q = Q[this.quality]; let r; try { r = new THREE.WebGLRenderer({ antialias: !q.post, powerPreference: 'high-performance' }); } catch { return false; }
+    this.renderer = r; document.getElementById('view').append(r.domElement); r.shadowMap.enabled = true; /* the key light decides, so that a better quality chosen later brings the shadows back */ r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; return true;
+  }
+  /** nothing can be shown: the page says so, and gives the address, ready to be opened in another browser */
+  refused(kind) {
+    if (this.first?.fail) return this.first.fail(kind); const at = location.href.split('?')[0].split('#')[0] + (location.hash || ''); document.querySelector('.boot-in').innerHTML = `<p style="max-width:34ch">${UI[this.lang].nowebgl}</p>${/^https?:/.test(at) ? '<a target="_blank" rel="noopener"></a>' : ''}`; const link = document.querySelector('.boot-in a'); if (link) { link.href = at; link.textContent = at.replace(/^https?:\/\//, ''); }
+  }
+  /** what every picture needs: the light, the sky, the sea, the sound, the screens, the boat, and eight empty places */
+  *frame() {
+    const r = this.renderer, q = Q[this.quality], brushes = prepareMatter(r); yield 'sky';
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 2400); this.env = new Env(this.scene); this.env.key.shadow.mapSize.set(q.sh, q.sh); this.env.key.castShadow = q.shadow; this.sky = makeSky(); this.scene.add(this.sky); yield 'places';
+    this.world = frameWorld(this.scene, { veg: q.veg }, this.quarry); this.world.whenGrown = () => this.grown(); yield brushes; yield 'sea'; this.sea = new Sea(r, this.env, this.world.depthTex, this.world.extent); this.sea.enabled = q.refl > 0; this.sea.scale = q.refl || 0.3; this.scene.add(this.sea.mesh); yield 'sound';
+    this.fx = new FX(this.scene); this.audio = new AudioKit(); this.audio.on = store.get().sound !== false; yield 'lens'; this.post = new Post(r, this.scene, this.camera); this.post.on = q.post; this.rig = new Rig(this); yield 'screens'; this.ui = new Interface(this); this.express = new Express(this); this.input = new Input(r.domElement, this); yield 'boat';
+    this.player = new Player(this.scene, this.fx); yield 'ambient'; this.ambient = new Ambient(this); this.lamps = new Lamps(this.scene); this.grown();
+  }
+  /** what has to know how high the ground is: the road of light, the flight and its games, the story */
+  *ways() {
+    this.chain = new LightChain(this.scene); yield 'drops'; this.shardList = CX['SHARDS'] || []; this.ambient.setShards(this.shardList, this.progress.shards); this.ray = new Ray(this.scene); yield 'story'; this.story = new Story(this); const W = yield WONDERS; yield 'flight'; new Flight(this, W); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); yield 'end';
+    this.ui.applySettings(); /* the flight follows the settings from now on */ this.env.target = this.titleLight(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k]), true); this.refreshMarks(); this.ui.refresh(); guard(this, store);
+  }
+  /** an island with everything that stands on it. Its monument comes with its lamp: lit when the chapter has been played */
+  *isle(k) {
+    const I = this.world.isles[k], L = LEVELS[k]; yield* this.world.furnish(k); yield 'monument'; try { const made = L.landmark?.(I, this), lm = (typeof made?.next === 'function' ? yield* made : made) || {}; I.landmark = lm; if (lm.group) { I.stage.add(lm.group); this.world.far.watch(lm.group, { x: I.pos.x, z: I.pos.z, r: 16 }); } lm.setLit?.(this.progress.stars[k] ? 1 : 0); } catch (e) { console.error('landmark', k, e); I.landmark = {}; }
+  }
+  /** something new stands: what is too small to be seen in the water is looked for again */
+  grown() { const L = this.noMirror ||= []; L.length = 0; L.push(this.fx.pts); if (this.ambient) L.push(this.ambient.sg); this.world.group.traverse(o => { if (o.userData.veg === 'tuft') L.push(o); }); this.player?.solids?.more?.(); }
+  /** nothing is missing any more */
+  complete() { this.grown(); this.whole = true; }
+  /** the pictures begin */
+  async live() {
+    addEventListener('resize', () => this.resize()); this.resize(); addEventListener('visibilitychange', () => { if (document.hidden) this.audio.sleep(); else { this.audio.wake(); this.clock = performance.now(); this._ad = null; } }); for (const n of ['pointerdown', 'click', 'keydown']) addEventListener(n, () => { if (this.audio.ctx || this.mode !== 'title') this.audio.start(); }, true); // browsers only allow sound after a gesture
+    const boot = document.getElementById('boot'); if (!this.straight(location.hash)) this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } this.env.update(0, this.player.pos); this.warm(); await Promise.race([known, new Promise(ok => setTimeout(ok, 4000))]); store.fine();
+    this.clock = performance.now(); this.renderer.setAnimationLoop(() => this.loop()); setTimeout(() => boot?.classList.add('off'), 120); setTimeout(() => boot?.remove(), 1500);
     // when the page is replaced by a newer version while someone plays, the voyage resumes where it was
     const hot = window.claude?.hot, resume = d => { try { this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data);
     addEventListener('popstate', e => this.backed(e)); addEventListener('hashchange', () => { if (performance.now() - (this.back ?? -1e4) < 500) return void this.dropHash(); /* the way back, not a new address */ const k = location.hash.slice(1), d = linkOf(k, DEFIS); if (k === 'express') { if (!this.express.on) this.express.start(); } else if (d) { this.ui.closeCard(true); this.startDefi(d.id, d); } else if (d === false) this.badLink(); else if (Object.hasOwn(LEVELS, k) && (this.level?.id !== k || this.ctx?.defi || this.ctx?.xp)) { this.ui.closeCard(true); this.ui.hideTitle(); this.goTo(k, true); } });

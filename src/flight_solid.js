@@ -2,12 +2,14 @@
 import { THREE } from './core/kit.js';
 const S = 1.6, key = (i, j, k) => (i + 512) * 1048576 + (k + 512) * 1024 + (j + 64);
 export class Solids {
-  constructor(world) { this.w = world; this.cells = new Map(); this.todo = null; this.v = new THREE.Vector3(); }
+  constructor(world) { this.w = world; this.cells = new Map(); this.todo = null; this.seen = new WeakSet(); this.v = new THREE.Vector3(); }
+  /** new things stand: they are looked at with the next images */
+  more() { if (this.todo) this.scan(this.todo); }
   /** list of the meshes worth it: solid, opaque, not a carpet of instances, not the scenery of the horizon */
-  scan() {
-    this.todo = []; const box = new THREE.Box3(), size = new THREE.Vector3(), add = (o, isle) => o.traverse(m => {
+  scan(todo = []) {
+    this.todo = todo; const box = new THREE.Box3(), size = new THREE.Vector3(), add = (o, isle) => o.traverse(m => {
       if (!m.isMesh || m.isInstancedMesh || !m.geometry?.attributes.position || m.userData.noPick || m.userData.ghost) return; const M = m.material; if (!M || Array.isArray(M) || M.isShaderMaterial || M.transparent || M.blending === THREE.AdditiveBlending) return;
-      m.geometry.computeBoundingBox(); box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.getSize(size); if (Math.max(size.x, size.z) > 90 || size.y < 1.2) return; this.todo.push({ m, i: 0, isle });
+      if (this.seen.has(m)) return; this.seen.add(m); m.geometry.computeBoundingBox(); box.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); box.getSize(size); if (Math.max(size.x, size.z) > 90 || size.y < 1.2) return; this.todo.push({ m, i: 0, isle });
     });
     this.w.group.updateMatrixWorld(true); for (const I of Object.values(this.w.isles)) if (I.landmark?.group) add(I.landmark.group, I); for (const g of this.w.group.children) if (!Object.values(this.w.isles).some(I => I.group === g)) add(g, null); const x = this.w.wonders?.group || this.w.wondersGroup; if (x?.isObject3D) add(x, null);
   }

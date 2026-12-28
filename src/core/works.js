@@ -1,7 +1,7 @@
 // Long work in small pieces. What takes long is written as a generator (function*) that says `yield` wherever it can be left for a moment.
 // The pieces are played one after the other and the page answers in between: a finger on a button never waits for the world to be finished.
 //   const W = new Works(); W.add('isle:forge', function* () { ... yield; ... return value; }, 30); await W.need('isle:forge');
-// `yield 'name'` names the next piece, for whoever looks for the longest one (log). `yield promise` puts a work aside until the promise is kept (shaders that the graphics card is making, for instance): the next work goes on meanwhile.
+// `yield 'name'` names the next piece, for whoever looks for the longest one (log). `yield promise` puts a work aside until the promise is kept (shaders that the graphics card is making, for instance) and gives it what was promised: the next work goes on meanwhile.
 
 /** plays a work to its end, at once; what it waits for is not waited for: only for works that never yield a promise */
 export const drain = g => { if (!g || typeof g.next !== 'function') return g; for (;;) { const r = g.next(); if (r.done) return r.value; } };
@@ -27,8 +27,8 @@ export class Works {
   hold() { this.held++; } free() { this.held = Math.max(0, this.held - 1); this.go(); }
   /** one piece of the first work. Returns false when there is nothing left */
   piece() {
-    const w = this.list.find(w => !w.wait && w.after.every(i => this.has(i))); if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next() : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
-    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = () => { w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(); }); } return true;
+    const w = this.list.find(w => !w.wait && w.after.every(i => this.has(i))); if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
+    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else w.back = undefined; return true;
   }
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
