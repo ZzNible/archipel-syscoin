@@ -3,8 +3,8 @@ import { THREE, glow } from '../core/kit.js';
 import { uniforms, patch, SKY_GLSL } from '../core/env.js';
 import { sweep } from '../core/sculpt.js';
 import { MINT, once, C, V, Thread, PRINT_GLSL } from '../core/stage_base.js';
-import { soft, lampCase, lampGlass, lampMat } from '../core/stage_pieces.js';
-import { tool } from '../core/stage_craft.js';
+import { soft, lampMat } from '../core/stage_pieces.js';
+import { tool, piece, together } from '../core/stage_craft.js';
 import { Links, Lock, steel, join } from '../core/stage_metal.js';
 
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -13,12 +13,15 @@ const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)
 const RINGS = [26, 33, 40, 47, 53, 60, 67, 74];
 /** every place [x, y, z, ring, turn], from the centre outwards, and on each ring from the front to the back. r0, r1 = the first and the last ring, in metres */
 export const places = (r0, r1) => { const L = []; RINGS.forEach((n, i) => { const r = r0 + (r1 - r0) * i / 7, Q = []; for (let j = 0; j < n; j++) { const a = j / n * TAU, w = Math.atan2(Math.sin(a), Math.cos(a)); Q.push([Math.sin(a) * r, 0, Math.cos(a) * r, i, Math.abs(w) + (w < 0 ? 1e-4 : 0)]); } L.push(...Q.sort((a, b) => a[4] - b[4])); }); return L; };
+// a lantern of the crowd is a few pixels high: a foot, three bars and a roof of brass around the glass, sixty-six triangles in all
+const tinyCase = () => once('ph-tiny', () => { const t = (a, b, h, y, n = 6) => new THREE.CylinderGeometry(a, b, h, n, 1, true).translate(0, y, 0); return together(...[t(0.20, 0.272, 0.13, 0.065), t(0.246, 0.23, 0.04, 0.70), t(0.03, 0.246, 0.18, 0.81), ...[0, 1, 2].map(i => t(0.018, 0.018, 0.6, 0.41, 3).translate(0, 0, 0.222).rotateY(i / 3 * TAU + 0.5))].map(g => piece(g, 'brass'))); });
+const tinyGlass = () => once('ph-tinyg', () => new THREE.CylinderGeometry(0.19, 0.19, 0.58, 6, 1, true).translate(0, 0.41, 0));
 /** 400 lanterns in three draws: the brass and the glass of the lantern of the kit, in their simplest form, and the light around those that are lit */
 export class Crowd extends THREE.Group {
   constructor(list, { size = 0.42, low = false } = {}) {
     super(); this.list = list; this.size = size; const n = this.n = list.length; this.mg = lampMat();
     this.mh = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uCol: { value: C(MINT) }, uK: { value: 0.5 } }, vertexShader: 'attribute float aK; varying float vK; varying vec2 vP; void main(){ vK = aK; vP = position.xy; vec4 m = modelViewMatrix*instanceMatrix*vec4(0.0, 0.42, 0.0, 1.0); m.xy += position.xy*length(instanceMatrix[1].xyz)*length(modelMatrix[1].xyz)*1.05; gl_Position = aK < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix*m; }', fragmentShader: 'uniform vec3 uCol; uniform float uK; varying float vK; varying vec2 vP; void main(){ float r = length(vP), a = pow(max(1.0 - r, 0.0), 2.2)*vK*uK; if (a < 0.004) discard; gl_FragColor = vec4(uCol, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-    const quad = once('ph-quad', () => new THREE.PlaneGeometry(2, 2)).clone(); this.aK = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); quad.setAttribute('aK', this.aK); this.parts = [[lampCase(0), tool()], [lampGlass(0), this.mg], [quad, this.mh]].map(([g, m]) => { const q = new THREE.InstancedMesh(g, m, n); q.frustumCulled = false; q.raycast = () => {}; this.add(q); return q; }); this.parts[0].castShadow = this.parts[1].castShadow = !low; this.parts[2].renderOrder = 3;
+    const quad = once('ph-quad', () => new THREE.PlaneGeometry(2, 2)).clone(); this.aK = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); quad.setAttribute('aK', this.aK); this.parts = [[tinyCase(), tool()], [tinyGlass(), this.mg], [quad, this.mh]].map(([g, m]) => { const q = new THREE.InstancedMesh(g, m, n); q.frustumCulled = false; q.raycast = () => {}; this.add(q); return q; }); this.parts[0].castShadow = this.parts[1].castShadow = !low; this.parts[2].renderOrder = 3;
     this.off = C('#c3ccda'); this.on = C(MINT); this.up = new Float32Array(n).fill(1); this._m = new THREE.Matrix4(); this._c = new THREE.Color(); for (let i = 0; i < n; i++) this.light(i, 0); this.place();
   }
   /** light of lantern i, 0..1 */
