@@ -39,7 +39,7 @@ html.night #boot{background:radial-gradient(46vmax 20vmax at 74% 57%,#7f9be066,#
  #title .start{display:flex;flex-wrap:wrap;align-items:center;gap:10px}#title .btn{padding:14px 30px}#title .alt{min-height:58px;padding:14px 20px}#title .ft{margin-top:16px;text-align:left}
 }
 /* on a screen wider than it is high the words leave one side free: the veil comes from their corner, as wide as their letters are high */
-@media (min-aspect-ratio:5/4){#title .lk:before{display:none}#title,#xt{background:radial-gradient(max(118%,210vh) 132% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.88) 30%,rgb(var(--sc)/.46) 48%,rgb(var(--sc)/0) 66%)}}
+@media (min-aspect-ratio:5/4){#title .lk:before{display:none}#title,#xt{background:radial-gradient(max(118vw,210vh) 132% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.88) 30%,rgb(var(--sc)/.46) 48%,rgb(var(--sc)/0) 66%)}}
 @media (max-height:480px){#title .lk:before{display:none}#title,#xt{background:radial-gradient(150% 190% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.9) 32%,rgb(var(--sc)/.5) 50%,rgb(var(--sc)/0) 68%)}.hero{--under:calc(112px*var(--ts));padding-top:calc(12px + var(--st))}.hn{font-size:min(9vw,60px)}.hn span{display:inline}.hero p:not(.hn){font-size:var(--t2);margin-top:.6em}#title .start{margin-top:14px}#title .btn,#title .alt{min-height:50px}#title .ft{margin-top:8px}}
 @media (max-height:700px) and (max-width:720px){.hn{font-size:min(calc((100vw - 48px)/var(--n)/.56),15.4vw)}.hero p:not(.hn){font-size:var(--t2)}#title .start{margin-top:16px}#title .btn{min-height:54px}#title .alt{min-height:46px}}
 
