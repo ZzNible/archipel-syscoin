@@ -8,7 +8,9 @@ import { patch, uniforms, SKY_GLSL, HAZE_GLSL } from './core/env.js';
 import { matter, MATTER_GLSL } from './core/matter.js';
 import { clamp, damp, lerp, smooth } from './core/noise.js';
 import { track } from './core/lamps.js';
-import { sitter } from './core/people.js';
+import { sitter, later } from './core/people.js';
+import { coarse } from './core/far.js';
+import { current } from './core/quality.js';
 import { birdGeo, flyMat } from './life_shapes.js';
 import { V3, C, TAU, span, fine, N, Form, boatMat, hullGeo, skin, BEND, DRY, MAST, HORSE, BOW, FLOOR, Z0, BRASS, OAK, ROPE } from './flight_hull.js';
 import { ribsGeo, silkGeo, silkMat, TIP } from './flight_wings.js';
@@ -181,6 +183,8 @@ export function skiff() {
 /** Nova at the helm: the same person as in the lessons, so that she can also turn her head and talk when the boat waits at the quay */
 function pilot() {
   const g = new THREE.Group(), me = sitter('nova'), S = { lean: 0, turn: 0 }; me.scale.setScalar(0.72); g.add(me);
+  // the chase camera never comes near: the same body with its points melted by the centimeter, once the game runs. The portrait keeps the fine one
+  later(() => me.traverse(m => { if (!m.isSkinnedMesh) return; const q = coarse(m.geometry, current().veg >= 1 ? 0.014 : 0.022); if (q) { q.userData.big = Infinity; m.geometry = q; } }));
   return { g, me, emote: k => me.emote(k), /** world point to look at, or null */ look: p => me.look(p), animate(t, dt, sp, F) { S.turn = damp(S.turn, F.turn || 0, 5, dt); S.lean = damp(S.lean, clamp((F.boost || 0) * 0.16 + sp * 0.07 - (F.climb || 0) * 0.14, -0.2, 0.3), 4, dt); g.rotation.set(S.lean, 0, S.turn * 0.12); } };
 }
 

@@ -48,7 +48,8 @@ function materials() {
 const BOUND = new THREE.Sphere(V3(0, 0.9, 0), 1.7);
 /** passers-by are sewn after the start, one at a time, or when they are first seen */
 const queue = []; let needle = 0;
-const later = f => { queue.push(f); needle ||= setTimeout(function go() { queue.shift()?.(); needle = queue.length ? setTimeout(go, 250) : 0; }, 1500); };
+/** work that can wait until the game runs, one piece at a time */
+export const later = f => { queue.push(f); needle ||= setTimeout(function go() { queue.shift()?.(); needle = queue.length ? setTimeout(go, 250) : 0; }, 1500); };
 let none = null; const nobody = () => { if (!none) { none = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aS', 4], ['aU', 4], ['skinIndex', 4], ['skinWeight', 4]]) none.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), n)); none.setIndex([0, 1, 2]); none.userData.big = 3; none.boundingSphere = BOUND; } return none; };
 const flameGeo = () => { let g = geos.get('flame'); if (!g) { const b = new Builder(); b.glow(new THREE.CylinderGeometry(0.029, 0.031, 0.066, 10), PAL.lamp, xf(0, -FLAME, 0), 1.9); g = b.build().userData.glow.geometry; geos.set('flame', g); } return g; };
 

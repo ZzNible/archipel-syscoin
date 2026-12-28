@@ -33,9 +33,9 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
           const vec3 K = vec3(0.6196,0.5055,-0.6005), A = vec3(-0.6716,0.7269,-0.0811) ; vec3 ax = normalize(cross(K, A)), t2 = cross(ax, K);
           float lon = atan(dot(d,t2), dot(d,K)), lat = asin(clamp(dot(d,ax),-1.0,1.0)); vec3 g = textureLod(tMilky, vec2(lon/6.2831853 + 0.3024, lat/1.0367 + 0.5), 0.0).rgb;
           g *= g; c += g * (0.11+0.19*dot(g,vec3(0.3333))) * night * smoothstep(0.03, 0.40, d.y) * vec3(0.84,0.95,1.16);
-          // dust of stars, denser in the bright arms
-          vec2 sg = vec2(lon*cos(lat)*190.0, lat*190.0), si = floor(sg); float sh = fract(sin(dot(si, vec2(127.1,311.7)))*43758.5453), s2 = fract(sh*917.3); vec2 so = fract(sg)-0.5-(vec2(s2, fract(sh*331.7))-0.5)*0.6; float gl = g.r+g.g+g.b;
-          c += mix(vec3(0.80,0.90,1.0), vec3(1.0,0.95,0.88), s2) * step(0.982-0.16*min(gl,1.0), sh) * exp(-dot(so,so)*42.0) * (0.05+0.34*s2*s2+0.12*min(gl,1.0)) * night * smoothstep(0.02,0.25,d.y);
+          // dust of stars, denser in the bright arms: row after row, each one as long as its circle, so that every grain stays round. It comes out last, when the sky is really dark
+          float row = floor(lat*190.0); vec2 sg = vec2(lon*cos((row + 0.5)/190.0)*190.0, lat*190.0), si = floor(sg); float sh = fract(sin(dot(si, vec2(127.1,311.7)))*43758.5453), s2 = fract(sh*917.3); vec2 so = fract(sg)-0.5-(vec2(s2, fract(sh*331.7))-0.5)*0.6; float gl = g.r+g.g+g.b;
+          c += mix(vec3(0.80,0.90,1.0), vec3(1.0,0.95,0.88), s2) * step(0.982-0.16*min(gl,1.0), sh) * exp(-dot(so,so)*42.0) * (0.05+0.34*s2*s2+0.12*min(gl,1.0)) * night*night*night * smoothstep(0.02,0.25,d.y);
         }
         // the moon: its real face, a soft edge of shade on one side
         vec3 mr = normalize(cross(vec3(0.0,1.0,0.0), uMoonDir)), mu = cross(uMoonDir, mr); vec2 q = vec2(-dot(d,mr), dot(d,mu))/0.046; float ml = length(q);
@@ -95,7 +95,7 @@ export function makeSky() {
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     uniforms: { ...uniforms, tHeap: maps.tHeap, uPR: { value: 1 } },
     vertexShader: `attribute vec3 a; varying float vA, vH, vS; uniform sampler2D tHeap; uniform float uTime,uNight,uPR,uStorm; void main(){ vH=a.z; vS=a.x;
-      float tw = sin(uTime*(1.1+a.z*3.4)+a.y)*sin(uTime*(0.7+a.z*1.3)+a.y*2.7); vA = smoothstep(0.22,0.95,uNight + a.x*0.045) * (0.70+0.42*tw) * smoothstep(0.015,0.22,position.y) * (1.0-uStorm);
+      float tw = sin(uTime*(1.1+a.z*3.4)+a.y)*sin(uTime*(0.7+a.z*1.3)+a.y*2.7); vA = smoothstep(0.52-min(a.x, 4.0)*0.09,0.97,uNight) * (0.70+0.42*tw) * smoothstep(0.015,0.22,position.y) * (1.0-uStorm);
       if (vA > 0.004) vA *= 1.0-smoothstep(0.08,0.5, textureLod(tHeap, vec2(atan(position.z,position.x)/6.2831853+0.5+0.036*sin(uTime*0.0018), sqrt(max(position.y,0.0)/0.94)), 1.0).a); // a cloud hides them
       vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position*500.0,1.0); gl_Position = vA < 0.004 ? vec4(2.0,2.0,2.0,1.0) : p.xyww; gl_PointSize = a.x*uPR*(a.x > 2.0 ? 2.5 : 1.75); }`,
     fragmentShader: `varying float vA, vH, vS; void main(){ vec2 q=gl_PointCoord-0.5; float d=length(q), s=smoothstep(0.5,0.0,d); s = vS > 2.0 ? pow(s,7.0)*1.5 + s*s*0.16 : s*s; 

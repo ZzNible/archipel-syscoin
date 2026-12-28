@@ -88,7 +88,7 @@ export function bare(G, over) {
   return G.bare = { rock: B, lean };
 }
 const read = (A, G, x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= G.N - 1 || j >= G.N - 1) return 0; const a = u - i, b = v - j, k = j * G.N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.N] * (1 - a) + A[k + G.N + 1] * a) * b; };
-export const bareAt = (G, x, z) => read(G.bare.rock, G, x, z);
+export const bareAt = (G, x, z) => read(G.bare.rock, G, x, z), leanAt = (G, x, z) => read(G.bare.lean, G, x, z);
 /** the broken skin of the cliffs and the rocks that come through the turf. It hangs a little in front of the smooth ground and dives under the grass at its rim */
 export function crust(G, c, { wild = 1, big = 1 } = {}) {
   const { S } = G, B = G.bare, n = Math.ceil(G.ext * 2 / c), W = n + 1, HH = new Float32Array(W * W), LL = new Float32Array(W * W), RR = new Float32Array(W * W), TT = new Float32Array(W * W), UU = new Float32Array(W * W), near = new Uint8Array(W * W), x0 = -G.ext + 0.001, seed = S.seed % 13 + 1;

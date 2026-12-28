@@ -22,7 +22,7 @@ vec3 sysGrade(vec3 g, vec3 lo, vec3 hi, float k, float s){
 #endif
 `;
 /** default grade, also the constant one of the "low" level */
-export const GRADE = { lo: [0.002, 0.003, 0.006], hi: [1.008, 1.0, 0.988], k: 0.13, s: 1.05 };
+export const GRADE = { lo: [0.002, 0.003, 0.006], hi: [1.008, 1.0, 0.988], k: 0.24, s: 1.13 };
 const v = a => `vec3(${a.map(x => x.toFixed(4)).join(',')})`;
 const C = THREE.ShaderChunk, EMPTY = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
 if (C.tonemapping_pars_fragment.includes(EMPTY)) C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(EMPTY, `${TONE_GLSL}
