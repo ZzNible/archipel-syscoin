@@ -7,7 +7,7 @@ import { clamp, damp, lerp } from '../core/noise.js';
 import { Rain, wave } from '../levels/phares_parts.js';
 import { ring } from './mine.js';
 import { post } from './props.js';
-import { shatter, spill, sparks } from './shatter.js';
+import { shatter, spill, sparks, warm } from './shatter.js';
 import { V, go } from './guard.js';
 
 const ease = k => k * k * (3 - 2 * k), MINTS = ['#eafff7', '#8dffdc', '#2fd9a8'];
@@ -31,6 +31,7 @@ export async function defend(ctx, xp, G) {
   const { app, ui, env, cam } = ctx, { S, A, L, T, port, flat, low, size } = G, calm = app.reduced, dom = app.input.dom;
   if (!A.blocks.length) { G.look(calm ? 0.8 : 1.6, true); await ctx.wait(0.5); for (let j = 0; j < 5; j++) { go(G.add(j, { dur: 0.45 })); await ctx.wait(0.1); } await ctx.wait(0.9); G.ready(); await ctx.wait(0.9); } // the game starts again here
 
+  warm(ctx, ctx.stage);
   // the lighthouses go down, the sky darkens far away, and the view opens above the lock
   const lockAt = A.blocks.at(-1).position.clone(), P = S.board(port ? { at: [0, 6.5, 0], tall: 45 } : { at: [lockAt.x - 0.12 * 1180 / 40, lockAt.y + 0.28 * 430 / 40, 0], wide: 40 }), shot = (d, tale = true) => (low && tale ? S.board({ at: [0, 5.05, 0], tall: 44 }) : port && !low && !tale ? S.board({ at: [0, 7.35, 0], tall: 45 }) : P).look({ dur: d, pitch: port ? 0.13 : 0.10, fov: port ? 38 : 34 }), rain = S.add(new Rain({ w: 120, h: 40, at: [0, 14, -34] }));
   app.post.dry = true; ctx.offs.push(() => { env.stormTarget = 0; app.post.dry = false; rain.dispose(); }); env.target = 0.68; env.stormTarget = 0.55; ctx.audio.setMood(1); ctx.sfx('thunder'); go(G.raise(false)); if (flat) go(ctx.tween(0.6, k => G.vega.scale.setScalar(Math.max(1e-3, 1 - k))).then(() => { G.vega.visible = false; })); // sideways she would be cut by the edge

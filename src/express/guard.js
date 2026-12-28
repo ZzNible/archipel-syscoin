@@ -12,7 +12,7 @@ const TILT = 0.40;
 
 export function guard(ctx) {
   const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, low = port && innerHeight < 720 /* a short phone: the caption takes a third of it */, L = ctx.isle.landmark, T = L.towers; S.calm(0.94, { r0: 72, r1: 110 }); // behind the lesson there is only the sea and the sky
-  const SIZE = port ? 0.36 : flat ? 0.48 : 0.55, SPOT = port ? [[-2.02, -1.6], [-4.0, -11.5], [4.0, -11.5], [2.02, -1.6]] : [[-9.4, -2], [-4.4, -2], [4.4, -2], [9.4, -2]]; L.take(); ctx.offs.push(() => L.reset()); const vega = !port && crew(ctx, { vega: [flat ? -13.4 : -13.1, 0, -1.6, 0.55], size: 1.05 }).vega;
+  const SIZE = port ? 0.36 : flat ? 0.48 : 0.55, SPOT = port ? [[-2.02, -1.6], [-4.0, -11.5], [4.0, -11.5], [2.02, -1.6]] : [[-8.5, -2], [-4.0, -2], [4.0, -2], [8.5, -2]]; L.take(); ctx.offs.push(() => L.reset()); const vega = !port && crew(ctx, { vega: [flat ? -13.4 : -13.1, 0, -1.6, 0.55], size: 1.05 }).vega;
   // the trees and the rock arch of the island stand right behind the lesson on a wide screen: they step out of the picture for as long as it lasts
   { const out = []; ctx.isle.group?.traverse(o => { if (o.isMesh && o.visible && /^(parasol|oak|arch)$/.test(o.name)) out.push(o); }); out.forEach(o => { o.visible = false; }); ctx.offs.push(() => out.forEach(o => { o.visible = true; })); }
   // five blocks. The first one never moves: one always knows where our payment is

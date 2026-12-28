@@ -55,6 +55,13 @@ function fall(b, dt, floor) {
   const h = floor + b.r * 0.32; if (b.p.y < h) { b.p.y = h; if (b.v.y < 0) { const hit = -b.v.y; b.v.y = hit > 1.1 ? hit * (0.20 + 0.16 * b.k) : 0; b.v.x *= 0.62; b.v.z *= 0.62; b.w.multiplyScalar(0.55); b.low = true; if (hit > 2) b.hit = hit; } }
   if (b.low && b.n) { _n.copy(b.n).applyQuaternion(b.q); const t = _w.copy(UP).multiplyScalar(_n.y < 0 ? -1 : 1); _r.setFromUnitVectors(_n, t); b.q.premultiply(_i.identity().slerp(_r, 1 - Math.exp(-9 * dt))); } // it ends up flat
 }
+/** its shadow falls with it */
+const shade = (mesh, u) => { const d = mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = sh => { for (const n of ['uP', 'uQ', 'uT', 'uS', 'uFloor']) sh.uniforms[n] = u[n]; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${TURN}`).replace('#include <begin_vertex>', 'vec3 nn_ = vec3(0.0, 1.0, 0.0), transformed = fly_(position, nn_);'); }; d.customProgramCacheKey = () => 'xp-broken'; };
+/** the glass is made ready during the words before: nothing stands still when the first block breaks. It is drawn a few times, too small to be seen, and kept until the lesson ends */
+export function warm(c, parent) {
+  const m = GLASSY(), u = m.uniforms, mesh = new THREE.Mesh(broken([3, 5, 6][tier()]).geo, m); u.uA.value = new THREE.Color(1, 1, 1); u.uC.value = new THREE.Color(1, 1, 1); u.uP.value = Array.from({ length: MAXP }, () => new THREE.Vector4(0, 0, 0, 0)); u.uQ.value = Array.from({ length: MAXP }, () => new THREE.Vector4(0, 0, 0, 1)); u.uS.value = 0;
+  mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.userData.live = true; mesh.castShadow = tier() > 0; if (mesh.castShadow) shade(mesh, u); parent.add(mesh); let n = 0; const off = c.on(() => { if (++n > 5) { mesh.visible = false; off(); } }); c.offs.push(() => { mesh.removeFromParent(); m.dispose(); mesh.customDepthMaterial?.dispose(); });
+}
 /**
  * block b breaks where it stands. push = the way it is thrown (metres a second), from = where the blow came from (in the space of the parent), k = its force, floor = height of the ground, n = plates on each wall.
  * It leaves by itself. Resolves when nothing is left
@@ -62,7 +69,7 @@ function fall(b, dt, floor) {
 export function shatter(c, b, { push = V(), from = null, k = 1, floor = 0, plates, life = 1.7, hot = 1, rate = () => 1 } = {}) {
   const q = plates || [3, 5, 6][tier()], { geo, pieces } = broken(q), s = b.body.scale.x * b.scale.x, m = GLASSY(), u = m.uniforms, P = Array.from({ length: MAXP }, () => new THREE.Vector4(0, 0, 0, 0)), Q = Array.from({ length: MAXP }, () => new THREE.Vector4(0, 0, 0, 1)), mesh = new THREE.Mesh(geo, m), o = b.position.clone(), base = b.quaternion.clone(), seed = b.seed || 1;
   u.uA.value = b.u.uA.value.clone(); u.uC.value = b.u.uC.value.clone(); u.uP.value = P; u.uQ.value = Q; u.uS.value = s; u.uFloor.value = floor; P[MAXP - 1].set(o.x, o.y, o.z, 1); mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.userData.live = true; mesh.castShadow = tier() > 0;
-  if (mesh.castShadow) { const d = mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); d.onBeforeCompile = sh => { for (const n of ['uP', 'uQ', 'uT', 'uS', 'uFloor']) sh.uniforms[n] = u[n]; sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${TURN}`).replace('#include <begin_vertex>', 'vec3 nn_ = vec3(0.0, 1.0, 0.0), transformed = fly_(position, nn_);'); }; d.customProgramCacheKey = () => 'xp-broken'; }
+  if (mesh.castShadow) shade(mesh, u);
   const at = from ? from.clone().sub(o).multiplyScalar(1 / s) : V(0, 0, 0.2), B = pieces.map((p, i) => { const e = j => rnd(seed + i * 3.7 + j * 11.3) - 0.5, d = p.m.clone().applyQuaternion(base), blow = d.clone().sub(at), l = blow.length(); blow.multiplyScalar(1 / (0.25 + l * l)); return { p: o.clone().addScaledVector(d, s), v: push.clone().multiplyScalar(0.7 + 0.6 * (e(1) + 0.5)).addScaledVector(blow, 1.5 * k * Math.sqrt(s)).addScaledVector(d, 1.7 * k * Math.sqrt(s)).add(V(e(2), e(3) + 0.35, e(4)).multiplyScalar(1.5 * k)), q: base.clone(), w: V(e(5), e(6), e(7)).multiplyScalar(11 * k / Math.sqrt(s)), r: p.r * s * 0.5, n: p.n, k: e(8) + 0.5 }; });
   const put = () => B.forEach((g, i) => { P[i].set(g.p.x, g.p.y, g.p.z, 1); Q[i].set(g.q.x, g.q.y, g.q.z, g.q.w); }); put(); b.visible = false; b.parent.add(mesh); let t = 0, rang = false;
   const free = () => { mesh.removeFromParent(); m.dispose(); mesh.customDepthMaterial?.dispose(); };
