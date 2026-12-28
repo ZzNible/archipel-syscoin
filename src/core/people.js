@@ -7,7 +7,7 @@ import { surface, surfaceLevel } from './surface.js';
 import { patch, uniforms } from './env.js';
 import { rng, clamp } from './noise.js';
 import { current, follow } from './quality.js';
-import { CAST, HOLD, FLAME, tailor, bearing } from './people_cast.js';
+import { CAST, HOLD, FLAME, tailor, sewing, bearing } from './people_cast.js';
 import { HC, HS, HZ, EYE, EYE_Y, EYE_Z, MOUTH_Y } from './people_head.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -48,9 +48,11 @@ function materials() {
 }
 const BOUND = new THREE.Sphere(V3(0, 0.9, 0), 1.7);
 /** passers-by are sewn after the start, one at a time, or when they are first seen */
-const queue = []; let needle = 0;
-/** work that can wait until the game runs, one piece at a time */
-export const later = f => { queue.push(f); needle ||= setTimeout(function go() { queue.shift()?.(); needle = queue.length ? setTimeout(go, 250) : 0; }, 1500); };
+const queue = []; let needle = 0; const go = () => { const f = queue.shift(), t = performance.now(); let more = false; try { do more = f() === false; while (more && performance.now() - t < 4); } finally { if (more) queue.unshift(f); needle = queue.length ? setTimeout(go, more ? 30 : 250) : 0; } };
+/** work that can wait until the game runs, one piece at a time. f: does its work, or a small part of it and answers false while something is left to do */
+export const later = f => { queue.push(f); needle ||= setTimeout(go, 1500); };
+/** somebody seen from afar before the tailor has finished: a few milliseconds of sewing in each picture, for all of them together */
+const rush = { t: -1, ms: 0 }, some = R => { const t = uniforms.uTime.value, a = performance.now(); if (t !== rush.t) { rush.t = t; rush.ms = 4; } while (performance.now() - a < rush.ms && !R.step()); rush.ms -= performance.now() - a; };
 let none = null; const nobody = () => { if (!none) { none = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aS', 4], ['aU', 4], ['skinIndex', 4], ['skinWeight', 4]]) none.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), n)); none.setIndex([0, 1, 2]); none.userData.big = 3; none.boundingSphere = BOUND; } return none; };
 const flameGeo = () => { let g = geos.get('flame'); if (!g) { const b = new Builder(); b.glow(new THREE.CylinderGeometry(0.029, 0.031, 0.066, 10), PAL.lamp, xf(0, -FLAME, 0), 1.9); g = b.build().userData.glow.geometry; geos.set('flame', g); } return g; };
 
@@ -74,7 +76,7 @@ const tmpV = V3(0, 0, 0), tmpW = V3(0, 0, 0), tmpQ = new THREE.Quaternion(), tmp
 
 export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale = 1, role = BY_CLOAK[cloak] || null, seed = null, skin = null } = {}) {
   const sd = seed ?? [...(cloak + hat)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), key = role ? `${role}|${lantern}${skin || ''}` : `${cloak}|${hat}|${sd}|${lantern}`;
-  /* Nova stands small in her boat and is there from the first picture: a lighter mesh */ let R = geos.get(key); if (!R) { const sew = () => tailor(role === 'nova' ? Math.min(1, surfaceLevel()) : surfaceLevel(), B, { role, cloak, hat, seed: sd, lantern, skin }); R = role ? sew() : { F: bearing(sd), geo: null, sew: () => { if (!R.geo) R.geo = sew().geo; } }; geos.set(key, R); if (!role) later(R.sew); }
+  /* Nova stands small in her boat and is there from the first picture: a lighter mesh */ let R = geos.get(key); if (!R) { if (role) R = tailor(role === 'nova' ? Math.min(1, surfaceLevel()) : surfaceLevel(), B, { role, lantern, skin }); else { const it = sewing(B, { cloak, hat, seed: sd, lantern }), step = () => { if (!R.geo) R.geo = it.next().value || null; return !!R.geo; }; R = { F: bearing(sd), geo: null, step, sew: () => { while (!step()); } }; later(step); } geos.set(key, R); }
   const F = R.F, g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.scale.setScalar(scale); body.scale.setScalar(F.tall || 1); g.role = role; g.userData.person = g;
   const bones = BONES.map(([n, , x, y, z]) => { const b = new THREE.Bone(); b.name = n; b.userData.p = V3(WIDE.test(n) ? x + Math.sign(x) * (F.dx || 0) : x, y, z); return b; }), J = {}; BONES.forEach(([n, p], i) => { J[n] = bones[i]; if (p) { const q = bones[B[p]]; q.add(bones[i]); bones[i].position.copy(bones[i].userData.p).sub(q.userData.p); } else bones[i].position.copy(bones[i].userData.p); }); for (const b of bones) b.userData.r = b.position.clone();
   J.root.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones), me = new THREE.SkinnedMesh(R.geo || nobody(), materials()[lantern ? 1 : 0]); me.add(J.root); me.bind(skel, new THREE.Matrix4()); me.castShadow = true; me.receiveShadow = true; me.onBeforeShadow = () => me.geometry.setDrawRange(0, me.geometry.userData.big); me.onAfterShadow = () => me.geometry.setDrawRange(0, Infinity); /* buttons and single locks throw no shadow of their own */ me.boundingSphere = BOUND.clone(); body.add(me); g.userData.skin = me; if (role) casting.on?.(role);
@@ -129,7 +131,7 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
     if (lantern) { const ax = J.armL.rotation.x + J.foreL.rotation.x + J.chest.rotation.x + J.hips.rotation.x; J.handL.rotation.x = -(J.foreL.rotation.x + J.armL.rotation.x) * 0.42 - 0.25; J.toolL.rotation.set(-ax - J.handL.rotation.x + spring(S, 'lx', sw * 0.4 + wind * 2 + hop * 0.5, dt, 5, 0.25), 0, -J.armL.rotation.z - J.chest.rotation.z + spring(S, 'lz', wind * 1.5 + sh * 0.1, dt, 5, 0.25)); if (g.userData.halo) g.userData.halo.material.opacity = (0.10 + 0.40 * (uniforms.uNight?.value ?? 0)) * (1 + Math.sin(T * 7) * 0.07 + Math.sin(T * 17.3) * 0.07); }
     if (role === 'hana') { const ax = J.armR.rotation.x + J.foreR.rotation.x + J.chest.rotation.x; J.handR.rotation.x = -ax * 0.45; J.toolR.rotation.x = -ax * 0.55 + sw * 0.2; } else if (role === 'orso') J.handR.quaternion.copy(tmpQ.copy(J.armR.quaternion).multiply(J.foreR.quaternion).invert()).multiply(STAND); else if (aim) { tmpQ.copy(J.armR.quaternion).multiply(J.foreR.quaternion).invert().multiply(aim); const an = 2 * Math.acos(Math.min(1, Math.abs(tmpQ.w))); J.handR.quaternion.slerp(tmpP.identity().slerp(tmpQ, Math.min(1, 0.85 / Math.max(0.01, an))), 0.9); J.toolR.quaternion.slerp(tmpP.copy(J.handR.quaternion).invert().multiply(tmpQ), 0.9); } // the tool keeps pointing the same way whatever the arm does
   };
-  const tick = () => { if (!slim && me.geometry !== R.geo) { R.sew(); me.geometry = R.geo; } const t = uniforms.uTime.value; if (t === last) return; const dt = last < 0 ? 0 : t - last; last = t; if (dt > 0.5) { st.ph += 0.01; } let r = Math.min(0.3, Math.max(0, dt)); do { const h = Math.min(r, 1 / 45); step(h || 0.001, t - r + h); r -= h; } while (r > 1e-4); };
+  const tick = () => { if (!slim && me.geometry !== R.geo) { if (!R.geo) if (g.patient) some(R); else R.sew(); if (R.geo) me.geometry = R.geo; } const t = uniforms.uTime.value; if (t === last) return; const dt = last < 0 ? 0 : t - last; last = t; if (dt > 0.5) { st.ph += 0.01; } let r = Math.min(0.3, Math.max(0, dt)); do { const h = Math.min(r, 1 / 45); step(h || 0.001, t - r + h); r -= h; } while (r > 1e-4); };
   g.tick = tick; g.bob = tick; g.update = tick; me.onBeforeRender = tick; me.userData.noPick = false;
   g.talk = on => { st.on = !!on; if (on) gn = 0.35; return g; }; g.emote = n => { if (EMOTE[n]) { st.em = n; st.et = 0; } return g; }; g.look = p => { st.look = p || null; return g; }; g.walk = k => { st.walk = k == null ? null : clamp(k); return g; }; g.sit = on => { st.sit = on === false ? 0 : 1; return g; }; g.idle = () => { st.on = false; st.look = null; st.em = null; };
   /** somebody who is never seen from near: another, lighter form of the same body */

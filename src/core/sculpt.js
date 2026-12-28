@@ -46,10 +46,14 @@ export const V = {
  * The mesh of a form. min, max: a box that holds it all. cell: size of the finest detail in metres (cost grows with the surface divided by cell squared).
  * loose: 1 for exact volumes, up to 2 when the distance is a rough guess (strong skins, flat eggs) and holes appear.
  */
-export function sculpt(f, { min: a = [-1, -1, -1], max: b = [1, 1, 1], cell = 0.05, loose = 1.25 } = {}) {
+export const sculpt = (f, o) => finish(sculpting(f, o));
+/** does all the steps of a generator at once */
+export const finish = it => { let r; do r = it.next(); while (!r.done); return r.value; };
+/** the same mesh in small steps, for work that must not stop the picture: a generator that returns it */
+export function* sculpting(f, { min: a = [-1, -1, -1], max: b = [1, 1, 1], cell = 0.05, loose = 1.25 } = {}) {
   const N = [0, 1, 2].map(i => max(2, ceil((b[i] - a[i]) / cell))), [nx, ny, nz] = N, sx = nx + 1, sxy = sx * (ny + 1), val = new Float32Array(sxy * (nz + 1)).fill(NaN), id = new Int32Array(nx * ny * nz).fill(-1), P = [], B = 6, half = B * cell * 0.8661 * loose, cells = [];
   const at = (i, j, k) => { const q = i + j * sx + k * sxy; let v = val[q]; if (v !== v) v = val[q] = f(a[0] + i * cell, a[1] + j * cell, a[2] + k * cell); return v; };
-  for (let K = 0; K < nz; K += B) for (let J = 0; J < ny; J += B) for (let I = 0; I < nx; I += B) { // blocks far from the skin are never looked at
+  for (let K = 0; K < nz; K += B) for (let J = 0; J < ny; J += B, yield) for (let I = 0; I < nx; I += B) { // blocks far from the skin are never looked at
     if (abs(f(a[0] + (I + B / 2) * cell, a[1] + (J + B / 2) * cell, a[2] + (K + B / 2) * cell)) > half) continue;
     for (let k = K; k < min(nz, K + B); k++) for (let j = J; j < min(ny, J + B); j++) for (let i = I; i < min(nx, I + B); i++) {
       const v = [at(i, j, k), at(i + 1, j, k), at(i, j + 1, k), at(i + 1, j + 1, k), at(i, j, k + 1), at(i + 1, j, k + 1), at(i, j + 1, k + 1), at(i + 1, j + 1, k + 1)]; let m = 0; for (let c = 0; c < 8; c++) if (v[c] < 0) m |= 1 << c; if (m === 0 || m === 255) continue;
@@ -57,7 +61,7 @@ export function sculpt(f, { min: a = [-1, -1, -1], max: b = [1, 1, 1], cell = 0.
       id[i + j * nx + k * nx * ny] = P.length / 3; P.push(a[0] + (i + x / n) * cell, a[1] + (j + y / n) * cell, a[2] + (k + z / n) * cell); cells.push(i, j, k); } }
   const pos = new Float32Array(P), nor = new Float32Array(P.length), idx = [], e = cell * 0.4, at3 = (i, j, k) => i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz ? -1 : id[i + j * nx + k * nx * ny];
   for (let r = 0; r < 2; r++) for (let i = 0; i < pos.length; i += 3) { // each point slides onto the true skin, then takes its true normal
-    const x = pos[i], y = pos[i + 1], z = pos[i + 2], gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e), l = hypot(gx, gy, gz) || 1;
+    if (i % 600 === 0) yield; const x = pos[i], y = pos[i + 1], z = pos[i + 2], gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e), l = hypot(gx, gy, gz) || 1;
     if (r === 0) { const d = clamp(f(x, y, z) * 2 * e / l, -cell * 0.6, cell * 0.6); pos[i] -= gx / l * d; pos[i + 1] -= gy / l * d; pos[i + 2] -= gz / l * d; } else { nor[i] = gx / l; nor[i + 1] = gy / l; nor[i + 2] = gz / l; } }
   for (let c = 0; c < cells.length; c += 3) { const i = cells[c], j = cells[c + 1], k = cells[c + 2], o = val[i + j * sx + k * sxy] < 0, me = at3(i, j, k);
     for (let d = 0; d < 3; d++) { const w = val[(i + (d === 0)) + (j + (d === 1)) * sx + (k + (d === 2)) * sxy] < 0; if (w === o) continue; const p = d === 0 ? at3(i, j - 1, k) : d === 1 ? at3(i, j, k - 1) : at3(i - 1, j, k), q = d === 0 ? at3(i, j - 1, k - 1) : d === 1 ? at3(i - 1, j, k - 1) : at3(i - 1, j - 1, k), r = d === 0 ? at3(i, j, k - 1) : d === 1 ? at3(i - 1, j, k) : at3(i, j - 1, k); if (p < 0 || q < 0 || r < 0) continue; if (o) idx.push(me, p, q, me, q, r); else idx.push(me, q, p, me, r, q); } }

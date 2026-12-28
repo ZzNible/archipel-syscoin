@@ -85,7 +85,7 @@ export function awaken(W, level, seas) {
   // ----- fish, crabs, dolphins -----
   const F = seas.fish; const fish = fishMesh(F); W.group.add(fish); fish.userData.veg = 'tuft'; const crabs = new THREE.InstancedMesh(crabGeo(level > 1 ? 1 : 0), crabMat(false), seas.crabs.length || 1); crabs.frustumCulled = false; crabs.name = 'crabs'; crabs.userData.veg = 'tuft'; W.group.add(crabs); const dol = new THREE.InstancedMesh(dolphinGeo(), patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22 }), { rim: 0.12, key: 'dolphin' }), 4); dol.castShadow = true; dol.frustumCulled = false; dol.visible = false; dol.name = 'dolphins'; W.group.add(dol); let pod = null, podWait = 45;
   // ----- people -----
-  const folk = W.people.map((o, i) => { let g; try { g = villager(o.cloak, { ...o.o, seed: i + 7 }); } catch { return null; } g.position.copy(o.p); g.rotation.y = o.yaw; g.visible = false; o.land.add(g); o.land.updateWorldMatrix(true, false); return { g, w: o.p.clone().applyMatrix4(o.land.matrixWorld), o, t: 0 }; }).filter(Boolean); W.folk = folk;
+  const folk = W.people.map((o, i) => { let g; try { g = villager(o.cloak, { ...o.o, seed: i + 7 }); } catch { return null; } g.position.copy(o.p); g.rotation.y = o.yaw; g.visible = false; g.patient = true; o.land.add(g); o.land.updateWorldMatrix(true, false); return { g, w: o.p.clone().applyMatrix4(o.land.matrixWorld), o, t: 0 }; }).filter(Boolean); W.folk = folk;
   // ----- now and then, a rainbow -----
   const bow = rainbow(150); bow.visible = false; W.group.add(bow); let ev = null, evWait = 38; const X = V(), Y = V();
   let frame = 0; W.ups.push((dt, t, app) => {
