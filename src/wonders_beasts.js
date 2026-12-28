@@ -27,14 +27,14 @@ export const penguins = s => {
   s.land.add(pelt(penguinGeo(s.level), penguinCoat(), spots.map(([x, z, r]) => at(x, top - 0.02, z, r, 1.1)), { layers: [2, 4, 6], level: s.level, near: 11, name: 'manchots' }));
 };
 
-export function buildBeasts(W, level) {
+export function* buildingBeasts(W, level) {
   const R = rng(515);
   // ----- the turtle -----
-  {
+  yield 'beasts'; {
     const g = setIn(W, 'tortue', P.turtle[0], -0.6, P.turtle[1], 2.2), mat = turtleMat(level), body = new THREE.Mesh(turtleGeo(level), mat); body.name = 'tortue'; body.castShadow = body.receiveShadow = true; body.userData.live = true; g.add(body);
-    const em = eyeMat(), lg = lidGeo(level), globe = new THREE.SphereGeometry(1, [20, 28, 36][level], [14, 20, 26][level]), eyes = [-1, 1].map(a => { const e = new THREE.Group(); e.position.set(a * EYE[0], EYE[1], EYE[2]); e.rotation.set(-0.08, a * 0.96, a * 0.14, 'YXZ'); const lid = new THREE.Mesh(lg, mat), low = new THREE.Mesh(lg, mat), ball = new THREE.Mesh(globe, em); low.rotation.x = Math.PI + 0.75; for (const q of [ball, lid, low]) { q.receiveShadow = true; q.userData.live = true; e.add(q); } g.add(e); return [e, lid, ball]; });
-    const sp = rimSpots([50, 120, 240][level]), bn = new THREE.InstancedMesh(barnacleGeo(), patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { rim: 0.08 }), sp.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = V(0, 1, 0), nn = V(0, 0, 0); sp.forEach(([x, y, z, k, r, a], i) => { Q.setFromUnitVectors(up, nn.set(sin(a) * 1.3, 0.75, cos(a) * 1.3).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(up, r)); bn.setMatrixAt(i, M.compose(V(x, y - 0.12, z), Q, V(k, k * 0.95, k))); }); bn.name = 'balanes'; bn.receiveShadow = true; bn.userData.live = true; g.add(bn);
-    const T = []; for (let i = 0; i < 17; i++) { const a = i * 2.399, r = Math.sqrt((i + 0.5) / 17) * 0.66, x = cos(a) * r * 12.4, z = sin(a) * r * 14.8; T.push([['oak', 'bush', 'windpine', 'bush', 'cypress'][i % 5], x, backAt(x, z) + 0.05, z, i % 2 ? 1.2 : 0.66 + (i % 4) * 0.12, i]); } riding(g, T);
+    yield 'turtle'; const em = eyeMat(), lg = lidGeo(level), globe = new THREE.SphereGeometry(1, [20, 28, 36][level], [14, 20, 26][level]), eyes = [-1, 1].map(a => { const e = new THREE.Group(); e.position.set(a * EYE[0], EYE[1], EYE[2]); e.rotation.set(-0.08, a * 0.96, a * 0.14, 'YXZ'); const lid = new THREE.Mesh(lg, mat), low = new THREE.Mesh(lg, mat), ball = new THREE.Mesh(globe, em); low.rotation.x = Math.PI + 0.75; for (const q of [ball, lid, low]) { q.receiveShadow = true; q.userData.live = true; e.add(q); } g.add(e); return [e, lid, ball]; });
+    yield 'turtle'; const sp = rimSpots([50, 120, 240][level]), bn = new THREE.InstancedMesh(barnacleGeo(), patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { rim: 0.08 }), sp.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = V(0, 1, 0), nn = V(0, 0, 0); sp.forEach(([x, y, z, k, r, a], i) => { Q.setFromUnitVectors(up, nn.set(sin(a) * 1.3, 0.75, cos(a) * 1.3).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(up, r)); bn.setMatrixAt(i, M.compose(V(x, y - 0.12, z), Q, V(k, k * 0.95, k))); }); bn.name = 'balanes'; bn.receiveShadow = true; bn.userData.live = true; g.add(bn);
+    yield 'turtle'; const T = []; for (let i = 0; i < 17; i++) { const a = i * 2.399, r = Math.sqrt((i + 0.5) / 17) * 0.66, x = cos(a) * r * 12.4, z = sin(a) * r * 14.8; T.push([['oak', 'bush', 'windpine', 'bush', 'cypress'][i % 5], x, backAt(x, z) + 0.05, z, i % 2 ? 1.2 : 0.66 + (i % 4) * 0.12, i]); } riding(g, T);
     let open = 0, wake = 0; const q = V(0, 0, 0), tip = V(0, 0, 0); W.ups.push((dt, t, app) => {
       const cam = app.camera.position, d = cam.distanceTo(g.position); if (d > 320) return; g.position.y = -0.7 + sin(t * 0.55) * 0.35; g.rotation.x = sin(t * 0.55 - 0.6) * 0.012; open = damp(open, d < 62 ? 1 : 0.0, d < 62 ? 0.8 : 1.1, dt); const bl = sin(t * 0.7) > 0.985 ? 0 : 1, o = open * open * (3 - 2 * open);
       eyes.forEach(([e, lid, ball], i) => { const want = 1.0 - o * bl * (i ? 1.46 : 1.50); lid.rotation.x = dt > 0 ? damp(lid.rotation.x, want, bl ? 7 : 16, dt) : want; ball.visible = lid.rotation.x < 0.97; });
@@ -43,23 +43,23 @@ export function buildBeasts(W, level) {
     STACKS.push({ x: P.turtle[0], z: P.turtle[1], r: 12, h: 6.5 });
   }
   // ----- the bottle -----
-  {
+  yield 'beasts'; {
     const g = setIn(W, 'bouteille', P.bottle[0], 0, P.bottle[1]), t = bottle(thingMat()); t.scale.setScalar(1.15); g.add(t); W.ups.push((dt, T, app) => { const y = app.sea?.heightAt?.(g.position.x, g.position.z) ?? 0; g.position.set(P.bottle[0] + Math.sin(T * 0.05) * 9, y + 0.46 + Math.sin(T * 0.8) * 0.10, P.bottle[1] + Math.cos(T * 0.037) * 9); g.rotation.y = T * 0.06; t.rotation.set(1.52 + Math.sin(T * 0.9) * 0.05, 0, Math.sin(T * 0.7) * 0.16); here.bottle = g.position.clone().setY(1.6); }); W.halos = [[P.bottle, 1.5]]; cull(W, g, 12, 170);
   }
   // ----- the ship of mist -----
-  {
+  yield 'beasts'; {
     const g = setIn(W, 'vaisseau', 0, 0, 0); const mist = shipMesh(level); g.add(mist); g.scale.setScalar(1.15); W.ups.push((dt, t, app) => { mist.userData.look(app.camera.position.distanceTo(g.position)); const a = -t * 0.016 + 2.4, r = 262 + sin(a * 3) * 9; g.position.set(cos(a) * r, 0.2 + sin(t * 0.5) * 0.35, sin(a) * r); g.rotation.set(sin(t * 0.4) * 0.02, -a + Math.PI, sin(t * 0.53) * 0.035, 'YXZ'); here.ghost = V(g.position.x, 9, g.position.z); }); W.ghost = g;
   }
   // ----- jellyfish that taste the wind -----
-  { const m = jellies([10, 14, 20][level], 21, R, level); m.position.set(P.jelly[0], 0, P.jelly[1]); W.group.add(m); W.lods.push({ x: P.jelly[0], z: P.jelly[1], r: 22, set: d => { m.visible = d < 210; m.userData.look(d); } }); }
+  yield 'jellies'; { const m = jellies([10, 14, 20][level], 21, R, level); m.position.set(P.jelly[0], 0, P.jelly[1]); W.group.add(m); W.lods.push({ x: P.jelly[0], z: P.jelly[1], r: 22, set: d => { m.visible = d < 210; m.userData.look(d); } }); }
   // ----- the cloud of sheep -----
-  {
+  yield 'beasts'; {
     const g = setIn(W, 'nuage', P.cloud[0], 63, P.cloud[1], 0.6), wool = sheepCoat(1), heads = wool.userData.heads; g.add(cloudMesh(level));
-    g.add(pelt(sheepGeo(level), wool, [[0, 1.4, 0.4], [3.4, -0.4, 2.2], [-3.4, 0.6, -1], [-6.4, -0.6, 1.4], [6.6, 1.6, -2.4]].map(([x, z, r]) => at(x, cloudTop(x, z) - 0.22, z, r, 1.45)), { layers: [3, 4, 7], level, name: 'moutons', cast: false }));
+    yield 'sheep'; g.add(pelt(sheepGeo(level), wool, [[0, 1.4, 0.4], [3.4, -0.4, 2.2], [-3.4, 0.6, -1], [-6.4, -0.6, 1.4], [6.6, 1.6, -2.4]].map(([x, z, r]) => at(x, cloudTop(x, z) - 0.22, z, r, 1.45)), { layers: [3, 4, 7], level, name: 'moutons', cast: false }));
     W.ups.push((dt, t, app) => { g.position.set(P.cloud[0] + sin(t * 0.045) * 7, 63 + sin(t * 0.24) * 0.8, P.cloud[1] + cos(t * 0.037) * 6); if (app.camera.position.distanceTo(g.position) < 130) heads.forEach((h, i) => { const w = sin(t * 0.21 + i * 2.1); h.set(clamp(sin(t * 0.33 + i * 1.7) * 1.6, -0.7, 0.7), i === 0 ? 0.85 : smooth(0.45, 0.8, w) * 0.8); }); }); // the first one looks down at the sea
   }
   // ----- the very old carp -----
-  {
+  yield 'beasts'; {
     const site = W.isles.pali.site, k = site.koi, g = new THREE.Group(), [bg, fg] = carpGeo(level), [bm, fm, go] = carpMats(); g.name = 'carpe'; for (const [a, b, n] of [[bg, bm, 'carpe'], [fg, fm, 'carpe-voile']]) { const m = new THREE.Mesh(a, b); m.name = n; m.castShadow = true; m.receiveShadow = a === bg; m.userData.live = true; g.add(m); } g.scale.setScalar(1.15); site.land.add(g);
     let wt = 5, j = -1, wet = 0, drip = 0; W.fish.push([...site.world(k[0], k[3] + 0.03, k[1]).toArray().filter((_, i) => i !== 1), 4.8, 9, k[3] + 0.06, 0.6, ['#f5c3ab', '#ffffff'], 0.85]);
     const drop = (app, x, y, z, vx, vy, vz, size, life = 0.8) => app.fx.emit(V(x, y, z), '#e6f7ff', { v: [vx, vy, vz], life, size, grav: -10, k: 0.5 });
@@ -69,7 +69,7 @@ export function buildBeasts(W, level) {
       drip -= dt; if (air > 0.3 && drip < 0) { drip = 0.03; drop(app, here.koi.x + (Math.random() - 0.5) * 0.7, wy - 0.3, here.koi.z + (Math.random() - 0.5) * 0.7, 0, -0.4, 0, 0.11 + Math.random() * 0.08, 0.7); } });
   }
   // ----- the crab with a drum: it sits on a stone behind it and beats, right, left, right right left -----
-  if (W.drum) {
+  yield 'crab'; if (W.drum) {
     const mat = crabMat(true), beat = mat.userData.beat, c = new THREE.Mesh(crabGeo(level), mat), g = new THREE.Group(), st = new THREE.Mesh(sheet(7, 18, (u, v) => { const a = v * TAU, r = sin(u * Math.PI * 0.62) * (1 + 0.14 * noise3(cos(a) * 1.5, u * 2, sin(a) * 1.5)); return [sin(a) * r * 0.60, 0.27 * Math.min(1, 1.5 * cos(u * Math.PI * 0.62)), cos(a) * r * 0.44]; }, true), patch(new THREE.MeshLambertMaterial({ color: '#8d8272' }), { rim: 0.05, key: 'seat', surf: 'float n = texture2D(tNoise, vOP.xz*0.9 + vOP.y*0.7).r, m = texture2D(tNoise, vOP.xz*3.1 + vOP.y*2.0).a; diffuseColor.rgb *= 0.55 + 0.75*n + 0.25*m;' })); st.name = c.name = 'crabe'; st.castShadow = st.receiveShadow = c.castShadow = c.receiveShadow = true; c.userData.live = true;
     g.position.copy(W.drum).y -= 0.42; const face = atan2(W.drum.x, W.drum.z); g.rotation.y = face; st.position.set(0, 0, -0.74); c.position.set(0, 0.26, -0.63); c.scale.setScalar(1.35); g.add(st, c); W.group.add(g); const SONG = [0, 0.5, 1, 1.25, 1.5, 2, 2.5, 3, 3.5]; W.ups.push((dt, t, app) => { if (app.camera.position.distanceToSquared(W.drum) > 8100) return; const p = t * 1.7 % 4; for (const s of [0, 1]) { let u = 0.55; for (let i = s; i < SONG.length; i += 2) { const d = (p - SONG[i] + 4) % 4, b = 4 - d; u = min(u, d < 1 ? 0.55 * (1 - puls(d, 7)) : 1, b < 0.16 ? 0.55 * b / 0.16 : 1); } s ? beat.y = u - 0.05 : beat.x = u - 0.05; } c.position.y = 0.26 + 0.012 * sin(t * 1.7 * Math.PI); });
   }

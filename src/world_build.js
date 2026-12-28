@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { PAL, G as K, Builder, arch, sides, xf, villager, rng } from './core/kit.js';
 import { clamp, lerp, noise2, noise3, damp } from './core/noise.js';
 import { gridAt } from './world_shape.js';
+import { drain } from './core/works.js';
 import { gridOf, FINE } from './world_terrain.js';
 import { ring, surround, gate, raw } from './core/masonry.js';
 import { Sprig } from './world_flora.js';
@@ -47,9 +48,10 @@ export class Site {
   smoke(x, y, z, k = 1) { const p = this.world(x, y, z); this.W.smokes.push([p.x, p.y, p.z, k]); }
   person(x, z, yaw, cloak, o = {}, y = null) { this.W.people.push({ p: V(x, y ?? this.H(x, z), z), yaw, cloak, o, land: this.land }); return this; }
   boat(x, z, yaw, kind = 'row', color = '#ffffff', s = 1) { const p = this.world(x, 0, z); const e = new THREE.Euler().setFromRotationMatrix(this.M, 'YXZ'); this.W.boats.push({ kind, x: p.x, z: p.z, yaw: yaw + e.y, color, s, ph: this.R() * 6 }); return this; }
-  finish() {
-    const g = this.b.build(); g.traverse(o => { if (o.isMesh) o.name = 'site'; }); this.land.add(g); const leaf = (geo, name, cast) => { const m = new THREE.Mesh(geo, leafMat()); m.castShadow = cast; m.receiveShadow = true; m.name = name; this.land.add(m); return m; };
-    if (this.s.p.length) { const m = leaf(this.s.build(), 'cloth', this.level > 1), c = this.world(0, 0, 0); m.userData.veg = 'tuft'; this.W.lods.push({ x: c.x, z: c.z, r: this.G.S.R, set: d => { m.visible = d < [45, 75, 115][this.W.now]; } }); }
+  finish() { return drain(this.finishing()); }
+  *finishing() {
+    yield 'place'; const g = this.b.build(); g.traverse(o => { if (o.isMesh) o.name = 'site'; }); this.land.add(g); const leaf = (geo, name, cast) => { const m = new THREE.Mesh(geo, leafMat()); m.castShadow = cast; m.receiveShadow = true; m.name = name; this.land.add(m); return m; };
+    yield 'cloth'; if (this.s.p.length) { const m = leaf(this.s.build(), 'cloth', this.level > 1), c = this.world(0, 0, 0); m.userData.veg = 'tuft'; this.W.lods.push({ x: c.x, z: c.z, r: this.G.S.R, set: d => { m.visible = d < [45, 75, 115][this.W.now]; } }); }
     if (this.water.p.length) { const w = this.water, q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(w.p, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(w.c, 3)); q.setAttribute('aF', new THREE.Float32BufferAttribute(w.f, 4)); q.setIndex(w.i); const m = new THREE.Mesh(q, flowMat()); m.name = 'water'; m.renderOrder = 1; this.land.add(m); } return this;
   }
 

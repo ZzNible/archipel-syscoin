@@ -8,14 +8,14 @@ const RANGES = [[760, 210, 70, 3.1, 0.04, 0.46], [1080, 260, 150, 8.4, 0.06, 0.6
 /** sharp ridges, round valleys: each finer layer grows on the crests of the one before */
 function ridged(x, y, oct) { let s = 0, a = 0.5, w = 1; for (let i = 0; i < oct; i++) { let n = 1 - Math.sqrt(noise2(x, y) ** 2 + 0.012) * 1.6; n = Math.max(0, n) ** 1.35 * w; s += n * a; w = clamp(n * 1.8); x = x * 2.07 + 5.3; y = y * 2.07 - 3.1; a *= 0.5; } return s; }
 
-export function farRanges(detail = 2) {
+export function* farRanges(detail = 2) {
   const N = [330, 520, 720][detail], M = [6, 9, 12][detail], P = [], K = [], S = [5, 8, 10][detail], I = Array.from({ length: S }, () => []);
   for (const [r0, depth, top, seed, gap, haze] of RANGES) { const at = P.length / 3;
-    for (let i = 0; i <= N; i++) { const a = (i % N) / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), mass = smooth(gap - 0.10, gap + 0.36, fbm(c * 1.7 + seed, s * 1.7 - seed, 3) + 0.10);
+    for (let i = 0; i <= N; i++) { if (i % 60 === 59) yield 'far'; const a = (i % N) / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), mass = smooth(gap - 0.10, gap + 0.36, fbm(c * 1.7 + seed, s * 1.7 - seed, 3) + 0.10);
       for (let j = 0; j <= M; j++) { const v = j / M, r = r0 + depth * v, bend = fbm(c * r * 0.006 + seed, s * r * 0.006, 2) * 0.55, x = c * r, z = s * r, f = 3.6 / top + 0.009, prof = Math.pow(Math.sin(Math.min(1, v / 0.72) * Math.PI / 2), 1.15); // up to the crest, the far side is never seen
         const h = mass * prof * (0.30 + 0.80 * ridged(x * f * 0.155 + seed + bend, z * f * 0.155 - bend, 5) + (detail ? 0.17 : 0.10) * ridged(x * f * 0.62 - seed, z * f * 0.62 + bend * 2, 3) * (0.35 + 0.65 * v)) * top; P.push(x, h - 4 - 8 * (1 - smooth(0, 0.1, v)), z); K.push(haze, h / top); } }
     for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const k = at + i * (M + 1) + j; I[Math.floor(i / N * S)].push(k, k + M + 1, k + 1, k + 1, k + M + 1, k + M + 2); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(I.flat()); g.computeVertexNormals();
+  yield 'far'; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(I.flat()); g.computeVertexNormals();
   const out = new THREE.Group(), mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms, vertexShader: 'attribute vec2 k; varying vec3 vP, vN; varying vec2 vK; void main(){ vP = position; vN = normal; vK = k; gl_Position = projectionMatrix*viewMatrix*vec4(position,1.0); }',
     fragmentShader: /* glsl */`${SKY_GLSL}\n${HAZE_GLSL} uniform sampler2D tNoise; uniform float uStorm; uniform vec3 uKeyCol; varying vec3 vP, vN; varying vec2 vK;
     void main(){ vec3 v = vP-cameraPosition; float d = length(v); v /= d; vec3 n = normalize(vN); if (n.y < 0.0) n = -n; float al = atan(vP.z, vP.x);

@@ -10,6 +10,8 @@ export const FINE = { level: 2 };
 const grids = {}, cells = k => SHAPES[k] ? 0.75 : 0.6;
 /** the grid of an island or an islet, made at once if it is not there yet */
 export const gridOf = k => grids[k] ||= drain(sampling(k, cells(k)));
+/** the same, or nothing when nobody has made it yet: for whoever only asks how high the ground is here */
+export const gridIf = k => grids[k] || null;
 export function* gridding(k) { if (grids[k]) return grids[k]; const g = yield* sampling(k, cells(k)); return grids[k] ||= g; }
 /** a grid made by another thread: numbers travel, functions do not */
 export const pack = G => { const { S, cleft, ...rest } = G; return rest; };
