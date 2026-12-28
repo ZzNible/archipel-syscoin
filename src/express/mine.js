@@ -3,6 +3,8 @@ import { stage } from '../core/stage.js';
 import { once } from '../core/stage_base.js';
 import { THREE, glow } from '../core/kit.js';
 
+import { workbench, mooring } from './props.js';
+
 const V = (x, y, z) => new THREE.Vector3(x, y, z), go = p => { p.catch(() => {}); };
 
 export async function mine(ctx, xp) {
@@ -10,13 +12,16 @@ export async function mine(ctx, xp) {
 
   // the first second: our payment alone in the light. Then the view opens on the block that waits for it
   let P = S.board({ at: [0, 2.7, 1.2], tall: 112, wide: 112 }); const pearl = S.pearl({ r: 0.31 }).sign(1), high = P([50, 15], [50, 15]), b = S.block({ kind: 'clear', n: S.num(3001), pays: 0 }); pearl.position.copy(high); b.position.copy(P([50, 65], [50, 67])); b.open(1); b.visible = false;
+  // it waits on the bench of the forge
+  const H = +(b.position.y - 0.75).toFixed(2), table = S.add(workbench(H)); table.position.set(b.position.x, 0, b.position.z); table.rotation.y = ctx.portrait ? 0.10 : 0.16;
   { const near = S.board({ at: [0, 0, 0], tall: 270, wide: 250 }), o = near([50, 34], [68, 44]); S.board({ at: high.clone().sub(o).toArray(), tall: 270, wide: 250 }).look({ dur: 0, pitch: 0.06 }); }
   if (!xp.seen) ctx.ui.xpTitle(); xp.seen = true; ctx.sfx('open'); await ctx.wait(calm ? 1.2 : 1.5); P.look({ dur: 1.7, pitch: 0.10 }); await ctx.wait(0.55); go(S.enter(b, { dur: 0.7 })); await ctx.wait(0.75); await ctx.say('a1');
   const lid = k => { b.lid.position.x += (ctx.portrait ? 0.76 : 1.22) * k; b.lid.rotation.z -= (ctx.portrait ? 0.8 : 0.34) * k; }; /* steeper on a phone, whose edge is near */ go(ctx.tween(0.4, k => { b.open(1); lid(k); }, 'io')); await pearl.into(b, { dur: 0.75 }); go(ctx.tween(0.45, k => { b.open(1 - k); lid(1 - k); }, 'io').then(() => { ctx.sfx('tick', { pitch: 5 }); return ctx.tween(0.7, k => { b.tint('sys', k); b.clear(1 - k); b.lit(0.35 * Math.sin(k * Math.PI)); }, 'io'); })); await ctx.wait(0.75);
 
+  go(ctx.tween(0.7, k => { table.position.y = -(H + 0.4) * k; }, 'in').then(() => { table.visible = false; })); // the bench goes down into the floor, like everything that has done its work here
   // the chain of Syscoin, alone in the middle: our block comes above the last one. Then the view goes on on the orange chain, and the fingerprint of our block goes into its next block by itself
   const view = (up, x = 0) => S.board({ at: [x, (flat ? 3.0 : 3.35) + up, 0.6], tall: 61, wide: flat ? 60 : 66 }); P = view(0); const lens = flat ? view(-0.5) : P; // held sideways, the caption takes the bottom of the screen
-  const chain = (kind, first, x, o) => { const c = S.chain({ kind, axis: 'y', first, count: 1, max: 2, at: P([x[0], 77], [x[1], 83]), ...o }); c.blocks.forEach(q => { q.gone = 1; }); c.line.k(0); c.settle(); return c; }, A = chain('sys', 3000, [24.5, 43.5], {}), B = chain('btc', 1, [72.5, 64], { size: 1.86, gap: 0.4, numbers: false }), lift = V(0, 0.44, 0);
+  const chain = (kind, first, x, o) => { const c = S.chain({ kind, axis: 'y', first, count: 1, max: 2, at: P([x[0], 77], [x[1], 83]), ...o }); c.blocks.forEach(q => { q.gone = 1; }); c.line.k(0); c.settle(); const y = c.blocks[0].position.y - c.size * 0.5; if (y > 0.3) { const m = S.add(mooring(+(c.size * 0.42).toFixed(2), +(y * 0.55).toFixed(2))), p0 = c.blocks[0].position; m.position.set(p0.x, -0.6, p0.z); c.foot = m; ctx.on(() => { const k = 1 - c.blocks[0].gone; m.visible = k > 0.01; m.position.y = -0.6 * (1 - k); c.line.u.uTail.value = 0; if (c.line.pts[0]) c.line.pts[0].set(p0.x, y * 0.53, p0.z); }); } return c; }, A = chain('sys', 3000, [24.5, 43.5], {}), B = chain('btc', 1, [72.5, 64], { size: 1.86, gap: 0.4, numbers: false }), lift = V(0, 0.44, 0);
   const theirs = S.block({ kind: 'btc', size: 1.86, pays: 5, seed: 3 }); theirs.u.uCard.value.y += 0.06; /* the fingerprint hangs clear of the pearls */ theirs.visible = false; theirs.position.copy(B.place(B.next)).add(lift);
   (ctx.portrait ? view(0, A.at.x * 0.18) : lens).look({ dur: 1.4, pitch: 0.10 }); go(ctx.move(b, A.place(A.next).add(lift), 1.15)); await ctx.wait(0.8); go(A.show(0.6)); A.wait(1); ctx.sfx('open'); await ctx.wait(0.45); S.label(A.blocks[0], '', { side: flat ? 'l' : 'b', text: 'Syscoin' }); await ctx.say('a2');
   if (ctx.portrait) P.look({ dur: 1.2, pitch: 0.10 }); await ctx.wait(ctx.portrait ? 0.4 : 0.1); go(B.show(0.7)); ctx.sfx('open'); await ctx.wait(0.25); go(S.enter(theirs)); B.wait(1); await ctx.wait(0.3); S.label(B.blocks[0], '', { side: flat ? 'r' : 'b', text: 'Bitcoin' });

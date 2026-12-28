@@ -2,6 +2,7 @@
 import { stage } from '../core/stage.js';
 import { THREE } from '../core/kit.js';
 import { crew } from '../levels/set_phares.js';
+import { mooring } from './props.js';
 import { shut, run, pearlLight } from '../levels/phares.js';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), go = p => { p.catch(() => {}); }, FIRST = 3001;
@@ -15,6 +16,8 @@ export function guard(ctx) {
   { const out = []; ctx.isle.group?.traverse(o => { if (o.isMesh && o.visible && /^(parasol|oak|arch)$/.test(o.name)) out.push(o); }); out.forEach(o => { o.visible = false; }); ctx.offs.push(() => out.forEach(o => { o.visible = true; })); }
   // five blocks. The first one never moves: one always knows where our payment is
   const size = port ? 1.25 : 2.3, gap = 0.32, step = size * (1 + gap), A = S.chain({ at: port ? [0, 1.2, 0] : [2 * step, flat ? 7.35 : 8.2, 0], size, gap, first: FIRST, count: 0, max: 5 }); A.shift = A.want = port ? -FIRST : -FIRST - 4;
+  // on a phone the chain stands: it is moored to a stone of the pavement
+  if (port) { const m = S.add(mooring(0.62, 0.34)); m.position.set(0, 0, 0); ctx.on(() => { const e = A.blocks[0]; m.visible = !!e; if (!e) return; A.line.u.uTail.value = 0; A.line.pts[0].set(0, 0.33, 0); }); }
   const ring = b => { const K = A.ring(b); K.position.y = size * 0.21; return K; }; // a little higher than in the lessons: the clasp leaves the number of the block in the clear
   const G = { vega, S, A, L, T, port, flat, low, size, step, eye: i => T[i].eye.clone().multiplyScalar(SIZE).add(V(SPOT[i][0], 0, SPOT[i][1])),
     /** the camera of the second move: the chain hangs below the words. tale: on a small screen, held either way, the picture stands above the caption */
