@@ -13,6 +13,10 @@ import { Lamps, track } from './lamps.js';
 
 const now = () => performance.now(), PIECE = 5; // milliseconds: how long a piece of this work should last
 const gone = app => app.noRender || app.lost || app.renderer.getContext().isContextLost();
+/** somebody looks at pictures that follow each other: the card gets very little at a time, so that none of them has to wait */
+const live = app => !!app.clock && !app.waiting;
+/** how many shaders may be in the making at the same time. Without this extension the card makes them one after the other, and a picture waits behind them; before the first picture nobody sees that */
+const room = app => app.robot || !app.clock ? Infinity : live(app) ? app.renderer.extensions.has('KHR_parallel_shader_compile') ? 2 : 1 : 6;
 
 // ---------- the same conditions as in a picture ----------
 /** where a try is drawn: some points wide, but of the same nature as the picture of the lens (0), the one in the water (1) and a shadow map (2). The card prepares itself for one nature of picture, not for one size. Without a lens the picture goes straight to the page: isXRRenderTarget is how the engine is told to write its shaders for that */
@@ -45,7 +49,10 @@ let sent = new WeakSet(), asked = new Map(), tried = new Set(), card = null; con
 /** the shaders of these kinds are asked for: writing them is work for the page. lens: those of its passes too (1: only what every picture goes through ; 2: all of them, and the rings on the water). Its value: their materials */
 function* asking(app, kinds, lens) {
   const L = new Set(kinds.map(k => k.m)), P = app.renderer.properties, some = to => kinds.filter(k => (k.to === 2) === (to === 2) && !(asked.get(k.key) === k.m.version && P.get(k.m).programs)); // the lens and the water share theirs. What was asked for before is not asked again
-  for (const to of [0, 2]) for (let i = 0, K = some(to); i < K.length;) { if (gone(app)) return L; aimed(app, r => r.compile({ traverse(f) { const end = now() + PIECE; do { const { o, m, key } = K[i++]; f(as(o, m)); asked.set(key, m.version); } while (i < K.length && now() < end); }, traverseVisible() { /* its lamps are counted with those of the scene */ } }, app.camera, app.scene), to); yield; }
+  for (const to of [0, 2]) for (let i = 0, K = some(to); i < K.length;) {
+    if (gone(app)) return L; const r = app.renderer, few = room(app), n0 = r.info.programs.length, own = []; aimed(app, r => r.compile({ traverse(f) { const end = now() + PIECE; do { const { o, m, key } = K[i++]; f(as(o, m)); own.push(m); asked.set(key, m.version); } while (i < K.length && now() < end && r.info.programs.length - n0 < few); }, traverseVisible() { /* its lamps are counted with those of the scene */ } }, app.camera, app.scene), to);
+    if (few < Infinity && r.info.programs.length > n0) yield made(r, own); else yield;
+  }
   if (lens && !gone(app)) { for (const m of [...app.post.on && current().post ? app.post.ask(lens === 1) : [], ...lens === 1 ? [] : app.sea.ask()]) L.add(m); yield; } return L;
 }
 /** the first time a shader is used, the engine reads what it holds: a question to the card, short when it has nothing else to do */
@@ -113,7 +120,7 @@ export const ask = (app, root) => gone(app) ? Promise.resolve() : play(asking(ap
 const coming = app => { if (!app.step) return; const was = app.unready; app.unready = () => {}; try { app.step(1 / 60, 0, true); } catch (e) { console.error(e); } app.unready = was; };
 export function* settling(app, root = null, first = false) {
   if (gone(app)) return; const r = app.renderer, all = !root; if (all) { coming(app); yield; } if (card !== r.properties) { card = r.properties; sent = new WeakSet(); again(); } // a card that has forgotten everything
-  const S = look(app, root || app.scene, !all && !first), L = yield* asking(app, S.kinds, first ? 1 : all ? 2 : 0), lane = new Lane(r); yield* sending(app, S.all, lane); yield* pictures(app, L, lane); yield* lane.end();
+  const S = look(app, root || app.scene, !all && !first), L = yield* asking(app, S.kinds, first ? 1 : all ? 2 : 0), lane = new Lane(r, live(app) ? 1 : 2); yield* sending(app, S.all, lane); yield* pictures(app, L, lane); yield* lane.end();
   yield made(r, L); if (gone(app)) return; yield* meeting(app, L); maps(app); yield* trying(app, S.kinds, lane); yield* lane.end(); if (all) yield* picture(app, !first);
 }
 /** the shaders of what root shows are asked for, and nobody waits for them: the card makes them while other things are being done */

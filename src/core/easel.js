@@ -26,7 +26,8 @@ export async function play(g, quiet = false) { for (;;) { const x = g.next(); if
 export const OVER = Symbol('over');
 /** Paints pictures one stroke at a time. A brush is a fragment shader that reads vUv; a painting is a generator: it leaves after each stroke, and never has more than one or two of them waiting on the card. */
 export class Easel {
-  constructor(r) { this.r = r; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.o.frustumCulled = false; this.load = 0; this.wait = new Map(); this.gone = false; this.done = new Promise(ok => { this._ok = ok; }); }
+  /** few: pictures are drawn meanwhile. Each brush is asked for just before it is used, instead of all of them at once */
+  constructor(r, few = false) { this.r = r; this.few = few; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.o.frustumCulled = false; this.load = 0; this.wait = new Map(); this.gone = false; this.done = new Promise(ok => { this._ok = ok; }); }
   brush(fragmentShader, uniforms = {}) { return new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader }); }
   /** asks for these brushes all at once, in the order in which they will be used: the card makes several at a time, or says how far it is */
   ask(L) {
@@ -35,7 +36,7 @@ export class Easel {
   }
   /** one picture, or the layer `at` of a stack. last: the smaller copies of the whole are made after it ; bands: a heavy one is painted in strips ; load: what a strip costs, 1 = as much as the card should have to do at once */
   *paint(m, rt, { at = 0, last = true, bands = 1, load = 0.34 } = {}) {
-    const w = this.wait.get(m); if (w || !ready(this.r, m)) { yield w || made(this.r, [m]); this.wait.delete(m); this.check(); }
+    if (this.few && !this.r.properties.get(m).programs) this.ask([m]); const w = this.wait.get(m); if (w || !ready(this.r, m)) { yield w || made(this.r, [m]); this.wait.delete(m); this.check(); }
     for (let i = 0; i < bands; i++) { this.stroke(m, rt, at, last && i === bands - 1, i, bands); if ((this.load += load) >= 1) { this.load = 0; yield drained(this.r); } else yield; this.check(); }
   }
   stroke(m, rt, at, last, i, n) {

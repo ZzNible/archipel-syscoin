@@ -13,14 +13,14 @@ let at = null, hand = null, part = false; // the easel in use; the painting that
 const dusk = () => uniforms.uNight.value > 0.12;
 /** keys: these squares only (all of them when none is named) */
 export const lacking = ({ night = dusk(), keys, leaves = true } = {}) => lacksSky(night) || lacksMatter(keys) || leaves && lacksLeaves();
-/** paints what the level in use still lacks, in the order in which a picture needs it */
+/** paints what the level in use still lacks, in the order in which a picture needs it. few: somebody looks at the pictures meanwhile */
 export function* painting(r, what = {}) {
-  const { night = dusk(), keys, leaves = true } = what; if (keys?.length) part = true; while (at) yield at.done; if (!keys) part = false; if (!lacking(what)) return; const E = at = new Easel(r), all = [], L = [], go = (make, paint) => { const K = make(E); all.push(...K.all); L.push(paint(E, K)); };
-  try { if (lacksSky(night)) go(e => skyKit(e, night), paintSky); if (lacksMatter(keys)) go(e => matterKit(e, keys), paintMatter); if (leaves && lacksLeaves()) go(leafKit, paintLeaves); E.ask(all); yield; E.check(); for (const g of L) yield* g; } catch (e) { if (e !== OVER) throw e; } finally { if (at === E) at = null; E.free(); }
+  const { night = dusk(), keys, leaves = true } = what; if (keys?.length) part = true; while (at) yield at.done; if (!keys) part = false; if (!lacking(what)) return; const E = at = new Easel(r, what.few), all = [], L = [], go = (make, paint) => { const K = make(E); all.push(...K.all); L.push(paint(E, K)); };
+  try { if (lacksSky(night)) go(e => skyKit(e, night), paintSky); if (lacksMatter(keys)) go(e => matterKit(e, keys), paintMatter); if (leaves && lacksLeaves()) go(leafKit, paintLeaves); if (!what.few) E.ask(all); yield; E.check(); for (const g of L) yield* g; } catch (e) { if (e !== OVER) throw e; } finally { if (at === E) at = null; E.free(); }
 }
 /** once per picture: another level or the first dusk may ask for something new. One stroke at a time, while the game goes on with what is there */
 export function tend(r) {
-  if (!hand) { easeMatter(r); if (at || part || !lacking()) return; hand = { g: painting(r), wait: false }; }
+  if (!hand) { easeMatter(r); if (at || part || !lacking()) return; hand = { g: painting(r, { few: true }), wait: false }; }
   const h = hand; if (h.wait) return; const x = h.g.next(); if (x.done) hand = null; else if (x.value) { h.wait = true; x.value.then(() => { h.wait = false; }); }
 }
 /** the graphics card has forgotten everything: all of it again, at once */
