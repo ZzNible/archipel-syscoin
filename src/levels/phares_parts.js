@@ -59,7 +59,7 @@ export class Lead extends THREE.Group {
 }
 /** one thin mint wave that opens from a point and is gone. flat = it lies in the plane of a lock, else it faces the eye */
 export function wave(c, parent, at, r0, r1, flat = false) {
-  const m = new THREE.Mesh(once('ph-wave', () => new THREE.RingGeometry(0.955, 1, 96)), new THREE.MeshBasicMaterial({ color: '#35e0ae', transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.position.copy(V(at)); if (flat) m.rotation.x = -Math.PI / 2; m.raycast = () => {}; parent.add(m); return c.tween(0.75, k => { m.scale.setScalar(r0 + (r1 - r0) * k); m.material.opacity = 0.75 * (1 - k) ** 1.4; }, 'out').then(() => { m.removeFromParent(); m.material.dispose(); }, () => m.material.dispose());
+  const m = new THREE.Mesh(once('ph-wave', () => new THREE.RingGeometry(0.955, 1, 96)), new THREE.MeshBasicMaterial({ color: '#35e0ae', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })); m.position.copy(V(at)); if (flat) m.rotation.x = -Math.PI / 2; m.raycast = () => {}; parent.add(m); return c.tween(0.75, k => { m.scale.setScalar(r0 + (r1 - r0) * k); m.material.opacity = 0.75 * (1 - k) ** 1.4; }, 'out').then(() => { m.removeFromParent(); m.material.dispose(); }, () => m.material.dispose());
 }
 
 // ---------- rain, far behind the lesson: two thin curtains, drawn on one screen of air ----------
