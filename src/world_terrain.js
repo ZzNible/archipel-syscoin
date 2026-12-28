@@ -13,7 +13,7 @@ export const PAINT = {
   ancre: { grass: ['#7a8547', '#606f3a', '#a0995a'], rock: ['#ded2b6', '#b7a686'], sand: '#d4c099', path: '#ab9670', moss: 0.25 },
   fourches: { grass: ['#838246', '#69743a', '#ac9d5e'], rock: ['#dfc6a0', '#b99872'], sand: '#d0ba92', path: '#aa9069', moss: 0.25 },
   jumeaux: { grass: ['#6a843f', '#527034', '#8f9650'], rock: ['#d0c8b5', '#a29986'], sand: '#d1be98', path: '#a6936f', moss: 0.45 },
-  genesis: { grass: ['#5f8250', '#476c43', '#86955b'], rock: ['#d4d2c5', '#a5aba0'], sand: '#d3c8ac', path: '#a39c84', glow: '#9ff0d6', moss: 0.4 },
+  genesis: { grass: ['#5f8250', '#476c43', '#86955b'], rock: ['#d4d2c5', '#a5aba0'], sand: '#d3c8ac', path: '#a39c84', moss: 0.4 },
   pali: { grass: ['#6d8a43', '#557537', '#8f9c53'], rock: ['#cac3b6', '#989388'], sand: '#d3c4a3', path: '#a3957b', moss: 0.5 },
   observatoire: { grass: ['#6d7f4c', '#56693f', '#8f9159'], rock: ['#c8c4bd', '#9a9795'], sand: '#cbb995', path: '#998d79', snow: 27, bed: 0.4, moss: 0.3 },
   winter: { grass: ['#e3e9f0', '#d3dce8', '#eef2f6'], rock: ['#c3cad2', '#98a2ad'], sand: '#dfe6ee', path: '#cfd7e0', snow: 1, moss: 0.5 },

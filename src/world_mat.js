@@ -33,9 +33,9 @@ export const MEADOW = 1;
 const GROUND_V = 'attribute vec4 aM; varying vec4 vM; varying float vNy;';
 /** detail: 2 = cliffs with two sizes of relief, 1 = one, 0 = the least that still shows stone and grass */
 export function groundMat(p, detail = 1) {
-  const c = h => ({ value: new THREE.Color(h) }), uni = { ...own(), ...matter, uGa: c(p.grass[0]), uGb: c(p.grass[1]), uGc: c(p.grass[2] || p.grass[0]), uRa: c(p.rock[0]), uRb: c(p.rock[1]), uSa: c(p.sand), uPa: c(p.path), uFx: { value: new THREE.Vector4(p.snow || 999, p.bed ?? 0.58, p.glow ? 1 : 0, p.moss ?? 0.3) }, uGl: c(p.glow || '#000') };
+  const c = h => ({ value: new THREE.Color(h) }), uni = { ...own(), ...matter, uGa: c(p.grass[0]), uGb: c(p.grass[1]), uGc: c(p.grass[2] || p.grass[0]), uRa: c(p.rock[0]), uRb: c(p.rock[1]), uSa: c(p.sand), uPa: c(p.path), uFx: { value: new THREE.Vector4(p.snow || 999, p.bed ?? 0.58, 0, p.moss ?? 0.3) } };
   const m = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: p.side || THREE.FrontSide }), { rim: 0.05, key: 'ground' + detail, uni,
-    pars: `${MATTER_GLSL} varying vec4 vM; varying float vNy; uniform sampler2D uNz; uniform vec3 uGa, uGb, uGc, uRa, uRb, uSa, uPa, uGl; uniform vec4 uFx; uniform float uNightW, uTimeW;`,
+    pars: `${MATTER_GLSL} varying vec4 vM; varying float vNy; uniform sampler2D uNz; uniform vec3 uGa, uGb, uGc, uRa, uRb, uSa, uPa; uniform vec4 uFx; uniform float uNightW, uTimeW; /* used by those who build on this ground, see lands_mat.js */`,
     surf: `
       vec3 P = vWP, Px = dFdx(P), Py = dFdy(P); vec2 g = P.xz; vec4 n1 = texture2D(uNz, g*0.0137), n2 = texture2D(uNz, vec2(g.x*0.8 - g.y*0.6, g.x*0.6 + g.y*0.8)*0.046 + n1.rg*0.10), n3 = texture2D(uNz, vec2(g.x*0.6 + g.y*0.8, g.y*0.6 - g.x*0.8)*0.19 + n1.ba*0.2);
       float soft = n2.r - 0.5, mid = n3.r - 0.5, near = 1.0 - smoothstep(40.0, 160.0, sysD);
@@ -70,8 +70,7 @@ export function groundMat(p, detail = 1) {
       }
       M.c = mix(M.c, vec3(0.80, 0.84, 0.90), smoothstep(uFx.x, uFx.x + 6.0, P.y + soft*5.0)*smoothstep(0.30, 0.62, nn.y + mid*0.2));
       M.c *= mix(vec3(1.0), vec3(0.56, 0.51, 0.45), wet*(1.0 - kR)); M.r = mix(M.r, 0.30, wet*0.85*(1.0 - kR));
-      sysN = nn; roughnessFactor = M.r; float gz = 1.0 - clamp(abs(dot(N0, sysV)), 0.0, 1.0); diffuseColor.rgb *= M.c*mix(1.0, M.o, 0.85)*(1.0 + 0.30*turf*gz*gz);
-      ${detail ? 'if (uFx.z > 0.5) { vec4 q = texture2D(uNz, P.xz*0.11); totalEmissiveRadiance += uGl*smoothstep(0.72, 0.88, q.r)*smoothstep(0.55, 0.8, q.g)*0.35*uNightW*(0.7 + 0.3*sin(uTimeW*0.7 + q.b*30.0))*turf; }' : ''}` });
+      sysN = nn; roughnessFactor = M.r; float gz = 1.0 - clamp(abs(dot(N0, sysV)), 0.0, 1.0); diffuseColor.rgb *= M.c*mix(1.0, M.o, 0.85)*(1.0 + 0.30*turf*gz*gz);` });
   return extend(m, 'ground' + detail, {}, { vp: GROUND_V, v: 'vM = aM; vNy = normal.y;' });
 }
 

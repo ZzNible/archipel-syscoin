@@ -266,10 +266,11 @@ export function block(kind = 'sys', size = 2, { hash = null, logo = kind === 'sy
 export const villager = (cloak = '#3f56b0', o = {}) => person(cloak, o);
 
 // ---------- architecture helpers that draw into a Builder ----------
-/** the calm disc of a plaza: a flat top, a soft rim, a foot that goes down into the ground. It carries its own coordinates (metres from the centre, radius) for the rings drawn by its matter */
-function disc(r) {
-  const n = fine() ? 128 : 72, prof = [[0, 0, 0, 1], [r - 0.12, 0, 0, 1], [r - 0.06, -0.012, 0.38, 0.92], [r - 0.018, -0.05, 0.78, 0.62], [r, -0.11, 1, 0.08], [r + 0.03, -0.3, 1, 0.1], [r + 0.3, -1.6, 1, 0.1]], P = [], N = [], U = [];
-  for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < n; i++) { const v = (q, k) => { const a = (i + k) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); P.push(c * q[0], q[1], -s * q[0]); N.push(c * q[2], q[3], -s * q[2]); U.push(c * q[0], -s * q[0], r, 0); }, a = prof[j], b = prof[j + 1]; v(a, 0); v(b, 0); v(b, 1); if (a[0] > 0) { v(a, 0); v(b, 1); v(a, 1); } }
+/** the calm disc of a plaza: a flat top, a rim that sinks slowly into the meadow, a foot under the ground. It carries its own coordinates (metres from the centre, radius) for the rings drawn by its matter,
+ *  and the colour of the grass around it, in one number */
+function disc(r, lawn = 0) {
+  const n = fine() ? 128 : 72, prof = [[0, 0, 0, 1], [r - 1, 0, 0, 1], [r - 0.55, -0.012, 0.05, 0.998], [r - 0.15, -0.045, 0.10, 0.995], [r + 0.15, -0.09, 0.18, 0.984], [r + 0.5, -0.26, 0.5, 0.86], [r + 0.8, -1.6, 1, 0.1]], P = [], N = [], U = [];
+  for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < n; i++) { const v = (q, k) => { const a = (i + k) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); P.push(c * q[0], q[1], -s * q[0]); N.push(c * q[2], q[3], -s * q[2]); U.push(c * q[0], -s * q[0], r, lawn); }, a = prof[j], b = prof[j + 1]; v(a, 0); v(b, 0); v(b, 1); if (a[0] > 0) { v(a, 0); v(b, 1); v(a, 1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.userData.aU = new Float32Array(U); return g;
 }
 /** hanging rope between two points */
@@ -286,8 +287,8 @@ export const arch = {
   house(b, x, y, z, ry = 0, s = 1, roof = PAL.roof, wall = PAL.plaster) { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z).scale(new THREE.Vector3(s, s, s)); house(b, M, { tone: roof, wall, seed: Math.round(Math.abs(x * 3 + z)) % 97 }); },
   /** a garden lantern. h is the height of the tall lamps it replaces */
   lamp(b, x, y, z, h = 2.2, col = PAL.lamp) { lantern(b, xf(x, y, z, 0, x * 1.7 + z, 0), 0.26 + h * 0.16, new THREE.Color(col).lerp(_c.set(PAL.lamp), 0.7)); },
-  /** the plaza of an island, its top at y: worn paving that the meadow invades from the rim. style: 'rings', 'slabs', 'herringbone' (bricks), 'deck' (boards), 'gravel' (raked), drawn by surface.js. c1 leans its tone a little */
-  plaza(b, r, y = 0, c1 = PAL.stoneL, style = 'rings') { const g = disc(r), c = new THREE.Color({ herringbone: '#94644d', deck: PAL.wood, gravel: '#c4bdae' }[style] || PAL.stoneL).lerp(tone(_c.set(c1)), 0.12); g.userData.style = PAVING[style] || 0; c.pure = true; b.add(g, c, xf(0, y, 0), 'plaza'); },
+  /** the plaza of an island, its top at y: worn paving that the meadow invades from the rim. style: 'rings', 'slabs', 'herringbone' (bricks), 'deck' (boards), 'gravel' (raked), drawn by surface.js. c1 leans its tone a little ; grass: two tones of the island */
+  plaza(b, r, y = 0, c1 = PAL.stoneL, style = 'rings', grass = ['#6c8040', '#546c33']) { const g = disc(r, _c.set(grass[0]).lerp(new THREE.Color(grass[1]), 0.5).toArray().reduce((n, v) => n * 64 + Math.round(Math.sqrt(v) * 63), 0)), c = new THREE.Color({ herringbone: '#94644d', deck: PAL.wood, gravel: '#c4bdae' }[style] || PAL.stoneL).lerp(tone(_c.set(c1)), 0.12); g.userData.style = PAVING[style] || 0; c.pure = true; b.add(g, c, xf(0, y, 0), 'plaza'); },
   /** a flight of thin pale steps going down */
   stairs(b, x, y, z, ry, n, w = 3, c = PAL.stoneL) { const M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), k = new THREE.Color(c).lerp(_c.set(PAL.stoneL), 0.7); for (let i = 0; i < n; i++) b.add(G.rbox(w, 0.36, 0.72, 0.045), k, M.clone().multiply(xf(0, -(i + 1) * 0.3 + 0.12, i * 0.55 + 0.03)), 'floor'); },
   /** a landing stage of old boards, from (x, y, z) towards ry */

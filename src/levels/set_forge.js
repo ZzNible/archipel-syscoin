@@ -25,7 +25,7 @@ function hearth(r, h, d) {
 }
 
 export function landmark(I, app) {
-  const g = new THREE.Group(), b = new Builder(), k = new Builder(), kiln = new THREE.Group(); arch.plaza(b, 14.6, 0.02); arch.stairs(b, 0, 0, 14.2, 0, 7, 4.6); g.add(b.build());
+  const g = new THREE.Group(), b = new Builder(), k = new Builder(), kiln = new THREE.Group(); arch.plaza(b, 14.6, 0.02, PAL.stoneL, 'rings', ['#7c7f45', '#667239']); g.add(b.build());
   // the kiln: a foot of cut stone, three lifts of brick held by iron bands, a neck blackened by the smoke
   const V = [[4.0, 0.4], [4.12, 1.4], [4.02, 3.2], [3.4, 5.6], [2.35, 8.2], [1.62, 10.4], [1.36, 12.4], [1.34, 13.6]], wall = new THREE.SplineCurve(V.map(p => new THREE.Vector2(...p))).getPoints(90), R = y => { let i = 1; while (i < wall.length - 1 && wall[i].y < y) i++; const p = wall[i - 1], q = wall[i]; return p.x + (q.x - p.x) * (y - p.y) / (q.y - p.y); };
   k.add(turned([[4.62, -0.2], [4.6, 0.34], [4.52, 0.46], [3.9, 0.47]], 72, 24), PAL.stone, null, 'ashlar');

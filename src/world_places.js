@@ -79,7 +79,7 @@ const PLACES = {
   },
   pali(st) {
     // the pond of the old carp under one thin bridge
-    st.pond(28, 3, 7.4, 4, '#69b3b6'); st.stream(0, { speed: 0.9 }); st.stream(1, { speed: 0.8 }); st.bridge(28, 3, 1.05, 15.6, { rise: 1.7, y: 4.35, w: 1.7 }); for (let i = 0; i < 7; i++) st.add(G.rock(0.45 + (i % 3) * 0.2, i + 3), ['#e6dfd5', '#d5ccc1'][i % 2], xf(28 + Math.cos(i * 0.92 + 0.3) * 7.9, 4, 3 + Math.sin(i * 0.92 + 0.3) * 7.9)); st.koi = [28, 3, 5.2, 4.03];
+    st.pond(28, 3, 7.4, 4, '#69b3b6'); st.pond(-25, 8, 3, 4.1, '#5f9f96'); st.stream(0, { speed: 0.9 }); st.stream(1, { speed: 0.8 }); st.bridge(28, 3, 1.05, 15.6, { rise: 1.7, y: 4.35, w: 1.7 }); for (let i = 0; i < 7; i++) st.add(G.rock(0.45 + (i % 3) * 0.2, i + 3), ['#e6dfd5', '#d5ccc1'][i % 2], xf(28 + Math.cos(i * 0.92 + 0.3) * 7.9, 4, 3 + Math.sin(i * 0.92 + 0.3) * 7.9)); st.koi = [28, 3, 5.2, 4.03];
     // the gate that stands in the sea, pale stone and light oak
     { const M = at(-43, 0.6, 27, 0.9, 3.3); st.keep(-43, 27, 4); torii(st.b, M); st.wonder = { torii: [-43, 4, 27] }; }
     st.jetty(10.6, 38, 0.3, 9, { tee: 4 }); st.boat(16.4, 44, 0.5, 'row'); { const p = st.world(0, 0, 0); st.W.motes.push({ kind: 'petal', x: p.x, y: 2, z: p.z, r: 42, n: 46, h: 13, color: '#fbe3e8' }); }

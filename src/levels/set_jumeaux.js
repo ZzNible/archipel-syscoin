@@ -96,7 +96,7 @@ const dove = () => sculpt(F.melt(0.02, F.egg(0, 0.075, 0, 0.042, 0.045, 0.078), 
 
 export function landmark() {
   const g = new THREE.Group(), b = new Builder(), T = new THREE.Group(), { gap, h } = TWINS, lamps = [], v = current().veg, q = v >= 1 ? { n: 96, seeds: 6, cols: 2, seg: 6, bays: 74, fine: true } : v > 0.5 ? { n: 72, seeds: 5, cols: 1, seg: 5, bays: 62, fine: false } : { n: 48, seeds: 3, cols: 1, seg: 4, bays: 50, fine: false };
-  arch.plaza(b, 16.4, 0.02); arch.stairs(b, 0, 0, 16, 0, 7, 4.6); g.add(b.build());
+  arch.plaza(b, 16.4, 0.02, PAL.stoneL, 'rings', ['#6a843f', '#527034']); g.add(b.build());
   const kc = new Builder(), kn = new Builder(), kb = new Builder(), A = core(kc, q), Z = nevm(kn, q), glass = [[A, '#4f8dff', '#1f55d8', '#a9cbff'], [Z, '#8a5cf0', '#5a2fc4', '#d9b8ff']].map(([t, ...c], i) => { const m = leaded(t.glass, c); m.position.x = (i ? 1 : -1) * gap; T.add(m); return m; });
   bridge(kb, -gap + A.rad(6.9) - 0.12, gap - Z.rad(6.9) + 0.10, 6.84, q); const bird = dove(); for (const [x, y, z, a, c] of [[-gap + 1.3, h + 0.68, 1.12, 0.9, '#d9d6cf'], [-gap + 1.02, h + 0.68, 1.32, 0.2, '#a9adb3'], [-gap - 1.62, h + 0.68, 0.45, -1.4, '#bfc1c2'], [-0.5, 7.36, 0.45, 0.2, '#d6d2c8']]) kb.add(bird, c, xf(x, y, z, 0, a, 0, 1.15), 'plain');
   // what grows on old stone: ivy on the side of the buttress, ferns and grass at the foot
