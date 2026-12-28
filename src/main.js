@@ -107,9 +107,9 @@ class App {
   sort() { const W = this.works, to = this.goal(), p = this.player.pos, far = k => k === to ? 0 : Math.hypot(this.world.isles[k].pos.x - p.x, this.world.isles[k].pos.z - p.z) + (this.ahead(k) ? 0 : 400); if (W.idle) return; const L = ORDER.filter(k => !W.has('isle:' + k)).sort((a, b) => far(a) - far(b)); const X = this.express.on, next = 'props:' + this.nextKey(), A = L.map(k => 'isle:' + k); W.first(...this.wish ? ['matter', this.wish.id] : [], 'wings', 'matter', ...X ? [this.express.act > 1 ? 'props:guard' : 'props:express', 'isle:phares', 'props:guard'] : [], ...!X && Math.hypot(ISLET_POS.tiny[0] - p.x, ISLET_POS.tiny[1] - p.z) < 120 ? ['cove'] : [], ...L[0] === to ? A.slice(0, 1) : [], 'open', ...X ? [] : ['props:sea', next], ...A, 'dusk'); }
   /** can one land there? The last chapter looks at the whole archipelago, its challenge does not */
   ready(k, defi) { return this.world.isles[k].there && this.works.has('matter') && (k !== 'observatoire' || !!this.whole || !!defi); }
-  /** a place that is still behind the mist when one wants to go there: it is made before everything else, and the boat waits for it (see halt). k: an island, or null for the whole archipelago */
-  async awaits(k, then, defi) {
-    this.unwish(); const W = this.works, P = this.player.pos, I = this.world.isles[k || 'observatoire'], id = !k || k === 'observatoire' && !defi ? 'whole' : 'isle:' + k, firm = !k || !!defi || Math.hypot(I.pos.x - P.x, I.pos.z - P.z) > I.spec.r + 60 /* chosen on a card */, me = this.wish = { id, firm, at: I.pos, hush: this.ui.toast(this.ui.L.haze, 'low', 6e4) };
+  /** a place that is still behind the mist when one wants to go there: it is made before everything else, and the boat waits for it (see halt). k: an island, or null for the whole archipelago. way: the autopilot was on its way there, a hand at the helm is enough to give up */
+  async awaits(k, then, defi, way) {
+    this.unwish(); const W = this.works, P = this.player.pos, I = this.world.isles[k || 'observatoire'], id = !k || k === 'observatoire' && !defi ? 'whole' : 'isle:' + k, firm = !way && (!k || !!defi || Math.hypot(I.pos.x - P.x, I.pos.z - P.z) > I.spec.r + 60) /* chosen on a card */, me = this.wish = { id, firm, at: I.pos, hush: this.ui.toast(this.ui.L.haze, 'low', 6e4) };
     this.calls++; if (k) this.quarry?.first(k); W.only('matter', id); await W.need('matter', id); this.calls--; if (!this.wish || this.wish === me) W.only(); while (this.wish === me && this.ui.$('#card')) await this.pictures(2); if (this.wish !== me) return; this.unwish(); if (k ? this.ready(k, defi) : this.whole) return void then();
     this.player.autopilot(null); if (this.mode !== 'fly' && this.mode !== 'level') this.fly(true); this.ui.toast(this.ui.L.tangled); /* this place could not be made (a device without memory): one goes somewhere else */
   }
@@ -118,7 +118,7 @@ class App {
   /** what the boat looks at while it waits in the air, or null. The autopilot stops in front of an island that is still being made, and goes on when it is there. act: a hand is at the helm. One that comes there meanwhile does not want to wait */
   halt(act) {
     const P = this.player, w = this.wish; if (w) { w.free ||= !act; if (!act || w.firm || !w.free) return w.at; this.unwish(); P.autopilot(null); return null; }
-    const k = P.auto?.key, I = k && this.world.isles[k]; if (!I || act || this.ready(k) || Math.hypot(I.pos.x - P.pos.x, I.pos.z - P.pos.z) > I.spec.r + 36 + P.speed * 0.55 /* the way it needs to stop */) return null; this.awaits(k, () => {}); return I.pos;
+    const k = P.auto?.key, I = k && this.world.isles[k]; if (!I || act || this.ready(k) || Math.hypot(I.pos.x - P.pos.x, I.pos.z - P.pos.z) > I.spec.r + 36 + P.speed * 0.55 /* the way it needs to stop */) return null; this.awaits(k, () => {}, false, true); return I.pos;
   }
   /** the morning mist stands in front of the nearest place that is still being made, and goes back when it is there. A lesson needs none: the far things melt by themselves */
   haze(dt) {
