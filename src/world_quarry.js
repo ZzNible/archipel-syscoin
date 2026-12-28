@@ -5,7 +5,7 @@ import { unpack } from './world_relief.js';
 export class Quarry {
   /** lands: [name, step of the net] in the order in which they are wanted. level: see FINE in world_relief.js */
   constructor(level, lands) {
-    this.all = new Map(lands.map(([k, step]) => { const o = { k, step }; o.grid = new Promise(ok => { o.known = ok; }); o.made = new Promise(ok => { o.done = ok; }); return [k, o]; })); this.team = []; let url;
+    this.all = new Map(lands.map(([k, step]) => { const o = { k, step }; o.grid = new Promise(ok => { o.known = ok; }); o.made = new Promise(ok => { o.done = ok; }); return [k, o]; })); this.team = []; this.beds = []; let url;
     try {
       url = URL.createObjectURL(new Blob([SOURCE], { type: 'text/javascript' })); const n = Math.min((navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1, lands.length);
       for (let i = 0; i < n; i++) { const w = new Worker(url), mine = lands.filter((_, j) => j % n === i); w.mine = mine.map(l => l[0]); w.onerror = e => { e.preventDefault?.(); this.stop(); }; w.onmessage = e => this.got(e.data, w); this.team.push(w);
@@ -15,13 +15,20 @@ export class Quarry {
     } catch { this.stop(); }
     if (url) setTimeout(() => URL.revokeObjectURL(url), 9000);
   }
-  got(m, w) { if (m.here) { w.here = true; return; } const o = this.all.get(m.k); if (m.G) { unpack(m.G); o.known(true); return; } const G = unpack({ k: m.k }); G.bare ||= m.bare; o.done({ R: m.R, V: m.V }); o.over = true; if (w.mine.every(k => this.all.get(k).over)) { w.terminate(); this.team = this.team.filter(q => q !== w); } }
+  got(m, w) {
+    if (m.here) { w.here = true; return; } if (m.bed) return void this.beds.shift()?.(m.bed); const o = this.all.get(m.k), one = this.team[0]; if (m.G) { unpack(m.G); if (w !== one) one?.postMessage({ G: m.G }); /* the first one draws the bed of the sea: it has to know every land */ o.known(true); return; }
+    const G = unpack({ k: m.k }); G.bare ||= m.bare; o.done({ R: m.R, V: m.V }); o.over = true; if (w !== one && w.mine.every(k => this.all.get(k).over)) w.terminate();
+  }
   /** no other thread here, or it has failed: whoever waits is told to do the work */
-  stop() { clearTimeout(this.watch); this.team.forEach(w => w.terminate()); this.team = []; for (const o of this.all.values()) { o.known(false); o.done(null); } }
+  stop() { clearTimeout(this.watch); this.team.forEach(w => w.terminate()); this.team = []; for (const o of this.all.values()) { o.known(false); o.done(null); } this.beds.splice(0).forEach(ok => ok(null)); }
   /** this land before the others */
   first(k) { for (const w of this.team) if (w.mine.includes(k)) w.postMessage({ first: k }); }
   /** { R, V }: the numbers of a ground and of the roof of its cave; null: to be made here */
   relief(k) { return this.all.get(k)?.made ?? null; }
+  /** the bed of the sea with these rocks in it, see world_bed.js. To be asked once heights() is kept; null: to be made here */
+  bed(stacks) { return this.team.length ? new Promise(ok => { this.beds.push(ok); this.team[0].postMessage({ bed: stacks.map(s => ({ x: s.x, z: s.z, r: s.r, h: s.h, out: s.out })) }); }) : null; }
+  /** nothing more will be asked */
+  close() { this.stop(); }
   /** true once the height of the ground is known everywhere, false when it has to be measured here */
   heights() { return Promise.all([...this.all.values()].map(o => o.grid)).then(L => L.every(Boolean)); }
 }
