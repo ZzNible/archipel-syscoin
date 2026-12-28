@@ -59,14 +59,14 @@ export const V = {
 
 /**
  * The mesh of a form. min, max: a box that holds it all. cell: size of the finest detail in metres (cost grows with the surface divided by cell squared).
- * loose: 1 for exact volumes, up to 2 when the distance is a rough guess (strong skins, flat eggs) and holes appear. lies: the same for the small parts of a block, where wrinkles count more
+ * loose: 1 for exact volumes, up to 2 when the distance is a rough guess (strong skins, flat eggs) and holes appear. lies: the same for the small parts of a block, where wrinkles count more: the usual value is safe, a smaller one is a little faster and has to be checked
  */
 export const sculpt = (f, o) => finish(sculpting(f, o));
 /** does all the steps of a generator at once */
 export const finish = it => { let r; do r = it.next(); while (!r.done); return r.value; };
 const B = 6, PART = 2, _val = new Float64Array((B + 1) ** 3), _on = new Uint8Array((B / PART) ** 3), _eight = new Float64Array(8), E0 = [0, 2, 4, 6, 0, 1, 4, 5, 0, 1, 2, 3], E1 = [1, 3, 5, 7, 2, 3, 6, 7, 4, 5, 6, 7];
 /** the same mesh in small steps, for work that must not stop the picture: a generator that returns it */
-export function* sculpting(f, { min: a = [-1, -1, -1], max: b = [1, 1, 1], cell = 0.05, loose = 1.25, lies = loose } = {}) {
+export function* sculpting(f, { min: a = [-1, -1, -1], max: b = [1, 1, 1], cell = 0.05, loose = 1.25, lies = max(loose, 2.5) } = {}) {
   const [nx, ny, nz] = [0, 1, 2].map(i => max(2, ceil((b[i] - a[i]) / cell))), sx = nx + 1, sxy = sx * (ny + 1), nxy = nx * ny, bx = ceil(nx / B), by = ceil(ny / B), val = new Float32Array(sxy * (nz + 1)).fill(NaN), id = new Int32Array(nxy * nz).fill(-1), full = new Uint8Array(bx * by * ceil(nz / B)), P = [], cells = [], half = B * cell * 0.8661 * loose, part = PART * cell * 0.8661 * lies, W = B + 1, Q = B / PART, [ax, ay, az] = a; let narrow = false; const look = f.focus ? (x, y, z, r) => { narrow = true; return f.focus(x, y, z, r); } : f, wide = () => { if (narrow) f.focus(); narrow = false; };
   /** is this corner of the grid read here for the first time by a cell? The one who reads it first has all the digits of the answer, the others what the grid keeps of it */
   const first = (i, j, k, x, y, z) => { const I = floor(i / B), J = floor(j / B), K = floor(k / B); for (let c = z - 1; c <= z; c++) for (let q = y - 1; q <= y; q++) for (let p = x - 1; p <= x; p++) { if (p < 0 || q < 0 || c < 0 || p >= nx || q >= ny || c >= nz) continue; const R = floor(p / B), S = floor(q / B), T = floor(c / B); if (!full[R + (S + T * by) * bx]) continue; if ((T - K || S - J || R - I || c - k || q - j || p - i) < 0) return false; } return true; };

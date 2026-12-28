@@ -7,7 +7,8 @@ import { surface, surfaceLevel } from './surface.js';
 import { patch, uniforms } from './env.js';
 import { rng, clamp } from './noise.js';
 import { current, follow } from './quality.js';
-import { CAST, HOLD, FLAME, tailor, sewing, bearing } from './people_cast.js';
+import { CAST, HOLD, FLAME, tailoring, sewing, bearing } from './people_cast.js';
+import { drain } from './works.js';
 import { HC, HS, HZ, EYE, EYE_Y, EYE_Z, MOUTH_Y } from './people_head.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -63,6 +64,11 @@ let sole = null; const SOLE = () => sole ||= [new THREE.PlaneGeometry(1.7, 1.7).
   vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
   fragmentShader: under() }), under)];
 
+/** the clothes and the face of a character, made one piece at a time before anybody asks for them: a generator. person() and sitter() then find them ready */
+export function* sewn(role, { lantern = false, skin = null } = {}) {
+  const key = `${role}|${lantern}${skin || ''}`; let R = geos.get(key); if (R) return R; /* Nova stands small in her boat and is there from the first picture: a lighter mesh */ R = yield* tailoring(role === 'nova' ? Math.min(1, surfaceLevel()) : surfaceLevel(), B, { role, lantern, skin }); if (!geos.has(key)) geos.set(key, R); return geos.get(key);
+}
+
 const BY_CLOAK = Object.fromEntries(Object.entries(CAST).map(([k, v]) => [v.cloak, k]));
 
 // ---------- acting ----------
@@ -76,7 +82,7 @@ const tmpV = V3(0, 0, 0), tmpW = V3(0, 0, 0), tmpQ = new THREE.Quaternion(), tmp
 
 export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale = 1, role = BY_CLOAK[cloak] || null, seed = null, skin = null } = {}) {
   const sd = seed ?? [...(cloak + hat)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7), key = role ? `${role}|${lantern}${skin || ''}` : `${cloak}|${hat}|${sd}|${lantern}`;
-  /* Nova stands small in her boat and is there from the first picture: a lighter mesh */ let R = geos.get(key); if (!R) { if (role) R = tailor(role === 'nova' ? Math.min(1, surfaceLevel()) : surfaceLevel(), B, { role, lantern, skin }); else { const it = sewing(B, { cloak, hat, seed: sd, lantern }), step = () => { if (!R.geo) R.geo = it.next().value || null; return !!R.geo; }; R = { F: bearing(sd), geo: null, step, sew: () => { while (!step()); } }; later(step); } geos.set(key, R); }
+  let R = geos.get(key); if (!R) { if (role) R = drain(sewn(role, { lantern, skin })); else { const it = sewing(B, { cloak, hat, seed: sd, lantern }), step = () => { if (!R.geo) R.geo = it.next().value || null; return !!R.geo; }; R = { F: bearing(sd), geo: null, step, sew: () => { while (!step()); } }; later(step); } geos.set(key, R); }
   const F = R.F, g = new THREE.Group(), body = new THREE.Group(); g.add(body); g.scale.setScalar(scale); body.scale.setScalar(F.tall || 1); g.role = role; g.userData.person = g;
   const bones = BONES.map(([n, , x, y, z]) => { const b = new THREE.Bone(); b.name = n; b.userData.p = V3(WIDE.test(n) ? x + Math.sign(x) * (F.dx || 0) : x, y, z); return b; }), J = {}; BONES.forEach(([n, p], i) => { J[n] = bones[i]; if (p) { const q = bones[B[p]]; q.add(bones[i]); bones[i].position.copy(bones[i].userData.p).sub(q.userData.p); } else bones[i].position.copy(bones[i].userData.p); }); for (const b of bones) b.userData.r = b.position.clone();
   J.root.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones), me = new THREE.SkinnedMesh(R.geo || nobody(), materials()[lantern ? 1 : 0]); me.add(J.root); me.bind(skel, new THREE.Matrix4()); me.castShadow = true; me.receiveShadow = true; me.onBeforeShadow = () => me.geometry.setDrawRange(0, me.geometry.userData.big); me.onAfterShadow = () => me.geometry.setDrawRange(0, Infinity); /* buttons and single locks throw no shadow of their own */ me.boundingSphere = BOUND.clone(); body.add(me); g.userData.skin = me; if (role) casting.on?.(role);

@@ -4,11 +4,12 @@ import { THREE } from './core/kit.js';
 import { patch } from './core/env.js';
 import { matter, MATTER_GLSL } from './core/matter.js';
 import { lerp } from './core/noise.js';
+import { Line } from './core/quick.js';
 import { V3, N, span, Form, OAK, BRASS, ROPE, LEATHER, BEND } from './flight_hull.js';
 
 const BAYS = 5;
 /** where each rib ends, from the front one to the one that follows the rail. x: away from the hull, z: towards the bow */
-const RIM = new THREE.CatmullRomCurve3([[2.36, 0.52, 0.22], [2.20, 0.48, -0.28], [1.76, 0.37, -0.66], [1.20, 0.24, -0.86], [0.64, 0.11, -0.88], [0.14, 0.02, -0.72]].map(a => V3(...a)), false, 'centripetal');
+const RIM = new Line([[2.36, 0.52, 0.22], [2.20, 0.48, -0.28], [1.76, 0.37, -0.66], [1.20, 0.24, -0.86], [0.64, 0.11, -0.88], [0.14, 0.02, -0.72]].map(a => V3(...a)), false, 'centripetal');
 /** the end of the wing, where it cuts the air */
 export const TIP = [2.33, 0.52, 0.16];
 /** one point of the silk: s from the hinge (0) to the hem (1), b from the front rib (0) to the last one (BAYS). Between two ribs the wind swells it and the hem draws in */

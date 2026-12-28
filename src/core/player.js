@@ -1,7 +1,7 @@
 import { THREE } from './kit.js';
 import { heightAt, ISLES, ORDER } from '../world.js';
 import { clamp, damp, lerp, smooth } from './noise.js';
-import { skiff, companion, TRAILS, Wake } from '../flight_skiff.js';
+import { skiff, skiffing, companion, TRAILS, Wake } from '../flight_skiff.js';
 import { Ribbon, Spray } from './fx.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), UP = V3(0, 1, 0);
@@ -10,8 +10,10 @@ export const FLY = { cruise: 25, boost: 50, slow: 11, max: 62, turn: 1.32, climb
 
 /** The skiff and its pilot: flight model, tricks, soft landings, trails and the chase camera. */
 export class Player {
-  constructor(scene, fx) {
-    this.fx = fx; this.scene = scene; this.g = skiff(); this.g.scale.setScalar(FLY.scale); this.g.rotation.order = 'YXZ'; scene.add(this.g);
+  /** the same as `new Player(scene, fx)`, for a work: it can be left on the way (see works.js) */
+  static *make(scene, fx) { const g = yield* skiffing(); yield; return new Player(scene, fx, g); }
+  constructor(scene, fx, g = skiff()) {
+    this.fx = fx; this.scene = scene; this.g = g; this.g.scale.setScalar(FLY.scale); this.g.rotation.order = 'YXZ'; scene.add(this.g);
     this.pos = this.g.position; this.pos.set(108, 14, 176); this.yaw = 2.72; this.pitch = 0; this.roll = 0; this.speed = 0; this.auto = null; this.acc = 0; this.fwd = V3(0, 0, 1);
     this.easy = true; this.gauge = 1; this.boosting = 0; this.bank = 0; this.climbing = 0; this.lift = 0; this.skim = 0; this.bumpK = 0; this.air = null; this.solids = null; this.sea = null; this.on = {}; this.calm = false; this.trick = null; this.cool = 0; this.drift = V3(); this.F = {};
     this.camPos = V3(); this.camLook = V3(); this.first = true; this.cam = { yaw: 0, pit: 0, dist: 11, lift: 0, off: 0, piv: V3(), kick: 0, side: 0 }; this.trail = TRAILS.lueurs; this.rib = [[0.035, 26], [0.035, 26], [0.05, 34]].map(([width, n]) => new Ribbon(scene, '#eaf6fb', { width, n, k: 1 })); this.spray = new Spray(scene); this.wake = new Wake(scene); this._a = V3(); this._b = V3(); this._n = V3(); this._v = V3();

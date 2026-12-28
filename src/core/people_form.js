@@ -1,8 +1,10 @@
 // The workshop where the inhabitants are made. Cloth is a surface told as a function (folds, hems and cuffs included), hair and straps are strands, faces and hands are sculpted.
 // Everything ends in one skinned mesh for each person: indexed, with its matter, its colours and the soft shade of its hollows.
 import * as THREE from 'three';
-import { KIND, annotate } from './surface.js';
+import { KIND, ROUND, settle } from './surface.js';
 import { noise3 } from './noise.js';
+import { move, facets } from './heap.js';
+import { drain } from './works.js';
 
 const { abs, max, min, sqrt, hypot, sin, cos, exp, PI, sign, round } = Math, TAU = PI * 2, FREE = 1000;
 export const sat = v => v < 0 ? 0 : v > 1 ? 1 : v, step = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); }, lerp = (a, b, k) => a + (b - a) * k, bell = (v, m, w) => exp(-((v - m) / w) * ((v - m) / w));
@@ -18,69 +20,88 @@ export function curve(keys, n = 96) {
 }
 
 // ---------- surfaces ----------
+/** the corners of a sheet of nu x nv faces, seen from one side and from the other: the same few sizes come back all the time */
+const FACES = new Map(), faces = (nu, nv) => { const key = nu * 4096 + nv; let L = FACES.get(key); if (L) return L; const S = nu + 1, T = S * (nv + 1) > 65535 ? Uint32Array : Uint16Array; L = [new T(nu * nv * 6), new T(nu * nv * 6)]; let q = 0; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * S + i, b = a + 1, c = a + S, d = c + 1; for (const v of [a, b, c, b, d, c]) L[0][q++] = v; } for (let i = 0; i < q; i += 3) { L[1][i] = L[0][i + 1]; L[1][i + 1] = L[0][i]; L[1][i + 2] = L[0][i + 2]; } FACES.set(key, L); return L; };
 /** a sheet of (nu + 1) x (nv + 1) points: f(u, v, out) writes a point and may answer how much light reaches it (1: all). closed: u goes round. out(x, y, z): from where it is looked at */
 export function shell(nu, nv, f, { closed = true, from = null, wide = 1, high = 0 } = {}) {
-  const S = nu + 1, n = S * (nv + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), K = new Float32Array(n), U = new Float32Array(n * 2), o = [0, 0, 0], idx = []; let len = 0;
-  for (let j = 0, q = 0; j <= nv; j++) { let g = 0; for (let i = 0; i <= nu; i++, q++) { const k = f(i / nu, j / nv, o); P[q * 3] = o[0]; P[q * 3 + 1] = o[1]; P[q * 3 + 2] = o[2]; K[q] = k ?? 1; if (j) { const r = (q - S) * 3; g += hypot(o[0] - P[r], o[1] - P[r + 1], o[2] - P[r + 2]); } } len += g / S; for (let i = 0; i <= nu; i++) { const r = q - S + i; U[r * 2] = i / nu * wide; U[r * 2 + 1] = high ? j / nv * high : len; } }
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * S + i, b = a + 1, c = a + S, d = c + 1; idx.push(a, b, c, b, d, c); }
-  normals(P, N, idx, S, nu, nv, closed); let turn = 0; const c = [0, 0, 0];
-  for (let j = 0; j <= nv; j++) { if (!from) { c[0] = c[1] = c[2] = 0; for (let i = 0; i < nu; i++) for (let q = 0; q < 3; q++) c[q] += P[(j * S + i) * 3 + q] / nu; } else [c[0], c[1], c[2]] = from; for (let i = 0; i <= nu; i++) { const q = (j * S + i) * 3; turn += (P[q] - c[0]) * N[q] + (P[q + 1] - c[1]) * N[q + 1] + (P[q + 2] - c[2]) * N[q + 2]; } }
-  if (turn < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; } for (let i = 0; i < N.length; i++) N[i] = -N[i]; }
-  return { P, N, K, U, idx };
+  const S = nu + 1, n = S * (nv + 1), P = new Float32Array(n * 3), K = new Float32Array(n), U = new Float32Array(n * 2), o = [0, 0, 0]; let len = 0;
+  for (let j = 0, q = 0, p = 0; j <= nv; j++) { let g = 0; for (let i = 0; i <= nu; i++, q++, p += 3) { const k = f(i / nu, j / nv, o), x = o[0], y = o[1], z = o[2]; P[p] = x; P[p + 1] = y; P[p + 2] = z; K[q] = k ?? 1; if (j && !high) { const r = p - S * 3, a = x - P[r], b = y - P[r + 1], c = z - P[r + 2]; g += sqrt(a * a + b * b + c * c); } } len += g / S; const v = high ? j / nv * high : len; for (let i = 0, r = (q - S) * 2; i <= nu; i++, r += 2) { U[r] = i / nu * wide; U[r + 1] = v; } }
+  return sheet(P, K, U, nu, nv, closed, from);
 }
-function normals(P, N, idx, S, nu, nv, closed) {
-  for (let i = 0; i < idx.length; i += 3) { const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, x1 = P[b] - P[a], y1 = P[b + 1] - P[a + 1], z1 = P[b + 2] - P[a + 2], x2 = P[c] - P[a], y2 = P[c + 1] - P[a + 1], z2 = P[c + 2] - P[a + 2], x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2; for (const q of [a, b, c]) { N[q] += x; N[q + 1] += y; N[q + 2] += z; } }
-  if (closed) for (let j = 0; j <= nv; j++) { const a = j * S * 3, b = a + nu * 3; for (let q = 0; q < 3; q++) N[a + q] = N[b + q] = N[a + q] + N[b + q]; }
-  for (let i = 0; i < N.length; i += 3) { const l = hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
+/** the normals of a sheet, then which of its sides is outside */
+function sheet(P, K, U, nu, nv, closed, from) {
+  const S = nu + 1, R = S * 3, N = new Float32Array(P.length); let turn = 0;
+  for (let j = 0; j < nv; j++) for (let i = 0, a = j * R; i < nu; i++, a += 3) { // two triangles for each face: a b c, b d c
+    const b = a + 3, c = a + R, d = c + 3, bx = P[b], by = P[b + 1], bz = P[b + 2], cx = P[c], cy = P[c + 1], cz = P[c + 2]; let x1 = bx - P[a], y1 = by - P[a + 1], z1 = bz - P[a + 2], x2 = cx - P[a], y2 = cy - P[a + 1], z2 = cz - P[a + 2], x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2;
+    N[a] += x; N[a + 1] += y; N[a + 2] += z; N[b] += x; N[b + 1] += y; N[b + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z; x1 = P[d] - bx; y1 = P[d + 1] - by; z1 = P[d + 2] - bz; x2 = cx - bx; y2 = cy - by; z2 = cz - bz; x = y1 * z2 - z1 * y2; y = z1 * x2 - x1 * z2; z = x1 * y2 - y1 * x2;
+    N[b] += x; N[b + 1] += y; N[b + 2] += z; N[d] += x; N[d + 1] += y; N[d + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z; }
+  if (closed) for (let a = 0, e = nu * 3; a < N.length; a += R) for (let q = a; q < a + 3; q++) { const v = N[q] + N[q + e]; N[q] = v; N[q + e] = v; }
+  for (let i = 0; i < N.length; i += 3) { const x = N[i], y = N[i + 1], z = N[i + 2], l = sqrt(x * x + y * y + z * z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l; }
+  for (let j = 0; j <= nv; j++) { const a = j * R; let x = 0, y = 0, z = 0; if (from) { x = from[0]; y = from[1]; z = from[2]; } else for (let i = 0, q = a; i < nu; i++, q += 3) { x += P[q] / nu; y += P[q + 1] / nu; z += P[q + 2] / nu; } for (let q = a; q < a + R; q += 3) turn += (P[q] - x) * N[q] + (P[q + 1] - y) * N[q + 1] + (P[q + 2] - z) * N[q + 2]; }
+  if (turn < 0) for (let i = 0; i < N.length; i++) N[i] = -N[i]; return { P, N, K, U, idx: faces(nu, nv)[turn < 0 ? 1 : 0] };
 }
 /** a smooth path through a few points: t => [x, y, z] */
-export const path = (Q, loop = false) => { const n = Q.length, m = loop ? n : n - 1, at = i => Q[loop ? ((i % n) + n) % n : i < 0 ? 0 : i >= n ? n - 1 : i]; return t => { const x = min(t, 0.99999) * m, i = x | 0, f = x - i, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), r = [0, 0, 0]; for (let q = 0; q < 3; q++) r[q] = 0.5 * (2 * b[q] + (c[q] - a[q]) * f + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * f * f + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * f * f * f); return r; }; };
+export const path = (Q, loop = false) => { const n = Q.length, m = loop ? n : n - 1, at = i => Q[loop ? ((i % n) + n) % n : i < 0 ? 0 : i >= n ? n - 1 : i]; return t => { const x = min(t, 0.99999) * m, i = x | 0, f = x - i, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2), r = [0, 0, 0]; for (let q = 0; q < 3; q++) { const A = a[q], B = b[q], C = c[q], D = d[q]; r[q] = 0.5 * (2 * B + (C - A) * f + (2 * A - 5 * B + 4 * C - D) * f * f + (3 * B - A - 3 * C + D) * f * f * f); } return r; }; };
+const always = v => () => v; let _cos = new Float64Array(64), _sin = new Float64Array(64);
 /**
  * A strand: a lock of hair, a strap, a scarf, a rim, a rod. p: points or t => point ; w, t: half width and half thickness (number or t => number) ; up: which way its flat side looks ([x, y, z] or (point, t) => vector) ;
  * sq: 1 round, less is square ; groove: [how many, how deep] ; loop: closed on itself
  */
 export function strand(p, { w = 0.01, t = w, n = 6, m = 8, up = [0, 1, 0], sq = 1, groove = null, loop = false, ends = !loop, wave = 0 } = {}) {
-  const F = typeof p === 'function' ? p : path(p, loop), W = typeof w === 'function' ? w : () => w, H = typeof t === 'function' ? t : () => t, R = [], M = ends ? m + 2 : m;
-  const S = []; for (let j = 0; j <= M; j++) S.push(ends ? (j === 0 ? 0 : j === M ? 1 : (j - 1) / m) : j / m);
-  for (let j = 0; j <= M; j++) { const s = S[j], e = 0.5 / m, c = F(s), a = F(loop ? (s - e + 1) % 1 : max(0, s - e)), b = F(loop ? (s + e) % 1 : min(1, s + e)); let T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = hypot(...T) || 1; T = T.map(v => v / l); const u = typeof up === 'function' ? up(c, s) : up, d = u[0] * T[0] + u[1] * T[1] + u[2] * T[2]; let N = [u[0] - T[0] * d, u[1] - T[1] * d, u[2] - T[2] * d]; l = hypot(...N) || 1; N = N.map(v => v / l); const B = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]]; R.push([c, N, B, W(s), H(s), ends && (j === 0 || j === M) ? 0 : 1]); }
-  let len = 0; for (let j = 1; j <= M; j++) len += hypot(R[j][0][0] - R[j - 1][0][0], R[j][0][1] - R[j - 1][0][1], R[j][0][2] - R[j - 1][0][2]);
-  const g = shell(n, M, (u, v, o) => { const [c, N, B, rw, rt, k] = R[round(v * M)], a = u * TAU, x = cos(a), y = sin(a), q = (groove ? 1 + groove[1] * cos(a * groove[0] + wave * v) : 1) * k, X = sign(x) * abs(x) ** sq * rw * q, Y = sign(y) * abs(y) ** sq * rt * q; for (let i = 0; i < 3; i++) o[i] = c[i] + B[i] * X + N[i] * Y; return groove ? 1 - 0.35 * sat(0.5 - 0.5 * cos(a * groove[0] + wave * v)) : 1; }, { wide: TAU * (W(0.5) + H(0.5)) / 2, high: len }); return g;
+  const F = typeof p === 'function' ? p : path(p, loop), W = typeof w === 'function' ? w : always(w), H = typeof t === 'function' ? t : always(t), M = ends ? m + 2 : m, S = n + 1, P = new Float32Array(S * (M + 1) * 3), K = new Float32Array(S * (M + 1)).fill(1), U = new Float32Array(S * (M + 1) * 2), L = new Float64Array(M + 1), e = 0.5 / m, [gn, gd] = groove || [0, 0]; let len = 0, x0 = 0, y0 = 0, z0 = 0; if (_cos.length < S) { _cos = new Float64Array(S); _sin = new Float64Array(S); }
+  for (let i = 0; i <= n; i++) { const a = i / n * TAU, x = cos(a), y = sin(a); _cos[i] = sq === 1 ? x : sign(x) * abs(x) ** sq; _sin[i] = sq === 1 ? y : sign(y) * abs(y) ** sq; }
+  for (let j = 0, q = 0, k = 0; j <= M; j++) {
+    const s = ends ? (j === 0 ? 0 : j === M ? 1 : (j - 1) / m) : j / m, c = F(s), cx = c[0], cy = c[1], cz = c[2], a = F(loop ? (s - e + 1) % 1 : max(0, s - e)), b = F(loop ? (s + e) % 1 : min(1, s + e)); let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2], l = sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= l; ty /= l; tz /= l;
+    const u = typeof up === 'function' ? up(c, s) : up, d = u[0] * tx + u[1] * ty + u[2] * tz; let nx = u[0] - tx * d, ny = u[1] - ty * d, nz = u[2] - tz * d; l = sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l; const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx, rw = W(s), rt = H(s), tip = ends && (j === 0 || j === M) ? 0 : 1, turn = wave * (j / M);
+    if (j) { const x = cx - x0, y = cy - y0, z = cz - z0; len += sqrt(x * x + y * y + z * z); } L[j] = j / M; x0 = cx; y0 = cy; z0 = cz;
+    for (let i = 0; i <= n; i++, q += 3, k++) { let g = tip; if (groove) { const v = cos(i / n * TAU * gn + turn); g = (1 + gd * v) * tip; K[k] = 1 - 0.35 * sat(0.5 - 0.5 * v); } const X = _cos[i] * rw * g, Y = _sin[i] * rt * g; P[q] = cx + bx * X + nx * Y; P[q + 1] = cy + by * X + ny * Y; P[q + 2] = cz + bz * X + nz * Y; } }
+  const wide = TAU * (W(0.5) + H(0.5)) / 2; for (let j = 0, r = 0; j <= M; j++) for (let i = 0; i <= n; i++, r += 2) { U[r] = i / n * wide; U[r + 1] = L[j] * len; } return sheet(P, K, U, n, M, true, null);
 }
 
 // ---------- the collector ----------
-/** largest side of the box around some points */
-const wide = p => { let m = 0; for (let k = 0; k < 3; k++) { let a = Infinity, b = -Infinity; for (let i = k; i < p.length; i += 3) { if (p[i] < a) a = p[i]; if (p[i] > b) b = p[i]; } m = Math.max(m, b - a); } return m; };
+/** matters whose grain runs along the piece */
+const LONG = new Set(['hair', 'wood', 'brass', 'iron', 'metal', 'leather', 'straw', 'rope'].map(k => KIND[k])), SIZE = { cloth: 4.2, brass: 5, metal: 5, iron: 5 }, WORDS = { p: 3, q: 3, c: 3, S: 4, U: 4, I: 4, W: 4 };
+/** room for some points: place, normal, colour, the two attributes of surface.js, four bones and their weights */
+const block = size => ({ size, n: 0, p: new Float32Array(size * 3), q: new Float32Array(size * 3), c: new Float32Array(size * 3), S: new Uint8Array(size * 4), U: new Float32Array(size * 4), I: new Uint8Array(size * 4), W: new Float32Array(size * 4) });
 export class Work {
   /** q: 2 near and strong, 1 ordinary phone, 0 far away or weak device ; B: name of a bone => its number */
-  constructor(q, B) { this.q = q; this.B = B; this.L = []; this.seed = 5; }
+  constructor(q, B) { this.q = q; this.B = B; this.L = []; this.seed = 5; this.b = null; /** the bone on the other side, by name and by number */ this.R = {}; for (const k in B) this.R[k] = B[k.replace(/[LR]$/, e => e === 'L' ? 'R' : 'L')]; this.back = []; for (const k in B) this.back[B[k]] = this.R[k]; }
   /** picks a number by fineness */
   k(hi, mid, lo) { return this.q > 1 ? hi : this.q > 0 ? mid : lo; }
+  /** room for n points in a block, from its point `n` on */
+  room(n) { let b = this.b; if (!b || b.n + n > b.size) b = this.b = block(max(n, b ? min(b.size * 2, 8192) : 1024)); return b; }
   /**
    * g: a sheet, a sculpted form or any geometry of three ; color: a colour or (x, y, z, nx, ny, nz) => colour ; bone: name or (x, y, z) => [name, weight, ...] ; m: matrix ; size: how fine its matter is laid ; both: also its mirror image on the other side (names of bones ending with L become R) ; 'R': only that image
    */
-  add(g, color, bone = 'chest', kind = 'cloth', { m = null, size = { cloth: 4.2, brass: 5, metal: 5, iron: 5 }[kind] || 2, both = false, shade = 1, hide = null } = {}) {
-    let P, N, U, K = null, idx, S = null; const id = KIND[kind] ?? 0;
-    if (g.P) { ({ P, N, U, K, idx } = g); if (m || both) { P = P.slice(); N = N.slice(); } } else if (g.userData?.free) { P = g.attributes.position.array.slice(); N = g.attributes.normal.array.slice(); idx = g.index.array; U = null; }
-    else { const e = g.index ? g.toNonIndexed() : g.clone(); if (!e.attributes.normal) e.computeVertexNormals(); S = annotate(g, e, m, id, 1); P = e.attributes.position.array; N = e.attributes.normal.array; }
-    const n = P.length / 3; if (m) { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 3)); q.applyMatrix4(m); }
-    if (hide) { const h = new Uint8Array(n); for (let i = 0; i < n; i++) h[i] = hide(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]) ? 1 : 0; const keep = []; for (let i = 0; i < idx.length; i += 3) if (!(h[idx[i]] && h[idx[i + 1]] && h[idx[i + 2]])) keep.push(idx[i], idx[i + 1], idx[i + 2]); idx = keep; }
-    const swap = id === KIND.hair || id === KIND.wood || id === KIND.brass || id === KIND.iron || id === KIND.metal || id === KIND.leather || id === KIND.straw || id === KIND.rope;
-    const put = side => {
-      const p = side ? P.slice() : P, nn = side ? N.slice() : N, Cc = new Float32Array(n * 3), A = new Float32Array(n * 4), T = new Uint8Array(n * 4), I = new Uint8Array(n * 4), W = new Float32Array(n * 4), sd = (this.seed++ * 37 + 11) % 256; if (side) for (let i = 0; i < n; i++) { p[i * 3] = -p[i * 3]; nn[i * 3] = -nn[i * 3]; }
-      const fn = typeof color === 'function', cc = fn ? null : col(color), rigid = typeof bone === 'string' ? this.B[side ? bone.replace(/L$/, 'R') : bone] : -1;
-      for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], c = fn ? color(side ? -x : x, y, z, N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) : cc, k = (K ? K[i] : 1) * shade; Cc[i * 3] = c.r * k; Cc[i * 3 + 1] = c.g * k; Cc[i * 3 + 2] = c.b * k;
-        T[i * 4] = id; T[i * 4 + 1] = sd; T[i * 4 + 2] = S ? S.S[i * 4 + 2] : 255; T[i * 4 + 3] = S ? S.S[i * 4 + 3] : 2;
-        if (S) for (let q = 0; q < 4; q++) A[i * 4 + q] = S.U[i * 4 + q]; else { let u, v; if (U) { u = U[i * 2]; v = U[i * 2 + 1]; } else { const ax = abs(N[i * 3]), az = abs(N[i * 3 + 2]); u = ax > az ? z : x; v = y; } A[i * 4] = (swap ? v : u) * size; A[i * 4 + 1] = (swap ? u : v) * size; A[i * 4 + 2] = A[i * 4 + 3] = FREE; }
-        if (rigid >= 0) { I[i * 4] = rigid; W[i * 4] = 1; } else { const w = bone(x, y, z); let s = 0; for (let q = 0; q < w.length && q < 8; q += 2) s += w[q + 1]; for (let q = 0; q < w.length && q < 8; q += 2) { I[i * 4 + q / 2] = this.B[side ? w[q].replace(/([LR])$/, e => e === 'L' ? 'R' : 'L') : w[q]]; W[i * 4 + q / 2] = w[q + 1] / s; } } }
-      let ix = idx; if (side && ix) { ix = Array.from(ix); for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } else if (!ix) { ix = []; for (let i = 0; i < n; i += 3) if (side) ix.push(i + 1, i, i + 2); else ix.push(i, i + 1, i + 2); }
-      this.L.push({ p, nn, Cc, A, T, I, W, ix, n, glow: kind === 'plain', big: wide(p) > 0.115 || typeof bone === 'string' && bone.startsWith('tool') });
-    }; if (both !== 'R') put(false); if (both) put(true); return this;
+  add(g, color, bone = 'chest', kind = 'cloth', { m = null, size = SIZE[kind] || 2, both = false, shade = 1, hide = null } = {}) {
+    const id = KIND[kind] ?? 0, long = LONG.has(id), form = g.P ? null : g.attributes, soft = !!g.P || !!g.userData?.free, A = g.P || form.position.array, C = g.P ? g.N : form.normal?.array, I = g.P ? g.idx : g.index?.array, n = soft || !I ? A.length / 3 : I.length, K = g.P ? g.K : null, V = g.P ? g.U : null, b = this.room(n), o = b.n, { p, q, U, S } = b; b.n += n; let ix = soft ? I : null;
+    if (soft || !I) { p.set(A, o * 3); if (C) q.set(C, o * 3); } else for (let i = 0, j = o * 3; i < n; i++, j += 3) { const v = I[i] * 3; p[j] = A[v]; p[j + 1] = A[v + 1]; p[j + 2] = A[v + 2]; if (C) { q[j] = C[v]; q[j + 1] = C[v + 1]; q[j + 2] = C[v + 2]; } } if (!C) facets(p, q, o, n);
+    if (!soft) { let uv = null; if (form.uv && ROUND.has(g.type)) { uv = form.uv.array; if (I) { const u = uv; uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const v = I[i] * 2; uv[i * 2] = u[v]; uv[i * 2 + 1] = u[v + 1]; } } } settle(g, p, q, uv, o, n, m, id, 0, S, U, I ? null : g.boundingBox); }
+    if (m) move(p, q, o, n, m); const z = o + n; if (soft) for (let i = o, k = o * 3, j = o * 4, e = 0; i < z; i++, k += 3, j += 4, e += 2) { let u, v; if (V) { u = V[e]; v = V[e + 1]; } else { u = abs(q[k]) > abs(q[k + 2]) ? p[k + 2] : p[k]; v = p[k + 1]; } U[j] = (long ? v : u) * size; U[j + 1] = (long ? u : v) * size; U[j + 2] = U[j + 3] = FREE; S[j] = id; S[j + 2] = 255; S[j + 3] = 2; }
+    if (hide) { const h = new Uint8Array(n); for (let i = 0, k = o * 3; i < n; i++, k += 3) h[i] = hide(p[k], p[k + 1], p[k + 2]) ? 1 : 0; const keep = []; for (let i = 0; i < ix.length; i += 3) if (!(h[ix[i]] && h[ix[i + 1]] && h[ix[i + 2]])) keep.push(ix[i], ix[i + 1], ix[i + 2]); ix = keep; }
+    let big = typeof bone === 'string' && bone.startsWith('tool'); if (!big) for (let k = o * 3; k < o * 3 + 3 && !big; k++) { let a = Infinity, e = -Infinity; for (let i = k; i < z * 3; i += 3) { const v = p[i]; if (v < a) a = v; if (v > e) e = v; } big = e - a > 0.115; }
+    const piece = { b, o, n, ix, t: ix ? ix.length : n, over: both === 'R', big, glow: kind === 'plain' }, twin = both && both !== 'R' ? this.copy(piece) : null; this.dye(piece, color, bone, K, shade); if (twin) this.dye(twin, color, bone, K, shade, piece); return this;
+  }
+  /** the same points once more, for the other side of the body */
+  copy(l) { const b = this.room(l.n), o = b.n, a = l.b, u = l.o, v = u + l.n; b.n += l.n; b.p.set(a.p.subarray(u * 3, v * 3), o * 3); b.q.set(a.q.subarray(u * 3, v * 3), o * 3); b.S.set(a.S.subarray(u * 4, v * 4), o * 4); b.U.set(a.U.subarray(u * 4, v * 4), o * 4); return { ...l, b, o, over: true }; }
+  /** colours and bones of a piece. l.over: it is turned over to the other side of the body here ; first: the piece it is the image of */
+  dye(l, color, bone, K, shade, first = null) {
+    const { b: { p, q, c, S, I, W }, o, n, over } = l, { B, R } = this, sd = (this.seed++ * 37 + 11) % 256, fn = typeof color === 'function', cc = fn ? null : col(color), rigid = typeof bone === 'string' ? (over && bone.endsWith('L') ? R[bone] : B[bone]) : -1;
+    for (let i = 0, j = o * 3, k = o * 4; i < n; i++, j += 3, k += 4) {
+      const x = p[j], y = p[j + 1], z = p[j + 2], h = fn ? color(over ? -x : x, y, z, q[j], q[j + 1], q[j + 2]) : cc, e = (K ? K[i] : 1) * shade; c[j] = h.r * e; c[j + 1] = h.g * e; c[j + 2] = h.b * e; S[k + 1] = sd;
+      if (rigid >= 0) { I[k] = rigid; W[k] = 1; } else if (first) { const f = first.o * 4 + i * 4, G = first.b; for (let v = 0; v < 4; v++) { I[k + v] = this.back[G.I[f + v]]; W[k + v] = G.W[f + v]; } } else { const w = bone(x, y, z), m = min(w.length, 8), T = over ? R : B; let s = 0; for (let v = 1; v < m; v += 2) s += w[v]; for (let v = 0; v < m; v += 2) { I[k + v / 2] = T[w[v]]; W[k + v / 2] = w[v + 1] / s; } }
+      if (over) { p[j] = -x; q[j] = -q[j]; } }
+    this.L.push(l);
   }
   /** round: [x, y, z, r] volumes that take light away from what is near them */
-  build(shadeBy = []) {
-    this.L.sort((a, b) => b.big - a.big); let n = 0, t = 0, big = 0; for (const l of this.L) if (l.big) big += l.ix.length; for (const l of this.L) { n += l.n; t += l.ix.length; } const F = (k, T = Float32Array) => new T(n * k), P = F(3), N = F(3), C = F(3), A = F(4), S = F(4, Uint8Array), I = F(4, Uint8Array), W = F(4), X = n > 65535 ? new Uint32Array(t) : new Uint16Array(t); let o = 0, q = 0;
-    for (const l of this.L) { P.set(l.p, o * 3); N.set(l.nn, o * 3); A.set(l.A, o * 4); S.set(l.T, o * 4); I.set(l.I, o * 4); W.set(l.W, o * 4); if (!l.glow) for (let i = 0; i < l.n; i++) { const x = l.p[i * 3], y = l.p[i * 3 + 1], z = l.p[i * 3 + 2], a = l.nn[i * 3], b = l.nn[i * 3 + 1], c = l.nn[i * 3 + 2]; let k = 1; for (const [ox, oy, oz, r] of shadeBy) { const dx = ox - x, dy = oy - y, dz = oz - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < r * r * 1.3 || d2 > r * r * 30) continue; const h = (dx * a + dy * b + dz * c) / sqrt(d2) * 0.75 + 0.25; if (h > 0) k *= 1 - min(0.8, h * r * r / d2); } l.Cc[i * 3] *= k; l.Cc[i * 3 + 1] *= k * 0.98 + 0.02 * k * k; l.Cc[i * 3 + 2] *= k; } C.set(l.Cc, o * 3); for (let i = 0; i < l.ix.length; i++) X[q++] = l.ix[i] + o; o += l.n; }
-    const g = new THREE.BufferGeometry(), at = (k, a, s) => g.setAttribute(k, new THREE.BufferAttribute(a, s)); at('position', P, 3); at('normal', N, 3); at('color', C, 3); at('aS', S, 4); at('aU', A, 4); at('skinIndex', I, 4); at('skinWeight', W, 4); g.setIndex(new THREE.BufferAttribute(X, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); g.userData.big = big; this.L = []; return g;
+  build(round) { return drain(this.building(round)); }
+  /** the same as build(), for a work: it can be left on the way */
+  *building(round = []) {
+    const L = this.L; L.sort((a, b) => b.big - a.big); let n = 0, t = 0, big = 0, o = 0, x = 0, done = 0; for (const l of L) { if (l.big) big += l.t; n += l.n; t += l.t; } const out = {}, X = n > 65535 ? new Uint32Array(t) : new Uint16Array(t), D = round.map(([x, y, z, r]) => [x, y, z, r, r * r * 1.3, r * r * 30]);
+    for (const k in WORDS) out[k] = new (k === 'S' || k === 'I' ? Uint8Array : Float32Array)(n * WORDS[k]);
+    for (const l of L) { const { b, ix } = l, m = l.n; if (!l.glow) for (let i = l.o * 3, e = i + m * 3, { p, q, c } = b; i < e; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2], u = q[i], v = q[i + 1], w = q[i + 2]; let k = 1; for (let s = 0; s < D.length; s++) { const V = D[s], dx = V[0] - x, dy = V[1] - y, dz = V[2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < V[4] || d2 > V[5]) continue; const h = (dx * u + dy * v + dz * w) / sqrt(d2) * 0.75 + 0.25; if (h > 0) k *= 1 - min(0.8, h * V[3] * V[3] / d2); } c[i] *= k; c[i + 1] *= k * 0.98 + 0.02 * k * k; c[i + 2] *= k; }
+      for (const k in WORDS) { const w = WORDS[k]; out[k].set(b[k].subarray(l.o * w, (l.o + m) * w), o * w); } const f = l.over ? 1 : 0, g = 1 - f; for (let i = 0; i < l.t; i += 3) { X[x++] = (ix ? ix[i + f] : i + f) + o; X[x++] = (ix ? ix[i + g] : i + g) + o; X[x++] = (ix ? ix[i + 2] : i + 2) + o; } o += m; if ((done += m) > 1500) { done = 0; yield; } }
+    const g = new THREE.BufferGeometry(), at = (k, a) => g.setAttribute(k, new THREE.BufferAttribute(out[a], WORDS[a])); at('position', 'p'); at('normal', 'q'); at('color', 'c'); at('aS', 'S'); at('aU', 'U'); at('skinIndex', 'I'); at('skinWeight', 'W'); g.setIndex(new THREE.BufferAttribute(X, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); g.userData.big = big; this.L = []; this.b = null; return g;
   }
 }
 
