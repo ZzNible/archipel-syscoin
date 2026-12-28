@@ -47,7 +47,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { chapters: "express", screens: "title,express" }
+          - { chapters: "express", screens: "title,door=voyage,door=express,express" }
           - { chapters: "forge,phares", screens: "forge,phares,defi=forge,defi=phares" }
           - { chapters: "ancre,fourches", screens: "ancre,fourches,defi=ancre,defi=fourches" }
           - { chapters: "jumeaux,genesis", screens: "jumeaux,genesis,defi=jumeaux,defi=genesis" }
@@ -96,9 +96,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -s site/index.html && test -s site/card.jpg && test -s site/express/index.html
-          rsync -a --delete --exclude=.git site/ live/
+          test -s site/index.html && test -s site/card.jpg && test -s site/express/index.html && test -s site/start/poster-tall.webp
+          # a browser may keep the page of the version before for a few minutes: the code that this page asks for stays one version longer
+          keep=$(grep -oh 'game\.[0-9a-f]*\.js' live/index.html site/index.html | sort -u)
+          rsync -ac --delete --exclude=.git --filter='P game.*.js' site/ live/
           cd live
+          for f in game.*.js; do [ ! -e "$f" ] || grep -qxF "$f" <<<"$keep" || rm -- "$f"; done
           git add -A
           if git diff --cached --quiet; then echo "The site is already up to date."; exit 0; fi
           git config user.name "github-actions[bot]"

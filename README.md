@@ -86,8 +86,9 @@ npm run build
 npm run pages    # construit le site dans site/, à publier tel quel
 ```
 
-Tout tient dans un seul fichier : code, polices, sons (synthétisés) et images (dessinées par le code). Le jeu n'appelle aucun serveur.
+`dist/index.html` tient dans un seul fichier : code, police, sons (synthétisés) et images (dessinées par le code, sauf celle du premier écran). Le site, lui, envoie d'abord une page légère, le premier écran, puis le code du jeu dans un fichier à part. Le jeu n'appelle aucun autre serveur.
 
+- `src/start/` : le premier écran, une image du jeu et deux portes, qui répond avant l'arrivée du code. Ses images sont dans `assets/start/` ; `tools/stills.mjs` les refait à partir du vrai jeu.
 - `src/world.js` : l'archipel. `src/core/` : ciel, mer, barque, caméra, sons, interface.
 - `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. `src/express/` : la version de deux minutes. Les textes sont dans les fichiers `*_text.js` et `src/content/`, en français et en anglais. Les pièces communes des leçons (blocs, chaînes, verrous, gestes) sont dans `src/core/stage*.js`.
 - `src/content/codex.js` : le glossaire. `src/content/field.js` : les vérifications à faire soi-même.
@@ -208,8 +209,9 @@ npm run build
 npm run pages    # builds the site into site/, ready to publish as it is
 ```
 
-Everything fits in one file: code, fonts, sounds (synthesized) and pictures (drawn by the code). The game calls no server.
+`dist/index.html` fits in one file: code, font, sounds (synthesized) and pictures (drawn by the code, except the one of the first screen). The site first sends a light page, the first screen, then the code of the game in a file of its own. The game calls no other server.
 
+- `src/start/`: the first screen, a picture of the game and two doors, which answers before the code arrives. Its pictures are in `assets/start/`; `tools/stills.mjs` makes them again from the real game.
 - `src/world.js`: the archipelago. `src/core/`: sky, sea, skiff, camera, sounds, interface.
 - `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. `src/express/`: the two-minute version. The texts are in the `*_text.js` files and in `src/content/`, in French and in English. The pieces shared by the lessons (blocks, chains, locks, gestures) are in `src/core/stage*.js`.
 - `src/content/codex.js`: the glossary. `src/content/field.js`: the checks to do yourself.
