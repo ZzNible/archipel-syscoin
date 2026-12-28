@@ -156,7 +156,7 @@ export class Sea {
     for (let k = 0; k < n; k++) { out[k * 2] = half ? src[k] : F(h[k]); let d = D[k]; if (k > W && k < n - W) d = d * 0.4 + (D[k - 1] + D[k + 1] + D[k - W] + D[k + W]) * 0.15; out[k * 2 + 1] = F(Math.min(60, d * m) * (h[k] < 0 ? 1 : -1)); }
     const t = new THREE.DataTexture(out, W, H, THREE.RGFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
   }
-  resize(w, h) { this.rt.setSize(Math.max(64, w * this.scale | 0), Math.max(64, h * this.scale | 0)); }
+  resize(w, h) { this.drawn = false; this.rt.setSize(Math.max(64, w * this.scale | 0), Math.max(64, h * this.scale | 0)); }
   /** depth of the sea bed under a point, positive under water */
   bedAt(x, z) { if (!this._d) return 10; const E = this.extent, W = this._w, u = (x / (2 * E) + 0.5) * W - 0.5, v = (z / (2 * E) + 0.5) * W - 0.5; if (u < 0 || v < 0 || u > W - 1 || v > W - 1) return 10; const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, d = this._d; return -((d(i, j) * (1 - a) + d(i + 1, j) * a) * (1 - b) + (d(i, j + 1) * (1 - a) + d(i + 1, j + 1) * a) * b); }
   /** height of the swell at a point of the world, the same as on screen */
@@ -182,7 +182,7 @@ export class Sea {
   reflect(scene, camera, hide = [], swap = null) {
     this.prepare(camera);
     this.u.uRefl.value = this.enabled ? 1 : 0;
-    if (!this.enabled || camera.position.y < 0.2 || this.env.key.castShadow && !this.env.key.shadow.map) { /* the first frame must build the shadow map */ this.u.uRefl.value = 0; return; }
+    if (!this.enabled || camera.position.y < 0.2 || this.env.key.castShadow && !this.env.key.shadow.map) { /* the first frame must build the shadow map */ this.u.uRefl.value = 0; return; } if (this.env.rest && this.drawn) return; this.drawn = true;
     const c = this.cam;
     c.fov = camera.fov; c.aspect = camera.aspect; c.near = camera.near; c.far = camera.far; c.updateProjectionMatrix();
     camera.updateMatrixWorld();

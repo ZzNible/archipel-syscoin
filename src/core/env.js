@@ -183,8 +183,8 @@ export class Env {
     this.key.target.position.copy(this.focus);
     this.key.position.copy(this.focus).addScaledVector(this.keyDir, 200);
     this.key.target.updateMatrixWorld();
-    this._farAge += dt; const moved = this._farDir.dot(this.keyDir) < 0.99995, g = globalThis.__game, place = (g?.mode || '') + (g?.level?.id || ''); if (place !== this._farPlace) { this._farPlace = place; if (this._farAge < 98) this._farAge = Math.min(this._farAge, 0.4); } // the picture that opens an island has enough to do
-    if (on && (this._farAge > 98 || moved && this._farAge > 1 || this._farAge > 12 && this.span > 60)) { this._farAge = 0; this._farDir.copy(this.keyDir); f.position.copy(this.keyDir).multiplyScalar(420); f.target.position.set(0, 0, 0); f.target.updateMatrixWorld(); f.updateMatrixWorld(); f.shadow.needsUpdate = true; }
+    if (this.rest) { this.rest = false; s.autoUpdate = true; } this._farAge += dt; const moved = this._farDir.dot(this.keyDir) < 0.99995, g = globalThis.__game, place = (g?.mode || '') + (g?.level?.id || ''); if (place !== this._farPlace) { this._farPlace = place; if (this._farAge < 98) this._farAge = Math.min(this._farAge, 0.4); } // the picture that opens an island has enough to do
+    if (on && (this._farAge > 98 || moved && this._farAge > 1 || this._farAge > 12 && this.span > 60)) { if (this._farAge < 98) { this.rest = true; s.autoUpdate = false; } /* the picture that redraws the wide map keeps the near shadows and the reflection of the one before: no picture costs double */ this._farAge = 0; this._farDir.copy(this.keyDir); f.position.copy(this.keyDir).multiplyScalar(420); f.target.position.set(0, 0, 0); f.target.updateMatrixWorld(); f.updateMatrixWorld(); f.shadow.needsUpdate = true; }
   }
 }
 
