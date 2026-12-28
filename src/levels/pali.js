@@ -4,7 +4,7 @@ import { THREE } from '../core/kit.js';
 import { landmark, crew } from './set_pali.js';
 import { Case, stand, Padlock, Crystal, Ray, Door, Address, Gate, Stack, Sheet } from './pali_parts.js';
 import { read, push } from './pali_play.js';
-import { welcome, mossy } from './staging.js';
+import { welcome, mossy, table } from './staging.js';
 import { text, where } from './pali_text.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), calm = p => p.catch(() => {}), X = V(1, 0, 0), Z = V(0, 0, 1);
@@ -17,7 +17,7 @@ async function play(ctx) {
 
   // 1. the key lives in the case and signs from there: only a line of light goes out
   const pearl = S.pearl({ r: 0.31 }), home = P([50, 9], [87, 34]), box = add(new Case()), at = P([50, 55.5], [60, 48]), lock = add(new Padlock({ seed: 3 })), key = S.key({ size: 0.62 }), art = new THREE.Group(), foot = add(stand()); art.add(...key.children); key.add(art); lock.visible = key.visible = foot.visible = box.visible = false;
-  const lockAt = at.clone().add(V(0, 0.68, 0.30)), keyAt = at.clone().add(V(0, -1.07, 0.30)), up = new THREE.Quaternion().setFromAxisAngle(Z, Math.PI / 2), q1 = new THREE.Quaternion(), turn = a => key.quaternion.copy(up).multiply(q1.setFromAxisAngle(X, a)); turn(0); foot.position.copy(keyAt).add(V(0, -0.555, 0));
+  { const t = table(2.7, 1.35, at.y - 1.985); t.position.set(0, -1.965, 0.42); box.add(t); } const lockAt = at.clone().add(V(0, 0.68, 0.30)), keyAt = at.clone().add(V(0, -1.07, 0.30)), up = new THREE.Quaternion().setFromAxisAngle(Z, Math.PI / 2), q1 = new THREE.Quaternion(), turn = a => key.quaternion.copy(up).multiply(q1.setFromAxisAngle(X, a)); turn(0); foot.position.copy(keyAt).add(V(0, -0.555, 0));
   pearl.position.copy(home).add(V(3.4, 1.0, 1.4)); const opens = (async () => {
     await ctx.wait(Math.max(0.35, late)); ctx.sfx('whoosh', { d: 0.6 }); await rise(box, at, { by: 2.2, dur: 0.9 }); ctx.sfx('open'); lock.position.copy(lockAt); key.position.copy(keyAt);
     await ctx.tween(1.0, k => { box.set(k); const q = Math.min(1, Math.max(0, (k - 0.3) / 0.6)); lock.visible = key.visible = foot.visible = q > 0; lock.scale.setScalar(0.5 + 0.5 * q); lock.position.z = lockAt.z - 0.25 * (1 - q); key.scale.setScalar(0.62 * (0.4 + 0.6 * q)); foot.scale.setScalar(0.4 + 0.6 * q); }, 'io'); key.light('#3f8dff', 1.6); ctx.sfx('ring', { pitch: 3 }); calm(ctx.tween(0.9, k => key.light('#3f8dff', 1.6 - 0.7 * k), 'out')); S.label(key, 'l1', { side: 'r', r: 0.16 }); })();

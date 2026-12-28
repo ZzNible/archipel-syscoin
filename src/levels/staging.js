@@ -37,11 +37,11 @@ export function pots() {
   b.add(sweep([[-0.10, 0.035, 0.62], [0.02, 0.05, 0.60], [0.12, 0.04, 0.585]], t => 0.020 - 0.006 * Math.abs(t - 0.4), { sides: 8, steps: 10 }), raw('#8a6540'), null, 'wood'); b.add(G.rbox(0.20, 0.012, 0.085, 0.006, 1), raw('#77797a'), xf(0.25, 0.030, 0.565, 0, 0.10, -0.06), 'metal'); g.add(b.build(), F.mesh()); return g;
 }
 
-/** a corner of the quay: a coil of hemp dropped on the boards, a cask bound with iron */
-export function ropes() {
-  const b = new Builder(12), q = fine(), oak = ['#86765f', '#7a6a55', '#91826b'], sd = [6, 8, 10][q]; coil(b, xf(-0.10, 0.012, 0.80, 0, 0.7), { R: 0.50, r: 0.040, tail: [[-0.95, 0.045, -0.30], [-0.72, 0.045, 0.14], [-0.60, 0.05, 0.02]] });
-  const M = xf(0.55, 0, 0, 0, 0.3), n = 15, R = y => 0.30 + 0.075 * (1 - (y / 0.46 - 1) ** 2), H = 0.92; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, g = new THREE.BoxGeometry(1, H, 0.03, 1, 8, 1), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j) + H / 2, r = R(y) + p.getZ(j), t = a + p.getX(j) * (Math.PI * 2 / n - 0.012 / R(y)); p.setXYZ(j, Math.sin(t) * r, y + 0.006 * ((i * 7) % 3), Math.cos(t) * r); } g.computeVertexNormals(); b.add(g, raw(oak[i % 3], 0.9 + 0.05 * (i % 4)), M, 'wood'); }
-  for (const y of [0.07, 0.25, 0.67, 0.85]) b.add(ring([[R(y - 0.022) + 0.017, y - 0.024], [R(y - 0.022) + 0.024, y - 0.022], [R(y + 0.022) + 0.024, y + 0.022], [R(y + 0.022) + 0.017, y + 0.024]], [18, 28, 44][q]), raw('#4a423b'), M, 'iron'); b.add(new THREE.CylinderGeometry(0.31, 0.31, 0.03, 28), raw('#7d6d58'), M.clone().multiply(xf(0, H - 0.05, 0)), 'wood'); void sd; return b.build();
+/** a corner of the quay: a coil of hemp dropped on the boards, a cask bound with iron. side: 1 = the cask on the right, -1 = on the left */
+export function ropes(side = 1) {
+  const b = new Builder(12), q = fine(), oak = ['#86765f', '#7a6a55', '#91826b']; coil(b, xf(-0.10 * side, 0.012, 0.80, 0, 0.7), { R: 0.50, r: 0.040, tail: [[-0.95, 0.045, -0.30], [-0.72, 0.045, 0.14], [-0.60, 0.05, 0.02]] });
+  const M = xf(0.55 * side, 0, 0, 0, 0.3), n = 15, R = y => 0.30 + 0.075 * (1 - (y / 0.46 - 1) ** 2), H = 0.92; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, g = new THREE.BoxGeometry(1, H, 0.03, 1, 8, 1), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j) + H / 2, r = R(y) + p.getZ(j), t = a + p.getX(j) * (Math.PI * 2 / n - 0.012 / R(y)); p.setXYZ(j, Math.sin(t) * r, y + 0.006 * ((i * 7) % 3), Math.cos(t) * r); } g.computeVertexNormals(); b.add(g, raw(oak[i % 3], 0.9 + 0.05 * (i % 4)), M, 'wood'); }
+  for (const y of [0.07, 0.25, 0.67, 0.85]) b.add(ring([[R(y - 0.022) + 0.017, y - 0.024], [R(y - 0.022) + 0.024, y - 0.022], [R(y + 0.022) + 0.024, y + 0.022], [R(y + 0.022) + 0.017, y + 0.024]], [18, 28, 44][q]), raw('#4a423b'), M, 'iron'); b.add(new THREE.CylinderGeometry(0.31, 0.31, 0.03, 28), raw('#7d6d58'), M.clone().multiply(xf(0, H - 0.05, 0)), 'wood'); return b.build();
 }
 
 /** a corner of the garden: a stone taken by the moss, a smaller one, ferns between them */
@@ -50,4 +50,12 @@ export function mossy() {
   for (const [x, z, r, sy, k] of [[0.18, 0, 0.62, 0.72, 0], [-0.52, 0.46, 0.27, 0.62, 3]]) { const S = new THREE.IcosahedronGeometry(r, [5, 9, 14][q]), p = S.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), e = 1 + 0.20 * noise3(X * 1.7 + k, Y * 1.7, Z * 1.7) + 0.05 * noise3(X * 6, Y * 6 + k, Z * 6); p.setXYZ(i, X * e * 1.12, Y * e * sy, Z * e); } S.computeVertexNormals(); b.add(S, (X, Y, Z) => { const n = noise3(X * 2.4, Y * 2.4, Z * 2.4), m = noise3(X * 8, Y * 8, Z * 8); return t.copy(stone).lerp(dark, clamp(0.4 + m * 0.7)).lerp(moss, clamp((Y - r * 0.24 + n * 0.24) * 5)); }, xf(x, r * sy * 0.62, z), 'stone'); }
   for (const [x, z, n, s] of [[-0.22, 0.28, 9, 0.62], [0.72, 0.42, 7, 0.5]]) for (let j = 0; j < n; j++) { const a = j * 2.39996, k = Math.cos(a), w = Math.sin(a); F.card('fern', O.set(x + k * 0.03, 0.01, z + w * 0.03), U.set(k, 0.7 + 1.4 * j / n, w).normalize(), E.set(-w, 0, k), s * (0.85 + 0.12 * (j % 3)), { n: N.set(k * 0.3, 1, w * 0.3).normalize().clone(), bend: -0.24, color: ['#5c7a34', '#4b682d', '#6f8a3c'][j % 3], k: 0.85 + 0.08 * (j % 4), flex: 0.012 }); }
   g.add(b.build(), F.mesh()); return g;
+}
+
+/** a low garden table: one rough slab of grey stone on two blocks, moss in the joints. Its top is at y = 0, it is h high */
+export function table(w, d, h) {
+  const b = new Builder(19), q = fine(), t = Object.assign(new THREE.Color(), { pure: true }), stone = raw('#8d8a82'), dark = raw('#5e5c55'), moss = raw('#66713a'), T = Math.min(0.20, h * 0.42);
+  const rough = (W, H, D, k) => { const g = G.rbox(W, H, D, 0.045, q + 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), e = 0.022 * noise3(x * 2.1 + k, y * 2.1, z * 2.1); p.setXYZ(i, x + Math.sign(x) * e, y, z + Math.sign(z) * (e + 0.018 * noise3(x * 5, y * 5 + k, 1))); } g.computeVertexNormals(); return g; };
+  const col = (x, y, z) => { const n = noise3(x * 2.2, y * 2.2, z * 2.2), m = noise3(x * 8, y * 8, z * 8); return t.copy(stone).lerp(dark, clamp(0.28 + n * 0.5 + m * 0.35)).lerp(moss, clamp((-0.62 * h - y + n * 0.30) * 4) * 0.75); };
+  b.add(rough(w, T, d, 1), col, xf(0, -T / 2, 0), 'stone'); for (const e of [-1, 1]) b.add(rough(w * 0.17, h - T + 0.04, d * 0.72, 4 + e), col, xf(e * w * 0.32, -T - (h - T) / 2, 0, 0, e * 0.05), 'stone'); return b.build();
 }
