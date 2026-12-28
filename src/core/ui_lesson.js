@@ -76,10 +76,10 @@ export const Lesson = {
   brim() { let y = 60; for (const e of [this.goal, this.$('#stat')]) { const r = e.getBoundingClientRect(); if (r.height && !e.hidden && (e === this.goal || innerWidth <= 720)) y = Math.max(y, r.bottom); } this.el.style.setProperty('--gh', y.toFixed(0) + 'px'); return y; },
   /** takes messages away: all of them, or one kind ('bad', 'good') */
   unsay(kind) { for (const o of [...this.$('#toast').children]) if (!kind || o.classList.contains(kind)) o.remove(); },
-  /** one short message at a time */
-  toast(t, kind = '') {
+  /** one short message at a time. It stays long enough to be read, or for ms milliseconds; what comes back takes it away before */
+  toast(t, kind = '', stay = 0) {
     const w = this.$('#toast'), quick = !!this.app.ctx?.live; for (const o of [...w.children]) if (o.dataset.t === t || (kind === 'good' && o.classList.contains('bad'))) o.remove();
-    this.brim(); const d = document.createElement('div'); d.className = kind; d.dataset.t = t; d.innerHTML = `<i>${icon(kind === 'good' ? 'check' : kind === 'bad' ? 'fresh' : 'bulb')}</i><span>${rich(t)}</span>`; w.append(d); this.hug(d.lastChild); while (w.children.length > 1) w.firstChild.remove(); const ms = quick ? Math.min(2600, 1400 + plain(t).length * 16) : 2800 + plain(t).length * 40; later(() => d.classList.add('out'), ms); later(() => d.remove(), ms + 320);
+    this.brim(); const d = document.createElement('div'); d.className = kind; d.dataset.t = t; d.innerHTML = `<i>${icon(kind === 'good' ? 'check' : kind === 'bad' ? 'fresh' : 'bulb')}</i><span>${rich(t)}</span>`; w.append(d); this.hug(d.lastChild); while (w.children.length > 1) w.firstChild.remove(); const ms = stay || (quick ? Math.min(2600, 1400 + plain(t).length * 16) : 2800 + plain(t).length * 40), off = () => { d.classList.add('out'); later(() => d.remove(), 320); }; later(off, ms); return off;
   },
   meter({ label, max, value, color, mark, fmt, bar = true }) {
     const d = document.createElement('div'); d.className = bar ? 'meter' : 'meter nobar'; d.style.setProperty('--c', color); d.innerHTML = `<span><span>${rich(label)}</span><em></em></span><div><b></b>${mark != null ? `<u style="left:${mark / max * 100}%"></u>` : ''}</div>`; this.$('#meters').append(d); const b = d.querySelector('div b'), e = d.querySelector('em'); let last = null;

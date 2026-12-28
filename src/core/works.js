@@ -30,9 +30,10 @@ export class Works {
    */
   only(...ids) { const S = new Set(), put = i => { const w = this.all.get(i); if (!w || S.has(i)) return; S.add(i); w.after.forEach(put); }; ids.forEach(put); this.mine = S.size ? S : null; this.stir?.(); return this; }
   mine = null; closed = false;
-  /** true once pictures are drawn: a single work at a time has the card, the first of the list among those that want it. Its queue stays short, and the next picture never waits behind the shaders of five islands */
+  /** true once pictures are drawn: a single work at a time has the card, the first of the list among those that want it and may have it. Its queue stays short, and the next picture never waits behind the shaders of five islands */
   single = false;
-  shut(w) { return !!w.card && (!!this.mine && !this.mine.has(w.id) && (this.closed || [...this.mine].some(i => !this.has(i))) || this.single && this.list.find(x => x.card) !== w); }
+  apart(w) { return !!this.mine && !this.mine.has(w.id) && (this.closed || [...this.mine].some(i => !this.has(i))); }
+  shut(w) { return !!w.card && (this.apart(w) || this.single && this.list.find(x => x.card && !this.apart(x)) !== w); }
   get idle() { return !this.list.length; }
   /** when nothing is left to do */
   async empty() { while (this.list.length) await Promise.all(this.list.map(w => w.done)); }

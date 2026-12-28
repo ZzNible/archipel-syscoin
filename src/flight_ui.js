@@ -38,7 +38,7 @@ export class Hud {
     const a = !!P.auto; if (S.a !== a) { S.a = a; const b = w.lastChild; b.setAttribute('aria-pressed', a); b.setAttribute('aria-label', `${a ? this.ui.L.heading : this.ui.L.autopilot}${this.ui.colon}${this.ui.the(k)}`); }
   }
   /** the autopilot: the same button takes the helm and gives it back */
-  auto() { const A = this.app, F = A.flight, P = A.player; if (P.auto) { A.audio.play('tap'); P.autopilot(null); A.autoChip(); } else if (F.mail.load) { A.audio.play('tap'); F.goPoint({ at: F.mail.target, alt: 6.5, near: 6 }); } else A.goTo(A.nextKey()); }
+  auto() { const A = this.app, F = A.flight, P = A.player; if (P.auto) { A.audio.play('tap'); P.autopilot(null); A.unwish(); A.autoChip(); } else if (F.mail.load) { A.audio.play('tap'); F.goPoint({ at: F.mail.target, alt: 6.5, near: 6 }); } else A.goTo(A.nextKey()); }
   /** the arrow of the line says what the old compass said */
   compass() { /* see way() */ }
   // ---------- what comes with an activity ----------
