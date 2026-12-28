@@ -5,6 +5,8 @@
 //   sweep([[0,0,0],[0,2,0.3],[0.5,4,0]], [0.4, 0.3, 0.1])                                                       // a branch: a tube that bends and grows thinner, its matter runs along it
 // A volume must not lie by much: moving one metre may change the answer by about one metre at most (see `loose` when it changes faster).
 import * as THREE from 'three';
+import { Line } from './quick.js';
+import { soft } from './heap.js';
 
 const { abs, max, min, sqrt, floor, ceil } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, AWAY = 1e9;
 /** where a volume is looked at from. A part that is further than the nearest one by more than their blend adds exactly nothing, so f.focus(x, y, z, r) keeps the parts that count within r metres of a point (and answers for that point), f.focus() keeps them all again */
@@ -92,19 +94,24 @@ export function* sculpting(f, { min: a = [-1, -1, -1], max: b = [1, 1, 1], cell 
 }
 const FREE = 1000; // as in surface.js, which is not called from here (it would go round in circles): "no edge on this side"
 
-const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _q = new THREE.Quaternion();
+const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion();
+/** the corners of a tube of n rings, with its two lids or without: the same few sizes come back all the time */
+const TUBES = new Map(), corners = (n, sides, caps) => { const key = (n * 1024 + sides) * 2 + (caps ? 1 : 0); let X = TUBES.get(key); if (X) return X; const S = sides + 1, end = S * (n + 1); X = new (end > 65000 ? Uint32Array : Uint16Array)((n + (caps ? 1 : 0)) * sides * 6); let q = 0;
+  for (let i = 0; i < n; i++) for (let j = 0; j < sides; j++) { const a = i * S + j, b = a + 1, c = a + S, d = c + 1; X[q++] = a; X[q++] = b; X[q++] = c; X[q++] = b; X[q++] = d; X[q++] = c; } if (caps) for (const e of [0, n]) for (let j = 0; j < sides; j++) { const a = e * S + j; X[q++] = end + (e ? 1 : 0); X[q++] = e ? a : a + 1; X[q++] = e ? a + 1 : a; } TUBES.set(key, X); return X; };
+let _cos = new Float64Array(64), _sin = new Float64Array(64), _lobe = new Float64Array(64);
 /**
- * A tube that bends and changes its width: branches, roots, horns, ropes, rails. pts: [x, y, z] or Vector3 ; r: one radius, one for each point, or a function of 0..1 ; sides, steps: how fine ;
+ * A tube that bends and changes its width: branches, roots, horns, ropes, rails. pts: [x, y, z] or Vector3, or a Line (quick.js) ; r: one radius, one for each point, or a function of 0..1 ; sides, steps: how fine ;
  * flat: 1 round, 0.3 a strap ; lobes: [how many, how deep] makes a fluted trunk ; caps: closes the ends. Its matter runs along it, in metres.
  */
 export function sweep(pts, r = 0.1, { sides = 8, steps = 0, flat = 1, lobes = null, caps = true, twist = 0 } = {}) {
-  const C = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)), false, 'centripetal'), n = steps || max(2, (pts.length - 1) * 4), W = typeof r === 'function' ? r : Array.isArray(r) ? t => { const x = t * (r.length - 1), i = min(r.length - 2, floor(x)); return r[i] + (r[i + 1] - r[i]) * (x - i); } : () => r;
-  const pos = [], U = [], idx = [], L = C.getLength(), up = new THREE.Vector3(); C.getTangentAt(0, _t); up.set(abs(_t.y) < 0.9 ? 0 : 1, abs(_t.y) < 0.9 ? 1 : 0, 0); up.sub(_u.copy(_t).multiplyScalar(up.dot(_t))).normalize(); const old = _t.clone();
-  const mid = W(0.5) || W(0), round = Math.PI * 2 * max(mid, 1e-3);
-  for (let i = 0; i <= n; i++) { const t = i / n; C.getPointAt(t, _p); C.getTangentAt(t, _t); up.applyQuaternion(_q.setFromUnitVectors(old, _t)); old.copy(_t); _u.copy(up); _v.crossVectors(_t, _u); const w = W(t);
-    for (let j = 0; j <= sides; j++) { const a = j / sides * Math.PI * 2, b = a + twist * t, k = lobes ? 1 + lobes[1] * Math.cos(b * lobes[0]) : 1, c = Math.cos(b), s = Math.sin(b) * flat; pos.push(_p.x + (_u.x * c + _v.x * s) * w * k, _p.y + (_u.y * c + _v.y * s) * w * k, _p.z + (_u.z * c + _v.z * s) * w * k); U.push(t * L, (j / sides - 0.5) * round, FREE, FREE); } }
-  const S = sides + 1; for (let i = 0; i < n; i++) for (let j = 0; j < sides; j++) { const a = i * S + j, b = a + 1, c = a + S, d = c + 1; idx.push(a, b, c, b, d, c); }
-  if (caps) for (const e of [0, n]) { const c = pos.length / 3; C.getPointAt(e / n, _p); pos.push(_p.x, _p.y, _p.z); U.push(e ? L : 0, 0, FREE, FREE); for (let j = 0; j < sides; j++) { const a = e * S + j; if (e) idx.push(c, a, a + 1); else idx.push(c, a + 1, a); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i <= n; i++) { const a = i * S, b = a + sides; _u.fromBufferAttribute(N, a).add(_v.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, _u.x, _u.y, _u.z); N.setXYZ(b, _u.x, _u.y, _u.z); }
-  const h = g.toNonIndexed(), q = new Float32Array(idx.length * 4); for (let i = 0; i < idx.length; i++) for (let c = 0; c < 4; c++) q[i * 4 + c] = U[idx[i] * 4 + c]; h.userData.aU = q; h.userData.along = true; return h;
+  const C = pts.getPointAt ? pts : new Line(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p)), false, 'centripetal'), n = steps || max(2, ((pts.points || pts).length - 1) * 4), W = typeof r === 'function' ? r : Array.isArray(r) ? t => { const x = t * (r.length - 1), i = min(r.length - 2, floor(x)); return r[i] + (r[i + 1] - r[i]) * (x - i); } : () => r;
+  const S = sides + 1, end = S * (n + 1), P = new Float32Array((end + (caps ? 2 : 0)) * 3), U = new Float32Array(end + (caps ? 2 : 0)), L = C.getLength(), up = new THREE.Vector3(), old = new THREE.Vector3(); C.getTangentAt(0, _t); up.set(abs(_t.y) < 0.9 ? 0 : 1, abs(_t.y) < 0.9 ? 1 : 0, 0); up.sub(_u.copy(_t).multiplyScalar(up.dot(_t))).normalize(); old.copy(_t);
+  const mid = W(0.5) || W(0), round = Math.PI * 2 * max(mid, 1e-3); if (_cos.length < S) { _cos = new Float64Array(S * 2); _sin = new Float64Array(S * 2); _lobe = new Float64Array(S * 2); }
+  const turn = by => { for (let j = 0; j <= sides; j++) { const b = j / sides * Math.PI * 2 + by; _lobe[j] = lobes ? 1 + lobes[1] * Math.cos(b * lobes[0]) : 1; _cos[j] = Math.cos(b); _sin[j] = Math.sin(b) * flat; } }; if (!twist) turn(0);
+  for (let i = 0, q = 0; i <= n; i++) { const t = i / n, x = C.getUtoTmapping(t); C.getPoint(x, _p); C.getTangent(x, _t); up.applyQuaternion(_q.setFromUnitVectors(old, _t)); old.copy(_t); _v.crossVectors(_t, up); const w = W(t), { x: ux, y: uy, z: uz } = up, { x: vx, y: vy, z: vz } = _v; if (twist) turn(twist * t); U[i * S] = t * L;
+    if (caps && (i === 0 || i === n)) { const e = end + (i ? 1 : 0); P[e * 3] = _p.x; P[e * 3 + 1] = _p.y; P[e * 3 + 2] = _p.z; U[e] = i ? L : 0; }
+    for (let j = 0; j <= sides; j++, q += 3) { const c = _cos[j], s = _sin[j], k = _lobe[j]; P[q] = _p.x + (ux * c + vx * s) * w * k; P[q + 1] = _p.y + (uy * c + vy * s) * w * k; P[q + 2] = _p.z + (uz * c + vz * s) * w * k; } }
+  const X = corners(n, sides, caps), N = soft(P, X); for (let i = 0; i <= n; i++) { const a = i * S * 3, b = a + sides * 3; _w.set(N[a] + N[b], N[a + 1] + N[b + 1], N[a + 2] + N[b + 2]).normalize(); N[a] = N[b] = _w.x; N[a + 1] = N[b + 1] = _w.y; N[a + 2] = N[b + 2] = _w.z; }
+  const m = X.length, A = new Float32Array(m * 3), B = new Float32Array(m * 3), Q = new Float32Array(m * 4); for (let i = 0, k = 0, j = 0; i < m; i++, k += 3, j += 4) { const e = X[i], v = e * 3; A[k] = P[v]; A[k + 1] = P[v + 1]; A[k + 2] = P[v + 2]; B[k] = N[v]; B[k + 1] = N[v + 1]; B[k + 2] = N[v + 2]; if (e >= end) Q[j] = U[e]; else { const c = e % S; Q[j] = U[e - c]; Q[j + 1] = (c / sides - 0.5) * round; } Q[j + 2] = Q[j + 3] = FREE; }
+  const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.BufferAttribute(A, 3)); h.setAttribute('normal', new THREE.BufferAttribute(B, 3)); h.userData.aU = Q; h.userData.along = true; return h;
 }

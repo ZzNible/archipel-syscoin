@@ -2,6 +2,7 @@
 // Living bark next to dead silver wood, a hollow, roots that hold the rock. Two lanterns hang in it, one at the end of each arm.
 import { THREE, PAL, Builder, xf, pure, arch, villager } from '../core/kit.js';
 import { V, sculpt, sweep } from '../core/sculpt.js';
+import { Line } from '../core/quick.js';
 import { Foliage } from '../core/foliage.js';
 import { current } from '../core/quality.js';
 import { noise3, rng, clamp } from '../core/noise.js';
@@ -62,8 +63,8 @@ function skins(g, cell) {
 /** a branch that forks again and again; its ends are kept in tips */
 function branch(R, out, tips, p, v, len, w, depth, { up = 0.25, wild = 0.42 } = {}) {
   const P = [p.clone()], q = p.clone(), d = v.clone().normalize(), n = 4; for (let i = 0; i < n; i++) { d.x += (R() - 0.5) * wild; d.z += (R() - 0.5) * wild; d.y += (R() - 0.5) * wild * 0.7 + up / n; d.normalize(); q.addScaledVector(d, len / n); P.push(q.clone()); }
-  out.push(sweep(P, t => w * (1 - 0.68 * t) * (1 + 0.45 * Math.exp(-t * 9)), { sides: w > 0.11 ? 8 : w > 0.045 ? 5 : 3, steps: w > 0.045 ? 7 : 4, caps: w > 0.1 })); if (!depth) { tips.push([q.x, q.y, q.z, len]); return; }
-  const c = new THREE.CatmullRomCurve3(P), k = depth > 1 ? 4 : 3; for (let i = 0; i < k; i++) { const t = 0.42 + 0.58 * (i + 0.6 * R()) / k, a = (i % 2 ? 1 : -1) * (0.5 + R() * 0.7), e = c.getTangentAt(Math.min(1, t)), g = new THREE.Vector3(e.x * Math.cos(a) - e.z * Math.sin(a), e.y * 0.7 + (R() - 0.25) * 0.5, e.x * Math.sin(a) + e.z * Math.cos(a)); branch(R, out, tips, c.getPointAt(Math.min(1, t)), g, len * (0.66 - 0.16 * t) * (0.8 + R() * 0.4), w * (1 - 0.68 * t) * 0.68, depth - 1, { up, wild }); }
+  const c = new Line(P); out.push(sweep(c, t => w * (1 - 0.68 * t) * (1 + 0.45 * Math.exp(-t * 9)), { sides: w > 0.11 ? 8 : w > 0.045 ? 5 : 3, steps: w > 0.045 ? 7 : 4, caps: w > 0.1 })); if (!depth) { tips.push([q.x, q.y, q.z, len]); return; }
+  const k = depth > 1 ? 4 : 3; for (let i = 0; i < k; i++) { const t = 0.42 + 0.58 * (i + 0.6 * R()) / k, a = (i % 2 ? 1 : -1) * (0.5 + R() * 0.7), e = c.getTangentAt(Math.min(1, t)), g = new THREE.Vector3(e.x * Math.cos(a) - e.z * Math.sin(a), e.y * 0.7 + (R() - 0.25) * 0.5, e.x * Math.sin(a) + e.z * Math.cos(a)); branch(R, out, tips, c.getPointAt(Math.min(1, t)), g, len * (0.66 - 0.16 * t) * (0.8 + R() * 0.4), w * (1 - 0.68 * t) * 0.68, depth - 1, { up, wild }); }
   tips.push([q.x, q.y, q.z, len * 0.6]);
 }
 /** a ship's lantern of black iron around a lamp of radius r, whose heart is the origin; it hangs from a hook at the height top */

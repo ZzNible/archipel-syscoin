@@ -35,3 +35,8 @@ export function facets(p, q, o, n) {
     q[i] = cy * az - cz * ay; q[i + 1] = cz * ax - cx * az; q[i + 2] = cx * ay - cy * ax; const x = q[i], y = q[i + 1], w = q[i + 2], l = 1 / (sqrt(x * x + y * y + w * w) || 1); q[i] = q[i + 3] = q[i + 6] = x * l; q[i + 1] = q[i + 4] = q[i + 7] = y * l; q[i + 2] = q[i + 5] = q[i + 8] = w * l;
   }
 }
+/** the normals of points that several faces share (X: their corners), as computeVertexNormals() finds them */
+export function soft(P, X, N = new Float32Array(P.length)) {
+  for (let i = 0; i < X.length; i += 3) { const a = X[i] * 3, b = X[i + 1] * 3, c = X[i + 2] * 3, x0 = P[b], y0 = P[b + 1], z0 = P[b + 2], x1 = P[c] - x0, y1 = P[c + 1] - y0, z1 = P[c + 2] - z0, x2 = P[a] - x0, y2 = P[a + 1] - y0, z2 = P[a + 2] - z0, x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2; N[a] += x; N[a + 1] += y; N[a + 2] += z; N[b] += x; N[b + 1] += y; N[b + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z; }
+  for (let i = 0; i < N.length; i += 3) { const x = N[i], y = N[i + 1], z = N[i + 2], l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); N[i] = x * l; N[i + 1] = y * l; N[i + 2] = z * l; } return N;
+}

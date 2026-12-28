@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { rounded, Line } from './quick.js';
 import { patch, uniforms } from './env.js';
 import { current } from './quality.js';
 import { rng, noise3 } from './noise.js';
@@ -109,8 +109,8 @@ export const G = {
   rock: (r = 1, seed = 1) => { const g = new THREE.IcosahedronGeometry(1, fine() ? (r > 2 ? 4 : r > 0.9 ? 3 : r > 0.3 ? 2 : 1) : r > 0.6 ? 2 : 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-3), p = q.attributes.position, k = seed * 3.7;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = r * (0.92 + 0.24 * noise3(x * 0.8 + k, y * 0.8, z * 0.8 - k)); p.setXYZ(i, x * s * 1.05, y * s * 0.8, z * s * 0.95); } q.computeVertexNormals(); return q; },
   /** rounded box with soft normals, centred */
-  rbox: (w, h, d, r = 0.12, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, r),
-  tube: (pts, r = 0.1, n = 40, s = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, fine() && r > 0.04 ? Math.max(s, 9) : s),
+  rbox: (w, h, d, r = 0.12, seg = 2) => rounded(w, h, d, seg, r),
+  tube: (pts, r = 0.1, n = 40, s = 6) => new THREE.TubeGeometry(new Line(pts), n, r, fine() && r > 0.04 ? Math.max(s, 9) : s),
 };
 
 /** what `tone` makes of a colour written as '#rrggbb', for each matter: the same few colours come back thousands of times */
