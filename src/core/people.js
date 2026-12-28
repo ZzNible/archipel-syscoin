@@ -6,6 +6,7 @@ import { Builder, xf, glow, PAL, matGlow } from './kit.js';
 import { surface, surfaceLevel } from './surface.js';
 import { patch, uniforms } from './env.js';
 import { rng, clamp } from './noise.js';
+import { current } from './quality.js';
 import { CAST, HOLD, FLAME, tailor, bearing } from './people_cast.js';
 import { HC, HS, HZ, EYE, EYE_Y, EYE_Z, MOUTH_Y } from './people_head.js';
 
@@ -53,6 +54,12 @@ export const later = f => { queue.push(f); needle ||= setTimeout(function go() {
 let none = null; const nobody = () => { if (!none) { none = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3], ['aS', 4], ['aU', 4], ['skinIndex', 4], ['skinWeight', 4]]) none.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), n)); none.setIndex([0, 1, 2]); none.userData.big = 3; none.boundingSphere = BOUND; } return none; };
 const flameGeo = () => { let g = geos.get('flame'); if (!g) { const b = new Builder(); b.glow(new THREE.CylinderGeometry(0.029, 0.031, 0.066, 10), PAL.lamp, xf(0, -FLAME, 0), 1.9); g = b.build().userData.glow.geometry; geos.set('flame', g); } return g; };
 
+/** where somebody touches the ground: the light that two soles and a body keep away from it. One quad, multiplied with the ground. uF: how far each foot is forward, and how high (left, right) ; uUp: the whole body in the air */
+let sole = null; const SOLE = () => sole ||= [new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uF: { value: new THREE.Vector4() }, uUp: { value: 0 } },
+  vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
+  fragmentShader: /* glsl */`varying vec2 vP; uniform vec4 uF; uniform float uUp; float foot(vec2 c, float h){ vec2 q = (vP - c)/(vec2(0.088, 0.155)*(1.0 + h*4.0)); return exp(-dot(q, q))*max(0.0, 1.0 - h*4.0); }
+void main(){ float r = length(vP*vec2(1.0, 1.15) - vec2(0.0, 0.03)), all = exp(-r*r*6.0)*(1.0 - smoothstep(0.45, 0.82, r))/(1.0 + uUp*5.0), k = 1.0 - (1.0 - 0.86*foot(vec2(0.10, uF.x + 0.045), uF.y))*(1.0 - 0.86*foot(vec2(-0.10, uF.z + 0.045), uF.w))*(1.0 - 0.62*all); vec3 f = mix(vec3(1.0), vec3(0.15, 0.17, 0.23), k); ${current().post ? '' : 'f = pow(f, vec3(0.45)); /* here the picture is already written for the eye */'} gl_FragColor = vec4(f, 1.0); }` })];
+
 const BY_CLOAK = Object.fromEntries(Object.entries(CAST).map(([k, v]) => [v.cloak, k]));
 
 // ---------- acting ----------
@@ -71,6 +78,7 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
   const bones = BONES.map(([n, , x, y, z]) => { const b = new THREE.Bone(); b.name = n; b.userData.p = V3(WIDE.test(n) ? x + Math.sign(x) * (F.dx || 0) : x, y, z); return b; }), J = {}; BONES.forEach(([n, p], i) => { J[n] = bones[i]; if (p) { const q = bones[B[p]]; q.add(bones[i]); bones[i].position.copy(bones[i].userData.p).sub(q.userData.p); } else bones[i].position.copy(bones[i].userData.p); }); for (const b of bones) b.userData.r = b.position.clone();
   J.root.updateMatrixWorld(true); const skel = new THREE.Skeleton(bones), me = new THREE.SkinnedMesh(R.geo || nobody(), materials()[lantern ? 1 : 0]); me.add(J.root); me.bind(skel, new THREE.Matrix4()); me.castShadow = true; me.receiveShadow = true; me.onBeforeShadow = () => me.geometry.setDrawRange(0, me.geometry.userData.big); me.onAfterShadow = () => me.geometry.setDrawRange(0, Infinity); /* buttons and single locks throw no shadow of their own */ me.boundingSphere = BOUND.clone(); body.add(me); g.userData.skin = me; if (role) casting.on?.(role);
   if (lantern) { const f = new THREE.Mesh(flameGeo(), matGlow()), h = glow(PAL.lamp, 0.62, 0.3); h.position.y = -FLAME; J.toolL.add(f, h); g.userData.halo = h; }
+  const feet = [0, 0, 0, 0]; if (role && role !== 'nova') { const [q, m] = SOLE(), d = new THREE.Mesh(q, m); d.position.y = 0.034; d.renderOrder = -1; d.raycast = () => {}; d.onBeforeRender = () => { m.uniforms.uF.value.fromArray(feet); m.uniforms.uUp.value = Math.max(0, J.root.position.y); m.uniformsNeedUpdate = true; }; body.add(d); }
   // chapters used to pin hats and tools on the old cone-shaped villagers: named characters already wear their own
   if (role) { const attic = new THREE.Group(); attic.visible = false; g.userData.attic = attic; for (const q of [g, body]) { const add = q.add; q.add = function (...L) { for (const x of L) { if (x.userData?.lit || x.userData?.glow) attic.children.push(x); else add.call(q, x); } return q; }; } }
 
@@ -113,7 +121,7 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
       a += (s === 'L' ? 1 : -1) * sw * (s === 'L' && lantern ? 0.12 : 0.62) + br * 0.018; o2 += Math.abs(sh) * 0.02; const k = s === 'L' ? 1 : -1, A = J['arm' + s], E = J['fore' + s]; A.rotation.set(spring(S, 'a' + s, a, dt, 10, light), spring(S, 't' + s, w * -k, dt, 10, 0.8), spring(S, 'o' + s, o2 * k, dt, 10, light)); E.rotation.x = spring(S, 'e' + s, e, dt, 11, light);
     }; arm('R', rest.R); arm('L', rest.L);
     // legs
-    for (const [q, k] of [['L', 1], ['R', -1]]) { const fw = -sw * k, kn = Math.max(0, Math.cos(ph) * k) * tw, th = fw * 0.52 - kn * 0.42 - sit * 1.42 - hop * 0.45 - sq * 0.35, sn = kn * 1.05 + (k > 0 ? 0.11 : 0.02) * (1 - tw) + Math.max(0, -fw) * 0.22 + sit * 1.40 + hop * 0.95 + sq * 0.7; J['leg' + q].rotation.set(th + (1 - tw) * (k > 0 ? -0.05 : 0.02), k * (0.16 - 0.10 * tw) + (k > 0 ? 0.10 : 0) * (1 - tw), k * (0.025 + hop * 0.08) + J.hips.rotation.z * -1); J['shin' + q].rotation.x = sn; J['foot' + q].rotation.x = -(th + sn) * (1 - 0.35 * tw) + hop * 0.5; }
+    for (const [q, k] of [['L', 1], ['R', -1]]) { const fw = -sw * k, kn = Math.max(0, Math.cos(ph) * k) * tw, th = fw * 0.52 - kn * 0.42 - sit * 1.42 - hop * 0.45 - sq * 0.35, sn = kn * 1.05 + (k > 0 ? 0.11 : 0.02) * (1 - tw) + Math.max(0, -fw) * 0.22 + sit * 1.40 + hop * 0.95 + sq * 0.7; J['leg' + q].rotation.set(th + (1 - tw) * (k > 0 ? -0.05 : 0.02), k * (0.16 - 0.10 * tw) + (k > 0 ? 0.10 : 0) * (1 - tw), k * (0.025 + hop * 0.08) + J.hips.rotation.z * -1); J['shin' + q].rotation.x = sn; J['foot' + q].rotation.x = -(th + sn) * (1 - 0.35 * tw) + hop * 0.5; const i = k > 0 ? 0 : 2; feet[i] = -0.33 * Math.sin(th) - 0.325 * Math.sin(th + sn); feet[i + 1] = Math.max(0, 0.655 - 0.33 * Math.cos(th) - 0.325 * Math.cos(th + sn) + J.root.position.y); }
     // cloth, hair and lantern follow late, and feel the wind
     const wd = uniforms.uWind?.value ?? 1, gu = uniforms.uGust?.value?.w ?? 0, wind = (Math.sin(T * 1.9) * 0.5 + Math.sin(T * 3.1 + 1) * 0.3) * (0.03 + 0.05 * gu) * wd; J.skirt.rotation.set(spring(S, 'kx', -tw * 0.12 + hop * 0.2 + wind * 0.8, dt, 6, 0.4), 0, spring(S, 'kz', -sh * 0.05 - sw * 0.1 + wind, dt, 6, 0.4)); const flare = 1 - sit * 0.2 + hop * 0.12; J.skirt.scale.set(flare, 1 - sit * 0.4, flare);
     J.cape.rotation.x = spring(S, 'pc', tw * 0.5 + hop * 0.6 - lift * 0.3 + wind * 2.2 + 0.04 + 0.12 * gu, dt, 5, 0.35); J.cape.rotation.z = spring(S, 'pz', wind * 1.2, dt, 5, 0.4); J.hair.rotation.x = spring(S, 'hx', -hop * 0.35 + tw * 0.12 - J.head.rotation.x * 0.25 + wind, dt, 8, 0.3); J.hair.rotation.z = spring(S, 'hh', -J.head.rotation.z * 0.4 - hy * 0.05, dt, 8, 0.3);
