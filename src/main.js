@@ -79,7 +79,7 @@ class App {
   /** the living picture takes the place of the first screen as soon as it is ready and all that had to be read has been read. door: null when nobody has chosen and nothing is missing any more: the title */
   async arrive(door) {
     const S = this.first, W = this.works, say = () => { if (S.lang && S.lang !== this.lang) this.setLang(S.lang); }; let then;
-    const set = async d => { if (d) await W.need(...this.needs(d)); say(); this.resize(); this.waiting = true; then = this.enter(d); await settle(this, null, true); W.closed = false; W.single = true; W.stir?.(); /* somebody still reads: the rest may begin behind */ if (d && !this.told) await S.told; W.hold(); /* until the living picture is there it has the device for itself */ say(); this.waiting = false; this.mist = undefined; /* what has been made meanwhile needs none */ this.run(); await this.pictures(2); W.free(); };
+    const set = async d => { if (d) await W.need(...this.needs(d)); say(); this.resize(); this.waiting = true; then = this.enter(d); await settle(this, null, true); W.closed = false; W.single = true; W.stir?.(); /* somebody still reads: the rest may begin behind */ if (d && !this.told) await S.told; W.hold(); /* until the living picture is there it has the device for itself */ say(); this.waiting = false; this.mist = d === 'voyage' ? 0 : undefined; /* what has been made meanwhile needs none. The voyage starts on the clear sea that one has just looked at: its mist rises while the boat turns */ this.run(); await this.pictures(2); W.free(); };
     S.told.then(() => { this.told = true; }); await W.need('frame', 'ways'); try { await document.fonts.ready; } catch { /* old browser */ } this.listen(); await set(door); while (!door && S.door) await set(door = S.door); // touched at the last moment
     this.pace(); const gone = S.leave({ still: !door }); if (door === 'voyage') await gone; then?.(); await gone; this.renewed();
   }
@@ -106,7 +106,7 @@ class App {
   ready(k, defi) { return this.world.isles[k].there && this.works.has('matter') && (k !== 'observatoire' || !!this.whole || !!defi); }
   /** a place that is still behind the mist when one wants to go there: it is made before everything else, and the boat waits for it (see halt). k: an island, or null for the whole archipelago */
   async awaits(k, then, defi) {
-    this.unwish(); const W = this.works, P = this.player.pos, I = this.world.isles[k || 'observatoire'], id = !k || k === 'observatoire' && !defi ? 'whole' : 'isle:' + k, firm = !k || !!defi || Math.hypot(I.pos.x - P.x, I.pos.z - P.z) > I.spec.r + 60 /* chosen on a card */, me = this.wish = { id, firm, at: I.pos, hush: this.ui.toast(this.ui.L.haze, '', 6e4) };
+    this.unwish(); const W = this.works, P = this.player.pos, I = this.world.isles[k || 'observatoire'], id = !k || k === 'observatoire' && !defi ? 'whole' : 'isle:' + k, firm = !k || !!defi || Math.hypot(I.pos.x - P.x, I.pos.z - P.z) > I.spec.r + 60 /* chosen on a card */, me = this.wish = { id, firm, at: I.pos, hush: this.ui.toast(this.ui.L.haze, 'low', 6e4) };
     this.calls++; if (k) this.quarry?.first(k); W.only('matter', id); await W.need('matter', id); this.calls--; if (!this.wish || this.wish === me) W.only(); while (this.wish === me && this.ui.$('#card')) await this.pictures(2); if (this.wish !== me) return; this.unwish(); then();
   }
   /** one goes somewhere else: nobody waits any more */
