@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { uniforms, SKY_GLSL } from './env.js';
 import { rng, clamp } from './noise.js';
 import { maps } from './render_bake.js';
-import { current } from './quality.js';
+import { current, follow } from './quality.js';
 
 const DOME = steps => /* glsl */`${SKY_GLSL}
     varying vec3 vD; uniform sampler2D tNoise, tMilky, tHeap, tFine, tMoon; uniform vec4 uShootA, uShootB; uniform float uStorm, uHot; uniform vec4 uCloudOff, uCalm;
@@ -80,6 +80,7 @@ export function makeSky() {
   }));
   dome.frustumCulled = false; dome.renderOrder = 10; dome.userData.noPick = true;
   g.add(dome);
+  follow(dome.material, () => DOME(current().aurora));
 
   // stars: mostly faint, a few bright ones, with their true tints. A part of them gathers along the galaxy
   const R = rng(7), N = 2400, pos = new Float32Array(N * 3), a = new Float32Array(N * 3), ax = new THREE.Vector3(0.6196, 0.5055, -0.6005).cross(new THREE.Vector3(-0.6716, 0.7269, -0.0811)).normalize(), p = new THREE.Vector3();
@@ -114,7 +115,7 @@ export function makeSky() {
   let hot = 7; dome.onBeforeRender = (_, scene, cam) => {
     du.uHot.value = cam.name === 'mirror' ? 0 : hot; // on the water the sun is a broken road (sea.js), never a second round sun
     const t = uniforms.uTime.value; if (t === last) return; const dt = clamp(t - last, 0, 0.1); last = t;
-    const c = current(); if (c !== q) { q = c; sg.setDrawRange(0, c.stars); hot = c.post ? 7 : 2.6; const f = DOME(c.aurora); if (dome.material.fragmentShader !== f) { dome.material.fragmentShader = f; dome.material.needsUpdate = true; } }
+    const c = current(); if (c !== q) { q = c; sg.setDrawRange(0, c.stars); hot = c.post ? 7 : 2.6; }
     if (S.on) { S.t += dt / S.dur; du.uShootA.value.w = clamp(S.t); du.uShootB.value.w = clamp((1.15 - S.t) * 5) * clamp(S.t * 9) * clamp(uniforms.uNight.value * 1.6 - 0.4); if (S.t > 1.2) { S.on = 0; du.uShootB.value.w = 0; S.next = 5 + Rn() * 11; } }
     else if (uniforms.uNight.value > 0.6 && uniforms.uStorm.value < 0.3 && (S.next -= dt) < 0) g.shoot();
   };

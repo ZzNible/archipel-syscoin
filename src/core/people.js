@@ -6,7 +6,7 @@ import { Builder, xf, glow, PAL, matGlow } from './kit.js';
 import { surface, surfaceLevel } from './surface.js';
 import { patch, uniforms } from './env.js';
 import { rng, clamp } from './noise.js';
-import { current } from './quality.js';
+import { current, follow } from './quality.js';
 import { CAST, HOLD, FLAME, tailor, bearing } from './people_cast.js';
 import { HC, HS, HZ, EYE, EYE_Y, EYE_Z, MOUTH_Y } from './people_head.js';
 
@@ -55,10 +55,11 @@ let none = null; const nobody = () => { if (!none) { none = new THREE.BufferGeom
 const flameGeo = () => { let g = geos.get('flame'); if (!g) { const b = new Builder(); b.glow(new THREE.CylinderGeometry(0.029, 0.031, 0.066, 10), PAL.lamp, xf(0, -FLAME, 0), 1.9); g = b.build().userData.glow.geometry; geos.set('flame', g); } return g; };
 
 /** where somebody touches the ground: the light that two soles and a body keep away from it. One quad, multiplied with the ground. uF: how far each foot is forward, and how high (left, right) ; uUp: the whole body in the air */
-let sole = null; const SOLE = () => sole ||= [new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uF: { value: new THREE.Vector4() }, uUp: { value: 0 } },
+const under = () => /* glsl */`varying vec2 vP; uniform vec4 uF; uniform float uUp; float foot(vec2 c, float h){ vec2 q = (vP - c)/(vec2(0.088, 0.155)*(1.0 + h*4.0)); return exp(-dot(q, q))*max(0.0, 1.0 - h*4.0); }
+void main(){ float r = length(vP*vec2(1.0, 1.15) - vec2(0.0, 0.03)), all = exp(-r*r*6.0)*(1.0 - smoothstep(0.45, 0.82, r))/(1.0 + uUp*5.0), k = 1.0 - (1.0 - 0.86*foot(vec2(0.10, uF.x + 0.045), uF.y))*(1.0 - 0.86*foot(vec2(-0.10, uF.z + 0.045), uF.w))*(1.0 - 0.62*all); vec3 f = mix(vec3(1.0), vec3(0.15, 0.17, 0.23), k); ${current().post ? '' : 'f = pow(f, vec3(0.45)); /* here the picture is already written for the eye */'} gl_FragColor = vec4(f, 1.0); }`;
+let sole = null; const SOLE = () => sole ||= [new THREE.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2), follow(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uF: { value: new THREE.Vector4() }, uUp: { value: 0 } },
   vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }',
-  fragmentShader: /* glsl */`varying vec2 vP; uniform vec4 uF; uniform float uUp; float foot(vec2 c, float h){ vec2 q = (vP - c)/(vec2(0.088, 0.155)*(1.0 + h*4.0)); return exp(-dot(q, q))*max(0.0, 1.0 - h*4.0); }
-void main(){ float r = length(vP*vec2(1.0, 1.15) - vec2(0.0, 0.03)), all = exp(-r*r*6.0)*(1.0 - smoothstep(0.45, 0.82, r))/(1.0 + uUp*5.0), k = 1.0 - (1.0 - 0.86*foot(vec2(0.10, uF.x + 0.045), uF.y))*(1.0 - 0.86*foot(vec2(-0.10, uF.z + 0.045), uF.w))*(1.0 - 0.62*all); vec3 f = mix(vec3(1.0), vec3(0.15, 0.17, 0.23), k); ${current().post ? '' : 'f = pow(f, vec3(0.45)); /* here the picture is already written for the eye */'} gl_FragColor = vec4(f, 1.0); }` })];
+  fragmentShader: under() }), under)];
 
 const BY_CLOAK = Object.fromEntries(Object.entries(CAST).map(([k, v]) => [v.cloak, k]));
 

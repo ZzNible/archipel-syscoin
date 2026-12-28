@@ -111,7 +111,7 @@ let done = null, dark = false;
 /** paints all the textures; safe to call several times, works only when something is missing. again: the graphics card has forgotten them all.
  *  night: the moon and the galaxy are wanted too; they are painted at the first dusk, not while the player waits */
 export function bake(renderer, again = false, night = false) {
-  if (again) { done = null; dark = false; } const q = current(), ch = q.cloudTex, moon = night && !dark; if (done === ch && !moon) return; const first = done === null, sky = done !== ch; done = ch;
+  if (again) { done = null; dark = false; } const q = current(), first = done === null, sky = first || done < q.cloudTex, ch = sky ? q.cloudTex : done, moon = night && !dark; if (!sky && !moon) return; done = ch; // a lighter level keeps the finer clouds
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear;
   const paint = (slot, w, h, frag, { uniforms = {}, wrapS = THREE.RepeatWrapping, wrapT = THREE.RepeatWrapping, aniso = 4, type = THREE.UnsignedByteType } = {}) => {
     const rt = new THREE.WebGLRenderTarget(w, h, { type, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS, wrapT, anisotropy: aniso });

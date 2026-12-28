@@ -110,6 +110,8 @@ let LEVEL = 2, source = null, timer = 0; const seen = new Set(), RANK = { low: 0
 export function followQuality(get) { source = get; check(); clearInterval(timer); timer = setInterval(check, 600); }
 export const surfaceLevel = () => LEVEL;
 function check() { const q = RANK[source?.()] ?? LEVEL; if (q === LEVEL) return; LEVEL = q; for (const r of seen) { const m = r.deref(); if (m) m.needsUpdate = true; else seen.delete(r); } }
+/** at once, instead of at the next look */
+export { check as followNow };
 const uTile = { get value() { check(); return noiseTile(); } };
 
 // ---------- shader ----------

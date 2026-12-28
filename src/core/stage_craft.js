@@ -50,7 +50,7 @@ ${MATTER_GLSL}
 /** a normal pushed by a slope told along two axes that lie on the surface ; dx, dy = how these axes move from one pixel to the next */
 vec3 bend(vec3 N, vec2 dx, vec2 dy, vec2 s){ vec3 q0 = dFdx(vWP), q1 = dFdy(vWP), a1 = cross(q1, N), a0 = cross(N, q0), T = a1*dx.x + a0*dy.x, B = a1*dx.y + a0*dy.y; float d = max(dot(T, T), dot(B, B)); return d > 1e-20 ? normalize(N + (T*s.x + B*s.y)*inversesqrt(d)) : N; }
 /** what a polished metal shows of the world around: the sky, a dark band of land at the horizon, brighter on the side of the sun */
-float roomOf(vec3 r){ float hz = exp(-pow((r.y + 0.05)*4.2, 2.0)), side = dot(normalize(r.xz + 1e-4), normalize(uKeyDir.xz + 1e-4))*0.5 + 0.5; return mix(1.18, 0.20, hz*(1.0 - 0.55*side))*mix(0.62, 1.22, side)*mix(1.0, 0.72, smoothstep(-0.2, -0.9, r.y)); }
+float roomOf(vec3 r){ float hz = exp(-pow(abs(r.y + 0.05)*4.2, 2.0)), side = dot(normalize(r.xz + 1e-4), normalize(uKeyDir.xz + 1e-4))*0.5 + 0.5; return mix(1.18, 0.20, hz*(1.0 - 0.55*side))*mix(0.62, 1.22, side)*mix(1.0, 0.72, smoothstep(-0.2, -0.9, r.y)); }
 void made(vec3 what, vec3 on, vec3 v, inout vec3 c, inout float ro, inout float me, inout vec3 N){
   float id = floor(what.r*8.0 + 0.5), cv = (what.g - 0.5)*2.0, rub = what.b, low = smoothstep(0.06, 0.50, cv), edge = smoothstep(0.05, 0.42, -cv); vec3 a = abs(on), X = dFdx(vRaw), Y = dFdy(vRaw); bool wood = id > 2.5 && id < 3.5; vec2 u, dx, dy;
   if (wood) { bool z = a.y > a.z; u = z ? vRaw.xz : vRaw.xy; dx = z ? X.xz : X.xy; dy = z ? Y.xz : Y.xy; } else if (a.y > a.x && a.y > a.z) { u = vRaw.xz; dx = X.xz; dy = Y.xz; } else if (a.x*1.08 > a.z) { u = vRaw.zy; dx = X.zy; dy = Y.zy; } else { u = vRaw.xy; dx = X.xy; dy = Y.xy; }

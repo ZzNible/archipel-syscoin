@@ -25,10 +25,11 @@ export const STACKS = [];
  *  points around it) chooses between the bottom of the tunnel and the top of the mountain */
 const boat = { on: false, x: 0, y: 0, z: 0 };
 const LANDS = [...Object.keys(ISLES).map(k => { const I = ISLES[k]; return { k, x: I.p[0], z: I.p[1], q: I.r * I.r * 2, cs: I.cs, sn: I.sn, g: null }; }), ...Object.keys(ISLET_POS).map(k => ({ k, x: ISLET_POS[k][0], z: ISLET_POS[k][1], q: 680, cs: 1, sn: 0, g: null }))];
-export function heightAt(x, z, y) {
+export function heightAt(x, z, y) { return among(LANDS, STACKS, x, z, y); }
+function among(lands, stacks, x, z, y) {
   let h = -10; if (y === undefined && boat.on && (x - boat.x) ** 2 + (z - boat.z) ** 2 < 1300) y = boat.y;
-  for (let i = 0; i < LANDS.length; i++) { const l = LANDS[i], dx = x - l.x, dz = z - l.z; if (dx * dx + dz * dz < l.q) h = Math.max(h, inGrid(l.g ||= gridOf(l.k), dx * l.cs - dz * l.sn, dx * l.sn + dz * l.cs, y)); }
-  for (const s of STACKS) { const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz, R = s.out ? s.r + 5 : s.r * 1.6; if (d2 > R * R) continue; if (s.out) { const a = ((Math.atan2(dz, dx) / 6.2832) + 1) % 1 * 16, i = Math.floor(a), e = Math.sqrt(d2) - lerp(s.out[i % 16], s.out[(i + 1) % 16], a - i); h = Math.max(h, e < 0 ? Math.min(s.h, -e * 1.4 - 0.12) : lerp(-0.12, -9, smooth(-1.2, 5, e))); } else h = Math.max(h, lerp(s.h, -9, smooth(s.r * 0.8, R, Math.sqrt(d2)))); }
+  for (let i = 0; i < lands.length; i++) { const l = lands[i], dx = x - l.x, dz = z - l.z; if (dx * dx + dz * dz < l.q) h = Math.max(h, inGrid(l.g ||= gridOf(l.k), dx * l.cs - dz * l.sn, dx * l.sn + dz * l.cs, y)); }
+  for (let i = 0; i < stacks.length; i++) { const s = stacks[i], dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz, R = s.out ? s.r + 5 : s.r * 1.6; if (d2 > R * R) continue; if (s.out) { const a = ((Math.atan2(dz, dx) / 6.2832) + 1) % 1 * 16, i = Math.floor(a), e = Math.sqrt(d2) - lerp(s.out[i % 16], s.out[(i + 1) % 16], a - i); h = Math.max(h, e < 0 ? Math.min(s.h, -e * 1.4 - 0.12) : lerp(-0.12, -9, smooth(-1.2, 5, e))); } else h = Math.max(h, lerp(s.h, -9, smooth(s.r * 0.8, R, Math.sqrt(d2)))); }
   return h;
 }
 
@@ -59,8 +60,8 @@ export function buildWorld(scene, quality) {
   mark('wonders'); W.forest.build(); mark('forest'); W.group.updateMatrixWorld(true); W.group.traverse(o => { if (o.isMesh && ['arch', 'vault', 'rocks'].includes(o.name)) W.solids.push(o); });
   // where the feet of the arches stand in the water, the sea draws its foam and the boat finds a floor
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(); for (const m of W.solids) if (m.name === 'arch') {
-    const p = m.geometry.attributes.position, L = []; for (let i = 0; i < p.count; i += 3) for (let e = 0; e < 3; e++) { v1.fromBufferAttribute(p, i + e).applyMatrix4(m.matrixWorld); v2.fromBufferAttribute(p, i + (e + 1) % 3).applyMatrix4(m.matrixWorld); if (v1.y > 0 === v2.y > 0) continue; v1.lerp(v2, v1.y / (v1.y - v2.y)); L.push([v1.x, v1.z]); }
-    while (L.length) { const g = [L.pop()]; for (let i = 0; i < g.length; i++) for (let k = L.length - 1; k >= 0; k--) if (Math.hypot(L[k][0] - g[i][0], L[k][1] - g[i][1]) < 2.4) g.push(...L.splice(k, 1)); if (g.length < 8) continue; const x = g.reduce((a, q) => a + q[0], 0) / g.length, z = g.reduce((a, q) => a + q[1], 0) / g.length, out = new Array(16).fill(0); if (heightAt(x, z) > 0) continue; for (const q of g) { const a = ((Math.atan2(q[1] - z, q[0] - x) / 6.2832) + 1) % 1 * 16, d = Math.hypot(q[0] - x, q[1] - z); for (const k of [Math.floor(a), Math.ceil(a) % 16]) out[k] = Math.max(out[k], d); } const r = out.reduce((a, d) => a + d, 0) / 16; for (let k = 0; k < 16; k++) if (!out[k]) out[k] = r; STACKS.push({ x, z, r: Math.max(...out), h: 2.5, out }); }
+    const p = m.geometry.attributes.position, w = m.matrixWorld.elements, up = i => w[1] * p.getX(i) + w[5] * p.getY(i) + w[9] * p.getZ(i) + w[13] > 0, L = []; for (let i = 0; i < p.count; i += 3) if (up(i) !== up(i + 1) || up(i) !== up(i + 2)) for (let e = 0; e < 3; e++) { v1.fromBufferAttribute(p, i + e).applyMatrix4(m.matrixWorld); v2.fromBufferAttribute(p, i + (e + 1) % 3).applyMatrix4(m.matrixWorld); if (v1.y > 0 === v2.y > 0) continue; v1.lerp(v2, v1.y / (v1.y - v2.y)); L.push([v1.x, v1.z]); }
+    while (L.length) { const g = [L.pop()]; for (let i = 0; i < g.length; i++) for (let k = L.length - 1; k >= 0; k--) if ((L[k][0] - g[i][0]) ** 2 + (L[k][1] - g[i][1]) ** 2 < 5.76) g.push(...L.splice(k, 1)); if (g.length < 8) continue; const x = g.reduce((a, q) => a + q[0], 0) / g.length, z = g.reduce((a, q) => a + q[1], 0) / g.length, out = new Array(16).fill(0); if (heightAt(x, z) > 0) continue; for (const q of g) { const a = ((Math.atan2(q[1] - z, q[0] - x) / 6.2832) + 1) % 1 * 16, d = Math.hypot(q[0] - x, q[1] - z); for (const k of [Math.floor(a), Math.ceil(a) % 16]) out[k] = Math.max(out[k], d); } const r = out.reduce((a, d) => a + d, 0) / 16; for (let k = 0; k < 16; k++) if (!out[k]) out[k] = r; STACKS.push({ x, z, r: Math.max(...out), h: 2.5, out }); }
   }
   // who lives in the water and on the beaches
   mark('feet of arches');
@@ -70,11 +71,11 @@ export function buildWorld(scene, quality) {
   mark('life'); // height map for the sea shader: depth of the water, height of the shore
   const N = 832, ext = 282, data = new Uint16Array(N * N), F = THREE.DataUtils.toHalfFloat, D = new Float32Array(N * N).fill(-10), px = v => clamp(Math.round((v / (2 * ext) + 0.5) * N), 0, N), at = i => (i / N - 0.5) * 2 * ext;
   // round each land the bed goes on beyond its grid and sinks slowly, at a pace that changes along the coast: the shallows end like water, not like a plate
-  const shelf = (cx, cz, r, soft) => { const R = r + soft, A = 512, rim = Float32Array.from({ length: A }, (_, k) => { const a = k / A * Math.PI * 2; return Math.min(-0.9, heightAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)); });
+  const shelf = (cx, cz, r, soft) => { const R = r + soft, A = 512, L = LANDS.filter(l => Math.hypot(l.x - cx, l.z - cz) < Math.sqrt(l.q) + r + 1), S = STACKS.filter(s => Math.hypot(s.x - cx, s.z - cz) < (s.out ? s.r + 5 : s.r * 1.6) + r + 1), rim = Float32Array.from({ length: A }, (_, k) => { const a = k / A * Math.PI * 2; return Math.min(-0.9, heightAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r)); });
     for (let j = px(cz - R); j < px(cz + R); j++) for (let i = px(cx - R); i < px(cx + R); i++) { const x = at(i), z = at(j), d = Math.hypot(x - cx, z - cz), o = j * N + i; if (d >= R || d >= r && D[o] > -1) continue;
-      const h = d < r ? Math.min(6, heightAt(x, z)) : rim[Math.round((Math.atan2(z - cz, x - cx) / Math.PI / 2 + 1) * A) % A]; if (h > -0.6 || d < r - soft * 0.85) { D[o] = Math.max(D[o], h); continue; }
+      const h = d < r ? Math.min(6, among(L, S, x, z)) : rim[Math.round((Math.atan2(z - cz, x - cx) / Math.PI / 2 + 1) * A) % A]; if (h > -0.6 || d < r - soft * 0.85) { D[o] = Math.max(D[o], h); continue; }
       const m = clamp(0.5 + 0.9 * fbm(x * 0.021 + 7, z * 0.021 - 3, 3)), from = r - soft * 0.85 * (1 - m), to = r + soft * (0.25 + 0.75 * m); D[o] = Math.max(D[o], lerp(h, -10, smooth(from, to, d) * Math.max(smooth(-0.6, -2.2, h), smooth(r - 3, r, d)))); } };
-  for (const k in ISLES) shelf(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.4, 34); for (const k in ISLET_POS) shelf(ISLET_POS[k][0], ISLET_POS[k][1], gridOf(k).ext * 0.985, 20); for (const s of STACKS) shelf(s.x, s.z, s.r * 1.55, 5); D.forEach((h, i) => { const u = i % N, v = i / N | 0; data[i] = F(lerp(-10, h, smooth(0, 16, Math.min(u, v, N - 1 - u, N - 1 - v)))); }); // open sea all around: the last row goes on for ever
+  for (const k in ISLES) shelf(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.4, 34); for (const k in ISLET_POS) shelf(ISLET_POS[k][0], ISLET_POS[k][1], gridOf(k).ext * 0.985, 20); for (const s of STACKS) shelf(s.x, s.z, s.r * 1.55, 5); const deep = F(-10); for (let i = 0; i < D.length; i++) { const h = D[i]; if (h === -10) { data[i] = deep; continue; } const u = i % N, v = i / N | 0; data[i] = F(lerp(-10, h, smooth(0, 16, Math.min(u, v, N - 1 - u, N - 1 - v)))); } // open sea all around: the last row goes on for ever
   const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; mark('depth map'); W.depthTex = tex; W.extent = ext;
   /** every frame: wind, level of detail, everything that moves on land */
   // houses and small trees too far away to be told apart in the waves are left out of the reflection
@@ -86,7 +87,7 @@ export function buildWorld(scene, quality) {
   W.wondersGroup = { isObject3D: true, traverse: f => W.hard.forEach(f) }; W.heightAt = heightAt; W.stacks = STACKS; W.chart = { islets: ISLET_POS, places: PLACES }; // for tools/gates.mjs
   W.update = (dt, t, app) => {
     const cam = app.camera.position, P = app.player?.pos; blow(dt, t, app.mode === 'fly' ? P : null, app.player?.speed || 0);
-    boat.on = app.mode === 'fly' && !!P; if (boat.on) { boat.x = P.x; boat.y = P.y; boat.z = P.z; } W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } W.forest.update(cam, W.now); W.far.update(cam, app.mode === 'title' ? 1 : 4, app.mode === 'title' ? 7 : 0); for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
+    boat.on = app.mode === 'fly' && !!P; if (boat.on) { boat.x = P.x; boat.y = P.y; boat.z = P.z; } W.now = Math.min(level, { high: 2, medium: 1, low: 0 }[app.quality] ?? level); for (const L of W.lods) { const d = Math.hypot(cam.x - L.x, cam.z - L.z) - L.r; L.set(d, L); } W.forest.update(cam, W.now); W.far.update(cam); for (const f of W.ups) f(dt, t, app); if (app.noMirror && !(W.tick = ((W.tick || 0) + 1) % 12)) faint(app, cam);
   };
   return W;
 }

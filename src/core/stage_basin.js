@@ -53,7 +53,7 @@ void main(){
   vec2 p = vO.xz*uWide; float q = length(vO.xz), an = atan(vO.z, vO.x), day = 1.0 - uNight, t = uTime; vec3 v = normalize(vWP - cameraPosition), l = normalize(vL);
   // a breath of wind, and the rings of what has just touched the water
   vec2 g = vec2(cos(p.x*7.0 + p.y*3.0 + t*1.1) + 0.55*cos(p.x*17.0 - p.y*9.0 + t*1.9) + 0.35*cos(p.x*31.0 + p.y*23.0 - t*2.6), cos(p.y*8.0 - p.x*2.0 - t*0.9) + 0.55*cos(p.y*15.0 + p.x*11.0 + t*1.6) + 0.35*cos(p.y*33.0 - p.x*19.0 + t*2.3))*0.0125; float cr = 0.0;
-  for (int i=0;i<${DROPS};i++) { vec4 d = uDrop[i]; if (d.w <= 0.0) continue; vec2 e = vO.xz - d.xy; float r = length(e) + 1e-3, f = d.z*0.62, m = exp(-pow((r - f)*7.0, 2.0))*exp(-d.z*1.5)*d.w, s = sin((r - f)*46.0); g += e/r*s*m*0.42; cr += m*max(s, 0.0); }
+  for (int i=0;i<${DROPS};i++) { vec4 d = uDrop[i]; if (d.w <= 0.0) continue; vec2 e = vO.xz - d.xy; float r = length(e) + 1e-3, f = d.z*0.62, m = exp(-pow(abs(r - f)*7.0, 2.0))*exp(-d.z*1.5)*d.w, s = sin((r - f)*46.0); g += e/r*s*m*0.42; cr += m*max(s, 0.0); }
   g -= vO.xz/max(q, 1e-3)*exp(-(1.0 - q)*60.0)*0.55; // the water climbs a little on the wall
   vec3 n = normalize(vec3(-g.x, 1.0, -g.y)), rf = reflect(v, n); float nv = clamp(-dot(n, v), 0.02, 1.0), fz = 0.022 + 0.80*pow(1.0 - nv, 5.6);
   // down through the water, to the glaze
@@ -67,7 +67,7 @@ void main(){
   c = mix(c, mirror(rf)*0.88, min(fz, 0.85)); vec3 hv = normalize(uKeyDir - v); c += uKeyCol*pow(max(dot(n, hv), 0.0), 900.0)*3.2*day + uKeyCol*pow(max(dot(n, hv), 0.0), 60.0)*0.030;
   // the lines of data: rows of small strokes around the middle, like a page anyone can read
   if (uLines > 0.0) { float R = q*11.0, i = floor(R), f = abs(fract(R) - 0.5), w = fwidth(R) + 1e-3, row = smoothstep(0.17 + w, 0.17 - w, f)*step(1.5, i)*step(i, 9.5), len = 5.0 + i*3.0, a = (an/6.28318 + 0.5 + h11(i)*0.9)*len + t*0.02*(mod(i, 2.0)*2.0 - 1.0)*len, id = floor(a), u = fract(a), lo = 0.10, hi = 0.52 + 0.40*h11(id + i*17.0), aw = fwidth(a); if (aw > 0.5) aw = 0.02;
-    float ink = row*smoothstep(lo - aw, lo + aw, u)*smoothstep(hi + aw, hi - aw, u), on = smoothstep(q - 0.02, q + 0.06, uLines*1.10); float lead = exp(-pow((q - uLines*1.10)*9.0, 2.0))*step(uLines, 0.995); c = mix(c, vec3(0.90, 0.86, 1.0)*mix(0.95, 1.12, day), ink*on*0.92); c += vec3(0.45, 0.36, 1.0)*lead*0.55; }
+    float ink = row*smoothstep(lo - aw, lo + aw, u)*smoothstep(hi + aw, hi - aw, u), on = smoothstep(q - 0.02, q + 0.06, uLines*1.10); float lead = exp(-pow(abs(q - uLines*1.10)*9.0, 2.0))*step(uLines, 0.995); c = mix(c, vec3(0.90, 0.86, 1.0)*mix(0.95, 1.12, day), ink*on*0.92); c += vec3(0.45, 0.36, 1.0)*lead*0.55; }
   c = mix(c, c*0.55 + uC*0.10, smoothstep(0.975, 0.998, q)); // where water meets clay
   float dist = distance(cameraPosition, vWP); vec4 hz = sysHaze(v, dist, cameraPosition.y); c = mix(c, hz.rgb, hz.w*(1.0 - uCalm.w*0.9)); gl_FragColor = vec4(min(max(c, vec3(0.0)), vec3(8.0)), 1.0 - uFade);
   #include <tonemapping_fragment>

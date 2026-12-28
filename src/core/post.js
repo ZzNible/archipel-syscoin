@@ -99,7 +99,7 @@ export class Post {
   pulse(k = 1, point = null) { Object.assign(this.pu, { t: 0, k: clamp(k, 0, 1.5), p: point ? point.clone() : null }); }
   depthOf(p) { return Math.max(0.5, -this._v.copy(p).applyMatrix4(this.camera.matrixWorldInverse).z); }
   // ---------- machinery ----------
-  resize(w, h, pr) { this.w = Math.max(4, Math.round(w * pr)); this.h = Math.max(4, Math.round(h * pr)); this.free(); }
+  resize(w, h, pr) { w = Math.max(4, Math.round(w * pr)); h = Math.max(4, Math.round(h * pr)); if (w === this.w && h === this.h) return; /* phones say it several times */ this.w = w; this.h = h; this.free(); }
   /** the shaders of the previous size are kept until the new ones have drawn once: they share the same programs, so nothing is compiled again */
   free() { for (const t of this.all || []) { t.depthTexture?.dispose(); t.dispose(); } (this.old ||= []).push(...(this.mats || [])); this.all = this.mats = null; }
   sweep() { if (this.old?.length) { for (const m of this.old) m.dispose(); this.old.length = 0; } }
@@ -114,6 +114,11 @@ export class Post {
     if (q.shafts) { const sw = Math.ceil(w / 4), sh = Math.ceil(h / 4); this.sh = [this.target(sw, sh), this.target(sw, sh)]; this.mSh = this.mat(SHAFT(q.shafts), { tC: T(), tDepth: s.tDepth, uSun: { value: new THREE.Vector4() }, uAsp: s.uAsp, uFirst: { value: 1 } }); this.fu.tShaft.value = this.sh[1].texture; }
     if (q.dof) { this.dof = this.target(hw, hh); this.mDof = this.mat(DOF(q.dof), { tC: { value: this.half.texture }, uAsp: s.uAsp }); this.fu.tDof.value = this.dof.texture; }
     this.mFinal = this.mat(FINAL(q.fxaa), this.fu); if (q.fxaa) { this.ldr = this.target(w, h, { type: THREE.UnsignedByteType }); this.mFx = this.mat(FXAA, { tC: { value: this.ldr.texture }, uPx: V2(1 / w, 1 / h) }); }
+  }
+  /** asks for the shaders of its passes before the first picture needs them, and says which materials they belong to. Only the last pass draws on the screen, which has other colours than the pictures in between */
+  ask() {
+    const r = this.r, old = r.getRenderTarget(), last = this.mats.includes(this.mFx) ? this.mFx : this.mFinal, go = (L, to) => { const s = new THREE.Scene(); for (const m of L) s.add(new THREE.Mesh(this.tri.geometry, m)); r.setRenderTarget(to); return r.compile(s, this.cam); };
+    try { return [...go(this.mats.filter(m => m !== last), this.half), ...go([last], null)]; } finally { r.setRenderTarget(old); }
   }
   draw(m, to) { this.tri.material = m; this.r.setRenderTarget(to); this.r.render(this.tri, this.cam); this.passes++; }
   /** the 3D picture itself, before any lens (tools/nan.mjs looks at it) */

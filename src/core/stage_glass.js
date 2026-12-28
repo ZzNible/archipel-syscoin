@@ -3,7 +3,7 @@
 // angle, and leaves towards the sky or the ground. The way it made inside the glass gives the colour. Nothing is drawn twice: what is behind is the painted sky and a soft ground, looked up by direction.
 import { THREE } from './kit.js';
 import { uniforms, SKY_GLSL, HAZE_GLSL } from './env.js';
-import { current } from './quality.js';
+import { current, follow } from './quality.js';
 import { clamp } from './noise.js';
 import { once, PRINT_GLSL } from './stage_base.js';
 
@@ -55,7 +55,7 @@ void main(){
   vec3 p = o, d = r, co = o, cd = r, lit = vec3(0.0); float len = 0.0, l0 = 0.0, ce = -1.0, t = 0.0, sm = 0.0, rim = 0.0; bool out_ = false; vec3 w1 = vec3(0.0, 1.0, 0.0);
   for (int i=0;i<${[3, 4, 6][q]};i++) {
     float a = into(p, d, n1), b = out3(p, d, n2); if (a < b) { len += a; p += d*a; vec3 x = refract(d, n1, IOR); if (dot(x, x) < 0.01) { d = reflect(d, n1); continue; }
-      float e = leave(p, x, n1); if (ce < 0.0) { co = p; cd = x; ce = e; w1 = -n1; l0 = len; rim = exp(-pow(rimOf(p)*42.0, 2.0)); } p += x*e; rim = max(rim, exp(-pow(rimOf(p)*34.0, 2.0))*0.7); d = refract(x, -n1, 1.0/IOR); continue; }
+      float e = leave(p, x, n1); if (ce < 0.0) { co = p; cd = x; ce = e; w1 = -n1; l0 = len; rim = exp(-pow(abs(rimOf(p))*42.0, 2.0)); } p += x*e; rim = max(rim, exp(-pow(abs(rimOf(p))*34.0, 2.0))*0.7); d = refract(x, -n1, 1.0/IOR); continue; }
     len += b; p += d*b; sm = max(sm, seam(p)); vec3 x = refract(d, -n2, IOR); if (dot(x, x) < 0.01) d = reflect(d, n2); else { lit = look(x)*(0.72 + 0.28*max(dot(x, n2), 0.0)); out_ = true; break; } }
   if (!out_) lit = look(d)*0.85; t = ce; o = co; r = cd; vec3 e = o + r*max(t, 0.0);
   lit = mix(lit, vec3(dot(lit, vec3(0.3, 0.55, 0.15))), 0.30); float thick = (len + 0.03)*pow(uDense, 1.7), mid = vO.y;
@@ -108,7 +108,7 @@ void main(){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export const glassMat = u => { const m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...u }, vertexShader: VERT, fragmentShader: once('st-frag' + tier(), () => FRAG(tier())) }); m.userData.shared = false; return m; };
+export const glassMat = u => { const frag = () => once('st-frag' + tier(), () => FRAG(tier())), m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...u }, vertexShader: VERT, fragmentShader: frag() }); m.userData.shared = false; return follow(m, frag); };
 
 /**
  * A box of glass: flat faces, a flat bevel ground at 45 degrees, its two arrises barely rounded. w, h, d = its size, c = width of the bevel on each side.
@@ -127,8 +127,9 @@ vec2 way(vec3 o, vec3 d){ vec3 a = (-0.5 - o)/d, b = (0.5 - o)/d, m = min(a, b),
 void main(){ vec3 o = (uInv*vec4(vP, 1.0)).xyz, u = normalize(cross(uKeyDir, vec3(0.31, 0.17, 0.93))), v = cross(uKeyDir, u), T = vec3(0.0); float in_ = 0.0, foc = 0.0;
   for (int i=0;i<${n};i++) { float a = float(i)*2.39996, r = sqrt(float(i)/${n}.0)*0.062; vec3 d = (uInv*vec4(uKeyDir + (u*cos(a) + v*sin(a))*r, 0.0)).xyz; vec2 s = way(o, d); float h = smoothstep(0.0, 0.16, s.x), g = s.x - s.y; in_ += h; foc += smoothstep(0.02, 0.22, s.x)*smoothstep(0.62, 0.30, s.x)*step(s.y, 0.001); T += mix(vec3(1.0), pow(max(mix(uA, vec3(0.92, 0.96, 1.0), uClear), vec3(0.012)), vec3((g + 0.06)*1.15*uDense))*0.88, h); }
   T /= ${n}.0; in_ /= ${n}.0; foc /= ${n}.0; vec3 f = mix(vec3(0.42, 0.46, 0.55), vec3(1.0), T); f += (uA*0.75 + 0.10)*(in_*in_*in_*0.30 + foc*0.55)*(1.0 - uNight*0.7)*(1.0 - uClear*0.7); f += foc*uClear*0.22; ${n < 5 ? 'f = pow(f, vec3(0.45)); /* here the picture is already written for the eye */' : ''} gl_FragColor = vec4(mix(vec3(1.0), f, uK*mix(1.0, 0.65, uNight)), 1.0); }`];
+const under = () => SHADE[1]([4, 7, 10][tier()]);
 export class Shade extends THREE.Mesh {
-  constructor(b) { super(once('st-quad', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uKeyDir: uniforms.uKeyDir, uNight: uniforms.uNight, uInv: { value: new THREE.Matrix4() }, uA: b.u.uA, uClear: b.u.uClear, uDense: b.u.uDense, uK: { value: 1 } }, vertexShader: SHADE[0], fragmentShader: SHADE[1]([4, 7, 10][tier()]) })); this.b = b; this.renderOrder = -1; this.frustumCulled = false; this.raycast = () => {}; }
+  constructor(b) { super(once('st-quad', () => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { uKeyDir: uniforms.uKeyDir, uNight: uniforms.uNight, uInv: { value: new THREE.Matrix4() }, uA: b.u.uA, uClear: b.u.uClear, uDense: b.u.uDense, uK: { value: 1 } }, vertexShader: SHADE[0], fragmentShader: under() })); follow(this.material, under); this.b = b; this.renderOrder = -1; this.frustumCulled = false; this.raycast = () => {}; }
   /** y = height of the ground in the world */
   tick(y) { const b = this.b, m = b.body, u = this.material.uniforms; let on = b.visible; for (let o = b.parent; on && o; o = o.parent) if (!o.visible) on = false; if (!on || !b.parent) { this.visible = false; return !!b.parent; } m.updateWorldMatrix(true, false); const e = m.matrixWorld.elements, L = uniforms.uKeyDir.value, r = Math.hypot(e[0], e[1], e[2]) * 0.87, h = e[13] - y; this.visible = h > -0.2 && h < 14; if (!this.visible) return true; u.uInv.value.copy(m.matrixWorld).invert(); const k = 1 / Math.max(L.y, 0.2), x = -L.x * k, z = -L.z * k, a = Math.max(0, h - r), c = h + r; const x0 = Math.min(x * a, x * c) - r, x1 = Math.max(x * a, x * c) + r, z0 = Math.min(z * a, z * c) - r, z1 = Math.max(z * a, z * c) + r; this.position.set(e[12] + (x0 + x1) / 2, y + 0.015, e[14] + (z0 + z1) / 2); this.scale.set(x1 - x0, 1, z1 - z0); u.uK.value = (1 - b.u.uFade.value) * clamp(1.25 - h * 0.07); return true; }
 }

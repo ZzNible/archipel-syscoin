@@ -12,7 +12,7 @@ export class Ripples {
         vec4 c = texture2D(t,u); float n = texture2D(t,u+vec2(0.0,uPx)).r, s = texture2D(t,u-vec2(0.0,uPx)).r, e = texture2D(t,u+vec2(uPx,0.0)).r, w = texture2D(t,u-vec2(uPx,0.0)).r;
         float lap = (n+s+e+w)*0.25-c.r, v = (c.g + lap*uDt*88.0)*exp(-uDt*0.75), h = (c.r + v*uDt)*exp(-uDt*0.22), f = c.b*exp(-uDt*0.55);
         vec2 p = (vUv-0.5)*uSize; // metres around the centre
-        if (uA.z > 0.0) { float d = seg(p, uA.xy, uB.xy); vec2 dir = uB.xy-uA.xy; dir /= max(length(dir),1e-4); float side = abs(dot(p-uB.xy, vec2(-dir.y,dir.x))); h -= exp(-d*d*1.4)*uA.z*uDt*4.2; v += (exp(-pow(d-1.25,2.0)*3.0)*0.9)*uA.z*uDt*9.0; f = max(f, uA.z*(exp(-d*d*0.9)*0.95 + exp(-pow(side-1.1,2.0)*5.0)*exp(-d*0.5)*0.6)); }
+        if (uA.z > 0.0) { float d = seg(p, uA.xy, uB.xy); vec2 dir = uB.xy-uA.xy; dir /= max(length(dir),1e-4); float side = abs(dot(p-uB.xy, vec2(-dir.y,dir.x))); h -= exp(-d*d*1.4)*uA.z*uDt*4.2; v += (exp(-pow(abs(d-1.25),2.0)*3.0)*0.9)*uA.z*uDt*9.0; f = max(f, uA.z*(exp(-d*d*0.9)*0.95 + exp(-pow(abs(side-1.1),2.0)*5.0)*exp(-d*0.5)*0.6)); }
         if (uD.w > 0.0) { float d = length(p-uD.xy)/uD.z; h -= exp(-d*d*2.0)*uD.w*0.9; f = max(f, exp(-d*d*0.8)*min(uD.w,1.0)); }
         vec2 ed = smoothstep(vec2(0.0), vec2(0.06), 0.5-abs(vUv-0.5)); float k = ed.x*ed.y; gl_FragColor = vec4(clamp(h,-1.5,1.5)*k, clamp(v,-9.0,9.0)*k, clamp(f,0.0,1.2)*k, 1.0); if (any(isnan(gl_FragColor))) gl_FragColor = vec4(0.0); }` });
     this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.m); this.q.frustumCulled = false; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.dir = new THREE.Vector3(); this.p0 = null; this.p1 = null; this.k = 0;
