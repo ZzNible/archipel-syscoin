@@ -14,7 +14,7 @@ const DRAW = [drawing(2, 2, 2), drawing(0, 0, 0), drawing(6, 2, 6), drawing(4, 4
 const tile = (b, seed, k = 1, { w = 0.255, y = 0.14, z = 0.05 } = {}) => { b.card('btc', seed, k); b.u.uCard.value.set(0, y, z, w * k); };
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, L = ctx.isle.landmark, say = (k, who = 'maren') => ctx.say(k, { who }); S.steps = 3; S.calm(); S.floor = 0.05; const { maren } = crew(ctx), corner = S.add(ropes(port ? -1 : 1)); corner.position.set(port ? -0.45 : 5.4, 0.02, port ? 4.6 : 3.3); ctx.status('integration'); ctx.messages({ wide: 'low', flat: 'low', port: 'low' });
+  const S = stage(ctx), port = ctx.portrait, L = ctx.isle.landmark, say = (k, who = 'maren') => ctx.say(k, { who }); S.steps = 3; S.calm(); S.floor = 0.05; const { maren } = crew(ctx), corner = S.add(ropes(port ? -1 : 1)); corner.position.set(port ? -0.45 : 5.3, 0.02, port ? 4.6 : 4.4); ctx.status('integration'); ctx.messages({ wide: 'low', flat: 'low', port: 'low' });
   const size = port ? 1 : 1.2, big = port ? 1.53 : 1.5, tall = port ? 0.92 : 0.96, front = 0.9;
 
   /* on a phone held sideways the words take the bottom of the screen: the picture is a little smaller and higher */ const lens = P => { if (!port && innerHeight < 480) { const B = P.box; B.w *= 1.1; B.h *= 1.1; B.at[1] -= 0.32; } return P; };

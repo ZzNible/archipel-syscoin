@@ -11,12 +11,12 @@ const fine = () => current().veg >= 1 ? 2 : current().veg >= 0.5 ? 1 : 0, clamp 
 
 /**
  * The camera passes by the person who welcomes us, with the monument behind, then goes to the lesson (a board of the kit). Words do not wait for it.
- * who: the person ; yaw: from where we look at him or her ; wide: [how far the middle of the picture is to the right of the person, width in metres] on a wide screen.
+ * who: the person ; yaw: from where we look at him or her ; aside: on a wide screen, how far the middle of the picture is to the right of the person.
  * Returns how many seconds the lesson has before it is looked at. A gesture or a next shot that comes sooner wins.
  */
-export function welcome(ctx, S, who, P, shot = {}, { yaw = 0.35, wide = [1.7, 6.4], pitch = 0.05, go = 1.15, stay = 0.75 } = {}) {
+export function welcome(ctx, S, who, P, shot = {}, { yaw = 0.35, aside = 1.7, pitch = 0.05, go = 1.15, stay = 0.75 } = {}) {
   if (ctx.app.reduced || !who) { P.look({ dur: 1.9, ...shot }); return 0; }
-  const port = ctx.portrait, p = who.position, h = 2.75, [dx, w] = port ? [0.12, 1.9] : wide, at = [p.x + dx * Math.cos(yaw), h / 2 + 0.02, p.z - dx * Math.sin(yaw)], first = S.frame([{ at, w: port ? w : 1, h }], { dur: go, yaw, pitch, big: 9, soft: 0.45, fill: port ? 0.94 : 1 }), id = ctx._id; void w;
+  const port = ctx.portrait, p = who.position, h = 2.75, dx = port ? 0.12 : aside, at = [p.x + dx * Math.cos(yaw), h / 2 + 0.02, p.z - dx * Math.sin(yaw)], first = S.frame([{ at, w: port ? 1.9 : 1, h }], { dur: go, yaw, pitch, big: 9, soft: 0.45, fill: port ? 0.94 : 1 }), id = ctx._id;
   ctx.wait(0.5).then(() => who.emote?.('wave')).catch(() => {}); first.then(() => ctx.wait(stay)).then(() => { if (ctx._id === id) P.look({ dur: 1.9, ...shot }); }).catch(() => {});
   return go + stay;
 }
