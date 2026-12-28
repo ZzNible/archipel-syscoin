@@ -67,7 +67,7 @@ export class Story {
 
   /** the three sentences before the first departure, one picture each; the pages turn in the mist. port: where the voyage starts. Resolves once the pearl is back at the bow */
   async tell(port) {
-    const A = this.app; for (let i = 0; i < TALE.fr.length; i++) { await A.ui.mist(() => this.scene(i || A.world.isles.observatoire.there ? i : 2, port)); /* the dome of the first picture may still be in the making */ await new Promise(r => { A._line = () => A.ui.say(TALE[A.lang][i], NOVA, r); A._line(); }); }
+    const A = this.app, dome = () => A.world.isles.observatoire.there && (A.mist || 0) * 114 < 0.6; for (let i = 0; i < TALE.fr.length; i++) { await A.ui.mist(() => this.scene(i || dome() ? i : 2, port)); /* the dome of the first picture may still be in the making, or in the mist: then the pearl is there from the beginning */ await new Promise(r => { A._line = () => A.ui.say(TALE[A.lang][i], NOVA, r); A._line(); }); }
     await this.away();
   }
   /** the third picture alone, for who has read the three sentences on the first screen */
@@ -77,7 +77,8 @@ export class Story {
   /** 0: the dome far away, and the comet above it. 1: the book, and its copies as far as one can see. 2: our payment. -1: back behind the boat */
   scene(i, port) {
     const A = this.app, P = A.player, F = A.flight, tall = innerHeight > innerWidth; if (i === this.shot) return; this.shot = i; this.t = 0; P.g.pay.state.rise = i === 2 ? 1 : 0; P.g.visible = i !== 0 || !tall; /* on a phone held upright the boat would stand in front of the dome */ A.gaze = i ? A.nextKey() : 'observatoire'; if (i < 0) return F.cine.swing(2.4); /* round the boat, never through its sail */
-    if (i === 0) { F.cine.end(); A.mode = 'cut'; document.body.dataset.mode = 'cut'; P.place(V3(FRONT[0], 12, FRONT[1]), Math.atan2(-FRONT[0], -FRONT[1])); }
+    if (!i || A.mode !== 'cut') { F.cine.end(); A.mode = 'cut'; document.body.dataset.mode = 'cut'; } /* whichever picture comes first */
+    if (i === 0) P.place(V3(FRONT[0], 12, FRONT[1]), Math.atan2(-FRONT[0], -FRONT[1]));
     if (i === 1) { this.books?.free(); this.books = new Books(A, tall); this.look(1); this.books.stand(this.e, this.d, tall ? 39 : 44); A.scene.add(this.books); } else if (this.books) { this.books.free(); this.books = null; }
     if (i === 2 && port) P.place(port.p, port.yaw);
   }
