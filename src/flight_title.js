@@ -15,7 +15,7 @@ const FACE = { forge: [-8.8, 6.7, -7.6, 13, 17, 0.5], fourches: [-8.6, 7.7, -7.8
 
 export class Cine {
   constructor(app) {
-    this.app = app; const P = LOOP.map(([a, r, y]) => { const q = a * Math.PI / 180, x = Math.cos(q) * r, z = Math.sin(q) * r; return V3(x, Math.max(y, ground(x, z, 8) + 7), z); }); this.loop = new THREE.CatmullRomCurve3(P, true, 'centripetal'); this.loop.arcLengthDivisions = 500; this.L = this.loop.getLength(); this.u = 0.012; this.run = null; this.blend = null; this.a = V3(); this.b = V3(); this.c = V3(); this.d = V3(); this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.sh = null; this.total = SHOTS.reduce((s, q) => s + q[0], 0);
+    this.app = app; const P = LOOP.map(([a, r, y]) => { const q = a * Math.PI / 180, x = Math.cos(q) * r, z = Math.sin(q) * r; return V3(x, Math.max(y, ground(x, z, 8) + 7), z); }); this.loop = new THREE.CatmullRomCurve3(P, true, 'centripetal'); this.loop.arcLengthDivisions = 500; this.L = this.loop.getLength(); this.u = 0.098; this.run = null; this.blend = null; this.a = V3(); this.b = V3(); this.c = V3(); this.d = V3(); this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.sh = null; this.total = SHOTS.reduce((s, q) => s + q[0], 0);
   }
   // ---------- opening ----------
   title(dt, t) {
