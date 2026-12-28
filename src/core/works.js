@@ -11,6 +11,9 @@ const breath = (() => {
   return () => ++n % 8 === 0 || typeof MessageChannel !== 'function' ? new Promise(ok => setTimeout(ok, 0)) : globalThis.scheduler?.yield ? scheduler.yield() : new Promise(ok => { L.push(ok); (c || open()).port2.postMessage(0); });
 })();
 
+/** `yield CARD`: from here on this work asks things of the graphics card, until `yield FREE`. See only() */
+export const CARD = Symbol('card'), FREE = Symbol('free');
+
 export class Works {
   /** now: everything at once, for the robots that test the game. slice: how long the page may wait, in milliseconds */
   constructor({ now = false, slice = 12 } = {}) { this.now = now; this.slice = slice; this.list = []; this.all = new Map(); this.going = false; this.held = 0; this.log = []; /** the pieces that kept the page waiting longer than a slice: [work, piece, ms] */ this.slow = []; this.tell = null; /** how the page breathes between two slices: the game puts its own way here once pictures are drawn (one slice after each picture) */ this.rest = breath; }
@@ -21,6 +24,13 @@ export class Works {
   /** waits for some works, which become the next ones */
   need(...ids) { this.first(...ids); this.go(); return Promise.all(ids.map(i => this.all.get(i)?.done)); }
   has(...ids) { return ids.every(i => this.all.get(i)?.over); }
+  /**
+   * What one is waiting for has the graphics card for itself: these works, and those they cannot start without. The others go on as far as they can without it, and wait there until these are over; and still after that, as long as `closed` is true.
+   * Without a name: the card is for everybody again
+   */
+  only(...ids) { const S = new Set(), put = i => { const w = this.all.get(i); if (!w || S.has(i)) return; S.add(i); w.after.forEach(put); }; ids.forEach(put); this.mine = S.size ? S : null; this.stir?.(); return this; }
+  mine = null; closed = false;
+  shut(w) { return !!w.card && !!this.mine && !this.mine.has(w.id) && (this.closed || [...this.mine].some(i => !this.has(i))); }
   get idle() { return !this.list.length; }
   /** when nothing is left to do */
   async empty() { while (this.list.length) await Promise.all(this.list.map(w => w.done)); }
@@ -29,11 +39,11 @@ export class Works {
   /** somebody plays: nothing more is made until free() */
   hold() { this.held++; } free() { this.held = Math.max(0, this.held - 1); this.go(); }
   /** the first work that can go on now. For a robot always the first of the list, even when it has to be waited for: the same order each time */
-  get next() { if (this.now) return this.list[0]?.wait ? undefined : this.list[0]; return this.list.find(w => !w.wait && w.after.every(i => this.has(i))); }
+  get next() { if (this.now) return this.list[0]?.wait ? undefined : this.list[0]; return this.list.find(w => !w.wait && !this.shut(w) && w.after.every(i => this.has(i))); }
   /** one piece of the first work. Returns false when there is nothing left */
   piece() {
     const w = this.next; if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
-    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > this.slice) this.slow.push([w.id, w.at, Math.round(ms)]); if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else w.back = undefined; return true;
+    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > this.slice) this.slow.push([w.id, w.at, Math.round(ms)]); if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; w.card = false; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else { w.back = undefined; if (r.value === CARD || r.value === FREE) w.card = r.value === CARD; } return true;
   }
   /** what the last slice has taken, in seconds */
   took = 0;

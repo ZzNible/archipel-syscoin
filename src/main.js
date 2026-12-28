@@ -13,7 +13,7 @@ import { Interface } from './core/ui.js';
 import { Rig, Ctx, ABORT } from './core/flow.js';
 import { PAL } from './core/kit.js';
 import { frameWorld, landsOf, levelOf, ORDER } from './world.js';
-import { Works } from './core/works.js';
+import { CARD, FREE, Works } from './core/works.js';
 import { Quarry } from './world_quarry.js';
 import { LightChain, Ray } from './flight_thread.js';
 import { LEVELS } from './levels/index.js';
@@ -60,23 +60,23 @@ class App {
   async init() {
     const S = this.first = window.__start || bare(this), W = this.works = new Works({ now: this.robot }), level = levelOf(Q[this.quality]), door = S.door; this.calls = 0;
     this.quarry = this.robot ? null : new Quarry(level, landsOf(level, this.near(door))); /* the other threads begin while the graphics card is being asked for */ if (!this.card()) { this.quarry?.close(); return void S.fail('webgl'); }
-    W.add('frame', () => this.frame(), 12); W.add('paint', () => painting(this.renderer), 3, ['frame']); W.add('dusk', () => painting(this.renderer, true), 1, ['paint']); W.add('grain', () => this.world.grain(), 1, ['frame']); W.add('heights', () => this.world.heights(), 4, ['grain']); W.add('ways', () => this.ways(), 4, ['heights']);
+    W.add('frame', () => this.frame(), 12); W.add('paint', () => painting(this.renderer), 3, ['frame']); W.add('dusk', () => this.held(painting(this.renderer, true)), 1, ['paint']); W.add('grain', () => this.world.grain(), 1, ['frame']); W.add('heights', () => this.world.heights(), 4, ['grain']); W.add('ways', () => this.ways(), 4, ['heights']);
     for (const k of ORDER) { W.add('relief:' + k, () => this.world.relief(k), 2, ['grain']); W.add('isle:' + k, () => this.isle(k), 6, ['relief:' + k, 'ways']); }
     W.add('open', () => this.open(), 6, ['ways']); W.add('bed', () => this.world.seabed(), 2, ['heights']); W.add('life', () => this.life(), 2, ['ways']); W.add('far', () => this.far(), 1, ['grain']); W.add('whole', () => this.complete(), 3, [...W.all.keys()]);
     if (this.robot) { await W.empty(); return this.live(); } W.add('light', () => settling(this, this.scene), 5, ['frame']);
-    for (const k of ['sea', 'express', 'guard', ...ORDER]) W.add('props:' + k, () => props(this, k), 1, ['light', 'ways']); /* what a lesson brings on its stage */
+    for (const k of ['sea', 'express', 'guard', ...ORDER]) W.add('props:' + k, () => this.held(props(this, k)), 1, ['light', 'ways']); /* what a lesson brings on its stage */
     this.toward(door || (this.progress.seenIntro ? 'go' : 'voyage')); S.on(d => this.toward(d)); return this.arrive(await Promise.race([new Promise(ok => S.on(ok)), W.empty().then(() => null)]));
   }
   /** the islands that the first living picture needs, for each door of the first screen: 'voyage', 'go' (a voyage that goes on), 'express', 'isle:pali', 'defi' */
   near(door) { const [w, k] = String(door || '').split(':'), last = [...ORDER].reverse().find(q => this.progress.stars[q]); return w === 'express' ? [this.first.act ? 'forge' : 'phares'] : /* a short version that goes on is at its second or third move */ w === 'isle' && Object.hasOwn(LEVELS, k) ? [k] : w === 'defi' ? [linkOf(location.hash.slice(1), DEFIS)?.id || 'forge'] : [...new Set([this.nextKey(), last || 'forge'])]; }
-  /** everything that this picture needs. The last chapter looks at the whole archipelago */
-  needs(door) { const L = this.near(door); return door === 'isle:observatoire' ? ['whole'] : ['frame', 'paint', 'light', 'heights', 'ways', ...L.map(k => 'isle:' + k), ...(/^(voyage|go)$/.test(door) ? ['open'] : []), 'far', 'bed', 'life', ...(/^(voyage|express)$/.test(door) ? [] : ['dusk'])]; }
-  /** where one will probably go, then where one goes: what this place needs is made before everything else */
-  toward(door) { const N = this.needs(door), W = this.works, S = this.first; for (const k of [...this.near(door)].reverse()) this.quarry?.first(k); W.first(...N, ...(door === 'express' ? [S.act ? 'props:express' : 'props:guard', 'isle:phares'] : [])); W.tell = () => S.share(W.share(...N)); W.tell(); }
+  /** everything that this picture needs, and nothing else: at sea the boat, the waves and the horizon; in a lesson its island too. The last chapter looks at the whole archipelago */
+  needs(door) { const sea = /^(voyage|go)$/.test(door); return door === 'isle:observatoire' ? ['whole'] : ['frame', 'paint', 'light', 'heights', 'ways', ...(sea ? [] : this.near(door).map(k => 'isle:' + k)), 'far', 'bed', ...(/^(voyage|express)$/.test(door) ? [] : ['dusk'])]; }
+  /** where one will probably go, then where one goes: what this place needs is made before everything else, then what one sees around it. Somebody who reads finds all of it there; for somebody in a hurry it comes out of the mist */
+  toward(door) { const N = this.needs(door), W = this.works, S = this.first, L = this.near(door); W.closed = !!S.door; W.only(...N); for (const k of [...L].reverse()) this.quarry?.first(k); W.first(...N, ...(door === 'express' ? [S.act ? 'props:express' : 'props:guard', 'isle:phares'] : []), ...L.map(k => 'isle:' + k), 'open', 'life'); W.tell = () => S.share(W.share(...N)); W.tell(); }
   /** the living picture takes the place of the first screen as soon as it is ready and all that had to be read has been read. door: null when nobody has chosen and nothing is missing any more: the title */
   async arrive(door) {
     const S = this.first, W = this.works, say = () => { if (S.lang && S.lang !== this.lang) this.setLang(S.lang); }; let then;
-    const set = async d => { if (d) await W.need(...this.needs(d)); say(); this.resize(); this.waiting = true; then = this.enter(d); await settle(this); if (d && !this.told) await S.told; say(); this.waiting = false; this.run(); await this.pictures(2); };
+    const set = async d => { if (d) await W.need(...this.needs(d)); say(); this.resize(); this.waiting = true; then = this.enter(d); await settle(this); W.closed = false; W.stir?.(); /* somebody still reads: the rest may begin behind */ if (d && !this.told) await S.told; say(); this.waiting = false; this.mist = undefined; /* what has been made meanwhile needs none */ this.run(); await this.pictures(2); };
     S.told.then(() => { this.told = true; }); await W.need('frame', 'ways'); try { await document.fonts.ready; } catch { /* old browser */ } this.listen(); await set(door); while (!door && S.door) await set(door = S.door); // touched at the last moment
     this.pace(); const gone = S.leave({ still: !door }); if (door === 'voyage') await gone; then?.(); await gone; this.renewed();
   }
@@ -92,7 +92,7 @@ class App {
   /** once n more pictures have been drawn */
   pictures(n) { return new Promise(ok => { (this.drawn ||= []).push({ n, ok }); }); }
   /** the works that are left go on after each picture, one slice at a time */
-  pace() { const W = this.works, rest = W.rest; W.rest = () => this.waiting ? rest() : new Promise(ok => { this.after = ok; }); W.tell = () => this.sort(); this.sort(); }
+  pace() { const W = this.works, rest = W.rest; W.only(); if (this.express.on) { this.calls++; W.need(this.express.act > 1 ? 'props:guard' : 'props:express').then(() => { this.calls--; }); } W.rest = () => this.waiting ? rest() : new Promise(ok => { this.after = ok; }); W.tell = () => this.sort(); this.sort(); }
   /** how long they may take after this picture, in milliseconds. In a lesson they wait for the moments when one reads; a challenge has the device for itself */
   spare() { return this.calls ? 14 : this.ctx?.defi || this.mode === 'play' ? 0 : this.mode === 'level' ? this.ui.dlg || this.ui.$('#card') || this.ui.$('#chap') ? 8 : 0 : 5; }
   /** an island is in front of the camera, or just beside the picture */
@@ -100,14 +100,16 @@ class App {
   /** the islands come in the order in which the boat will meet them: those that one sees, then the others */
   sort() { const W = this.works, to = this.goal(), p = this.player.pos, far = k => k === to ? 0 : Math.hypot(this.world.isles[k].pos.x - p.x, this.world.isles[k].pos.z - p.z) + (this.ahead(k) ? 0 : 400); if (W.idle) return; const L = ORDER.filter(k => !W.has('isle:' + k)).sort((a, b) => far(a) - far(b)); const X = this.express.on, next = 'props:' + this.nextKey(), A = L.map(k => 'isle:' + k); W.first(...X ? [this.express.act > 1 ? 'props:guard' : 'props:express', 'isle:phares', 'props:guard'] : [], ...A.slice(0, 1), 'open', ...X ? [] : ['props:sea', next], ...A, 'dusk'); }
   /** an island that is still behind the mist when one comes to it: it is made before everything else, and the boat waits for it */
-  async awaits(k, then) { const me = this.wish = {}, I = this.world.isles[k]; this.ui.toast(this.ui.L.haze); this.calls++; this.quarry?.first(k); await this.works.need(k === 'observatoire' ? 'whole' : 'isle:' + k); this.calls--; if (this.wish === me && (this.mode === 'title' || this.mode === 'cut' || this.mode === 'fly' && Math.hypot(I.pos.x - this.player.pos.x, I.pos.z - this.player.pos.z) < I.spec.r + 60)) then(); }
+  async awaits(k, then) { const me = this.wish = {}, I = this.world.isles[k]; this.ui.toast(this.ui.L.haze); const W = this.works, id = k === 'observatoire' ? 'whole' : 'isle:' + k; this.calls++; this.quarry?.first(k); W.only(id); await W.need(id); W.only(); this.calls--; if (this.wish === me && (this.mode === 'title' || this.mode === 'cut' || this.mode === 'fly' && Math.hypot(I.pos.x - this.player.pos.x, I.pos.z - this.player.pos.z) < I.spec.r + 60)) then(); }
   /** the morning mist stands in front of the nearest place that is still being made, and goes back when it is there. A lesson needs none: the far things melt by themselves */
   haze(dt) {
     if (this.bright || this.robot) return; let d = 1e4; if (!this.whole && this.mode !== 'level') { const c = this.camera.position; if (!this.works.has('open')) d = 62; for (const k of ORDER) { const I = this.world.isles[k]; if (!I.there && this.ahead(k)) d = Math.min(d, Math.hypot(c.x - I.pos.x, c.z - I.pos.z) - I.spec.r); } d = Math.max(d, 46); }
     const to = d < 1e4 ? 1 / d : 0; this.mist = this.mist === undefined ? to : this.mist + (to - this.mist) * (1 - Math.exp(-dt * (to > this.mist ? 2.5 : 0.8))); if (this.whole && this.mist < 3e-4) { this.bright = true; this.mist = 0; } this.env.mist(this.mist && 1 / this.mist);
   }
   /** what has just been made goes to the graphics card a little at a time, and is drawn once where nobody sees it: when it is shown at last, that picture is like any other. A robot has it all with its first picture */
-  *send(root) { if (!this.robot) yield* settling(this, root); }
+  *send(root) { if (!this.robot) yield* this.held(settling(this, root)); }
+  /** a part of a work that is made with the graphics card: it waits for its turn (see only() in core/works.js) */
+  *held(g) { yield CARD; const v = yield* g; yield FREE; return v; }
   /** the graphics card. false: this browser has none to give */
   card() {
     const q = Q[this.quality]; let r; try { r = new THREE.WebGLRenderer({ antialias: !q.post, powerPreference: 'high-performance' }); } catch { return false; }
