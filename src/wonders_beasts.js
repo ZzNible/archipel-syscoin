@@ -48,10 +48,10 @@ export function buildBeasts(W, level) {
   }
   // ----- the ship of mist -----
   {
-    const g = setIn(W, 'vaisseau', 0, 0, 0); g.add(shipMesh(level)); g.scale.setScalar(1.15); W.ups.push((dt, t) => { const a = -t * 0.016 + 2.4, r = 262 + sin(a * 3) * 9; g.position.set(cos(a) * r, 0.2 + sin(t * 0.5) * 0.35, sin(a) * r); g.rotation.set(sin(t * 0.4) * 0.02, -a + Math.PI, sin(t * 0.53) * 0.035, 'YXZ'); here.ghost = V(g.position.x, 9, g.position.z); }); W.ghost = g;
+    const g = setIn(W, 'vaisseau', 0, 0, 0); const mist = shipMesh(level); g.add(mist); g.scale.setScalar(1.15); W.ups.push((dt, t, app) => { mist.userData.look(app.camera.position.distanceTo(g.position)); const a = -t * 0.016 + 2.4, r = 262 + sin(a * 3) * 9; g.position.set(cos(a) * r, 0.2 + sin(t * 0.5) * 0.35, sin(a) * r); g.rotation.set(sin(t * 0.4) * 0.02, -a + Math.PI, sin(t * 0.53) * 0.035, 'YXZ'); here.ghost = V(g.position.x, 9, g.position.z); }); W.ghost = g;
   }
   // ----- jellyfish that taste the wind -----
-  { const m = jellies([10, 14, 20][level], 21, R, level); m.position.set(P.jelly[0], 0, P.jelly[1]); W.group.add(m); W.lods.push({ x: P.jelly[0], z: P.jelly[1], r: 22, set: d => { m.visible = d < 210; } }); }
+  { const m = jellies([10, 14, 20][level], 21, R, level); m.position.set(P.jelly[0], 0, P.jelly[1]); W.group.add(m); W.lods.push({ x: P.jelly[0], z: P.jelly[1], r: 22, set: d => { m.visible = d < 210; m.userData.look(d); } }); }
   // ----- the cloud of sheep -----
   {
     const g = setIn(W, 'nuage', P.cloud[0], 63, P.cloud[1], 0.6), wool = sheepCoat(1), heads = wool.userData.heads; g.add(cloudMesh(level));
