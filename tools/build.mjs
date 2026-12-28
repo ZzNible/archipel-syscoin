@@ -3,7 +3,7 @@
 //   site(o)      what is sent over the network: a light page with the first screen only, and the code of the game in a file of its own (tools/pages.mjs writes them)
 import * as esbuild from 'esbuild';
 import crypto from 'node:crypto'; import fs from 'node:fs';
-import { WORDS, home, tongue } from '../src/start/words.js';
+import { WORDS, home, noise, tongue } from '../src/start/words.js';
 import { workerText } from './worker_text.mjs';
 const root = new URL('..', import.meta.url).pathname, watch = process.argv.includes('--watch'), FONT = 'assets/fonts/google-sans-flex-rounded.woff2';
 const text = f => fs.readFileSync(root + f, 'utf8'), data = (f, type) => `data:${type};base64,${fs.readFileSync(root + f).toString('base64')}`, webp = n => data(`assets/start/${n}.webp`, 'image/webp'), safe = js => js.replace(/<\/script/gi, '<\\/script');
@@ -14,16 +14,16 @@ const face = src => `@font-face{font-family:'Google Sans Flex Rounded';font-weig
 /** what the first screen says and draws as the game does, taken from the files of the game, so that there is only one place to change it */
 async function shared() {
   const load = async f => import('data:text/javascript;base64,' + Buffer.from((await esbuild.transform(text(f), { loader: 'js' })).code).toString('base64')), two = (f, k) => { const l = [...text(f).matchAll(new RegExp(`\\b${k}: '([^']+)'`, 'g'))].map(m => m[1]); if (l.length !== 2) throw new Error(`${f}: ${k} is expected once in French and once in English`); return l; };
-  const order = /export const ORDER = (\[[^\]]+\])/.exec(text('src/world.js'))[1].match(/\w+/g), { TALE } = await load('src/content/voyage.js'), { text: xp } = await load('src/express/text.js'), { rich } = await load('src/core/ui_text.js'), arrow = /\bnext: '([^']+)'/.exec(text('src/core/ui_art.js'))[1];
-  return { isles: order.map(k => [k, ...two(`src/levels/${k}_text.js`, '_name')]), dares: Object.fromEntries(order.map(k => [k, two(`src/defis/${k}.js`, '_title')])), tale: { fr: TALE.fr.map(rich), en: TALE.en.map(rich) }, a1: { fr: rich(xp.fr.a1), en: rich(xp.en.a1) }, next: `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${arrow}</svg>` };
+  const order = /export const ORDER = (\[[^\]]+\])/.exec(text('src/world.js'))[1].match(/\w+/g), { TALE } = await load('src/content/voyage.js'), { text: xp } = await load('src/express/text.js'), { rich } = await load('src/core/ui_text.js'), art = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${new RegExp(`\\b${k}: '([^']+)'`).exec(text('src/core/ui_art.js'))[1]}</svg>`;
+  return { isles: order.map(k => [k, ...two(`src/levels/${k}_text.js`, '_name')]), dares: Object.fromEntries(order.map(k => [k, two(`src/defis/${k}.js`, '_title')])), tale: { fr: TALE.fr.map(rich), en: TALE.en.map(rich) }, a1: { fr: rich(xp.fr.a1), en: rich(xp.en.a1) }, next: art('next'), snd: [art('snd'), art('mute')] };
 }
 /** the first screen as it stands in the page: in French, with the voyage first. Its script (src/start/start.js) follows it at once, and knows who comes. pic(name): address of a picture */
 async function first({ shots, pic }) {
   const G = { ...await shared(), shots, ...(shots ? {} : { face: pic('nova') }) }, W = WORDS.fr, r = await esbuild.build({ entryPoints: [root + 'src/start/start.js'], bundle: true, format: 'iife', target: 'es2019', minify: true, charset: 'utf8', write: false, define: { GAME: JSON.stringify(G) } });
-  return `<div id="boot"><div class="s-tiny"></div><div class="s-pics" aria-hidden="true"><div class="s-pic"><picture class="s-zoom"><source media="(orientation:landscape)" srcset="${pic('poster-wide')}"><img src="${pic('poster-tall')}" alt="" fetchpriority="high"></picture></div></div><div class="hero" id="hello"><div class="lk">${home(W, {}, G.next)}</div><div class="cap">${tongue(W)}</div></div><p class="sr" role="status"></p></div>\n<script>${safe(r.outputFiles[0].text.trim())}</script>`;
+  return `<div id="boot"><div class="s-tiny"></div><div class="s-pics" aria-hidden="true"><div class="s-pic"><picture class="s-zoom"><source media="(orientation:landscape)" srcset="${pic('poster-wide')}"><img src="${pic('poster-tall')}" alt="" fetchpriority="high"></picture></div></div><div class="hero" id="hello"><div class="lk">${home(W, {}, G.next)}</div><div class="cap">${noise(W, true, G.snd)}${tongue(W)}</div></div><p class="sr" role="status"></p></div>\n<script>${safe(r.outputFiles[0].text.trim())}</script>`;
 }
 /** the code of the game. It starts once the first screen has been painted; without a first screen, at once */
-async function code(o = {}) { const r = await esbuild.build({ entryPoints: [root + 'src/main.js'], bundle: true, format: 'iife', target: 'es2021', write: false, minifySyntax: true, minifyWhitespace: true, legalComments: 'inline', loader: { '.css': 'text' }, plugins: [workerText(root)], ...o }); return r.outputFiles[0].text; }
+async function code(o = {}) { const r = await esbuild.build({ entryPoints: [root + 'src/main.js'], bundle: true, format: 'iife', target: 'es2021', write: false, minifySyntax: true, minifyWhitespace: true, legalComments: 'inline', loader: { '.css': 'text' }, plugins: [workerText(root)], preserveSymlinks: true, ...o }); return r.outputFiles[0].text; }
 const begin = (js, before = '') => `(f=>window.__start?__start.run(f):f())(()=>{${before}${js}});`;
 /** a function, so that nothing in the text is read as a pattern */
 const fill = (o, html = text('src/index.html')) => Object.entries(o).reduce((h, [k, v]) => { if (!h.includes(k)) throw new Error(`src/index.html has lost ${k}`); return h.replace(k, () => v); }, html.replace(/<!-- written by[^>]*-->\n/, ''));

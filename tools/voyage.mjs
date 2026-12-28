@@ -1,4 +1,4 @@
-// The voyage as a newcomer lives it: title, introduction, helm, flight, landing, chapter, recap, take-off, next island, then a second visit.
+// The voyage as a newcomer lives it: first screen, the sentences read there, the living picture, helm, flight, landing, chapter, recap, take-off, next island, then a second visit.
 // It only uses the mouse and the keys. The game runs faster than real time, without drawing (except for the photographs).
 // node tools/voyage.mjs [--isles 2] [--size 1280x720 | --mobile] [--lang fr|en] [--shots] [--fast 4] [--max 240]
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path';
@@ -16,7 +16,12 @@ const done = async what => { const g = await clock(); if (g < mark) mark = 0; /*
 const until = async (f, what, s = 40) => { const end = Date.now() + s * 1000; for (;;) { const r = await js(f); if (r) return r; if (errs.length || await js('window.__lastError||""')) throw new Halt('stopped while waiting for: ' + what); if (Date.now() > end || Date.now() - t0 > max * 1000) throw new Halt('never came: ' + what); await wait(70); } };
 /** a real click, only where a real finger could press: on screen and not covered by something else */
 const press = async sel => { const r = await until(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e||e.disabled)return 0;const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,o=document.elementFromPoint(x,y);return r.width&&x>0&&y>0&&x<innerWidth&&y<innerHeight&&(e===o||e.contains(o))?{x,y}:0})()`, 'a free button ' + sel, 15); await M.move(r.x, r.y); await M.down(); await M.up(); };
-const boot = async () => { await p.goto('file://' + path.resolve('dist/' + out) + `?q=low&lang=${lang}`); await p.waitForFunction('window.__game?.clock||window.__lastError', null, { timeout: 90000 }); await js(`__game.noRender=true;__game.fast=${fast}`); await until("document.querySelector('#title [data-x=go]')", 'the title'); };
+const boot = async door => { await p.goto('file://' + path.resolve('dist/' + out) + `?q=low&lang=${lang}`); await until(`document.querySelector('#boot [data-door=${door}]')`, 'the first screen'); };
+/** touches a door, reads what is said over the picture, and waits for the living one */
+const enter = async door => {
+  await press(`#boot [data-door=${door}]`); for (const end = Date.now() + 100000; !await js('window.__start.gone');) { if (errs.length || await js('window.__lastError||""') || Date.now() > end) throw new Halt('the living picture never comes'); if (await js("!!document.querySelector('.s-say:not(.out) .go')")) await p.keyboard.press('Space'); await wait(320); }
+  await js(`__game.noRender=true;__game.fast=${fast}`);
+};
 /** plays a chapter with the hint of the moment, as tools/playtest.mjs does */
 const play = async () => {
   let still = 0, last = ''; for (;;) {
@@ -29,7 +34,7 @@ const play = async () => {
     await M.move(s.x, s.y); if (s.act !== 'move') { await M.down(); if (s.act === 'hold') await wait(s.ms || 700); if (s.act === 'drag') for (let i = 1; i <= 6; i++) { await M.move(s.x + (s.to.x - s.x) * i / 6, s.y + (s.to.y - s.y) * i / 6); await wait(16); } await M.up(); } await wait(s.dlg ? 40 : 100);
   } };
 let ok = false; try {
-  await boot(); await done('title ready'); await press('#title [data-x=go]'); await until("document.querySelector('#dlg')", 'the first words'); await done('take-off from the title');
+  await boot('voyage'); await done('two doors'); await enter('voyage'); await done('three sentences, living picture');
   for (let i = 0; await js("__game.mode!=='fly'"); i++) { if (i > 110) throw new Halt('the introduction does not end'); if (i % 2) await p.keyboard.press('Space'); else if (await js("!!document.querySelector('#dlg .go')")) await press('#dlg .go'); await wait(90); } await done('introduction');
   for (let i = 0; i < isles; i++) {
     const k = await js('__game.nextKey()'); // the helm answers, then the autopilot does the rest. Every second island nobody touches anything: the boat goes there by itself
@@ -38,7 +43,7 @@ let ok = false; try {
     await play(); await until("!document.querySelector('#card .foot.soon')", 'the recap'); await wait(500); await done('chapter: ' + k); if (!await js(`__game.progress.stars['${k}']`)) errs.push('no lantern was kept for ' + k); if (i % 2 && !mobile) await p.keyboard.press('Enter'); else await press('#card .foot .btn');
     await until("__game.mode==='fly'&&!document.querySelector('#card')", 'the take-off from ' + k); await wait(300); await done('recap and take-off: ' + k);
   }
-  const nx = await js('__game.nextKey()'); await boot(); const t = await js("document.querySelector('#title [data-x=go]').textContent"), name = await js(`__game.levels['${nx}'].text['${lang}']._name`); if (!(await js('__game.allDone()')) && !t.includes(name)) errs.push(`second visit: the big button says "${t}", not ${name}`); await done('second visit, ready to go on'); await press('#title [data-x=go]'); await until("__game.mode==='fly'", 'back at the helm'); await done('back at the helm'); ok = true;
+  const nx = await js('__game.nextKey()'); await boot('go'); const t = await js("document.querySelector('#boot [data-door=go]').textContent"), name = await js(`__game.levels['${nx}'].text['${lang}']._name`); if (!(await js('__game.allDone()')) && !t.includes(name)) errs.push(`second visit: the big button says "${t}", not ${name}`); await done('second visit, ready to go on'); await enter('go'); await until("__game.mode==='fly'", 'back at the helm'); await done('back at the helm'); ok = true;
 } catch (e) { errs.push(e instanceof Halt ? e.message : String(e.stack || e)); if (has('shots')) await done('stopped here').catch(() => {}); }
 const last = await js('window.__lastError||""').catch(() => ''); if (last) errs.push(last);
 console.log(`\n=== voyage ${W}x${H} ${lang}, ${isles} islands: ${ok && !errs.length ? 'OK' : 'FAIL'} · ${((Date.now() - t0) / 1000).toFixed(0)} s${helped ? ` · help used ${helped} times` : ''}\n${log.join('\n')}`); if (errs.length) console.log('ERRORS', [...new Set(errs)].slice(0, 6).join('\n').slice(0, 3000));

@@ -17,6 +17,7 @@ import { Field } from './ui_field.js';
 import { Express } from './ui_express.js';
 import { Voice } from './ui_voice.js';
 import { WORDS } from './ui_words.js';
+import { fit } from '../start/words.js';
 export { rich };
 const CODEX = CX.CODEX;
 /** what the keyboard can reach in a card */
@@ -75,13 +76,13 @@ export class Interface {
   }
   // ---------- layout ----------
   /** sizes that the style sheet needs are measured again: after a line of dialogue, a rotation, another size of text */
-  measure() { this.stale(); this._walls = null; this.layMessages(); const m = this.$('#card'); if (m?.again && m.wide !== innerWidth > 760) m.again(); /* a map is drawn for one direction of the screen */ if (this._iw !== innerWidth && !this.$('#obj').hidden) this.fitGoal(); this._iw = innerWidth; this.fitCard(); const d = this.$('#dlg'), q = d?.querySelector('p'), h = d ? d.offsetHeight + 14 : 0; if (d) d.classList.toggle('one', q.offsetHeight < 1.9 * parseFloat(getComputedStyle(q).lineHeight)); /* a single line: the two round buttons stand side by side */ this.dh = h; this.el.style.setProperty('--dh', h + 'px'); this.$('#acts').classList.toggle('up', !!d); }
+  measure() { this.stale(); this._walls = null; fit(this.$('#title .hn')); this.layMessages(); const m = this.$('#card'); if (m?.again && m.wide !== innerWidth > 760) m.again(); /* a map is drawn for one direction of the screen */ if (this._iw !== innerWidth && !this.$('#obj').hidden) this.fitGoal(); this._iw = innerWidth; this.fitCard(); const d = this.$('#dlg'), q = d?.querySelector('p'), h = d ? d.offsetHeight + 14 : 0; if (d) d.classList.toggle('one', q.offsetHeight < 1.9 * parseFloat(getComputedStyle(q).lineHeight)); /* a single line: the two round buttons stand side by side */ this.dh = h; this.el.style.setProperty('--dh', h + 'px'); this.$('#acts').classList.toggle('up', !!d); }
   /** share of the screen hidden by the caption: the camera frames the scene above it */
   viewShift() { return Math.min(0.2, (this.dh || 0) / innerHeight * 0.46); }
   /** what the interface leaves free for the lesson, in pixels: under the instruction and its gauges, above the caption or the buttons */
   area() { const g = this.goal.getBoundingClientRect(), h = innerHeight, top = e => e ? e.getBoundingClientRect().top - 10 : h, a = this.$('#acts'); return { left: 0, right: innerWidth, top: Math.max(66, g.bottom + 10), bottom: Math.min(top(this.$('#dlg')), top(a.children.length ? a : null)) }; }
   /** white by day, deep blue by night, like the light of the world. Two thresholds, so that it never hesitates at dusk. On a slow device the glass is not frosted (data-q) */
-  dusk() { const H = document.documentElement, q = this.app.quality; if (q && q !== H.dataset.q) H.dataset.q = q; const n = uniforms.uNight.value, on = this.dark ? n > 0.36 : n > 0.5; if (on === this.dark) return; this.dark = on; H.classList.toggle('night', on); document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0b1a38' : '#bcd8f2'); }
+  dusk() { const H = document.documentElement, q = this.app.quality; if (q && q !== H.dataset.q) H.dataset.q = q; const n = uniforms.uNight.value, on = this.dark ? n > 0.36 : n > 0.5; if (on === this.dark || this.app.first?.leaving === false) return; /* the first screen keeps the colours of its picture */ this.dark = on; H.classList.toggle('night', on); document.querySelector('meta[name=theme-color]')?.setAttribute('content', on ? '#0b1a38' : '#bcd8f2'); }
   /** on a phone, the side chips move up to leave room for the action buttons */
   room() { const w = this.$('#acts'); this.el.style.setProperty('--ah', (w.children.length ? w.offsetHeight + 28 : 0) + 'px'); }
   /** another language restarts the island: ask first, in the language that was asked for */

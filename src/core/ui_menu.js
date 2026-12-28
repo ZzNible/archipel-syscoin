@@ -5,7 +5,7 @@ import { dailyState } from '../arcade.js';
 import { WORDS as GUARD } from './guard.js';
 import { uniforms } from './env.js';
 import { text as xpText } from '../express/text.js';
-import { WORDS, home, tongue } from '../start/words.js';
+import { WORDS, fit, home, tongue } from '../start/words.js';
 import { HOME, short } from '../start/where.js';
 
 const DEF = { music: 0.8, fx: 0.9, motion: null, text: 0, easy: true, hand: false }, SCALE = [1, 1.14, 1.3];
@@ -54,7 +54,7 @@ export const Menus = {
     d.innerHTML = `<div class="lk">${home(W, { next: esc(this.name(A.nextKey())), begun: A.progress.seenIntro || A.doneCount() > 0, all: A.allDone(), act, short: short(), known: !!A.progress.v2?.express?.n }, icon('next'))}</div>
       <div class="cap" role="group" aria-label="${M.quick}">${ic('sound', A.audio?.on ? L.sound : L.soundOff, icon(A.audio?.on ? 'snd' : 'mute'))}${ic('codex', M.book, icon('book'))}${ic('more', M.more, icon('menu'))}${tongue(W)}</div>`;
     d.onclick = e => { const x = e.target.closest('[data-x]')?.dataset.x; if (!x) return; if (x !== 'lang') A.audio?.start(); if (x === 'go') A.begin(); if (x === 'express') A.express.start(act ? 0 : 1); if (x === 'lang') { A.setLang(A.lang === 'fr' ? 'en' : 'fr'); this.$('[data-x=lang]')?.focus({ preventScroll: true }); } if (x === 'sound') { A.toggleSound(); this.title(); this.$('[data-x=sound]')?.focus({ preventScroll: true }); } if (x === 'codex') this.codex(); if (x === 'more') this.more(); };
-    this.el.append(d);
+    this.el.append(d); fit(d.querySelector('.hn'));
   },
   /** everything the first screen does not say */
   more() {

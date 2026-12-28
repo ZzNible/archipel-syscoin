@@ -1,7 +1,7 @@
 // The first screen: a real picture of the game, its name and two doors, written in the page itself. It answers before the code of the game has arrived,
 // and what has to be read at the beginning is read here, while the world is being built behind. Kept small: tools/build.mjs writes it in the page.
 // The game finds it as window.__start:
-//   lang              the language chosen here
+//   lang, sound       the language chosen here; false or true once the sound has been cut or put back here
 //   door              null, 'voyage', 'go' (a voyage that goes on), 'express', 'isle:pali' or 'defi'. The last two come from the address and need no touch
 //   act, read         0 when the express goes on from the move where this tab left it, 1 when it starts; how many sentences have been read
 //   on(fn)            fn(door) as soon as a door is known
@@ -10,12 +10,13 @@
 //   leave({ still })  melts away and is removed; a promise. still: the title of the game is behind, with the same words at the same place
 //   fail(kind)        'webgl', 'code' (the file did not come), 'crash' (it could not start) or 'lost' (the graphics card has been taken back): a kind message takes the place of the doors
 //   run(fn)           starts the code of the game, once the first picture is on the screen
-//   touched, gone     a finger or a key has been used, so that sound may start; the first screen is no longer there
+//   after(fn)         fn() once the first screen is no longer there
+//   touched, leaving, gone   a finger or a key has been used, so that sound may start; the first screen melts away; it is no longer there
 //   home              the address of the game itself, also when the page is the one of the express
 //   face              the portrait of Nova, the one who speaks here: the game shows the same one until it has taken its own (core/ui_art.js)
-import { WORDS, SAVE, XP, read, home, big, tongue } from './words.js';
+import { WORDS, SAVE, XP, read, home, big, fit, noise, tongue } from './words.js';
 
-/** written by tools/build.mjs from the files of the game. isles: [id, French name, English name]; dares: names of the challenges by id; tale, a1: what is said, ready to be shown; next: the arrow; shots: the page comes with the pictures of the story; face: the portrait, when it is inside the page */
+/** written by tools/build.mjs from the files of the game. isles: [id, French name, English name]; dares: names of the challenges by id; tale, a1: what is said, ready to be shown; next: the arrow; snd: the two pictures of the sound, on and off; shots: the page comes with the pictures of the story; face: the portrait, when it is inside the page */
 const G = GAME, D = document, H = D.documentElement, box = D.getElementById('boot'), one = q => box.querySelector(q), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), media = q => matchMedia(q).matches, later = setTimeout, wait = ms => new Promise(ok => later(ok, ms));
 const own = D.querySelector('meta[name=home]'), base = own ? new URL(own.content, location.href).href : location.href.split(/[?#]/)[0], at = n => new URL(`start/${n}.webp`, base).href; // from the address of now: the one in the bar changes later
 
@@ -37,19 +38,20 @@ async function show(n, k) {
   const my = ++turn, i = await shot(n); if (!i || my !== turn || S.gone) return; const old = [...pics.children], p = node('div', 's-pic'); p.append(i); pics.append(p); later(() => old.forEach(o => o.remove()), calm ? 60 : 950);
 }
 { const p = one('.s-pic'), i = p?.querySelector('img'), tiny = one('.s-tiny'), here = () => { p.classList.remove('soon'); later(() => tiny?.remove(), 700); }; if (i && !i.complete) { p.classList.add('soon'); i.onload = here; } else here(); }
-addEventListener('resize', () => { if (upright() === tall) return; tall = !tall; if (shown && G.shots && !S.gone) show(...shown); });
+addEventListener('resize', () => { if (!S.gone) fit(one('.hn')); if (upright() === tall) return; tall = !tall; if (shown && G.shots && !S.gone) show(...shown); });
 
 // ---------- words ----------
 const hello = one('#hello'), cap = one('.cap'), live = one('[role=status]'), say = t => { live.textContent = t; };
 /** mode: 'doors', 'place' (a name and the thread), 'read' (the bubble), 'told' and 'wait' (the world is not ready yet), 'fail' */
-let mode = direct ? 'place' : 'doors', kind = null, keys = false;
+let mode = direct ? 'place' : 'doors', kind = null, keys = false, loud = save.sound !== false;
+const marks = () => { cap.innerHTML = noise(W, loud, G.snd) + tongue(W); }, keep = o => { try { localStorage.setItem(SAVE, JSON.stringify({ ...read('localStorage', SAVE), ...o })); } catch { /* private mode */ } };
 const write = (html, cls = '') => one('.lk').replaceWith(node('div', 'lk ' + cls, html));
 const place = () => { const d = S.door, isle = d === 'go' ? next : G.isles.find(i => 'isle:' + i[0] === d), line = d === 'go' || act ? W.again : W.wait; return [d === 'defi' ? W.dare : W.title, d === 'defi' ? G.dares[dare][L - 1] : d === 'go' && state.all ? W.sail : isle ? isle[L] : W.moves, slow && !alive ? W.slow : line]; };
 /** what went wrong. The address is written in full, so that it can be opened in another browser */
 const sorry = () => { const u = base + (location.hash || ''); return `${big(W.title, 'h1')}<p role="alert">${W[kind]}</p><button class="btn" data-retry>${W.retry}</button>${/^(webgl|crash)$/.test(kind) && /^https?:/.test(u) ? `<br><a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '')}</a>` : ''}`; };
 function draw() {
-  W = WORDS[lang]; L = lang === 'fr' ? 1 : 2; H.lang = lang; if (!own) D.title = W.title; cap.innerHTML = tongue(W); state.next = next[L];
-  if (mode === 'doors') write(home(W, state, G.next)); if (mode === 'place') { const [a, b, c] = place(); write(`<p class="s-ov">${a}</p>${big(b)}<p>${c}</p>${thread()}`, 's-place'); pull(); say(`${b}. ${c}`); } if (mode === 'fail') write(sorry(), 's-place in'); if (mode === 'read') line(); if (mode === 'wait') patience();
+  W = WORDS[lang]; L = lang === 'fr' ? 1 : 2; H.lang = lang; D.title = own ? `${W.moves} · ${W.title}` : W.title; marks(); state.next = next[L];
+  if (mode === 'doors') write(home(W, state, G.next)); if (mode === 'place') { const [a, b, c] = place(); write(`<p class="s-ov">${a}</p>${big(b)}<p>${c}</p>${thread()}`, 's-place'); pull(); say(`${b}. ${c}`); } if (mode === 'fail') write(sorry(), 's-place in'); if (mode === 'read') line(); if (mode === 'wait') patience(); fit(one('.hn'));
 }
 
 // ---------- the thread: how far the world is ----------
@@ -84,21 +86,23 @@ function open(id) {
 /** the first picture of a door is asked for as soon as a finger comes near it, and the one of the first door once the code of the game has arrived: the network has nothing else to do */
 const peek = d => { if (G.shots && d?.dataset.door === 'voyage') shot('dome'); if (G.shots && d?.dataset.door === 'express' && !act) shot('pearl'); }, near = e => peek(e.target.closest?.('[data-door]')); for (const n of ['pointerover', 'pointerdown', 'focusin']) box.addEventListener(n, near);
 box.addEventListener('click', e => {
-  const t = e.target, d = t.closest('[data-door]'); if (t.closest('[data-retry]')) return location.reload(); if (d) return open(d.dataset.door); if (!t.closest('[data-x=lang]')) return go();
-  lang = S.lang = lang === 'fr' ? 'en' : 'fr'; try { localStorage.setItem(SAVE, JSON.stringify({ ...read('localStorage', SAVE), lang })); } catch { /* private mode */ } draw(); one('[data-x=lang]').focus({ preventScroll: true });
+  const t = e.target, d = t.closest('[data-door]'); if (t.closest('[data-retry]')) return location.reload(); if (d) return open(d.dataset.door); const x = t.closest('[data-x]')?.dataset.x; if (!x) return go();
+  if (x === 'lang') { lang = S.lang = lang === 'fr' ? 'en' : 'fr'; keep({ lang }); draw(); } else { loud = S.sound = !loud; keep({ sound: loud }); marks(); } one(`[data-x=${x}]`).focus({ preventScroll: true });
 });
 addEventListener('pointerdown', () => { S.touched = true; }, true);
 addEventListener('keydown', e => { S.touched = true; if (bye) return; keys = true; e.stopImmediatePropagation(); /* the game behind does not hear what is meant for this screen */ if (!over || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(Tab|Shift|Escape|F\d+|Control|Alt|Meta)$/.test(e.key) || e.target.closest?.('.cap')) return; e.preventDefault(); go(); }, true);
 
+const ui = D.getElementById('ui'), last = [];
 const S = window.__start = {
-  lang, door: direct, act: act ? 0 : 1, read: 0, touched: false, gone: false, home: base, face: G.face || at('nova'), told: new Promise(ok => { heard = ok; }),
+  lang, door: direct, act: act ? 0 : 1, read: 0, touched: false, leaving: false, gone: false, home: base, face: G.face || at('nova'), told: new Promise(ok => { heard = ok; }),
   on(f) { hooks.push(f); if (S.door) f(S.door); },
+  after(f) { if (S.gone) f(); else last.push(f); },
   share(k) { alive = 1; share = Math.max(share, Math.min(1, k)); pull(); },
   leave({ still = !!D.getElementById('title') } = {}) {
-    return bye ||= (async () => { share = alive = 1; pull(); box.classList.toggle('still', still); box.classList.add('bye'); const x = D.activeElement?.closest?.('#boot [data-x]')?.dataset.x; await wait(calm ? 60 : 930); box.remove(); S.gone = true; if (x) D.querySelector(`#title [data-x=${x}]`)?.focus({ preventScroll: true }); })();
+    return bye ||= (async () => { share = alive = 1; pull(); S.leaving = true; ui.inert = false; if (keys || media('(hover:hover)')) ui.querySelector('#card :is([data-af],.nx,.foot .btn),#chap .btn,#dlg .go')?.focus({ preventScroll: true }); /* what the game has opened behind could not take it */ box.classList.toggle('still', still); box.classList.add('bye'); const x = D.activeElement?.closest?.('#boot [data-x]')?.dataset.x; await wait(calm ? 60 : 930); box.remove(); S.gone = true; last.splice(0).forEach(f => f()); if (x) D.querySelector(`#title [data-x=${x}]`)?.focus({ preventScroll: true }); })();
   },
   fail(k) { if (bye || kind) return; kind = has(W, k) ? k : 'code'; over = null; close(); mode = 'fail'; hello.classList.remove('out'); hello.inert = false; hello.append(cap); draw(); },
-  run(f) { alive = 1; if (mode === 'doors') peek(one('[data-door]')); const start = () => { try { f(); } catch (e) { S.fail('crash'); throw e; } }; if (painted || S.gone || D.hidden) start(); else requestAnimationFrame(() => later(start, 0)); },
+  run(f) { alive = 1; if (mode === 'doors') peek(one('[data-door]')); if (slow && mode === 'wait') patience(); if (slow && mode === 'place') draw(); /* the slow connection is behind us */ const start = () => { try { f(); } catch (e) { S.fail('crash'); throw e; } }; if (painted || S.gone || D.hidden) start(); else requestAnimationFrame(() => later(start, 0)); },
   /** the file of the game did not come: it is asked for again. A page kept by the browser may want a file that has been replaced since: the fresh page knows the new one */
   async miss(el) {
     if (++tries > 2) return S.fail('code'); await wait(1200 * tries); let t = ''; try { t = await (await fetch(location.href.split('#')[0], { cache: 'reload' })).text(); } catch { /* no network */ }
@@ -108,9 +112,9 @@ const S = window.__start = {
 };
 
 W = WORDS[lang];
-if (ask.has('test') && !ask.has('real')) { S.door ||= short ? 'express' : null; box.remove(); S.gone = true; bye = S.told; heard(); } // a robot that checks the rules goes straight to them
+if (ask.has('test') && !ask.has('real')) { S.door ||= short ? 'express' : null; box.remove(); S.gone = S.leaving = true; bye = S.told; heard(); } // a robot that checks the rules goes straight to them
 else {
-  if (direct) heard(); draw(); requestAnimationFrame(() => later(() => { painted = true; }, 0)); if (!window.WebGL2RenderingContext) S.fail('webgl');
+  ui.inert = true; /* nobody finds the game behind this screen with a key or a screen reader */ if (direct) heard(); draw(); requestAnimationFrame(() => later(() => { painted = true; }, 0)); if (!window.WebGL2RenderingContext) S.fail('webgl');
   addEventListener('error', e => { if (!alive && (/game\.\w+\.js/.test(e.filename) || !G.shots && e.filename === location.href.split('#')[0])) S.fail('crash'); }); // a browser too old to read the game
   if (window.__miss) S.miss(window.__miss); // refused before this line was read
   const beat = setInterval(() => { if (S.gone || alive) return clearInterval(beat); pull(); if (!slow && performance.now() - born > 14000) { slow = true; if (mode === 'wait' || mode === 'place') draw(); } }, 700);

@@ -32,8 +32,8 @@ export class Express {
   enter() { this.alone(true); this.app.startLevel(PLACE[this.act], { xp: this }); }
   /** from here to the long voyage, at any moment: it starts, or goes on */
   full() { const a = this.app; a.ui.closeCard(true); if (a.mode === 'level') a.endLevel(false); a.ui.blink(); a.moor(); a.begin(); }
-  /** the title, a new chapter, the open sea: the express is over, and this is no longer its address */
-  off() { if (!this.app.embed) goHome(); if (!this.on) return; this.on = false; kept.set(null); document.body.classList.remove('xp'); this.app.ui.xpSteps(0); this.shot = null; this.silence(false); this.bow(null); this.alone(false); }
+  /** the title, a new chapter, the open sea: the express is over, and this is no longer its address. keep: a move where this tab was left earlier can still be taken up again (a challenge, the title); the long voyage puts an end to it */
+  off(keep) { if (!this.app.embed) goHome(); if (this.on || !keep) kept.set(null); if (!this.on) return; this.on = false; document.body.classList.remove('xp'); this.app.ui.xpSteps(0); this.shot = null; this.silence(false); this.bow(null); this.alone(false); }
   step(n) { this.act = n; kept.set({ act: n, time: Math.round(this.time) }); this.app.ui.xpSteps(n); }
 
   /** called once the island is ready */
