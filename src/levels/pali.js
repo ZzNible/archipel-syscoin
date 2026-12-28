@@ -10,7 +10,7 @@ import { text, where } from './pali_text.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), calm = p => p.catch(() => {}), X = V(1, 0, 0), Z = V(0, 0, 1);
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, tree = ctx.isle.landmark; S.steps = 5; S.calm(); const { hana } = crew(ctx), corner = S.add(mossy()); corner.position.set(port ? 1.60 : 7.0, 0.02, port ? 3.5 : 4.2); const add = o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, say = k => ctx.say(k, { who: 'hana' });
+  const S = stage(ctx), port = ctx.portrait, tree = ctx.isle.landmark; S.steps = 5; S.calm(); const { hana } = crew(ctx), corner = S.add(mossy()); corner.position.set(port ? 1.60 : 5.5, 0.02, port ? 3.5 : 3.4); const add = o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, say = k => ctx.say(k, { who: 'hana' });
   // one camera for the whole chapter: the things change, the eye rests. sink / rise: a thing leaves or comes from below
   const P = S.board({ at: [0, 2.9, 1.3], tall: 100, wide: 112 }), shot = { dur: 1.9, pitch: 0.09 }, rise = (o, to, { dur = 0.8, by = 1.4, s = 1 } = {}) => { const p = V(...to.toArray()); o.visible = true; return ctx.tween(dur, k => { o.position.copy(p).y -= by * (1 - k); o.scale.setScalar(s * (0.6 + 0.4 * k)); }, 'out'); }, sink = (o, { dur = 0.45, by = 1.8 } = {}) => { const p = o.position.clone(), s = o.scale.x; return ctx.tween(dur, k => { o.position.copy(p).y -= by * k; o.scale.setScalar(Math.max(0.001, s * (1 - k))); }, 'in').then(() => { o.visible = false; o.scale.setScalar(s); }); };
   const late = welcome(ctx, S, hana, P, shot);
