@@ -79,9 +79,9 @@ export class Story {
   }
   /** the eye e, the point a it looks at and the lens of a picture */
   look(i, t = this.t) {
-    const P = this.app.player, tall = innerHeight > innerWidth, h = P.home || P.pos, e = this.e, a = this.a, d = this.d, sway = this.app.reduced ? 0 : Math.sin(t * 0.21), slow = this.app.reduced ? 0 : 3 * (1 - Math.exp(-t * 0.12));
+    const P = this.app.player, tall = innerHeight > innerWidth, flat = innerHeight < 480, h = P.home || P.pos, e = this.e, a = this.a, d = this.d, sway = this.app.reduced ? 0 : Math.sin(t * 0.21), slow = this.app.reduced ? 0 : 3 * (1 - Math.exp(-t * 0.12));
     if (i === 0) { d.set(-FRONT[0], 0, -FRONT[1]).normalize(); e.set(FRONT[0], h.y, FRONT[1]).addScaledVector(d, slow - (tall ? 22 : 20)); e.x += d.z * (tall ? 2.6 : 7.2); e.z -= d.x * (tall ? 2.6 : 7.2); e.y += 0.8 + sway * 0.3; a.copy(e).addScaledVector(d, 60); a.y += tall ? 13.4 : 10.4; return tall ? 54 : 40; }
-    if (i === 1) { d.copy(OUT_TO_SEA); e.set(SEA[0], 12 + sway * 0.5, SEA[1]).addScaledVector(d, slow * 0.6); a.copy(e).addScaledVector(d, 40); a.y -= tall ? 5.1 : 4.3; return tall ? 52 : 40; }
+    if (i === 1) { d.copy(OUT_TO_SEA); e.set(SEA[0], 12 + sway * 0.5, SEA[1]).addScaledVector(d, slow * 0.6); a.copy(e).addScaledVector(d, 40); a.y -= tall ? 5.1 : flat ? 4.0 : 4.3; return tall ? 52 : flat ? 46 : 40; }
     const y = P.yaw + (tall ? 0.72 : 0.62) + sway * 0.05, D = tall ? 5.4 : 4.3; P.g.pay.getWorldPosition(a); a.y += 0.78; d.set(Math.sin(y), 0, Math.cos(y)); e.copy(a).addScaledVector(d, D); e.y += 0.55; return tall ? 36 : 32;
   }
   /** one image of the opening: the camera of the picture on screen */
