@@ -104,17 +104,17 @@ class App {
   sort() { const W = this.works, to = this.goal(), p = this.player.pos, far = k => k === to ? 0 : Math.hypot(this.world.isles[k].pos.x - p.x, this.world.isles[k].pos.z - p.z) + (this.ahead(k) ? 0 : 400); if (W.idle) return; const L = ORDER.filter(k => !W.has('isle:' + k)).sort((a, b) => far(a) - far(b)); const X = this.express.on, next = 'props:' + this.nextKey(), A = L.map(k => 'isle:' + k); W.first(...this.wish ? ['matter', this.wish.id] : [], 'wings', 'matter', ...X ? [this.express.act > 1 ? 'props:guard' : 'props:express', 'isle:phares', 'props:guard'] : [], ...L[0] === to ? A.slice(0, 1) : [], 'open', ...X ? [] : ['props:sea', next], ...A, 'dusk'); }
   /** can one land there? The last chapter looks at the whole archipelago, its challenge does not */
   ready(k, defi) { return this.world.isles[k].there && this.works.has('matter') && (k !== 'observatoire' || !!this.whole || !!defi); }
-  /** an island that is still behind the mist when one comes to it: it is made before everything else, and the boat waits for it (see halt) */
+  /** a place that is still behind the mist when one wants to go there: it is made before everything else, and the boat waits for it (see halt). k: an island, or null for the whole archipelago */
   async awaits(k, then, defi) {
-    this.unwish(); const W = this.works, I = this.world.isles[k], id = k === 'observatoire' && !defi ? 'whole' : 'isle:' + k, me = this.wish = { k, id, hush: this.ui.toast(this.ui.L.haze, '', 6e4) }; this.calls++; this.quarry?.first(k); W.only('matter', id); await W.need('matter', id); this.calls--;
-    if (this.wish && this.wish !== me) return; W.only(); if (!this.wish) return; this.unwish(); if (this.mode === 'title' || this.mode === 'cut' || this.mode === 'fly' && Math.hypot(I.pos.x - this.player.pos.x, I.pos.z - this.player.pos.z) < I.spec.r + 60) then();
+    this.unwish(); const W = this.works, P = this.player.pos, I = this.world.isles[k || 'observatoire'], id = !k || k === 'observatoire' && !defi ? 'whole' : 'isle:' + k, firm = !k || !!defi || Math.hypot(I.pos.x - P.x, I.pos.z - P.z) > I.spec.r + 60 /* chosen on a card */, me = this.wish = { id, firm, at: I.pos, hush: this.ui.toast(this.ui.L.haze, '', 6e4) };
+    this.calls++; if (k) this.quarry?.first(k); W.only('matter', id); await W.need('matter', id); this.calls--; if (!this.wish || this.wish === me) W.only(); while (this.wish === me && this.ui.$('#card')) await this.pictures(2); if (this.wish !== me) return; this.unwish(); then();
   }
   /** one goes somewhere else: nobody waits any more */
   unwish() { this.wish?.hush(); this.wish = null; }
-  /** what the boat looks at while it waits in the air, or null. The autopilot stops in front of an island that is still being made, and goes on when it is there. act: a hand is at the helm, and does not wait */
+  /** what the boat looks at while it waits in the air, or null. The autopilot stops in front of an island that is still being made, and goes on when it is there. act: a hand is at the helm. One that comes there meanwhile does not want to wait */
   halt(act) {
-    const P = this.player, k = this.wish?.k || P.auto?.key, I = k && this.world.isles[k]; if (!I) return null; if (act) { if (this.wish) { this.unwish(); P.autopilot(null); } return null; }
-    if (!this.wish) { if (this.ready(k) || Math.hypot(I.pos.x - P.pos.x, I.pos.z - P.pos.z) > I.spec.r + 36) return null; this.awaits(k, () => {}); } return I.pos;
+    const P = this.player, w = this.wish; if (w) { w.free ||= !act; if (!act || w.firm || !w.free) return w.at; this.unwish(); P.autopilot(null); return null; }
+    const k = P.auto?.key, I = k && this.world.isles[k]; if (!I || act || this.ready(k) || Math.hypot(I.pos.x - P.pos.x, I.pos.z - P.pos.z) > I.spec.r + 36) return null; this.awaits(k, () => {}); return I.pos;
   }
   /** the morning mist stands in front of the nearest place that is still being made, and goes back when it is there. A lesson needs none: the far things melt by themselves */
   haze(dt) {
@@ -252,7 +252,7 @@ class App {
   }
   // ---------- other games ----------
   startMode(id, opts = {}) {
-    const m = this.modes[id]; if (!m) return false; this.unwish(); this.audio.start(); this.ui.hideTitle(); this.stopMode(true); this.flight.panel.closeYard(); if (this.mode === 'level') this.endLevel(false); if (this.mode !== 'fly') this.fly(); this.landed = null; this.player.autopilot(null); this.ui.actions(null); this.ui.setMarks([]); this.flight.guide.help(null); this.game = { id, m }; if (m.own) { this.flight.leave(); this.flight.cine.end(); this.ui.side(null); this.audio.wind(0); this.mode = 'play'; document.body.dataset.mode = 'play'; } m.start(this, opts); return true;
+    const m = this.modes[id]; if (!m) return false; this.unwish(); this.audio.start(); this.ui.hideTitle(); this.stopMode(true); this.flight.panel.closeYard(); if (this.mode === 'level') this.endLevel(false); if (this.mode !== 'fly') this.fly(); this.landed = null; this.player.autopilot(null); this.ui.actions(null); if (!this.whole) return this.awaits(null, () => this.startMode(id, opts)), true; /* it goes everywhere */ this.ui.setMarks([]); this.flight.guide.help(null); this.game = { id, m }; if (m.own) { this.flight.leave(); this.flight.cine.end(); this.ui.side(null); this.audio.wind(0); this.mode = 'play'; document.body.dataset.mode = 'play'; } m.start(this, opts); return true;
   }
   /** ends the current game and gives the boat back; quiet: something else starts at once */
   stopMode(quiet) { const g = this.game; if (!g) return; this.game = null; g.m.stop(); if (g.m.own) { this.camera.clearViewOffset(); this.fly(); } else if (!quiet && this.mode === 'fly') { this.refreshMarks(); this.flyUI(); } }
@@ -275,7 +275,7 @@ class App {
   pause() { if (['fly', 'play', 'level', 'cut'].includes(this.mode) && (this.mode !== 'cut' || !this.express.on || this.express.shot)) this.ui.pause(); }
   // ---------- levels ----------
   async startLevel(k, o = {}) {
-    if (!this.ready(k, o.defi)) return this.awaits(k, () => this.startLevel(k, o), o.defi); this.unwish(); const { defi = null, opts, xp = null } = o;
+    if (!this.ready(k, o.defi)) { if (this.mode === 'level') { this.level = null; this.mode = 'cut'; document.body.dataset.mode = 'cut'; this.gaze = k; this.ui.blink(); /* out of a lesson that is over: behind the boat, which looks at the next place */ } return this.awaits(k, () => this.startLevel(k, o), o.defi); } this.unwish(); const { defi = null, opts, xp = null } = o;
     const L = defi ? { ...LEVELS[k], defi, text: { fr: { ...LEVELS[k].text.fr, ...defi.text.fr }, en: { ...LEVELS[k].text.en, ...defi.text.en } } } : xp ? xp.level(k) : LEVELS[k], I = this.world.isles[k], F = this.flight; if (!xp) this.express.off(); F.cine.end(); F.leave(); if (!defi && !xp && !F.prog.v.lands) { F.prog.v.lands = 1; F.prog.save(); } this.post.look?.(k); this.ui.shed(); this.ui.setMarks([]); this.ui.actions(null); this.player.autopilot(null); this.hold(); this.rest(k !== 'observatoire' || !!defi); this.mode = 'level'; document.body.dataset.mode = 'level'; this.audio.setMood(0); this.level = L; const c = this.ctx = defi ? new Arena(this, I, L, defi, opts) : new Ctx(this, I, L); c.xp = xp; document.body.classList.toggle('defi', !!defi); document.body.classList.toggle('xp', !!xp); this.env.target = this.nightFor(k); this.env.setShadowSpan(L.shadow || 26); this.audio.play('dock'); this.audio.wind(0); this.ui.refresh(); /* the question of the island waits for the player (a test does not) */ const ashore = !defi && !xp && this.ui.chapter(ORDER.indexOf(k) + 1, L.text[this.lang], { wait: !this.test });
     I.stage.updateWorldMatrix(true, false); const far = this.camera.position.distanceTo(I.pos) > 75; if (far) { this.camera.position.copy(I.stage.localToWorld(new THREE.Vector3(-20, 17, 46))); this.camera.lookAt(I.stage.localToWorld(new THREE.Vector3(0, 4, 0))); this.player.pos.copy(I.stage.localToWorld(new THREE.Vector3(26, 12, 40))); this.player.yaw = I.stage.rotation.y + 2.6; this.player.rib.forEach(r => r.clear()); this.ui.blink(); } this.rig.pos.copy(I.stage.worldToLocal(this.camera.position.clone())); const f = new THREE.Vector3(); this.camera.getWorldDirection(f); this.rig.look.copy(I.stage.worldToLocal(this.camera.position.clone().addScaledVector(f, 20))); this.rig.fitK = 1; this.rig.framed = null; this.rig.fov = this.camera.fov / this.rig.fit().lens; { const { back } = this.rig.fit(); this.rig.pos.sub(this.rig.look).multiplyScalar(1 / back).add(this.rig.look); }
     // the skiff comes alongside, beside the plaza
@@ -324,7 +324,7 @@ class App {
   }
   loop() {
     const now = performance.now(), raw = (now - this.clock) / 1000; this.clock = now; if (this.lost || this.waiting) return; const n = this.fast || 1; for (let i = 0; i < n; i++) this.safe('image', () => this.step(this.fast ? this.fastDt || 0.05 : Math.min(raw, this.test ? 0.12 : 0.05), raw, i === n - 1));
-    if (this.drawn && !this.waiting) this.drawn = this.drawn.filter(w => w.n-- > 0 || void w.ok()); if (this.after) { const ms = this.spare(), go = this.after; if (ms) { this.works.slice = ms; this.after = null; go(); } }
+    if (this.drawn && !this.waiting) this.drawn = this.drawn.filter(w => w.n-- > 0 || void w.ok()); if (this.after) { const ms = this.spare(), go = this.after; if (ms) { this.works.slice = Math.max(ms, Math.min(40, raw * 150)); /* a slow device shows few pictures: more fits between two of them */ this.after = null; go(); } }
   }
   /** runs one part of the image on its own: whatever goes wrong there, the picture and the menus go on. Returns how many times in a row it has failed */
   safe(part, run) {

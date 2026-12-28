@@ -23,6 +23,7 @@ Cette nuit, une comète passe. Une heure au télescope d'Astra coûte 80 SYS, la
 | | Le Jardin de Pali | Qui a le droit de signer ? | signatures, limites, clés post-quantiques, comptes Frame |
 | **4. Ce soir** | L'Observatoire | Quand un paiement est-il vraiment arrivé ? | le voyage complet d'un paiement |
 
+- **Deux portes, dès le premier écran** : le grand voyage ou la version express. Une partie commencée reprend là où elle en était, et la version express mène au grand voyage à tout moment.
 - **La version express** : un seul paiement, trois gestes, deux minutes environ. C'est le [lien à partager](https://zznible.github.io/archipel-syscoin/express/) avec quelqu'un qui découvre Syscoin.
 - **L'histoire** : huit courtes étapes, à ton rythme. Une image et un geste par idée. Ta progression est gardée dans ton navigateur.
 - **Les défis** : un jeu d'adresse d'une minute environ par île, avec trois médailles, et un défi du jour au même tirage pour tout le monde. Un code ou un lien permet de lancer une partie à quelqu'un.
@@ -103,6 +104,7 @@ npm test                          # la version express et les huit chapitres, du
 node tools/defi.mjs forge         # le défi d'une île, avec trois niveaux d'adresse
 node tools/voyage.mjs             # du titre à la deuxième île rallumée, avec de vrais clics
 node tools/pilot.mjs              # le pilote automatique fait tous les trajets, sans rien toucher
+node tools/start.mjs              # combien de temps avant de lire, de choisir et de jouer, sur un téléphone moyen simulé
 ```
 
 Les médailles des défis sont réglées avec des joueurs modélisés (`tools/players/sim.mjs`), de la première à la dixième partie, et non avec un panel de vraies personnes.
@@ -111,7 +113,7 @@ Les médailles des défis sont réglées avec des joueurs modélisés (`tools/pl
 
 Chaque changement sur `main` met le jeu en ligne tout seul (`.github/workflows/site.yml`) : construction, vérification de chaque écran, puis un robot joue la version express et les huit chapitres. Si une seule vérification échoue, le jeu en ligne ne change pas. Le résultat s'affiche dans l'onglet [Actions](https://github.com/ZzNible/archipel-syscoin/actions).
 
-Les versions précédentes restent sur leurs propres branches : `v2.0.1-archive`, `v3.0.2-archive` et `v3.1.1-archive`.
+Les versions précédentes restent sur leurs propres branches : `v2.0.1-archive`, `v3.0.2-archive`, `v3.1.1-archive` et `v3.2.1-archive`.
 
 La branche `gh-pages` contient le site servi : elle est écrite par le robot, ne la modifie pas à la main. Une pull request est vérifiée de la même façon, sans être mise en ligne.
 
@@ -146,6 +148,7 @@ A comet passes tonight. One hour at Astra's telescope costs 80 SYS, Syscoin's cu
 | | Pali Garden | Who is allowed to sign? | signatures, limits, post-quantum keys, Frame accounts |
 | **4. Tonight** | Observatory | When has a payment truly arrived? | the whole journey of a payment |
 
+- **Two doors on the very first screen**: the full voyage or the two-minute version. A game you have started picks up where it was, and the two-minute version leads to the full voyage at any moment.
 - **The two-minute version**: one payment, three moves. This is the [link to share](https://zznible.github.io/archipel-syscoin/express/) with somebody who is new to Syscoin.
 - **The story**: eight short stops, at your own pace. One picture and one gesture for each idea. Your progress is saved in your browser.
 - **The challenges**: a game of skill of about a minute on each island, with three medals, and a daily challenge with the same draw for everyone. A code or a link lets you dare somebody.
@@ -226,6 +229,7 @@ npm test                          # the two-minute version and the eight chapter
 node tools/defi.mjs forge         # the challenge of an island, with three levels of skill
 node tools/voyage.mjs             # from the title to the second island relit, with real clicks
 node tools/pilot.mjs              # the autopilot makes every trip without touching anything
+node tools/start.mjs              # how long before one can read, choose and play, on a simulated middling phone
 ```
 
 The medals of the challenges are set with modelled players (`tools/players/sim.mjs`), from their first to their tenth game, not with a panel of real people.
@@ -234,7 +238,7 @@ The medals of the challenges are set with modelled players (`tools/players/sim.m
 
 Every change on `main` puts the game online by itself (`.github/workflows/site.yml`): it is built, every screen is checked, then a robot plays the two-minute version and the eight chapters. If a single check fails, the game online does not change. The result shows in the [Actions](https://github.com/ZzNible/archipel-syscoin/actions) tab.
 
-Earlier versions stay on their own branches: `v2.0.1-archive`, `v3.0.2-archive` and `v3.1.1-archive`.
+Earlier versions stay on their own branches: `v2.0.1-archive`, `v3.0.2-archive`, `v3.1.1-archive` and `v3.2.1-archive`.
 
 The `gh-pages` branch holds the site being served: a robot writes it, so do not edit it by hand. A pull request is checked in the same way, without being put online.
 
