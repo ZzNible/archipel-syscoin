@@ -12,7 +12,7 @@ export class Works {
   /** now: everything at once, for the robots that test the game. slice: how long the page may wait, in milliseconds */
   constructor({ now = false, slice = 12 } = {}) { this.now = now; this.slice = slice; this.list = []; this.all = new Map(); this.going = false; this.held = 0; this.log = []; this.tell = null; }
   /** a new work, after those that are waiting. make: a generator function, or a plain function. weight: how long it takes compared with the others, for the thread of the first screen. after: works that must be finished before this one starts. Resolves with what it returns; a work that fails says so in the console and gives null: the game goes on without it */
-  add(id, make, weight = 1, after = []) { if (this.all.has(id)) return this.all.get(id).done; const w = { id, make, weight, after, g: null, over: false, ms: 0, top: 0, n: 0, at: '' }; w.done = new Promise(ok => { w.ok = ok; }); this.all.set(id, w); this.list.push(w); this.go(); return w.done; }
+  add(id, make, weight = 1, after = []) { if (this.all.has(id)) return this.all.get(id).done; const w = { id, make, weight, after, g: null, over: false, ms: 0, top: 0, n: 0, at: '' }; w.done = new Promise(ok => { w.ok = ok; }); this.all.set(id, w); this.list.push(w); this.stir?.(); this.go(); return w.done; }
   /** these works come next, in this order, each behind those it cannot start without */
   first(...ids) { const L = [], put = i => { const w = this.all.get(i); if (!w || w.over || L.includes(w)) return; w.after.forEach(put); L.push(w); }; ids.forEach(put); this.list = [...L, ...this.list.filter(w => !L.includes(w))]; return this; }
   /** waits for some works, which become the next ones */
@@ -25,14 +25,16 @@ export class Works {
   share(...ids) { let a = 0, b = 0; for (const w of ids.length ? ids.map(i => this.all.get(i)).filter(Boolean) : this.all.values()) { b += w.weight; a += w.over ? w.weight : Math.min(0.9, w.n / 40) * w.weight; } return b ? a / b : 1; }
   /** somebody plays: nothing more is made until free() */
   hold() { this.held++; } free() { this.held = Math.max(0, this.held - 1); this.go(); }
+  /** the first work that can go on now */
+  get next() { return this.list.find(w => !w.wait && w.after.every(i => this.has(i))); }
   /** one piece of the first work. Returns false when there is nothing left */
   piece() {
-    const w = this.list.find(w => !w.wait && w.after.every(i => this.has(i))); if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
+    const w = this.next; if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
     const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else w.back = undefined; return true;
   }
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
-    while (this.list.length && !this.held) { const end = performance.now() + this.slice; let more; do more = this.piece(); while (more && !this.held && (this.now || performance.now() < end)); if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.list.some(w => !w.wait)) ok(); }); else if (!this.now) await breath(); }
+    while (this.list.length && !this.held) { const end = performance.now() + this.slice; let more; do more = this.piece(); while (more && !this.held && (this.now || performance.now() < end)); if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) await breath(); }
     this.going = false;
   }
 }
