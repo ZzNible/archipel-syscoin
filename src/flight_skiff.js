@@ -3,18 +3,19 @@
 // Its pieces are built in flight_hull.js; here they move: the sail fills, the ropes hang and tighten, the lantern opens, the wake spreads.
 import { THREE, glow, lum, canvasTex, logoTex, mesh, rng } from './core/kit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { patch, uniforms, SKY_GLSL, HAZE_GLSL } from './core/env.js';
 import { matter, MATTER_GLSL } from './core/matter.js';
 import { clamp, damp, lerp, smooth } from './core/noise.js';
 import { track } from './core/lamps.js';
-import { sitter, later } from './core/people.js';
+import { sitter, later, sewn } from './core/people.js';
+import { drain } from './core/works.js';
+import { rounded } from './core/quick.js';
 import { coarse } from './core/far.js';
 import { current } from './core/quality.js';
 import { pearlMat } from './core/stage_glass.js'; // the pearl at the bow is the pearl of the lessons: same nacre, same light
 import { birdGeo, flyMat } from './life_shapes.js';
 import { pal } from './flight_pals.js';
-import { V3, C, TAU, span, fine, N, Form, boatMat, hullGeo, skin, BEND, DRY, MAST, HORSE, BOW, FLOOR, Z0, BRASS, OAK, ROPE } from './flight_hull.js';
+import { V3, C, TAU, span, fine, N, Form, boatMat, hulling, skin, BEND, DRY, MAST, HORSE, BOW, FLOOR, Z0, BRASS, OAK, ROPE } from './flight_hull.js';
 import { ribsGeo, silkGeo, silkMat, TIP } from './flight_wings.js';
 
 // ---------- what the player can choose at the boatyard ----------
@@ -50,16 +51,19 @@ export const SAILS = {
 };
 
 /** the drawing, then what a sailmaker adds: narrow cloths sewn side by side with two rows of stitches, bands for the reefs, leather and patches in the corners, brass eyelets ; and what years add: folds, salt, a little tan */
-const sailTex = id => { const k = fine(), W = k >= 1 ? 768 : k > 0.6 ? 576 : 384; return canvasTex(W, Math.round(W * SAIL.H / SAIL.w), (x, w, h) => {
-  x.save(); (SAILS[id] || SAILS.luciole)(x, w, h); x.restore(); const m = w / SAIL.w, R = rng(77), at = (s, c) => [c * chord(s) * m, h - ((SAIL.y1 - SAIL.y0) * s + lift(s) * c) * m], line = (s, a = 0, b = 1) => { x.beginPath(); for (let i = 0; i <= 24; i++) x.lineTo(...at(s, lerp(a, b, i / 24))); };
-  if (id !== 'etoiles') { x.fillStyle = 'rgba(236,227,208,.55)'; for (let i = 0; i < 900 * k; i++) { x.globalAlpha = 0.25 + R() * 0.5; x.fillRect(R() * w, R() * h, 1 + R() * 3, 1 + R() * 2); } x.globalAlpha = 1; } x.globalCompositeOperation = 'multiply';
-  for (let i = 0; i < 26; i++) { const X = R() * w, Y = h * (0.25 + R() * 0.8), r = w * (0.06 + R() * 0.22), g = x.createRadialGradient(X, Y, r * 0.2, X, Y, r); g.addColorStop(0, `rgba(${196 + R() * 30 | 0},${176 + R() * 30 | 0},138,.13)`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }
+const sailTex = id => drain(sewSail(id));
+/** a generator that returns the texture: the brush can be laid down between two layers */
+function* sewSail(id) { const k = fine(), w = k >= 1 ? 768 : k > 0.6 ? 576 : 384, h = Math.round(w * SAIL.H / SAIL.w); let x; const tex = canvasTex(w, h, q => { x = q; });
+  x.save(); (SAILS[id] || SAILS.luciole)(x, w, h); x.restore(); yield; const m = w / SAIL.w, R = rng(77), at = (s, c) => [c * chord(s) * m, h - ((SAIL.y1 - SAIL.y0) * s + lift(s) * c) * m], line = (s, a = 0, b = 1) => { x.beginPath(); for (let i = 0; i <= 24; i++) x.lineTo(...at(s, lerp(a, b, i / 24))); };
+  if (id !== 'etoiles') { x.fillStyle = 'rgba(236,227,208,.55)'; for (let i = 0; i < 900 * k; i++) { x.globalAlpha = 0.25 + R() * 0.5; x.fillRect(R() * w, R() * h, 1 + R() * 3, 1 + R() * 2); } x.globalAlpha = 1; } x.globalCompositeOperation = 'multiply'; yield;
+  for (let i = 0; i < 26; i++) { const X = R() * w, Y = h * (0.25 + R() * 0.8), r = w * (0.06 + R() * 0.22), g = x.createRadialGradient(X, Y, r * 0.2, X, Y, r); g.addColorStop(0, `rgba(${196 + R() * 30 | 0},${176 + R() * 30 | 0},138,.13)`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); if (i % 9 === 8) yield; }
   const n = 6.5; for (let i = 0; i < 7; i++) { x.fillStyle = `rgba(150,130,100,${0.01 + (i * 7 % 5) * 0.011})`; x.fillRect(i * w / n, 0, w / n, h); x.fillStyle = 'rgba(120,98,66,.17)'; x.fillRect((i + 1) * w / n - 0.022 * m, 0, 0.022 * m, h); } // two thicknesses of cloth at every seam
-  const patchAt = (s, c, r) => { const [X, Y] = at(s, c); for (const q of [1, 0.68]) { x.fillStyle = 'rgba(140,114,76,.17)'; x.beginPath(); x.arc(X, Y, r * q * m, 0, 7); x.fill(); x.strokeStyle = 'rgba(86,64,38,.55)'; x.lineWidth = 0.006 * m; x.setLineDash([0.016 * m, 0.010 * m]); x.beginPath(); x.arc(X, Y, (r * q - 0.014) * m, 0, 7); x.stroke(); x.setLineDash([]); } }; for (const q of [[0, 0, 0.30], [0, 1, 0.36], [1, 0, 0.26], [1, 1, 0.34], [0.17, 1, 0.16], [0.36, 1, 0.16], [0.17, 0, 0.14], [0.36, 0, 0.14]]) patchAt(...q);
+  const patchAt = (s, c, r) => { const [X, Y] = at(s, c); for (const q of [1, 0.68]) { x.fillStyle = 'rgba(140,114,76,.17)'; x.beginPath(); x.arc(X, Y, r * q * m, 0, 7); x.fill(); x.strokeStyle = 'rgba(86,64,38,.55)'; x.lineWidth = 0.006 * m; x.setLineDash([0.016 * m, 0.010 * m]); x.beginPath(); x.arc(X, Y, (r * q - 0.014) * m, 0, 7); x.stroke(); x.setLineDash([]); } }; for (const q of [[0, 0, 0.30], [0, 1, 0.36], [1, 0, 0.26], [1, 1, 0.34], [0.17, 1, 0.16], [0.36, 1, 0.16], [0.17, 0, 0.14], [0.36, 0, 0.14]]) patchAt(...q); yield;
   for (const s of [0.17, 0.36]) { x.strokeStyle = 'rgba(140,114,76,.18)'; x.lineWidth = 0.085 * m; line(s); x.stroke(); } x.strokeStyle = 'rgba(140,114,76,.20)'; x.lineWidth = 0.11 * m; line(0); x.stroke(); line(1); x.stroke(); for (const c of [0, 1]) { x.beginPath(); for (let i = 0; i <= 30; i++) x.lineTo(...at(i / 30, c)); x.stroke(); }
-  x.strokeStyle = 'rgba(78,58,34,.62)'; x.lineWidth = Math.max(1, 0.0045 * m); x.setLineDash([0.015 * m, 0.009 * m]); for (let i = 1; i < 7; i++) for (const d of [-0.003, -0.019]) { x.beginPath(); x.moveTo(i * w / n + d * m, 0); x.lineTo(i * w / n + d * m, h); x.stroke(); } for (const s of [0.17, 0.36]) for (const d of [-0.038, 0.038]) { x.save(); x.translate(0, d * m); line(s); x.stroke(); x.restore(); } x.setLineDash([]);
-  x.globalCompositeOperation = 'source-over'; const ring = (s, c) => { const [X, Y] = at(s, c); x.fillStyle = '#8c6a34'; dot(x, X, Y, 0.017 * m); x.fillStyle = '#2b241a'; dot(x, X, Y, 0.009 * m); }; for (const s of [0.17, 0.36]) for (let i = 0; i < REEF; i++) ring(s, (i + 0.7) / (REEF + 0.4)); for (let i = 0; i < 7; i++) { ring(0.03 + i * 0.155, 0.018); ring(0.985, 0.05 + i * 0.15); } for (const [s, c] of [[0.02, 0.975], [0.98, 0.96], [0.17, 0.97], [0.36, 0.97]]) ring(s, c);
-}); }, REEF = 6;
+  x.strokeStyle = 'rgba(78,58,34,.62)'; x.lineWidth = Math.max(1, 0.0045 * m); x.setLineDash([0.015 * m, 0.009 * m]); for (let i = 1; i < 7; i++) for (const d of [-0.003, -0.019]) { x.beginPath(); x.moveTo(i * w / n + d * m, 0); x.lineTo(i * w / n + d * m, h); x.stroke(); } for (const s of [0.17, 0.36]) for (const d of [-0.038, 0.038]) { x.save(); x.translate(0, d * m); line(s); x.stroke(); x.restore(); } x.setLineDash([]); yield;
+  x.globalCompositeOperation = 'source-over'; const ring = (s, c) => { const [X, Y] = at(s, c); x.fillStyle = '#8c6a34'; dot(x, X, Y, 0.017 * m); x.fillStyle = '#2b241a'; dot(x, X, Y, 0.009 * m); }; for (const s of [0.17, 0.36]) for (let i = 0; i < REEF; i++) ring(s, (i + 0.7) / (REEF + 0.4)); for (let i = 0; i < 7; i++) { ring(0.03 + i * 0.155, 0.018); ring(0.985, 0.05 + i * 0.15); } for (const [s, c] of [[0.02, 0.975], [0.98, 0.96], [0.17, 0.97], [0.36, 0.97]]) ring(s, c); return tex;
+}
+const REEF = 6;
 /** canvas: it puffs between its seams, pulls into folds towards its corners, and when the sun is behind it the light comes through, less where the cloth is double */
 const clothMat = map => { const m = patch(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }), { rim: 0, key: 'canvas', extraVert: 'vC = aC;', uni: matter, pars: `varying vec2 vC;\n${MATTER_GLSL}\n${BEND}
     float pull(vec2 p, vec2 at, float n, float k){ vec2 d = p - at; float r = length(d); return sin(atan(d.y, d.x)*n + r*2.0)*r*exp(-r*k); }
@@ -120,7 +124,7 @@ function lanternGeo() {
 /** the golden pearl and what holds it: 0 the lantern, 1 a small block of blue glass, 2 the same block with its thin mint ring */
 function payment(M) {
   const g = new THREE.Group(), S = shape().lantern, pm = pearlMat(true, true), pearl = mesh(new THREE.SphereGeometry(0.15, 48, 32), pm, { receive: false }), cup = new THREE.Group(), glass = mesh(S.glass, glassMat(), { cast: false, receive: false }), cap = mesh(S.cap, M); glass.renderOrder = 3; pm.uniforms.uG.value = 1.15; cap.position.set(0, 0.468, -0.200); cup.add(mesh(S.cage, M), cap, glass); pearl.position.y = 0.212;
-  const bm = blockMat(), block = mesh(new RoundedBoxGeometry(1, 1, 1, 5, 0.115), bm, { receive: false }), mint = new THREE.MeshBasicMaterial({ color: lum('#4fe3b5', 1.25) }), ring = new THREE.Group(); ring.add(mesh(new THREE.TorusGeometry(0.8, 0.024, 10, 72).rotateX(Math.PI / 2), mint, { cast: false, receive: false })); { const c = mesh(new RoundedBoxGeometry(0.17, 0.13, 0.09, 3, 0.04), mint, { cast: false, receive: false }); c.position.z = -0.8; ring.add(c); } block.add(ring);
+  const bm = blockMat(), block = mesh(rounded(1, 1, 1, 5, 0.115), bm, { receive: false }), mint = new THREE.MeshBasicMaterial({ color: lum('#4fe3b5', 1.25) }), ring = new THREE.Group(); ring.add(mesh(new THREE.TorusGeometry(0.8, 0.024, 10, 72).rotateX(Math.PI / 2), mint, { cast: false, receive: false })); { const c = mesh(rounded(0.17, 0.13, 0.09, 3, 0.04), mint, { cast: false, receive: false }); c.position.z = -0.8; ring.add(c); } block.add(ring);
   const halo = glow('#ffb347', 1.5, 0.4); halo.position.y = 0.22; halo.renderOrder = 4; g.add(pearl, cup, block, halo); const st = { n: 0, b: 0, l: 0, pop: 0, /** the pearl leaves its lantern and comes close to the eye: 0..1, and where it goes */ up: 0, rise: 0 };
   /** n: 0, 1 or 2; still: without the little ceremony */
   g.hold = (n, still) => { if (n === st.n && !still) return; if (!still && n > st.n) st.pop = 1; st.n = n; if (still) { st.b = n > 0 ? 1 : 0; st.l = n > 1 ? 1 : 0; } }; g.state = st;
@@ -132,20 +136,27 @@ function payment(M) {
   }; g.hold(0, true); return g;
 }
 
-let shapes = null; const shape = () => shapes ||= { hull: hullGeo(), ribs: [ribsGeo(1), ribsGeo(-1)], silk: [silkGeo(1), silkGeo(-1)], lantern: lanternGeo() };
+let shapes = null; const shape = () => shapes || drain(shaping());
+/** the forms of the boat, made once */
+function* shaping() {
+  if (shapes) return shapes; const S = { hull: yield* hulling() }; yield; S.ribs = [ribsGeo(1)]; yield; S.ribs.push(ribsGeo(-1)); yield; S.silk = [silkGeo(1), silkGeo(-1)]; yield; S.lantern = lanternGeo(); yield; return shapes ||= S;
+}
 
-export function skiff() {
-  const g = new THREE.Group(), uni = { uHullLow: { value: C('#a9713b') }, uHullLine: { value: C('#c9a052') }, uHullUp: { value: C('#7d4524') }, uHullOak: { value: 1 } }, M = boatMat(uni), S = shape(), hull = mesh(S.hull, M); g.add(hull);
-  const wings = [1, -1].map(s => { const p = new THREE.Group(), i = s > 0 ? 0 : 1; p.position.set(s * 0.855, 0.155, 0.10); p.rotation.order = 'YZX'; p.add(mesh(S.ribs[i], M, { receive: false }), mesh(S.silk[i], silkMat(), { receive: false })); g.add(p); return { p, s, tip: TIP }; });
+/** the whole boat at once */
+export const skiff = () => drain(skiffing());
+/** the boat in small pieces of work: a generator that returns it */
+export function* skiffing() {
+  yield* shaping(); const g = new THREE.Group(), uni = { uHullLow: { value: C('#a9713b') }, uHullLine: { value: C('#c9a052') }, uHullUp: { value: C('#7d4524') }, uHullOak: { value: 1 } }, M = boatMat(uni), S = shape(), hull = mesh(S.hull, M); g.add(hull);
+  const wings = [1, -1].map(s => { const p = new THREE.Group(), i = s > 0 ? 0 : 1; p.position.set(s * 0.855, 0.155, 0.10); p.rotation.order = 'YZX'; p.add(mesh(S.ribs[i], M, { receive: false }), mesh(S.silk[i], silkMat(), { receive: false })); g.add(p); return { p, s, tip: TIP }; }); yield; const map = yield* sewSail('luciole'); yield;
   // the sail: its luff is held by the mast, its head by the gaff, the rest follows the wind a little late
   const NS = N(20), NC = N(14), SS = span(NS), CC = span(NC), pos = new Float32Array((NS + 1) * (NC + 1) * 3), uv = [], cs = [], ix = []; SS.forEach((s, i) => CC.forEach((c, j) => { uv.push(c * chord(s) / SAIL.w, ((SAIL.y1 - SAIL.y0) * s + lift(s) * c) / SAIL.H); cs.push(c, s); if (i && j) { const d = i * (NC + 1) + j; ix.push(d - NC - 2, d - NC - 1, d - 1, d - NC - 1, d, d - 1); } }));
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.setAttribute('aC', new THREE.Float32BufferAttribute(cs, 2)); sg.setIndex(ix); const sail = mesh(sg, clothMat(sailTex('luciole'))); sail.frustumCulled = false; g.add(sail);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); sg.setAttribute('aC', new THREE.Float32BufferAttribute(cs, 2)); sg.setIndex(ix); const sail = mesh(sg, clothMat(map)); sail.frustumCulled = false; g.add(sail); yield;
   // spars first, then the rope sewn round the sail, sheet, halyards, reef points
   const k = fine(), wood = [OAK, 1, 57], hemp = [ROPE, 1, 0], rs = k > 0.6 ? 5 : 4, rig = new Rig(M, [{ n: 8, s: 8, r: spar(0.031), k: wood, L: 2.1 }, { n: 8, s: 8, r: spar(0.026), k: wood, L: 1.5 }, { n: 8, s: rs, r: even(0.0095), k: hemp, L: 1.85 }, { n: 8, s: rs, r: even(0.0095), k: hemp, L: 1.95 }, { n: 10, s: rs, r: even(0.0095), k: hemp, L: 2.7 }, { n: 6, s: rs, r: even(0.0095), k: hemp, L: 1.4 },
     { n: 3, s: rs, r: even(0.0095), k: hemp, L: 1.6 }, { n: 3, s: rs, r: even(0.0095), k: hemp, L: 1.6 }, { n: 9, s: rs, r: even(0.0105), k: hemp, L: 0.8 }, { n: 3, s: rs, r: even(0.0085), k: hemp, L: 0.9 }, { n: 3, s: rs, r: even(0.0085), k: hemp, L: 0.5 }, { n: 5, s: 7, r: nut(0.036), k: [OAK, 0.95, 31], L: 0.1 }, { n: 5, s: 7, r: nut(0.036), k: [OAK, 0.95, 31], L: 0.1 }, { n: 3, s: 6, r: even(0.034), k: [ROPE, 1, 1], L: 0.08 }, { n: 3, s: 6, r: even(0.030), k: [ROPE, 1, 1], L: 0.08 },
-    ...Array.from({ length: k > 0.4 ? REEF * 2 : 0 }, () => ({ n: 3, s: 4, r: u => 0.0062 * (1 - 0.35 * u), k: [ROPE, 1.05, 0], L: 0.22 }))]); g.add(rig.mesh); const HEAD_ = MAST.getPoint(0.965), MID = MAST.getPoint(0.80);
+    ...Array.from({ length: k > 0.4 ? REEF * 2 : 0 }, () => ({ n: 3, s: 4, r: u => 0.0062 * (1 - 0.35 * u), k: [ROPE, 1.05, 0], L: 0.22 }))]); g.add(rig.mesh); yield; const HEAD_ = MAST.getPoint(0.965), MID = MAST.getPoint(0.80);
   const pay = payment(M); pay.position.set(0, BOW.y, BOW.z); g.add(pay); g.pay = pay; const light = new THREE.PointLight('#ffbe63', 0, 9, 1.8); light.position.set(0, BOW.y + 0.55, BOW.z - 0.25); g.add(track(light));
-  const P = pilot(); P.g.position.set(-0.02, FLOOR, -1.2); g.add(P.g); g.pilot = P;
+  yield; yield* sewn('nova'); const P = pilot(); yield; P.g.position.set(-0.02, FLOOR, -1.2); g.add(P.g); g.pilot = P;
   // sockets used by the trails and the parcel; tips: where the wings cut the air
   g.tips = wings; const tail = new THREE.Group(); tail.position.set(0, 0.1, Z0 - 0.1); g.add(tail); g.tail = tail; const cargo = new THREE.Group(); cargo.position.set(0, 0.24, 1.18); g.add(cargo); g.cargo = cargo;
   const w = { a: 0.3, v: 0, side: 1, belly: 1, out: 1, flex: 0, beat: 0, ph: 0, t: 0, ease: 0 }, q = V3(), a = V3(), b = V3(), e0 = V3(), e1 = V3(); let T_ = 0, SP = 0, WI = 1;

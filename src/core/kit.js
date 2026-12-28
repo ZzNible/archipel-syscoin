@@ -1,12 +1,14 @@
 // Building blocks shared by every island and every mini-game.
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { rounded, pebble, Line } from './quick.js';
 import { patch, uniforms } from './env.js';
 import { current } from './quality.js';
-import { rng, noise3 } from './noise.js';
-import { surface, annotate, writeSurface, dress, kindOf, KIND, PAVING, lay, noiseTile } from './surface.js';
+import { rng } from './noise.js';
+import { surface, settle, ROUND, dress, kindOf, KIND, PAVING, lay, noiseTile } from './surface.js';
+import { Heap, move, facets, spread, spread2, fill } from './heap.js';
+import { drain } from './works.js';
 import { person } from './people.js';
 import { house, dock, lantern } from './masonry.js';
 
@@ -27,7 +29,7 @@ export const PAL = {
 const INFO = new Set([...['sys', 'sysLight', 'btc', 'btcLight', 'nevm', 'nevmLight', 'zk', 'zkLight', 'lock', 'bad', 'pay', 'lamp'].map(k => PAL[k]), '#4a93ff', '#0b3fd9', '#a58bff', '#5a2fd6', '#ff9c42', '#cf5a08', '#5a0820'].map(h => new THREE.Color(h).getHexString()));
 /** b.add(geo, pure('#e0457b')): this colour is information, it stays exactly as it is written. For a material: mat(color, { pure: true }) */
 export const pure = hex => Object.assign(new THREE.Color(hex), { pure: true });
-const told = (raw, c) => !!raw?.pure || INFO.has(c.getHexString());
+const INFO_AT = [...INFO].map(h => new THREE.Color('#' + h)), told = (raw, c) => { if (raw?.pure) return true; for (const q of INFO_AT) if (Math.abs(q.r - c.r) < 0.006 && Math.abs(q.g - c.g) < 0.006 && Math.abs(q.b - c.b) < 0.006) return INFO.has(c.getHexString()); return false; };
 
 // ---------- materials (shared, so that everything batches well) ----------
 const cache = new Map();
@@ -104,28 +106,45 @@ export const G = {
     return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -d / 2);
   },
   /** a pebble: round, polished, never twice the same. How fine it is follows its size */
-  rock: (r = 1, seed = 1) => { const g = new THREE.IcosahedronGeometry(1, fine() ? (r > 2 ? 4 : r > 0.9 ? 3 : r > 0.3 ? 2 : 1) : r > 0.6 ? 2 : 1); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const q = mergeVertices(g, 1e-3), p = q.attributes.position, k = seed * 3.7;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = r * (0.92 + 0.24 * noise3(x * 0.8 + k, y * 0.8, z * 0.8 - k)); p.setXYZ(i, x * s * 1.05, y * s * 0.8, z * s * 0.95); } q.computeVertexNormals(); return q; },
+  rock: (r = 1, seed = 1) => pebble(r, fine() ? (r > 2 ? 4 : r > 0.9 ? 3 : r > 0.3 ? 2 : 1) : r > 0.6 ? 2 : 1, seed),
   /** rounded box with soft normals, centred */
-  rbox: (w, h, d, r = 0.12, seg = 2) => new RoundedBoxGeometry(w, h, d, seg, r),
-  tube: (pts, r = 0.1, n = 40, s = 6) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, fine() && r > 0.04 ? Math.max(s, 9) : s),
+  rbox: (w, h, d, r = 0.12, seg = 2) => rounded(w, h, d, seg, r),
+  tube: (pts, r = 0.1, n = 40, s = 6) => new THREE.TubeGeometry(new Line(pts), n, r, fine() && r > 0.04 ? Math.max(s, 9) : s),
 };
 
-/** Merge many coloured primitives into one mesh (one draw call). */
+/** what `tone` makes of a colour written as '#rrggbb', for each matter: the same few colours come back thousands of times */
+const TONED = new Map(); let _uv = new Float32Array(8192), _ink = new Float32Array(12288), _met = new Int32Array(4096), _turn = 0; const odd = a => a.isInterleavedBufferAttribute || a.normalized || !(a.array instanceof Float32Array);
+/** a colour that depends on the place and on nothing else (no dice, no count of the points): it is asked once for each point of the form, not once for each corner of each face */
+export const still = f => Object.assign(f, { still: true });
+const toned = (hex, kd, room) => { const key = room === 1 ? hex : hex + room; let L = TONED.get(key); if (!L) TONED.set(key, L = []); let v = L[kd]; if (!v) { _c.set(hex); if (!told(hex, _c)) tone(_c, kd, room); L[kd] = v = [_c.r, _c.g, _c.b]; } return v; };
+/** Merge many coloured primitives into one mesh (one draw call). Each piece is written straight into the arrays of the mesh, see heap.js */
 export class Builder {
-  constructor(seed = 0, room = 1) { this.g = []; this.e = []; this.w = []; this.n = seed; this.room = room; }
-  _add(list, geo, color, m, k = 1, kind = null) {
-    const lit = list === this.g; let kd = 0, g = geo.index ? geo.toNonIndexed() : geo.clone(), s = null; const fn = typeof color === 'function', n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position;
+  constructor(seed = 0, room = 1) { this.n = seed; this.room = room; this.clear(); }
+  clear() { this.g = new Heap(true); this.e = new Heap(); this.w = new Heap(); }
+  _add(heap, geo, color, m, k = 1, kind = null) {
+    const { position: A, normal: B, uv } = geo.attributes; if (odd(A) || B && odd(B)) throw new Error('Builder: points in plain arrays only');
+    const lit = heap.lit, I = geo.index ? geo.index.array : null, n = I ? I.length : A.count, b = heap.room(n), o = heap.o, { p, q, c } = b, P = A.array, N = B ? B.array : null, fn = typeof color === 'function'; let kd = 0;
+    if (I) { spread(P, I, p, o * 3); if (N) spread(N, I, q, o * 3); } else { p.set(P.length === n * 3 ? P : P.subarray(0, n * 3), o * 3); if (N) q.set(N.length === n * 3 ? N : N.subarray(0, n * 3), o * 3); }
     if (lit) { // which matter, and where each point lies on its piece
-      let id = kind == null ? 0 : typeof kind === 'number' ? kind : KIND[kind] ?? 0; if (kind == null) { if (fn) { const o = Math.floor(n / 2); id = kindOf(color(p.getX(o), p.getY(o), p.getZ(o), o), geo); if ((id === KIND.brass && !/^(Box|Cylinder|Torus|Tube|Extrude|RoundedBox|Lathe|Shape)/.test(geo.type)) || id === KIND.tile) id = KIND.stone; } else id = kindOf(color, geo); }
-      kd = id; const seed = (this.n++ * 37 + 11) % 256; if (geo.userData.aU) { const S = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { S[i * 4] = id; S[i * 4 + 1] = seed; S[i * 4 + 2] = geo.userData.style || 0; S[i * 4 + 3] = 2; } s = { S, U: geo.userData.along ? lay(geo.userData.aU, id) : geo.userData.aU }; } else s = annotate(geo, g, m, id, seed);
+      kd = kind == null ? 0 : typeof kind === 'number' ? kind : KIND[kind] ?? 0; if (kind == null) { if (fn) { const i = Math.floor(n / 2), j = (o + i) * 3; kd = kindOf(color(p[j], p[j + 1], p[j + 2], i), geo); if ((kd === KIND.brass && !/^(Box|Cylinder|Torus|Tube|Extrude|RoundedBox|Lathe|Shape)/.test(geo.type)) || kd === KIND.tile) kd = KIND.stone; } else kd = kindOf(color, geo); }
+      const seed = (this.n++ * 37 + 11) % 256, aU = geo.userData.aU, { S, T, U } = b;
+      if (aU) { T.fill((kd | seed << 8 | (geo.userData.style || 0) << 16 | 2 << 24) >>> 0, o, o + n); U.set(geo.userData.along ? lay(aU, kd) : aU, o * 4); }
+      else { let V = null; if (uv && ROUND.has(geo.type)) { V = uv.array; if (I) { if (_uv.length < n * 2) _uv = new Float32Array(n * 3); spread2(V, I, _uv); V = _uv; } } settle(geo, p, q, V, o, n, m, kd, seed, S, U, I ? null : geo.boundingBox, T); }
     }
-    if (m) g.applyMatrix4(m);
-    for (const q of Object.keys(g.attributes)) if (q !== 'position' && q !== 'normal') g.deleteAttribute(q);
-    if (!g.attributes.normal) g.computeVertexNormals();
-    if (fn) { let was = null; for (let i = 0; i < n; i++) { const q = color(p.getX(i), p.getY(i), p.getZ(i), i); if (q !== was || typeof q !== 'string') /* neighbours often share a colour: it is read once */ { _c.set(q); if (lit && !told(q, _c)) tone(_c, kd, this.room); was = q; } a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
-    else { _c.set(color); if (lit && !told(color, _c)) tone(_c, kd, this.room); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData = { s }; list.push(g); return this;
+    if (m) move(p, N ? q : null, o, n, m); if (!N) facets(p, q, o, n);
+    if (fn) this.tint(color, b, o, n, color.still ? I : null, A.count, lit, kd, k);
+    else { if (lit && typeof color === 'string') { const v = toned(color, kd, this.room); fill(c, o, n, v[0] * k, v[1] * k, v[2] * k); } else { _c.set(color); if (lit && !told(color, _c)) tone(_c, kd, this.room); fill(c, o, n, _c.r * k, _c.g * k, _c.b * k); } }
+    return this;
+  }
+  /** the colours of a piece, told by a function of the place. When it only looks at the place (see still), it is asked once for a point that several faces share: I are the corners, among `all` points */
+  tint(color, { p, c }, o, n, I, all, lit, kd, k) {
+    let was = null, r = 0, g = 0, l = 0; if (I && _ink.length < all * 3) { _ink = new Float32Array(all * 6); _met = new Int32Array(all * 2); } const turn = I ? ++_turn : 0;
+    for (let i = 0, j = o * 3; i < n; i++, j += 3) {
+      const v = I ? I[i] : 0; if (I && _met[v] === turn) { c[j] = _ink[v * 3]; c[j + 1] = _ink[v * 3 + 1]; c[j + 2] = _ink[v * 3 + 2]; continue; }
+      const h = color(p[j], p[j + 1], p[j + 2], i), word = typeof h === 'string'; if (h !== was || !word) { // neighbours often share a colour: it is read once
+        if (lit && word) { const t = toned(h, kd, this.room); r = t[0]; g = t[1]; l = t[2]; } else { _c.set(h); if (lit && !told(h, _c)) tone(_c, kd, this.room); r = _c.r; g = _c.g; l = _c.b; } was = h; }
+      c[j] = r * k; c[j + 1] = g * k; c[j + 2] = l * k; if (I) { _met[v] = turn; _ink[v * 3] = c[j]; _ink[v * 3 + 1] = c[j + 1]; _ink[v * 3 + 2] = c[j + 2]; }
+    }
   }
   /** lit primitive. kind: name of the matter ('stone', 'ashlar', 'brick', 'wood', 'bark', 'plaster', 'slate', 'brass', 'iron', 'metal', 'cloth', 'paper', 'leaf', 'moss', 'leather', 'straw', 'rope', 'floor', 'plain'), guessed from the colour when left out. pure(colour) keeps a colour as it is */
   add(geo, color, m, kind = null) { return this._add(this.g, geo, color, m, 1, kind); }
@@ -133,13 +152,23 @@ export class Builder {
   glow(geo, color, m, k = 1.7) { return this._add(this.e, geo, color, m, k); }
   /** glass of a window, see matPane */
   pane(geo, color, m) { return this._add(this.w, geo, color, m, 1); }
-  build({ cast = true, receive = true, material } = {}) {
-    const grp = new THREE.Group();
-    if (this.g.length) { for (const g of this.g) { if (g.userData.s) writeSurface(g, g.userData.s); g.userData = {}; } const me = new THREE.Mesh(mergeGeometries(this.g), material || matFlat()); me.castShadow = cast; me.receiveShadow = receive; grp.add(me); grp.userData.lit = me; }
-    if (this.e.length) { const me = new THREE.Mesh(mergeGeometries(this.e), matGlow()); grp.add(me); grp.userData.glow = me; }
-    if (this.w.length) { const me = new THREE.Mesh(mergeGeometries(this.w), matPane()); grp.add(me); grp.userData.pane = me; }
-    this.g = []; this.e = []; this.w = []; return grp;
+  /** a lit piece whose points already lie in arrays. f: `w` numbers a point: place (3), normal (3), where it lies on the piece (4), colour (3), and its own seed when w = 14 */
+  raw(f, n, kind, m = null, w = 13) {
+    const b = this.g.room(n), o = this.g.o, { p, q, c, S, U } = b, kd = typeof kind === 'number' ? kind : KIND[kind] ?? 0, seed = (this.n++ * 37 + 11) % 256;
+    for (let i = 0, k = 0, a = o * 3, j = o * 4; i < n; i++, k += w, a += 3, j += 4) { p[a] = f[k]; p[a + 1] = f[k + 1]; p[a + 2] = f[k + 2]; q[a] = f[k + 3]; q[a + 1] = f[k + 4]; q[a + 2] = f[k + 5]; U[j] = f[k + 6]; U[j + 1] = f[k + 7]; U[j + 2] = f[k + 8]; U[j + 3] = f[k + 9]; c[a] = f[k + 10]; c[a + 1] = f[k + 11]; c[a + 2] = f[k + 12]; S[j] = kd; S[j + 1] = w > 13 ? f[k + 13] : seed; S[j + 2] = 0; S[j + 3] = 2; }
+    if (m) move(p, q, o, n, m); return this;
   }
+  /** the last lit piece takes this colour, exactly as it is written */
+  paint(color) { _c.set(color); const { at: { c }, o, n } = this.g; for (let j = o * 3, z = j + n * 3; j < z; j += 3) { c[j] = _c.r; c[j + 1] = _c.g; c[j + 2] = _c.b; } return this; }
+  /** the same as build(), for a work: it can be left on the way */
+  *building({ cast = true, receive = true, material } = {}) {
+    const grp = new THREE.Group(), { g, e, w } = this; this.clear();
+    if (g.length) { const me = new THREE.Mesh(yield* g.merging(), material || matFlat()); me.castShadow = cast; me.receiveShadow = receive; grp.add(me); grp.userData.lit = me; }
+    if (e.length) { const me = new THREE.Mesh(yield* e.merging(), matGlow()); grp.add(me); grp.userData.glow = me; }
+    if (w.length) { const me = new THREE.Mesh(yield* w.merging(), matPane()); grp.add(me); grp.userData.pane = me; }
+    return grp;
+  }
+  build(o) { return drain(this.building(o)); }
 }
 export function mesh(geo, material, { cast = true, receive = true, pos, rot, scale } = {}) {
   if (material?.userData.surface) dress(geo, material.userData.kind); const m = new THREE.Mesh(geo, material); m.castShadow = cast; m.receiveShadow = receive;

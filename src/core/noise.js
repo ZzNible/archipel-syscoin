@@ -31,12 +31,15 @@ export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
-function h3(x, y, z) { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
-/** smooth value noise in space, -1..1 */
+/** smooth value noise in space, -1..1. It is asked for hundreds of thousands of times while the world is made: the eight corners are mixed by hand, without any function */
 export function noise3(x, y, z) {
-  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), u = fade(x - xi), v = fade(y - yi), w = fade(z - zi);
-  const L = (a, b, t) => a + (b - a) * t, q = k => L(L(h3(xi, yi, zi + k), h3(xi + 1, yi, zi + k), u), L(h3(xi, yi + 1, zi + k), h3(xi + 1, yi + 1, zi + k), u), v);
-  return L(q(0), q(1), w) * 2 - 1;
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), a = x - xi, b = y - yi, c = z - zi, u = a * a * a * (a * (a * 6 - 15) + 10), v = b * b * b * (b * (b * 6 - 15) + 10), w = c * c * c * (c * (c * 6 - 15) + 10), K = 1 / 4294967296;
+  const X = Math.imul(xi, 374761393), X1 = X + 374761393, P = Math.imul(yi, 668265263) + Math.imul(zi, 1440662683), Q = P + 668265263, R = P + 1440662683, S = Q + 1440662683;
+  let n = X + P | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); const h0 = ((n ^ (n >>> 16)) >>> 0) * K; n = X1 + P | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); const h1 = ((n ^ (n >>> 16)) >>> 0) * K;
+  n = X + Q | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); const h2 = ((n ^ (n >>> 16)) >>> 0) * K; n = X1 + Q | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); const h3 = ((n ^ (n >>> 16)) >>> 0) * K;
+  n = X + R | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); const h4 = ((n ^ (n >>> 16)) >>> 0) * K; n = X1 + R | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); const h5 = ((n ^ (n >>> 16)) >>> 0) * K;
+  n = X + S | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); const h6 = ((n ^ (n >>> 16)) >>> 0) * K; n = X1 + S | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); const h7 = ((n ^ (n >>> 16)) >>> 0) * K;
+  const p = h0 + (h1 - h0) * u, q = h2 + (h3 - h2) * u, r = h4 + (h5 - h4) * u, s = h6 + (h7 - h6) * u, e = p + (q - p) * v, f = r + (s - r) * v; return (e + (f - e) * w) * 2 - 1;
 }
 /** distance from (x, z) to the segment a-b, and the position k (0..1) along it */
 export function segDist(x, z, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, k = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)); return [Math.hypot(x - ax - dx * k, z - az - dz * k), k]; }

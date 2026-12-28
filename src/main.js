@@ -119,7 +119,7 @@ class App {
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 2400); this.env = new Env(this.scene); this.env.key.shadow.mapSize.set(q.sh, q.sh); this.env.key.castShadow = q.shadow; this.sky = makeSky(); this.scene.add(this.sky); yield 'places';
     this.world = frameWorld(this.scene, { veg: q.veg }, this.quarry); this.world.whenGrown = () => this.grown(); yield brushes; yield 'sea'; this.sea = new Sea(r, this.env); this.world.whenDeep = bed => this.sea.land(bed); this.sea.enabled = q.refl > 0; this.sea.scale = q.refl || 0.3; this.scene.add(this.sea.mesh); yield 'sound';
     this.fx = new FX(this.scene); this.audio = new AudioKit(); this.audio.on = store.get().sound !== false; yield 'lens'; this.post = new Post(r, this.scene, this.camera); this.post.on = q.post; this.rig = new Rig(this); yield 'screens'; this.ui = new Interface(this); this.express = new Express(this); this.input = new Input(r.domElement, this); yield 'boat';
-    this.player = new Player(this.scene, this.fx); yield 'ambient'; this.ambient = new Ambient(this); this.lamps = new Lamps(this.scene); this.grown();
+    this.player = yield* Player.make(this.scene, this.fx); yield 'ambient'; this.ambient = new Ambient(this); this.lamps = new Lamps(this.scene); this.grown();
   }
   /** what has to know how high the ground is: the road of light, the flight and its games, the story */
   *ways() {
