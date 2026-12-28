@@ -9,8 +9,6 @@
 import * as THREE from 'three';
 import { uniforms as U } from './env.js';
 import { current } from './quality.js';
-import { bake } from './render_bake.js';
-import { bakeMatter } from './matter.js';
 import { TONE_GLSL, GRADE } from './render_tone.js';
 import { clamp, damp } from './noise.js';
 
@@ -81,7 +79,7 @@ const solid = r => { const g = r.getContext(), c = g.getParameter(g.COLOR_CLEAR_
 
 export class Post {
   constructor(renderer, scene, camera) {
-    this.r = renderer; this.scene = scene; this.camera = camera; this.on = true; this.time = 0; bake(renderer); bakeMatter(renderer); renderer.toneMapping = THREE.CustomToneMapping; this.exposure = renderer.toneMappingExposure;
+    this.r = renderer; this.scene = scene; this.camera = camera; this.on = true; this.whole = false; /* true: a picture that nobody sees, which tries every pass (ahead.js) */ this.time = 0; renderer.toneMapping = THREE.CustomToneMapping; this.exposure = renderer.toneMappingExposure;
     this.reduced = globalThis.matchMedia?.('(prefers-reduced-motion:reduce)').matches; this.tri = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)).setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2))); this.tri.frustumCulled = false; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.passes = 0;
     const V = (x = 0, y = 0, z = 0, w = 0) => new THREE.Vector4(x, y, z, w);
     this.s = { tDepth: { value: null }, uPr: { value: V() }, uNF: { value: new THREE.Vector2(0.3, 2400) }, uFocus: { value: V(10, 10, 10, 0) }, uAsp: { value: 1 }, uTime: { value: 0 } }; // shared by several passes
@@ -117,7 +115,7 @@ export class Post {
   }
   /** asks for the shaders of its passes before the first picture needs them, and says which materials they belong to. Only the last pass draws on the screen, which has other colours than the pictures in between */
   ask() {
-    const r = this.r, old = r.getRenderTarget(), last = this.mats.includes(this.mFx) ? this.mFx : this.mFinal, go = (L, to) => { const s = new THREE.Scene(); for (const m of L) s.add(new THREE.Mesh(this.tri.geometry, m)); r.setRenderTarget(to); return r.compile(s, this.cam); };
+    if (!this.all || this.q !== current()) this.build(current()); const r = this.r, old = r.getRenderTarget(), last = this.mats.includes(this.mFx) ? this.mFx : this.mFinal, go = (L, to) => { const s = new THREE.Scene(); for (const m of L) s.add(new THREE.Mesh(this.tri.geometry, m)); r.setRenderTarget(to); return r.compile(s, this.cam); };
     try { return [...go(this.mats.filter(m => m !== last), this.half), ...go([last], null)]; } finally { r.setRenderTarget(old); }
   }
   draw(m, to) { this.tri.material = m; this.r.setRenderTarget(to); this.r.render(this.tri, this.cam); this.passes++; }
@@ -146,8 +144,8 @@ export class Post {
     const W = [0.30, 0.22, 0.17, 0.14, 0.12, 0.13]; let up = B[N - 1].a, first = true; for (let i = N - 2; i >= 0; i--) { const u = this.mUp.uniforms; u.tC.value = up.texture; u.tB.value = B[i].a.texture; u.uPx.value.set(1 / B[i + 1].w, 1 / B[i + 1].h); u.uK.value.set(first ? W[i + 1] : 1, W[i]); this.draw(this.mUp, B[i].b); up = B[i].b; first = false; } fu.tBloom.value = up.texture;
     // light shafts, only when the sun or the moon is in the picture or close to it
     const moon = U.uNight.value > 0.62, dir = moon ? U.uMoonDir.value : U.uSunDir.value, v = this._v.copy(dir).multiplyScalar(1000).add(c.getWorldPosition(this._w ||= new THREE.Vector3())), ahead = c.getWorldDirection(this._d ||= new THREE.Vector3()).dot(dir); let k = 0; if (q.shafts && ahead > 0.1) { v.project(c); const o = Math.max(Math.abs(v.x), Math.abs(v.y)); k = clamp((1.55 - o) / 0.6) * (moon ? 0.42 : 1) * this.wsh * (1 - U.uStorm.value * 0.7) * (moon ? 1 : clamp(1.15 - U.uNight.value * 1.3)); }
-    if (k > 0.01) { const u = this.mSh.uniforms; u.uSun.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0, 0); u.tC.value = this.half.texture; u.uFirst.value = 1; this.draw(this.mSh, this.sh[0]); u.tC.value = this.sh[0].texture; u.uFirst.value = 0; this.draw(this.mSh, this.sh[1]); fu.uShaftC.value.copy(moon ? this._m ||= new THREE.Color('#9fb8ff') : U.uSunCol.value).multiplyScalar(1.05 * k); }
-    const dof = q.dof && s.uFocus.value.w > 0.015; if (dof) this.draw(this.mDof, this.dof);
+    if (this.whole && q.shafts) k = Math.max(k, 0.02); if (k > 0.01) { const u = this.mSh.uniforms; u.uSun.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, 0, 0); u.tC.value = this.half.texture; u.uFirst.value = 1; this.draw(this.mSh, this.sh[0]); u.tC.value = this.sh[0].texture; u.uFirst.value = 0; this.draw(this.mSh, this.sh[1]); fu.uShaftC.value.copy(moon ? this._m ||= new THREE.Color('#9fb8ff') : U.uSunCol.value).multiplyScalar(1.05 * k); }
+    const dof = q.dof && (this.whole || s.uFocus.value.w > 0.015); if (dof) this.draw(this.mDof, this.dof);
     fu.uOn.value.set(q.ao ? 1 : 0, dof ? 1 : 0, k > 0.01 ? 1 : 0, this.reduced || this.dry ? 0 : U.uStorm.value); this.draw(this.mFinal, q.fxaa ? this.ldr : null); if (q.fxaa) this.draw(this.mFx, null); r.setRenderTarget(null); r.shadowMap.autoUpdate = old; this.sweep();
   }
 }

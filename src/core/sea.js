@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { uniforms, SKY_GLSL, HAZE_GLSL, GUST_GLSL } from './env.js';
 import { clamp, smooth } from './noise.js';
-import { maps, bake } from './render_bake.js';
-import { bakeMatter } from './matter.js';
+import { maps } from './render_bake.js';
+import { tend } from './paint.js';
 import { current } from './quality.js';
 import { Ripples } from './render_ripples.js';
+import { drain } from './works.js';
 
 // the same swell in the shader and in heightAt(): [direction in radians, wave length in metres, height in metres, speed in radians per second]
 const WAVES = [[0.55, 52, 0.150, 0.66], [1.15, 33, 0.095, 0.86], [0.05, 21, 0.055, 1.08], [1.85, 13.5, 0.028, 1.34], [-0.55, 8.6, 0.013, 1.66]].map(([a, l, h, w]) => { const k = 2 * Math.PI / l; return [Math.cos(a) * k, Math.sin(a) * k, h * 2.2, w]; });
@@ -15,6 +16,9 @@ const SWELL_GLSL = /* glsl */`
   // y = height, xz = slope. Pointed crests, wide troughs.
   vec3 swell(vec2 p, float t){ vec3 s = vec3(0.0); ${WAVES.map(w => `{ vec4 w = vec4(${N3(w)}); float a = dot(p,w.xy)-t*w.w, e = exp(sin(a)-1.0); s += vec3(w.x*cos(a)*e, e-0.4658, w.y*cos(a)*e)*w.z; }`).join('\n')} return s; }`;
 const noShade = new THREE.DepthTexture(1, 1); noShade.compareFunction = THREE.LessEqualCompare; noShade.needsUpdate = true;
+/** the open sea, for as long as nobody has said where the land is: ten metres deep, every shore far away */
+const nowhere = new THREE.DataTexture(new Uint16Array([-10, 60].map(THREE.DataUtils.toHalfFloat)), 1, 1, THREE.RGFormat, THREE.HalfFloatType); nowhere.needsUpdate = true;
+const metres = (() => { let T = null; return () => { if (!T) { T = new Float32Array(65536); for (let i = 0; i < 65536; i++) T[i] = THREE.DataUtils.fromHalfFloat(i); } return T; }; })(); // every half float there is, already read
 // the surf: two rows of waves follow each other towards the land, each one lasts 1 / PERIOD seconds from the first white to the last wet lace
 const PERIOD = '0.078', LAP = '(0.075*sin(c*12.566) - 0.01)';
 const FADE = [150, 330]; // the swell flattens with the distance to the eye, where it would be smaller than a pixel
@@ -28,14 +32,15 @@ function disc(n) {
 }
 
 export class Sea {
-  constructor(renderer, env, depthTex, extent) {
-    this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5; this.extent = extent; this.depth = depthTex; bake(renderer); bakeMatter(renderer);
+  /** it paints nothing and may be drawn at once: a plain sea until the ripples and the foam are painted (paint.js), an open one until it knows the land. depthTex may come later, see ground() */
+  constructor(renderer, env, depthTex = null, extent = 282) {
+    this.renderer = renderer; this.env = env; this.enabled = true; this.scale = 0.5; this.extent = extent; this.depth = null;
     this.rt = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 0 });
     this.cam = new THREE.PerspectiveCamera(); this.cam.name = 'mirror'; this.texM = new THREE.Matrix4(); this.eye = new THREE.Vector3(); this.ripples = null; this.boat = { k: 0, v: new THREE.Vector4() };
     this.u = {
       ...uniforms, ...maps,
       tRefl: { value: this.rt.texture }, uTexM: { value: this.texM }, uRefl: { value: 1 },
-      tDepth: { value: depthTex }, uExt: { value: extent },
+      tDepth: { value: nowhere }, uExt: { value: extent },
       uDeep: { value: env.seaDeep }, uShal: { value: env.seaShal }, uKeyCol: uniforms.uKeyCol, uKeyDir: uniforms.uKeyDir,
       uAmb: { value: env.hemi.color }, uAmbK: { value: 1 }, uSwell: { value: 1 }, uBed: { value: 1 }, tWake: { value: null }, uWake: { value: new THREE.Vector4(0, 0, 1, 0) }, uBoat: { value: this.boat.v },
       tShade: { value: noShade }, uShadeM: { value: new THREE.Matrix4() }, uShade: { value: 0 },
@@ -136,29 +141,34 @@ export class Sea {
     this.mesh = new THREE.Mesh(disc(current().sea), mat); this.mesh.frustumCulled = false; this._n = current().sea; this.mesh.userData.noPick = true;
     this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.q = new THREE.Vector4(); this.v = new THREE.Vector3(); this.cp = new THREE.Vector4();
-    const im = depthTex?.image; if (im?.data) { const d = im.data, h = d instanceof Uint16Array; this._d = (i, j) => { const v = d[clamp(j, 0, im.height - 1) * im.width + clamp(i, 0, im.width - 1)]; return h ? THREE.DataUtils.fromHalfFloat(v) : v; }; this._w = im.width; this.dry(depthTex, im, h); this.u.tDepth.value = this.coast(im, h); }
+    if (depthTex) drain(this.ground(depthTex, extent));
+  }
+  /** the land is known: tex = its height map (half floats), extent = half its width in metres. A work in pieces; the water changes when it is over */
+  *ground(tex, extent = this.extent) {
+    const im = tex.image, src = im.data, W = im.width, H = im.height, n = W * H, half = src instanceof Uint16Array, M = half && metres(), h = new Float32Array(n), ROWS = 48; for (let j = 0; j < H; j += ROWS) { for (let k = j * W, e = Math.min(H, j + ROWS) * W; k < e; k++) h[k] = half ? M[src[k]] : src[k]; yield; }
+    yield* this.dry(h, W, H); const map = yield* this.coast(h, W, H, 2 * extent / W); this.renderer.initTexture(map); yield; if (this.u.tDepth.value !== nowhere) this.u.tDepth.value.dispose(); this.depth = map; this._h = h; this._w = W; this._j = H; this.extent = this.u.uExt.value = extent; this.u.tDepth.value = map;
   }
   /** hollows of the land that are lower than the sea but not linked to it stay dry: they are marked 60 in the height map, and the water sinks there */
-  dry(tex, im, half) {
-    const W = im.width, H = im.height, D = im.data, d = this._d, open = new Uint8Array(W * H), q = []; const wet = (i, j) => i >= 0 && j >= 0 && i < W && j < H && !open[j * W + i] && d(i, j) < 0;
-    for (let i = 0; i < W; i++) for (const j of [0, H - 1]) if (wet(i, j)) { open[j * W + i] = 1; q.push(j * W + i); } for (let j = 0; j < H; j++) for (const i of [0, W - 1]) if (wet(i, j)) { open[j * W + i] = 1; q.push(j * W + i); }
-    while (q.length) { const c = q.pop(), i = c % W, j = c / W | 0; if (wet(i + 1, j)) { open[c + 1] = 1; q.push(c + 1); } if (wet(i - 1, j)) { open[c - 1] = 1; q.push(c - 1); } if (wet(i, j + 1)) { open[c + W] = 1; q.push(c + W); } if (wet(i, j - 1)) { open[c - W] = 1; q.push(c - W); } }
-    const v = half ? THREE.DataUtils.toHalfFloat(60) : 60, holes = []; for (let c = 0; c < W * H; c++) if (!open[c] && d(c % W, c / W | 0) < 0) holes.push(c); if (!holes.length) return;
-    for (const c of holes) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = c + a + b * W; if (k >= 0 && k < W * H && !open[k]) D[k] = v; } tex.needsUpdate = true;
+  *dry(h, W, H) {
+    const open = new Uint8Array(W * H), q = new Int32Array(W * H); let n = 0, m = 0; const wet = c => { if (!open[c] && h[c] < 0) { open[c] = 1; q[n++] = c; } };
+    for (let i = 0; i < W; i++) { wet(i); wet((H - 1) * W + i); } for (let j = 0; j < H; j++) { wet(j * W); wet(j * W + W - 1); }
+    while (n) { const c = q[--n], i = c % W; if (i < W - 1) wet(c + 1); if (i > 0) wet(c - 1); if (c < W * (H - 1)) wet(c + W); if (c >= W) wet(c - W); if (!(++m & 65535)) yield; } yield;
+    const holes = []; for (let c = 0; c < W * H; c++) if (!open[c] && h[c] < 0) holes.push(c); yield;
+    for (const c of holes) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = c + a + b * W; if (k >= 0 && k < W * H && !open[k]) h[k] = 60; }
   }
-  /** the map the shader reads: height of the ground, and how many metres away the shore is (negative on land) */
-  coast(im, half) {
-    const W = im.width, H = im.height, n = W * H, src = im.data, m = 2 * this.extent / W, F = THREE.DataUtils.toHalfFloat, h = new Float32Array(n), D = new Float32Array(n).fill(1e4), out = new Uint16Array(n * 2); for (let i = 0; i < n; i++) h[i] = half ? THREE.DataUtils.fromHalfFloat(src[i]) : src[i];
+  /** the map the shader reads: height of the ground, and how many metres away the shore is (negative on land). m: metres between two points */
+  *coast(h, W, H, m) {
+    const n = W * H, F = THREE.DataUtils.toHalfFloat, D = new Float32Array(n).fill(1e4), out = new Uint16Array(n * 2), ROWS = 24;
     // on both sides of the waterline the slope tells the distance; from there it spreads, there and back
-    for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i, a = h[k], b = h[k + 1], c = h[k + W]; if (a < 0 !== b < 0) { const t = Math.min(1, a / (a - b)); D[k] = Math.min(D[k], t); D[k + 1] = Math.min(D[k + 1], 1 - t); } if (a < 0 !== c < 0) { const t = Math.min(1, a / (a - c)); D[k] = Math.min(D[k], t); D[k + W] = Math.min(D[k + W], 1 - t); } }
-    const A = 1, B = Math.SQRT2, C = Math.sqrt(5), S = [[-1, 0, A], [0, -1, A], [-1, -1, B], [1, -1, B], [-2, -1, C], [2, -1, C], [-1, -2, C], [1, -2, C]].map(([x, y, d]) => [y * W + x, d]);
-    for (let k = 2 * W + 2; k < n; k++) { let d = D[k]; for (let q = 0; q < 8; q++) { const v = D[k + S[q][0]] + S[q][1]; if (v < d) d = v; } D[k] = d; } for (let k = n - 2 * W - 3; k >= 0; k--) { let d = D[k]; for (let q = 0; q < 8; q++) { const v = D[k - S[q][0]] + S[q][1]; if (v < d) d = v; } D[k] = d; }
-    for (let k = 0; k < n; k++) { out[k * 2] = half ? src[k] : F(h[k]); let d = D[k]; if (k > W && k < n - W) d = d * 0.4 + (D[k - 1] + D[k + 1] + D[k - W] + D[k + W]) * 0.15; out[k * 2 + 1] = F(Math.min(60, d * m) * (h[k] < 0 ? 1 : -1)); }
+    for (let j = 1; j < H - 1; j++) { for (let k = j * W + 1, e = k + W - 2; k < e; k++) { const a = h[k], b = h[k + 1], c = h[k + W]; if (a < 0 !== b < 0) { const t = Math.min(1, a / (a - b)); D[k] = Math.min(D[k], t); D[k + 1] = Math.min(D[k + 1], 1 - t); } if (a < 0 !== c < 0) { const t = Math.min(1, a / (a - c)); D[k] = Math.min(D[k], t); D[k + W] = Math.min(D[k + W], 1 - t); } } if (!(j % (ROWS * 4))) yield; }
+    const A = 1, B = Math.SQRT2, C = Math.sqrt(5), S = [[-1, 0, A], [0, -1, A], [-1, -1, B], [1, -1, B], [-2, -1, C], [2, -1, C], [-1, -2, C], [1, -2, C]], O = S.map(([x, y]) => y * W + x), L = S.map(s => s[2]);
+    for (const way of [1, -1]) for (let i = 0, a = 2 * W + 2, N = n - a; i < N;) { for (const e = Math.min(N, i + ROWS * W); i < e; i++) { const k = way > 0 ? a + i : n - 1 - a - i; let d = D[k]; for (let q = 0; q < 8; q++) { const v = D[k + way * O[q]] + L[q]; if (v < d) d = v; } D[k] = d; } yield; }
+    for (let k = 0; k < n;) { for (const e = Math.min(n, k + ROWS * W); k < e; k++) { out[k * 2] = F(h[k]); let d = D[k]; if (k > W && k < n - W) d = d * 0.4 + (D[k - 1] + D[k + 1] + D[k - W] + D[k + W]) * 0.15; out[k * 2 + 1] = F(Math.min(60, d * m) * (h[k] < 0 ? 1 : -1)); } yield; }
     const t = new THREE.DataTexture(out, W, H, THREE.RGFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
   }
   resize(w, h) { this.drawn = false; this.rt.setSize(Math.max(64, w * this.scale | 0), Math.max(64, h * this.scale | 0)); }
   /** depth of the sea bed under a point, positive under water */
-  bedAt(x, z) { if (!this._d) return 10; const E = this.extent, W = this._w, u = (x / (2 * E) + 0.5) * W - 0.5, v = (z / (2 * E) + 0.5) * W - 0.5; if (u < 0 || v < 0 || u > W - 1 || v > W - 1) return 10; const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, d = this._d; return -((d(i, j) * (1 - a) + d(i + 1, j) * a) * (1 - b) + (d(i, j + 1) * (1 - a) + d(i + 1, j + 1) * a) * b); }
+  bedAt(x, z) { const h = this._h; if (!h) return 10; const E = this.extent, W = this._w, u = (x / (2 * E) + 0.5) * W - 0.5, v = (z / (2 * E) + 0.5) * W - 0.5; if (u < 0 || v < 0 || u > W - 1 || v > W - 1) return 10; const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, r = Math.min(i + 1, W - 1) - i, k = j * W + i, l = Math.min(j + 1, this._j - 1) * W + i; return -((h[k] * (1 - a) + h[k + r] * a) * (1 - b) + (h[l] * (1 - a) + h[l + r] * a) * b); }
   /** height of the swell at a point of the world, the same as on screen */
   heightAt(x, z) {
     const t = uniforms.uTime.value, d = Math.max(0, this.bedAt(x, z)), low = 0.14 * (1 - smooth(0, 0.45, d)), r = Math.hypot(x - this.eye.x, z - this.eye.z), k = this.u.uSwell.value * (0.10 + 0.90 * smooth(0.3, 6.5, d)) * (1 - smooth(FADE[0], FADE[1], r)); if (k <= 0) return -low;
@@ -168,9 +178,11 @@ export class Sea {
   wake(x, z, yaw, strength = 1) { this.ripples?.boat(x, z, yaw, strength); this.boat.v.set(x, z, yaw, Math.max(this.boat.v.w, strength)); this.boat.k = strength; }
   /** something falls into the water */
   splash(x, z, radius = 2, strength = 1) { this.ripples?.drop(x, z, radius, strength); }
+  /** what it draws besides itself is asked for: the small square of living water. Returns its materials */
+  ask() { const r = this.renderer, q = current(), old = r.getRenderTarget(); if (!q.ripples) return []; this.ripples ||= new Ripples(r, q.ripples); r.setRenderTarget(this.ripples.b); try { return [...r.compile(this.ripples.q, this.ripples.cam)]; } finally { r.setRenderTarget(old); } }
   /** once per frame, whatever the quality */
   prepare(camera) {
-    const q = current(), t = uniforms.uTime.value, dt = clamp(t - (this._t ?? t), 0, 0.12); this._t = t; bake(this.renderer, false, uniforms.uNight.value > 0.12); bakeMatter(this.renderer);
+    const q = current(), t = uniforms.uTime.value, dt = clamp(t - (this._t ?? t), 0, 0.12); this._t = t; tend(this.renderer);
     camera.getWorldPosition(this.eye); this.env.view = camera; this.u.uSwell.value = 1 + uniforms.uStorm.value * 1.3 + uniforms.uGust.value.w * 0.18; this.u.uAmbK.value = this.env.hemi.intensity * 0.78; this.u.uBed.value = q.bed; this.u.uAmb.value = this.env.hemi.color;
     if (q.sea !== this._n) { this._n = q.sea; this.mesh.geometry.dispose(); this.mesh.geometry = disc(q.sea); }
     const f = this.env.far, m = f?.visible ? f.shadow.map?.depthTexture : null; this.u.uShade.value = m ? 1 : 0; this.u.tShade.value = m || noShade; if (m) { this.u.uShadeM.value.copy(f.shadow.matrix); }

@@ -1,10 +1,12 @@
 // Textures painted once by the graphics card when the game starts: noise, ripples, foam, a whole sky of clouds, the moon and the Milky Way.
-// Nothing is loaded, nothing is drawn again afterwards, and every shader only has to read them.
+// Nothing is loaded, nothing is drawn again afterwards, and every shader only has to read them. Until they are painted each of them is one plain point: the sky is clear, the sea is smooth. Who paints, and when: paint.js.
 import * as THREE from 'three';
 import { current } from './quality.js';
+import { Easel } from './easel.js';
+import { drain } from './works.js';
 
 const blank = (r, g, b, a) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
-/** shared texture uniforms, filled in by bake() */
+/** shared texture uniforms, filled in by paintSky() */
 export const maps = {
   tNoise: { value: blank(128, 128, 128, 0) }, // r soft fractal noise, g billows, b fine noise, a caustics
   tRip: { value: blank(128, 128, 128, 0) }, // rg slope of ripples, b their height
@@ -108,20 +110,23 @@ const MILKY = `${HASH} varying vec2 vUv; void main(){ float a = vUv.x*6.2831853,
   c *= 1.0-0.90*rift; c *= smoothstep(0.65,0.42,abs(v)); gl_FragColor = vec4(sqrt(clamp(c,0.0,1.0)), 1.0); }`;
 
 let done = null, dark = false;
-/** paints all the textures; safe to call several times, works only when something is missing. again: the graphics card has forgotten them all.
- *  night: the moon and the galaxy are wanted too; they are painted at the first dusk, not while the player waits */
-export function bake(renderer, again = false, night = false) {
-  if (again) { done = null; dark = false; } const q = current(), first = done === null, sky = first || done < q.cloudTex, ch = sky ? q.cloudTex : done, moon = night && !dark; if (!sky && !moon) return; done = ch; // a lighter level keeps the finer clouds
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear;
-  const paint = (slot, w, h, frag, { uniforms = {}, wrapS = THREE.RepeatWrapping, wrapT = THREE.RepeatWrapping, aniso = 4, type = THREE.UnsignedByteType } = {}) => {
-    const rt = new THREE.WebGLRenderTarget(w, h, { type, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS, wrapT, anisotropy: aniso });
-    const m = new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: frag }), o = new THREE.Mesh(geo, m); o.frustumCulled = false;
-    renderer.setRenderTarget(rt); renderer.render(o, cam); m.dispose(); slot.rt?.dispose(); slot.rt = rt; slot.value = rt.texture;
-  };
-  const sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.autoClear = true;
-  const edge = { wrapT: THREE.ClampToEdgeWrapping }, plan = {}, low = ch < 200, fine = low ? 256 : ch < 300 ? 384 : 512;
-  if (first) { paint(maps.tNoise, 256, 256, NOISE); paint(maps.tRip, 256, 256, RIP, { aniso: 8 }); paint(maps.tFine, fine, fine, FINE, { aniso: 8 }); }
-  if (moon) { dark = true; paint(maps.tMilky, 1536, 256, MILKY, edge); paint(maps.tMoon, 256, 256, MOON, { ...edge, wrapS: THREE.ClampToEdgeWrapping }); }
-  if (sky) { paint(plan, 384, 384, PLAN, { type: THREE.HalfFloatType }); paint(maps.tHeap, low ? 1024 : ch * 5.6 & ~15, low ? 256 : ch * 1.2 & ~15, HEAPS(low ? 24 : 32), { ...edge, uniforms: { tPlan: plan, tN: maps.tNoise } }); plan.rt.dispose(); }
-  renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = auto; geo.dispose();
+/** what the level in use still lacks. night: the moon and the galaxy are wanted too: they are painted before the first dusk, not while the player waits for the first picture */
+export const lacksSky = night => !current().blind && (done === null || done < current().cloudTex || !!night && !dark);
+/** the brushes of what is lacking, in the order in which they will be used */
+export function skyKit(E, night) {
+  const q = current(), first = done === null, sky = first || done < q.cloudTex, ch = sky ? q.cloudTex : done, K = { ch, first, sky, night: !!night && !dark, low: ch < 200, all: [] }, b = (k, frag, u) => { K.all.push(K[k] = E.brush(frag, u)); };
+  if (first) { b('noise', NOISE); b('rip', RIP); b('fine', FINE); } if (sky) { b('plan', PLAN); b('heaps', HEAPS(K.low ? 24 : 32), { tPlan: { value: null }, tN: maps.tNoise }); } if (K.night) { b('milky', MILKY); b('moon', MOON); } return K;
 }
+/** a picture of its own size takes the place of the one in `slot` as soon as it is finished */
+function* fill(E, slot, m, w, h, { wrapS = THREE.RepeatWrapping, wrapT = THREE.RepeatWrapping, aniso = 4, type = THREE.UnsignedByteType, ...how } = {}) {
+  const rt = new THREE.WebGLRenderTarget(w, h, { type, depthBuffer: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS, wrapT, anisotropy: aniso });
+  try { yield* E.paint(m, rt, how); slot.rt?.dispose(); slot.rt = rt; slot.value = rt.texture; } finally { m.dispose(); if (slot.rt !== rt) rt.dispose(); }
+}
+export function* paintSky(E, K) {
+  const edge = { wrapT: THREE.ClampToEdgeWrapping }, { ch, low } = K, fine = low ? 256 : ch < 300 ? 384 : 512;
+  if (K.first) { yield* fill(E, maps.tNoise, K.noise, 256, 256); yield* fill(E, maps.tRip, K.rip, 256, 256, { aniso: 8 }); yield* fill(E, maps.tFine, K.fine, fine, fine, { aniso: 8 }); }
+  if (K.sky) { const plan = {}; try { yield* fill(E, plan, K.plan, 384, 384, { type: THREE.HalfFloatType }); K.heaps.uniforms.tPlan.value = plan.value; yield* fill(E, maps.tHeap, K.heaps, low ? 1024 : ch * 5.6 & ~15, low ? 256 : ch * 1.2 & ~15, { ...edge, bands: 8, load: 1 }); done = ch; /* a lighter level keeps the finer clouds */ } finally { plan.rt?.dispose(); } }
+  if (K.night) { yield* fill(E, maps.tMilky, K.milky, 1536, 256, { ...edge, bands: 4, load: 0.5 }); yield* fill(E, maps.tMoon, K.moon, 256, 256, { ...edge, wrapS: THREE.ClampToEdgeWrapping, load: 0.5 }); dark = true; }
+}
+/** paints everything that is lacking at once, and the page waits: only for a graphics card that has forgotten it all (again). Everybody else uses painting() in paint.js */
+export function bake(renderer, again = false, night = false) { if (again) { done = null; dark = false; } if (!lacksSky(night)) return; const E = new Easel(renderer), K = skyKit(E, night); E.ask(K.all); drain(paintSky(E, K)); E.free(); }
