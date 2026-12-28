@@ -39,7 +39,7 @@ export function rockMat(paint, detail, { streak = '#ffffff', wash = 0, lichen = 
         float t_ = smoothstep(uOld.z, uOld.z*0.35, P.y + soft*2.2 + mid*0.9); M.c *= mix(vec3(1.0), vec3(0.46, 0.47, 0.40), t_*step(1.3, uOld.z)); M.r = mix(M.r, 0.55, t_*step(1.3, uOld.z)); }
       ${signs ? `if (vS.w > 0.02) { vec2 sp = vS.xy; float in_ = smoothstep(1.35, 0.95, length(sp)); if (in_ > 0.0) { sp += (vec2(n3.r, n3.b) - 0.5)*0.07; float d = sgDist(sp, vS.z), aa = fwidth(d) + 0.012, g_ = smoothstep(0.066 + aa, 0.066 - aa, d)*smoothstep(0.05, 0.4, vS.w), w_ = 0.5 + 0.5*sin(uTimeW*2.2 - vS.z*0.698), k_ = 0.03 + 0.08*uNightW + uL*(0.12 + 0.36*w_*w_*w_);
         vec3 li = mix(vec3(0.26, 0.58, 0.98), vec3(1.0, 0.72, 0.36), w_*uL); M.c *= 1.0 - 0.62*g_; M.c *= 1.0 + 0.18*(smoothstep(0.17, 0.10, d) - g_)*vS.w; totalEmissiveRadiance += li*k_*g_*(0.45 + 0.9*smoothstep(0.07, 0.0, d)) + li*M.c*uL*w_*w_*0.9*exp(-max(d, 0.0)*5.0)*vS.w*in_; } }` : ''}
-      sysN = nn; roughnessFactor = M.r;`]] });
+      sysN = nn; roughnessFactor = M.r; totalEmissiveRadiance += M.c*skyBase(normalize(vec3(nn.x, 0.10, nn.z)))*0.17*(1.0 - 0.6*max(nn.y, 0.0)); /* a rock alone on the water: the bright horizon lights its shady side */`]] });
 }
 
 // ---------- ice ----------
@@ -63,11 +63,13 @@ export function iceMat(detail = 1) {
       vec3 rr = reflect(sysV, nn); rr.y = abs(rr.y) + 0.03; totalEmissiveRadiance += skyBase(normalize(rr))*fr*(0.55 - 0.40*cave);
       // snow lies on what looks up, and hangs over the edges
       float sn = smoothstep(0.46, 0.70, sysN.y + (b.g - 0.5)*0.40 + (a.g - 0.5)*0.55 + clamp(1.0 - vM.x + vM.y*0.6, 0.0, 1.0)*0.42 + 0.16*smoothstep(3.0, 9.0, P.y)*(1.0 - cave) - clear*0.9 - cave*0.15)*smoothstep(0.20, 0.85, P.y + (a.g - 0.5)*0.9 + (b.r - 0.5)*0.35);
-      vec3 sc = vec3(0.74, 0.785, 0.85)*(0.88 + 0.20*tri(P*vec3(0.16, 0.5, 0.34), w).g); c = mix(c, sc, sn); totalEmissiveRadiance *= 1.0 - 0.9*sn; roughnessFactor = mix(0.34 - 0.16*clear, 0.98, sn);
+      vec3 sc = vec3(0.74, 0.785, 0.85)*(0.88 + 0.20*tri(P*vec3(0.16, 0.5, 0.34), w).g), comb = vec3(0.0);
+      ${detail ? 'if (sn > 0.05) { vec2 wd = vec2(P.x*0.80 + P.z*0.60, P.z*0.80 - P.x*0.60); vec3 s1 = texture2D(uNz, wd*vec2(0.050, 0.21) + a.rg*0.07).rgb, s2 = texture2D(uNz, wd*vec2(0.19, 0.80) + s1.gb*0.05).rgb; comb = vec3(-0.60, 0.0, 0.80)*((s1.r - 0.5)*0.95 + (s2.g - 0.5)*0.60*near)*sn; sc *= 0.86 + 0.20*s1.g + 0.12*(s2.r - 0.3)*near; } // the wind has combed it in long low ridges' : ''}
+      c = mix(c, sc, sn); totalEmissiveRadiance *= 1.0 - 0.9*sn; roughnessFactor = mix(0.34 - 0.16*clear, 0.98, sn);
       ${detail ? 'if (near > 0.3 && sn > 0.5) { vec3 g = floor(P*26.0); float s = fract(sin(dot(g, vec3(12.99, 78.23, 37.72)))*43758.5); totalEmissiveRadiance += uKeyCol*step(0.9965, s)*smoothstep(0.6, 1.0, fract(s*91.7 + dot(sysV, vec3(7.0, 5.0, 9.0))))*0.30*near; }' : ''}
       // the foot stands on dark stones
       float ft = smoothstep(0.95, 0.15, P.y + (a.g - 0.5)*3.2 + (b.r - 0.5)*0.9)*smoothstep(0.6, 1.0, vM.x)*(1.0 - cave)*(1.0 - clear); c = mix(c, vec3(0.105, 0.108, 0.105)*(0.5 + 1.1*b.r), ft); totalEmissiveRadiance *= 1.0 - 0.8*ft; roughnessFactor = mix(roughnessFactor, 0.45, ft);
-      diffuseColor.rgb = c*mix(1.0, sh, 0.45*(1.0 - clear)); sysN = normalize(mix(nn, sysN, sn*0.6));` });
+      diffuseColor.rgb = c*mix(1.0, sh, 0.45*(1.0 - clear)); sysN = normalize(mix(nn, sysN, sn*0.6) + comb);` });
   return more(m, 'ice' + detail, {}, { vp: 'attribute vec4 aM; varying vec4 vM;', v: 'vM = aM;' });
 }
 
