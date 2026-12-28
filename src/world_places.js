@@ -27,7 +27,7 @@ const PLACES = {
   forge(st) {
     // the heart of the volcano and the thin river of fire that reaches the sea, behind the mountain
     const S = st.G.streams[0], bed = S.q.map((q, i) => [q[0], Math.max(-0.4, S.y[i] - S.dig + 0.75), q[1]]); const [cx, cz, cy] = CRATER; lava(st, [[cx, cy - 1.8, cz, 6.2]], [[bed, 1.7]]); st.W.lamps.push([...st.world(cx, cy + 3, cz).toArray(), 22, '#ffb489']); st.W.pools.push([st.world(cx, cy - 1.4, cz), V(0, 1, 0), 9, '#ff9a62']); for (let i = 3; i < bed.length; i += 4) st.W.pools.push([st.world(bed[i][0], Math.max(0.2, bed[i][1]) + 0.6, bed[i][2]), V(0, 1, 0), 4.5, '#ff9a62']);
-    st.smoke(cx, cy + 7, cz, 3.6); const e = st.world(-50, 0, -55); st.W.motes.push({ kind: 'steam', x: e.x, y: 0, z: e.z, r: 5, n: 14, h: 12, color: '#fffaf4' });
+    st.smoke(cx, cy + 7, cz, 3.6); const e = st.world(-50, 0, -55); st.W.motes.push({ kind: 'steam', x: e.x, y: 0, z: e.z, r: 4.2, n: 26, h: 12, s: 1.9, color: '#fffaf4' });
     // three warm springs that pour into one another
     for (const [x, z, r, y] of st.G.S.ponds) { st.pond(x, z, r, y, '#6fc7c4'); const p = st.world(x, y, z); st.W.motes.push({ kind: 'steam', x: p.x, y, z: p.z, r: r * 0.8, n: 5, h: 4, color: '#fffaf4' }); } st.fall(-28.9, 8.35, -3.8, 6.3, 0.9, -0.7, 0.7, { out: 0.5 }); st.fall(-33.5, 6.25, 1.9, 3.75, 0.9, -0.6, 0.8, { out: 0.6 });
     // the stone organ: six-sided columns that walk into the sea, lower and lower
