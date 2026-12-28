@@ -241,8 +241,8 @@ class App {
   adapt(raw) {
     if (this.test || document.hidden || !(raw > 0)) return; const A = this._ad ||= { L: [], s: 0, skip: 1.6 }, d = Math.min(raw, 0.6); if (A.skip > 0) { A.skip -= d; return; } // the first moments compile shaders
     A.L.push(d); A.s += d; if (A.s < 2.6 || A.L.length < 5) return; const f = this.sharp || 0, step = v => { this.sharp = clamp(v); this.measured = true; this.resize(); this._ad = { L: [], s: 0, skip: 0.8 }; this.save(); };
-    // the longest pictures are those where the game prepares something, a shader, a form, a face: one in five says nothing about the device
-    const L = A.L.sort((a, b) => a - b), m = Math.ceil(L.length * 0.8), ms = L.slice(0, m).reduce((s, v) => s + v, 0) / m * 1000; A.L = []; A.s = 0;
+    // a picture far longer than the others is one where the game prepares something, a shader, a form, a face: up to one in five, they say nothing about the device
+    const L = A.L.sort((a, b) => a - b), mid = L[L.length >> 1]; let m = L.length; while (m > L.length * 0.8 && L[m - 1] > mid * 2.5) m--; const ms = L.slice(0, m).reduce((s, v) => s + v, 0) / m * 1000; A.L = []; A.s = 0;
     if (ms > 20 && f > 0) { const back = ms > 34 ? 0 : Math.max(0, f - 0.25); if (this.time > 9) this.sharpTop = back; /* the very first seconds prepare many things: they do not judge the device */ return step(back); }
     if (ms < 17.8 && f < (this.sharpTop ?? 1) && (this.squeeze || 1) === 1 && !this.flight?.race?.on && !this.level?.defi) return step(f + 0.25);
     if (ms <= 40) return; // 30 images a second is what a phone in battery saver gives: fine as it is
