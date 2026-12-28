@@ -1,8 +1,9 @@
 // Long work in small pieces. What takes long is written as a generator (function*) that says `yield` wherever it can be left for a moment.
 // The pieces are played one after the other and the page answers in between: a finger on a button never waits for the world to be finished.
 //   const W = new Works(); W.add('isle:forge', function* () { ... yield; ... return value; }, 30); await W.need('isle:forge');
+// `yield promise` puts a work aside until the promise is kept (shaders that the graphics card is making, for instance): the next work goes on meanwhile.
 
-/** plays a work to its end, at once */
+/** plays a work to its end, at once; what it waits for is not waited for: only for works that never yield a promise */
 export const drain = g => { if (!g || typeof g.next !== 'function') return g; for (;;) { const r = g.next(); if (r.done) return r.value; } };
 /** the page may answer, draw and move here */
 const breath = (() => { const c = typeof MessageChannel === 'function' && new MessageChannel(), L = []; if (c) c.port1.onmessage = () => L.shift()?.(); let n = 0; return () => globalThis.scheduler?.yield && ++n % 8 ? scheduler.yield() : c && n % 8 ? new Promise(ok => { L.push(ok); c.port2.postMessage(0); }) : new Promise(ok => setTimeout(ok, 0)); })();
@@ -18,18 +19,20 @@ export class Works {
   need(...ids) { this.first(...ids); this.go(); return Promise.all(ids.map(i => this.all.get(i)?.done)); }
   has(...ids) { return ids.every(i => this.all.get(i)?.over); }
   get idle() { return !this.list.length; }
+  /** when nothing is left to do */
+  async empty() { while (this.list.length) await Promise.all(this.list.map(w => w.done)); }
   /** 0..1: how much of these works is done (all of them when none is named) */
   share(...ids) { let a = 0, b = 0; for (const w of ids.length ? ids.map(i => this.all.get(i)).filter(Boolean) : this.all.values()) { b += w.weight; a += w.over ? w.weight : Math.min(0.9, w.n / 40) * w.weight; } return b ? a / b : 1; }
   /** somebody plays: nothing more is made until free() */
   hold() { this.held++; } free() { this.held = Math.max(0, this.held - 1); this.go(); }
   /** one piece of the first work. Returns false when there is nothing left */
   piece() {
-    const w = this.list[0]; if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next() : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
-    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > w.top) w.top = ms; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n]); w.ok(r.value); this.tell?.(w); } return true;
+    const w = this.list.find(w => !w.wait); if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next() : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
+    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > w.top) w.top = ms; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = () => { w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(); }); } return true;
   }
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
-    while (this.list.length && !this.held) { const end = performance.now() + this.slice; while (!this.held && this.piece() && performance.now() < end); if (!this.now) await breath(); else await null; }
+    while (this.list.length && !this.held) { const end = performance.now() + this.slice; let more; do more = this.piece(); while (more && !this.held && (this.now || performance.now() < end)); if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.list.some(w => !w.wait)) ok(); }); else if (!this.now) await breath(); }
     this.going = false;
   }
 }
