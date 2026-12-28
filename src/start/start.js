@@ -57,9 +57,9 @@ function draw() {
 }
 
 // ---------- the thread: how far the world is ----------
-let share = 0, alive = 0, slow = false; const born = performance.now(), thread = () => `<i class="s-thr" role="progressbar" aria-label="${W.far}" aria-valuemin="0" aria-valuemax="100"><b></b><u></u></i>`;
-/** the code on its way is a third of it: nobody can say how far that is, so the pearl only goes slower and slower */
-function pull() { const t = one('.s-thr'), k = alive ? 0.34 + 0.66 * share : 0.3 * (1 - Math.exp((born - performance.now()) / 9000)); if (!t) return; t.children[0].style.transform = `scaleX(${k.toFixed(3)})`; t.children[1].style.transform = `translateX(${(k * 100).toFixed(1)}%)`; t.setAttribute('aria-valuenow', Math.round(k * 100)); }
+let share = 0, alive = 0, full = 0, slow = false; const born = performance.now(), thread = () => `<i class="s-thr" role="progressbar" aria-label="${W.far}" aria-valuemin="0" aria-valuemax="100"><b></b><u></u></i>`;
+/** the code on its way is a third of it: nobody can say how far that is, so the pearl only goes slower and slower. The first picture is the last seventh: how long the graphics card needs for it cannot be said either, and the page has no time for anything else, so the pearl goes on by itself (.last in start.css) */
+function pull() { const t = one('.s-thr'), last = !!full && !S.leaving, k = S.leaving ? 1 : alive ? 0.34 + 0.52 * share : 0.3 * (1 - Math.exp((born - performance.now()) / 9000)); if (!t) return; t.classList.toggle('last', last); if (last) t.style.setProperty('--d', `${Math.round(full - performance.now())}ms`); t.children[0].style.transform = `scaleX(${k.toFixed(3)})`; t.children[1].style.transform = `translateX(${(k * 100).toFixed(1)}%)`; t.setAttribute('aria-valuenow', Math.round(k * 100)); }
 
 // ---------- reading ----------
 let bubble = null, text = null, since = 0, over = null, heard;
@@ -86,7 +86,7 @@ function useful() { if (mode !== 'wait' || bye) return; const T = TIPS[S.door], 
 // ---------- doors ----------
 const hooks = []; let bye = null, painted = false, tries = 0;
 function open(id) {
-  if (S.door || bye || kind) return; S.door = id; S.chosen = performance.now(); const T = G.tale;
+  if (S.door || bye || kind) return; share = full = 0; /* what has been made so far was for another door */ S.door = id; S.chosen = performance.now(); const T = G.tale;
   if (id === 'voyage') recite(['dome', 'book', 'pearl'].map((n, i) => [{ fr: T.fr[i], en: T.en[i] }, n, i])); else if (id === 'express' && !act) recite(['pearl', 'page', 'twin'].slice(0, G.shots ? 3 : 1).map((n, i) => [G.xp[i], n, 2 - i])); /* without its picture, a block is better told by the living scene */ else { mode = 'place'; draw(); one('.lk').classList.add('in'); heard(); } hooks.forEach(f => f(id));
 }
 /** the first picture of a door is asked for as soon as a finger comes near it, and the one of the first door once the code of the game has arrived: the network has nothing else to do */
@@ -105,9 +105,9 @@ const S = window.__start = {
   here(n) { if (S.due > n) return false; stop = n; return true; },
   on(f) { hooks.push(f); if (S.door) f(S.door); },
   after(f) { if (S.gone) f(); else last.push(f); },
-  share(k) { alive = 1; share = Math.max(share, Math.min(1, k)); pull(); },
+  share(k) { alive = 1; share = Math.max(share, Math.min(1, k)); if (share === 1) full ||= performance.now(); pull(); },
   leave({ still = !!D.getElementById('title') } = {}) {
-    return bye ||= (async () => { share = alive = 1; pull(); S.leaving = true; ui.inert = false; if (keys || media('(hover:hover)')) ui.querySelector('#card :is([data-af],.nx,.foot .btn),#chap .btn,#dlg .go')?.focus({ preventScroll: true }); /* what the game has opened behind could not take it */ box.classList.toggle('still', still); box.classList.add('bye'); const x = D.activeElement?.closest?.('#boot [data-x]')?.dataset.x; await wait(calm ? 60 : 930); box.remove(); S.gone = true; last.splice(0).forEach(f => f()); if (x) D.querySelector(`#title [data-x=${x}]`)?.focus({ preventScroll: true }); })();
+    return bye ||= (async () => { S.leaving = true; pull(); ui.inert = false; if (keys || media('(hover:hover)')) ui.querySelector('#card :is([data-af],.nx,.foot .btn),#chap .btn,#dlg .go')?.focus({ preventScroll: true }); /* what the game has opened behind could not take it */ box.classList.toggle('still', still); box.classList.add('bye'); const x = D.activeElement?.closest?.('#boot [data-x]')?.dataset.x; await wait(calm ? 60 : 930); box.remove(); S.gone = true; last.splice(0).forEach(f => f()); if (x) D.querySelector(`#title [data-x=${x}]`)?.focus({ preventScroll: true }); })();
   },
   fail(k) { if (bye || kind) return; kind = has(W, k) ? k : 'code'; over = null; close(); if (k === 'lost') heard(); /* the game comes by itself if the card is given back */ mode = 'fail'; hello.classList.remove('out'); hello.inert = false; hello.append(cap); draw(); },
   run(f) { alive = 1; if (mode === 'doors') peek(one('[data-door]')); if (slow && mode === 'wait') patience(); if (slow && mode === 'place') draw(); /* the slow connection is behind us */ const start = () => { try { f(); } catch (e) { S.fail('crash'); throw e; } }; if (painted || S.gone || D.hidden) start(); else requestAnimationFrame(() => later(start, 0)); },
