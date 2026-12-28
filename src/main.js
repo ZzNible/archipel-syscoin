@@ -79,7 +79,7 @@ class App {
   /** the living picture takes the place of the first screen as soon as it is ready and all that had to be read has been read. door: null when nobody has chosen and nothing is missing any more: the title */
   async arrive(door) {
     const S = this.first, W = this.works, say = () => { if (S.lang && S.lang !== this.lang) this.setLang(S.lang); }; let then;
-    const set = async d => { if (d) await W.need(...this.needs(d)); say(); this.resize(); this.waiting = true; then = this.enter(d); await settle(this, null, true); W.closed = false; W.single = true; W.stir?.(); /* somebody still reads: the rest may begin behind */ if (d && !this.told) await S.told; say(); this.waiting = false; this.mist = undefined; /* what has been made meanwhile needs none */ this.run(); await this.pictures(2); };
+    const set = async d => { if (d) await W.need(...this.needs(d)); say(); this.resize(); this.waiting = true; then = this.enter(d); await settle(this, null, true); W.closed = false; W.single = true; W.stir?.(); /* somebody still reads: the rest may begin behind */ if (d && !this.told) await S.told; W.hold(); /* until the living picture is there it has the device for itself */ say(); this.waiting = false; this.mist = undefined; /* what has been made meanwhile needs none */ this.run(); await this.pictures(2); W.free(); };
     S.told.then(() => { this.told = true; }); await W.need('frame', 'ways'); try { await document.fonts.ready; } catch { /* old browser */ } this.listen(); await set(door); while (!door && S.door) await set(door = S.door); // touched at the last moment
     this.pace(); const gone = S.leave({ still: !door }); if (door === 'voyage') await gone; then?.(); await gone; this.renewed();
   }

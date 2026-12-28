@@ -68,11 +68,12 @@ function line() {
 async function recite(list) {
   hello.classList.add('out'); hello.inert = true; box.append(cap); mode = 'read';
   for (const [i, [t, n, k]] of list.entries()) { text = t; show(n, k); if (list[i + 1] && G.shots) later(() => shot(list[i + 1][1]), 300); line(); since = performance.now(); await new Promise(ok => { over = ok; }); over = null; S.read = i + 1; }
-  close(); mode = 'told'; heard(); later(() => { if (mode === 'told' && !bye) { mode = 'wait'; patience(); } }, 350);
+  close(); mode = 'told'; heard(); later(() => { if (mode === 'told' && !bye) { mode = 'wait'; patience(); later(() => { if (mode === 'wait' && !bye) { tip = S.door === 'express' ? 'tipX' : media('(hover:hover)') ? 'tipK' : 'tipT'; patience(); } }, 3400); } }, 350);
 }
 const go = () => { if (over && performance.now() - since > 260) over(); };
-/** everything has been read and the world is not there yet: an honest word, and how far it is */
-function patience() { const t = slow && !alive ? W.slow : W.wait, h = `<p>${t}</p>${thread()}`; if (bubble) bubble.innerHTML = h; else rise('wait', h); say(t); pull(); }
+/** everything has been read and the world is not there yet: an honest word, and how far it is. A little later, something that will be of use */
+let tip = 'wait';
+function patience() { const t = W[slow && !alive ? 'slow' : tip], h = `<p>${t}</p>${thread()}`; if (bubble) bubble.innerHTML = h; else rise('wait', h); say(t); pull(); }
 
 // ---------- doors ----------
 const hooks = []; let bye = null, painted = false, tries = 0;
