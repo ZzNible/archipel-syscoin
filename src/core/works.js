@@ -56,7 +56,7 @@ export class Works {
   took = 0;
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
-    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; const tight = this.tight; let w; do { w = this.next; more = this.piece(w); } while (more && !this.held && (this.now || performance.now() < end && (!tight || this.mine.has(w.id)))); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) { await this.rest(); if (this.look?.()) await null; /* those who were waiting for it are back in the list */ } }
+    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; const tight = this.tight; let w; do { w = this.next; more = this.piece(w); } while (more && !this.held && (this.now || performance.now() < end && (!tight || this.mine?.has(w.id)))); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) { await this.rest(); if (this.look?.()) await null; /* those who were waiting for it are back in the list */ } }
     this.going = false;
   }
 }

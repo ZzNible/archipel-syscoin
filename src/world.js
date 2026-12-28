@@ -8,7 +8,6 @@ import { heightAt, STACKS, boat } from './world_height.js';
 import { bedding } from './world_bed.js';
 import { FINE, gridOf, groundMesh, vaultGeo, paintOf, stackGeo, boulders, mergeRocks } from './world_terrain.js';
 import { gridIf, gridding, grounding, vaulting } from './world_relief.js';
-import { drain } from './core/works.js';
 import { blow, setGrain } from './world_mat.js';
 import { furnishing } from './world_places.js';
 import { Forest } from './world_flora.js';
@@ -97,5 +96,3 @@ export function frameWorld(scene, quality, quarry = null) {
   };
   return W;
 }
-/** the whole archipelago at once */
-export function buildWorld(scene, quality) { const W = frameWorld(scene, quality); drain((function* () { yield* W.grain(); for (const k of ORDER) { yield* W.relief(k); yield* W.furnish(k); } yield* W.open(); yield* W.seabed(); yield* W.life(); yield* W.distance(); })()); return W; }
