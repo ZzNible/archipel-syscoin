@@ -143,8 +143,8 @@ class App {
     this.chain = new LightChain(this.scene); yield 'drops'; this.shardList = CX['SHARDS'] || []; this.ambient.setShards(this.shardList, this.progress.shards); this.ray = new Ray(this.scene); yield 'story'; this.story = new Story(this); const W = yield WONDERS; yield 'flight'; yield* new Flight(this).rigging(W); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); yield 'end';
     this.ui.applySettings(); /* the flight follows the settings from now on */ this.env.target = this.titleLight(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k]), true); this.refreshMarks(); this.ui.refresh(); guard(this, store); if (!this.robot) yield* calling(this, this.door === 'voyage' ? this.sky : this.scene); /* a new voyage begins close to the pearl: nothing else of all this shows there */
   }
-  /** what is there but does not show yet: the spray, the pages of the story, the passes of the lens that the first picture has not used */
-  *wings() { for (const o of [...this.scene.children]) if (o !== this.world.group) yield* settling(this, o); yield* lenses(this); }
+  /** what is there but does not show yet: the passes of the lens that the first picture has not used, the spray, the pages of the story */
+  *wings() { yield* lenses(this); for (const o of [...this.scene.children]) if (o !== this.world.group) yield* settling(this, o); }
   *far() { const m = yield* this.world.distance(); m.visible = false; yield* this.send(m); m.visible = true; }
   *open() { const g = this.world.sea; g.visible = this.robot; yield* this.world.open(); yield* this.send(g); yield* this.send(this.world.forest.group); g.visible = true; }
   /** the birds, the fish, the lamps: nobody misses them in the first picture, and all of them would be drawn there */
