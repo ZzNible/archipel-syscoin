@@ -2,12 +2,14 @@
 // old oak, iron and rope. Everything static of one place goes into one mesh; what the wind moves uses the matter of the leaves.
 import * as THREE from 'three';
 import { PAL, G as K, Builder, arch, sides, xf, villager, rng } from './core/kit.js';
-import { clamp, lerp, noise2, noise3 } from './core/noise.js';
+import { clamp, lerp, noise2, noise3, damp } from './core/noise.js';
 import { gridAt } from './world_shape.js';
 import { gridOf, FINE } from './world_terrain.js';
 import { ring, surround, gate, raw } from './core/masonry.js';
 import { Sprig, mergeGeometries } from './world_flora.js';
 import { leafMat, flowMat } from './world_mat.js';
+import { pelt } from './beast_coat.js';
+import { catGeo, catCoat } from './beast_forms.js';
 
 /** the shapes of the kit, with fewer sides on phones (never fewer than what gives the silhouette) */
 const sd = (n, m = 5) => n <= m ? n : Math.max(m, Math.round(n * [0.55, 0.75, 1][FINE.level]));
@@ -91,9 +93,9 @@ export class Site {
   }
   /** a garden lantern */
   lamp(x, z, h = 1.2, y = null) { const g = y ?? this.y(x, z); arch.lamp(this.b, x, g, z, h * 1.8); return this.light(x, g + h * 0.4 + 0.3, z, { size: 2.4, pool: 1.8, ground: g }); }
-  /** a sheep: three soft balls and four thin legs */
-  sheep(x, z, ry, s = 1, y = null) { const M = at(x, y ?? this.H(x, z), z, ry, s), S = this.s, p = (g, c, m) => S.add(g, c, M.clone().multiply(m)), ball = (r, d) => K.sph(r, sd(d, 8), sd(Math.round(d * 0.7), 6)); p(ball(0.34, 18).scale(1, 0.86, 1.28), (a, b, c, n) => C('#fdfaf4').multiplyScalar(0.90 + 0.10 * clamp(n.y + 0.4) + 0.05 * noise3(a * 7, b * 7, c * 7)), xf(0, 0.48, 0)); p(ball(0.15, 14).scale(0.82, 1, 1.15), '#8c8791', xf(0, 0.62, 0.46, 0.3)); p(ball(0.13, 12), '#fdfaf4', xf(0, 0.75, 0.40)); for (const a of [-1, 1]) for (const b of [-1, 1]) p(K.cyl(0.03, 0.026, 0.3, 8), '#8c8791', xf(a * 0.15, 0, b * 0.22)); return this; }
-  cat(x, y, z, ry, c = '#efc9a4', s = 1) { const M = at(x, y, z, ry, s), S = this.s, p = (g, k, m, f = 0) => S.add(g, k, M.clone().multiply(m), f), n = sd(18, 8); p(new THREE.LatheGeometry([[0, 0], [0.17, 0.01], [0.185, 0.08], [0.15, 0.24], [0.1, 0.38], [0.05, 0.44], [0, 0.45]].map(q => new THREE.Vector2(...q)), n), c, xf()); p(K.sph(0.13, n, 12).scale(1.06, 0.95, 1), c, xf(0, 0.48, 0.04)); p(K.tube([V(0, 0.05, -0.12), V(0.12, 0.1, -0.3), V(0.12, 0.36, -0.36), V(0.2, 0.5, -0.3)], 0.032, 18, 8), c, xf(), 1.4); p(K.sph(0.075, 10, 8).scale(1, 1.5, 0.6), '#fffaf2', xf(0, 0.27, 0.115)); for (const e of [-1, 1]) p(K.cone(0.045, 0.1, 8), c, xf(e * 0.078, 0.56, 0.04, 0, 0, -e * 0.2)); return this; }
+  /** a cat, seated: it keeps an eye on whoever sails by */
+  cat(x, y, z, ry, c = null, s = 1) { const mat = catCoat(), look = mat.userData.look, m = pelt(catGeo(this.level), mat, [at(x, y, z, ry, s)], { layers: [3, 6, 11], level: this.level, near: 7, name: 'chat' }), W = this.W, q = V(), p = this.world(x, y + 0.5 * s, z); this.land.add(m); W.lods.push({ x: p.x, z: p.z, r: 1, set: d => { m.visible = d < 170; } });
+    W.ups.push((dt, t, app) => { if (!m.visible) return; q.copy(app.player?.pos || app.camera.position).sub(p); const d = q.length(), w = Math.atan2(q.x, q.z) - ry - Math.atan2(m.matrixWorld.elements[8], m.matrixWorld.elements[10]), e = Math.atan2(Math.sin(w), Math.cos(w)), near = d < 60 && Math.abs(e) < 2.1; look.x = damp(look.x, near ? clamp(e, -1.15, 1.15) : Math.sin(t * 0.23) * 0.6, 2.2, dt); look.y = damp(look.y, near ? clamp(-Math.atan2(q.y, Math.hypot(q.x, q.z)), -0.45, 0.3) : 0.06, 2.2, dt); }); return this; }
 }
 
 // ---------- boats: one geometry each, drawn by instancing ----------
