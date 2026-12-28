@@ -8,7 +8,7 @@ export const drain = g => { if (!g || typeof g.next !== 'function') return g; fo
 /** the page may answer, draw and move here */
 const breath = (() => {
   let c = null, n = 0; const L = [], open = () => { c = new MessageChannel(); c.port1.onmessage = () => L.shift()?.(); return c; }; // opened with the first use only: an open channel would keep a tool of the command line alive
-  return () => globalThis.scheduler?.yield && ++n % 8 ? scheduler.yield() : typeof MessageChannel === 'function' && n % 8 ? new Promise(ok => { L.push(ok); (c || open()).port2.postMessage(0); }) : new Promise(ok => setTimeout(ok, 0));
+  return () => ++n % 8 === 0 || typeof MessageChannel !== 'function' ? new Promise(ok => setTimeout(ok, 0)) : globalThis.scheduler?.yield ? scheduler.yield() : new Promise(ok => { L.push(ok); (c || open()).port2.postMessage(0); });
 })();
 
 export class Works {

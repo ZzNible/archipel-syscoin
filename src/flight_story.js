@@ -73,10 +73,10 @@ export class Story {
   /** the third picture alone, for who has read the three sentences on the first screen */
   pearl(port) { const A = this.app; A.flight.cine.end(); A.mode = 'cut'; document.body.dataset.mode = 'cut'; this.scene(2, port); const P = A.player, to = A.world.isles[A.gaze].pos; for (let i = 0; i < 30; i++) P.hover(0.1, A.time + i * 0.1, to); /* the pearl is already up, the boat at rest */ }
   /** the pearl goes back to the bow and the camera behind the boat */
-  async away() { const A = this.app; A._line = null; this.scene(-1); A.audio.play('drop'); await new Promise(r => setTimeout(r, A.test || A.reduced ? 0 : 900)); }
+  async away() { const A = this.app; A._line = null; this.scene(-1); A.audio.play('drop'); await new Promise(r => setTimeout(r, A.test || A.reduced ? 0 : 1400)); }
   /** 0: the dome far away, and the comet above it. 1: the book, and its copies as far as one can see. 2: our payment. -1: back behind the boat */
   scene(i, port) {
-    const A = this.app, P = A.player, F = A.flight, tall = innerHeight > innerWidth; if (i === this.shot) return; this.shot = i; this.t = 0; P.g.pay.state.rise = i === 2 ? 1 : 0; P.g.visible = i !== 0 || !tall; /* on a phone held upright the boat would stand in front of the dome */ A.gaze = i ? A.nextKey() : 'observatoire'; if (i < 0) return F.cine.from(1.7);
+    const A = this.app, P = A.player, F = A.flight, tall = innerHeight > innerWidth; if (i === this.shot) return; this.shot = i; this.t = 0; P.g.pay.state.rise = i === 2 ? 1 : 0; P.g.visible = i !== 0 || !tall; /* on a phone held upright the boat would stand in front of the dome */ A.gaze = i ? A.nextKey() : 'observatoire'; if (i < 0) return F.cine.swing(2.4); /* round the boat, never through its sail */
     if (i === 0) { F.cine.end(); A.mode = 'cut'; document.body.dataset.mode = 'cut'; P.place(V3(FRONT[0], 12, FRONT[1]), Math.atan2(-FRONT[0], -FRONT[1])); }
     if (i === 1) { this.books?.free(); this.books = new Books(A, tall); this.look(1); this.books.stand(this.e, this.d, tall ? 39 : 44); A.scene.add(this.books); } else if (this.books) { this.books.free(); this.books = null; }
     if (i === 2 && port) P.place(port.p, port.yaw);
