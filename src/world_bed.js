@@ -11,18 +11,18 @@ const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
 export const toHalf = v => { f32[0] = v; const f = u32[0], s = f >>> 16 & 0x8000, e = (f >>> 23 & 255) - 127, m = f & 0x7fffff; return e < -27 ? s : e < -14 ? s | (0x400 >> -e - 14) + (m >> -e - 1) : e > 15 ? s | 0x7c00 : s | (e + 15 << 10) + (m >> 13); };
 const ofHalf = u => { const e = u >> 10 & 31, m = u & 1023; return (u & 0x8000 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + m / 1024) : 2 ** -24 * m); };
 
-/** stacks: the rocks and the feet of arches that stand in the water (STACKS in world_height.js). Returns { h: height of the ground at each point, map: for the shader, height and distance to the shore in metres, negative on land, N, ext } */
-export function* bedding(stacks) {
-  const { N, ext } = BED, D = new Float32Array(N * N).fill(-10), px = v => clamp(Math.round((v / (2 * ext) + 0.5) * N), 0, N), at = i => (i / N - 0.5) * 2 * ext;
+/** stacks: the rocks and the feet of arches that stand in the water (STACKS in world_height.js); without: names of the islets that do not stand yet, where the sea is still deep. Returns { h: height of the ground at each point, map: for the shader, height and distance to the shore in metres, negative on land, N, ext } */
+export function* bedding(stacks, without = []) {
+  const { N, ext } = BED, D = new Float32Array(N * N).fill(-10), px = v => clamp(Math.round((v / (2 * ext) + 0.5) * N), 0, N), at = i => (i / N - 0.5) * 2 * ext, lands = LANDS.filter(l => !without.includes(l.k));
   // round each land the bed goes on beyond its grid and sinks slowly, at a pace that changes along the coast: the shallows end like water, not like a plate
   const shore = function* (cx, cz, r, soft) {
-    const R = r + soft, A = 512, L = LANDS.filter(l => Math.hypot(l.x - cx, l.z - cz) < Math.sqrt(l.q) + r + 1), S = stacks.filter(s => Math.hypot(s.x - cx, s.z - cz) < (s.out ? s.r + 5 : s.r * 1.6) + r + 1), rim = Float32Array.from({ length: A }, (_, k) => { const a = k / A * Math.PI * 2; return Math.min(-0.9, among(LANDS, stacks, cx + Math.cos(a) * r, cz + Math.sin(a) * r)); }), i0 = px(cx - R), i1 = px(cx + R), j1 = px(cz + R);
+    const R = r + soft, A = 512, L = lands.filter(l => Math.hypot(l.x - cx, l.z - cz) < Math.sqrt(l.q) + r + 1), S = stacks.filter(s => Math.hypot(s.x - cx, s.z - cz) < (s.out ? s.r + 5 : s.r * 1.6) + r + 1), rim = Float32Array.from({ length: A }, (_, k) => { const a = k / A * Math.PI * 2; return Math.min(-0.9, among(lands, stacks, cx + Math.cos(a) * r, cz + Math.sin(a) * r)); }), i0 = px(cx - R), i1 = px(cx + R), j1 = px(cz + R);
     const row = j => { for (let i = i0; i < i1; i++) { const x = at(i), z = at(j), d = Math.hypot(x - cx, z - cz), o = j * N + i; if (d >= R || d >= r && D[o] > -1) continue;
       const h = d < r ? Math.min(6, among(L, S, x, z)) : rim[Math.round((Math.atan2(z - cz, x - cx) / Math.PI / 2 + 1) * A) % A]; if (h > -0.6 || d < r - soft * 0.85) { D[o] = Math.max(D[o], h); continue; }
       const m = clamp(0.5 + 0.9 * fbm(x * 0.021 + 7, z * 0.021 - 3, 3)), from = r - soft * 0.85 * (1 - m), to = r + soft * (0.25 + 0.75 * m); D[o] = Math.max(D[o], lerp(h, -10, smooth(from, to, d) * Math.max(smooth(-0.6, -2.2, h), smooth(r - 3, r, d)))); } };
     for (let j = px(cz - R); j < j1; j++) { row(j); if (j % 14 === 13) yield 'bed'; }
   };
-  for (const k in ISLES) yield* shore(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.4, 34); for (const k in ISLET_POS) yield* shore(ISLET_POS[k][0], ISLET_POS[k][1], gridOf(k).ext * 0.985, 20); for (const s of stacks) yield* shore(s.x, s.z, s.r * 1.55, 5);
+  for (const k in ISLES) yield* shore(ISLES[k].p[0], ISLES[k].p[1], ISLES[k].r * 1.4, 34); for (const k in ISLET_POS) if (!without.includes(k)) yield* shore(ISLET_POS[k][0], ISLET_POS[k][1], gridOf(k).ext * 0.985, 20); for (const s of stacks) yield* shore(s.x, s.z, s.r * 1.55, 5);
   // open sea all around: the last row goes on for ever
   yield 'bed'; const n = N * N, h = D, deep = -10; for (let o = 0; o < n; o++) if (h[o] !== deep) { const i = o % N, j = o / N | 0; h[o] = ofHalf(toHalf(lerp(-10, h[o], smooth(0, 16, Math.min(i, j, N - 1 - i, N - 1 - j))))); }
   // hollows of the land that are lower than the sea but not linked to it stay dry: they are marked 60, and the water sinks there

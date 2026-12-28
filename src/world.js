@@ -11,7 +11,7 @@ import { gridIf, gridding, grounding, vaulting } from './world_relief.js';
 import { blow, setGrain } from './world_mat.js';
 import { furnishing } from './world_places.js';
 import { Forest } from './world_flora.js';
-import { buildingWonders, guests, SPOTS, COURSE_GATES, PLACES, WONDERS, UPDRAFTS } from './world_wonders.js';
+import { buildingWonders, buildingIslet, guests, SPOTS, COURSE_GATES, PLACES, WONDERS, UPDRAFTS } from './world_wonders.js';
 import { awaken } from './world_life.js';
 import { Far } from './core/far.js';
 import { farRanges } from './world_far.js';
@@ -39,7 +39,7 @@ export const landsOf = (level, first = []) => [...new Set([...first, ...ORDER, .
 /**
  * The archipelago before anything stands on it: eight empty places in the open sea. The rest is made by works (core/works.js), in the order in which the player needs it:
  *   grain(): the noise that all materials share ; heights(): how high the ground is everywhere, for the boat, the roads of light and the map ; relief(k): the ground of an island and the shallows round it ; furnish(k): what stands and grows on it ; far(): the mountains of the horizon ;
- *   open(): the rocks, the islets and the wonders between the islands ; seabed(): the shallows and the shores, for the rocks that stand so far ; life(): lamps, smoke, boats, animals, people, for all that stands so far.
+ *   cove(): the small islet that the first flight passes over ; open(): the rocks, the other islets and the wonders between the islands ; seabed(): the shallows and the shores, for the rocks and the islets that stand so far ; life(): lamps, smoke, boats, animals, people, for all that stands so far.
  * After each of them the world is whole again and can be shown.
  */
 export function frameWorld(scene, quality, quarry = null) {
@@ -50,8 +50,8 @@ export function frameWorld(scene, quality, quarry = null) {
     W.isles[k] = { key: k, spec: I, group: g, land, stage, landmark: {}, pos: new THREE.Vector3(I.p[0], plazaY(k), I.p[1]), /** height of the terrain in stage coordinates (0 = plaza) */ ground: (x, z) => gridAt(gridOf(k), x, z) - plazaY(k) };
   }
   W.group.updateMatrixWorld(true);
-  /** the bed of the sea, for all the lands and for the rocks that stand in the water so far. What it was made of is given to whenDeep */
-  W.seabed = function* () { const far = quarry && (yield quarry.bed(STACKS)), bed = far || (yield* bedding(STACKS)); yield 'sea'; W.bed = bed; W.whenDeep?.(bed); };
+  /** the bed of the sea, for the islands, and for the rocks and the islets that stand in the water so far. It is given to whenDeep, now or when the caller says so (later): then a function comes back */
+  const stands = new Set(); let asked = 0, laid = 0; W.seabed = function* (later) { const turn = ++asked, without = Object.keys(ISLET_POS).filter(k => !stands.has(k)), far = quarry && (yield quarry.bed(STACKS, without)), bed = far || (yield* bedding(STACKS, without)), lay = () => { if (turn < laid) return; /* one that knows more lies there already */ laid = turn; W.bed = bed; W.whenDeep?.(bed); }; yield 'sea'; if (later) return lay; lay(); };
   // where the feet of the arches stand in the water, the sea draws its foam and the boat finds a floor
   const feet = function* (root) { root.updateMatrixWorld(true); const all = [], v1 = new THREE.Vector3(), v2 = new THREE.Vector3(); root.traverse(m => { if (m.isMesh && m.name === 'arch') all.push(m); });
    for (const m of all) { yield 'feet';
@@ -73,9 +73,11 @@ export function frameWorld(scene, quality, quarry = null) {
     yield* feet(I.land); yield 'guests'; guests(k, W, level); yield* W.forest.growing(); W.fresh();
   };
   W.distance = function* () { const g = yield* farRanges(level); W.group.add(g); return g; };
-  // what stands in the open sea has a place of its own: it is shown when all of it is there
-  const sea = W.sea = new THREE.Group(); sea.name = 'sea'; W.group.add(sea); const at = new Proxy(W, { get: (t, k) => k === 'group' ? sea : t[k] });
-  W.open = function* () { yield* seaRocks(at, detail); const rocks = sea.children.length; yield* buildingWonders(at, level); for (const o of sea.children.slice(rocks)) { yield* measure(o); yield 'watch'; W.far.watch(o, Object.defineProperties({ r: 18 }, { x: { get: () => o.position.x }, z: { get: () => o.position.z } })); yield* feet(o); } yield* W.forest.growing(); W.fresh(); };
+  // what stands in the open sea has places of its own: each one is shown when all of it is there
+  const place = () => { const g = new THREE.Group(); g.name = 'sea'; W.group.add(g); return g; }, at = g => new Proxy(W, { get: (t, k) => k === 'group' ? g : t[k] }), tend = function* (L) { for (const o of L) { yield* measure(o); yield 'watch'; W.far.watch(o, Object.defineProperties({ r: 18 }, { x: { get: () => o.position.x }, z: { get: () => o.position.z } })); yield* feet(o); } yield* W.forest.growing(); W.fresh(); };
+  W.sea = place(); W.open = function* () { const S = W.sea; yield* seaRocks(at(S), detail); const rocks = S.children.length; yield* buildingWonders(at(S), level, stands); yield* tend(S.children.slice(rocks)); for (const k in ISLET_POS) stands.add(k); };
+  /** never together with open(): it comes before, or not at all */
+  W.cove = function* () { const S = W.skerry = place(); S.visible = false; yield* buildingIslet(at(S), level, 'tiny'); yield* tend([...S.children]); stands.add('tiny'); };
   // who lives in the water and on the beaches of the lands that are there
   const seas = function* () { const fish = [], crabs = [], RR = rng(7); for (const k of ORDER) { if (!gridIf(k)) continue; yield 'fish'; const I = ISLES[k]; let n = 0; for (let i = 0; i < 90 && n < (I.r > 60 ? 5 : 3); i++) { const a = RR() * 6.28, r = I.r * (0.95 + RR() * 0.4), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r; if (heightAt(x, z) > -2.2 || heightAt(x, z) < -8 || [0, 1, 2, 3].some(q => heightAt(x + Math.cos(q * 1.57) * 5, z + Math.sin(q * 1.57) * 5) > -0.7)) continue; fish.push([x, z, 5, [4, 6, 9][level], 0.16, 0.75 + RR() * 0.5, '#2b6076']); n++; } n = 0; for (let i = 0; i < 160 && n < 4; i++) { const a = RR() * 6.28, r = I.r * (0.8 + RR() * 0.35), x = I.p[0] + Math.cos(a) * r, z = I.p[1] + Math.sin(a) * r, h = heightAt(x, z); if (h < 0.35 || h > 1.1) continue; const g = Math.atan2(heightAt(x, z + 1) - heightAt(x, z - 1), heightAt(x + 1, z) - heightAt(x - 1, z)); crabs.push({ x, z, a: g + 1.57, h: heightAt }); n++; } }
     for (const k in ISLET_POS) fish.push([ISLET_POS[k][0], ISLET_POS[k][1], 21, 10, 0.16, 0.8, '#2b6076']); return { fish: fish.concat(W.fish), crabs }; };

@@ -154,9 +154,9 @@ function* chimneys(W, level) {
   yield 'chimneys'; geo.push(boulders([[11, 0, -6, 1.5, 1], [2, 0, 11, 1.2, 3]]), scatter(F)); stone(g, mergeRocks(geo), W, 'arch', rockMat({ ...PAINT.needle, rock: ['#e4c8a2', '#c39676'], moss: 0.08, bed: 1.5 }, level, { streak: '#eadfc4', wash: 0.55, lichen: 0.25, tide: 2.2 }));
 }
 
-/** lands: name -> its Site, ground already there */
-export function* buildingLands(W, level, lands) {
-  yield* winter(W, level, lands.winter); yield* tiny(W, level, lands.tiny); yield* needle(W, level, lands.needle); yield* temple(W, level, lands.temple); yield* cairn(W, level, lands.cairn);
+/** what stands on these islets. lands: name -> its Site, ground already there */
+export function* islets(W, level, lands) { for (const [k, make] of Object.entries({ winter, tiny, needle, temple, cairn })) if (lands[k]) yield* make(W, level, lands[k]); }
+export function* buildingLands(W, level) {
   yield* islet(W, level); yield* gate(W, level); yield* chimneys(W, level);
 }
 

@@ -7,7 +7,7 @@ import { groundMesh, vaultGeo } from './world_terrain.js';
 import { Site, CABLE } from './world_build.js';
 import { V, P, here, setIn, rockMesh, open } from './wonders_kit.js';
 import { buildingBeasts, carp } from './wonders_beasts.js';
-import { buildingLands, fall } from './wonders_lands.js';
+import { islets, buildingLands, fall } from './wonders_lands.js';
 
 const st3 = (k, x, y, z) => { const [X, Z] = toWorld(k, x, z); return V(X, y, Z); };
 /** a wonder: `pos()` gives its place now, or null when it is away; `radius` in metres; `name` and `text` in both languages; `isle` when it belongs to one */
@@ -68,10 +68,13 @@ export const COURSE_GATES = { ...Object.fromEntries(Object.keys(RACE).map(k => [
 
 /** the wonders that live on an island: they come with it */
 export const guests = (k, W, level) => { if (k === 'pali') carp(W, level); else if (k === 'genesis') fall(W); else if (k === 'phares') { const s = W.isles.phares.site, c = s.wonder.cat; here.cat = s.world(c[0], c[1], c[2]); } };
-/** those of the open sea and of the islets: they lean on no island */
-export function* buildingWonders(W, level) { open(W); const lands = {};
-  for (const k in ISLET_POS) { const g = setIn(W, k, ISLET_POS[k][0], 0, ISLET_POS[k][1]), ground = groundMesh(k, { detail: level ? 1 : 0 }, yield* W.numbers(k)); g.add(ground); W.far.pair(ground, ground.userData.lod[1]); const v = vaultGeo(k, W.vaults[k]); if (v) rockMesh(g, v, k, W, 'vault'); lands[k] = new Site(k, g, W, level); W.lods.push({ x: g.position.x, z: g.position.z, r: 18, set: d => { const q = ground.userData.lod[d < [10, 50, 90][W.now] ? 0 : 1]; if (ground.geometry !== q) ground.geometry = q; } }); }
-  yield* buildingLands(W, level, lands); yield* buildingBeasts(W, level);
+/** the ground of an islet */
+const raising = function* (W, level, k) { const g = setIn(W, k, ISLET_POS[k][0], 0, ISLET_POS[k][1]), ground = groundMesh(k, { detail: level ? 1 : 0 }, yield* W.numbers(k)); g.add(ground); W.far.pair(ground, ground.userData.lod[1]); const v = vaultGeo(k, W.vaults[k]); if (v) rockMesh(g, v, k, W, 'vault'); W.lods.push({ x: g.position.x, z: g.position.z, r: 18, set: d => { const q = ground.userData.lod[d < [10, 50, 90][W.now] ? 0 : 1]; if (ground.geometry !== q) ground.geometry = q; } }); return new Site(k, g, W, level); };
+/** one islet alone, with what stands on it: the first flight passes over the smallest one */
+export function* buildingIslet(W, level, k) { open(W); yield* islets(W, level, { [k]: yield* raising(W, level, k) }); }
+/** those of the open sea and of the islets: they lean on no island. there: the islets that stand already */
+export function* buildingWonders(W, level, there = new Set()) { open(W); const lands = {}; for (const k in ISLET_POS) if (!there.has(k)) lands[k] = yield* raising(W, level, k);
+  yield* islets(W, level, lands); yield* buildingLands(W, level); yield* buildingBeasts(W, level);
   // the rope of the balloon
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(26 * 3), 3)); const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: CABLE })); m.frustumCulled = false; W.group.add(m); const an = V(ISLET_POS.tiny[0] + 4.2, 0.9, ISLET_POS.tiny[1] - 1); W.ups.push(() => { const b = W.balloon?.at; if (!b) return; here.balloon = V(b[0], b[1] + 5, b[2]); const p = g.attributes.position; for (let i = 0; i < 26; i++) { const k = i / 25; p.setXYZ(i, lerp(an.x, b[0], k), lerp(an.y, b[1], k) - Math.sin(Math.PI * k) * 2.2, lerp(an.z, b[2], k)); } p.needsUpdate = true; }); }
 }

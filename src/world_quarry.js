@@ -25,8 +25,8 @@ export class Quarry {
   first(k) { for (const w of this.team) if (w.mine.includes(k)) w.postMessage({ first: k }); }
   /** { R, V }: the numbers of a ground and of the roof of its cave; null: to be made here */
   relief(k) { return this.all.get(k)?.made ?? null; }
-  /** the bed of the sea with these rocks in it, see world_bed.js. To be asked once heights() is kept; null: to be made here */
-  bed(stacks) { return this.team.length ? new Promise(ok => { this.beds.push(ok); this.team[0].postMessage({ bed: stacks.map(s => ({ x: s.x, z: s.z, r: s.r, h: s.h, out: s.out })) }); }) : null; }
+  /** the bed of the sea with these rocks in it and without some islets, see world_bed.js. To be asked once heights() is kept; null: to be made here */
+  bed(stacks, without) { return this.team.length ? new Promise(ok => { this.beds.push(ok); this.team[0].postMessage({ bed: stacks.map(s => ({ x: s.x, z: s.z, r: s.r, h: s.h, out: s.out })), without }); }) : null; }
   /** nothing more will be asked */
   close() { this.stop(); }
   /** true once the height of the ground is known everywhere, false when it has to be measured here */
