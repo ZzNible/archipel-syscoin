@@ -79,3 +79,11 @@ export function rack(at, r, { back = 1.7, out = 0.45, low = 0.02 } = {}) {
   for (const [i, e] of [[0, -1], [n, 1]]) { const h = hub(i), X = x => h[0] + e * x, foot = low; bar([h, [X(out * 0.16), h[1] * 0.72, h[2] - back * 0.32], [X(out * 0.50), h[1] * 0.36, h[2] - back * 0.72], [X(out * 0.92), foot + 0.10, h[2] - back], [X(out + 0.10), foot + 0.025, h[2] - back], [X(out + 0.21), foot + 0.05, h[2] - back], [X(out + 0.21), foot + 0.13, h[2] - back], [X(out + 0.13), foot + 0.13, h[2] - back]], u * 1.15, 26); }
   return b.build();
 }
+
+/** the two legs of a standing panel of the garden: dark posts let into a foot across, a brass shoe under the panel. The panel is w wide, its lower edge at y = 0, the ground h lower */
+export function legs(w, h) {
+  const b = new Builder(31), q = fine(), oak = raw('#4a382b'), old = raw('#5d4837'); for (const e of [-1, 1]) { const x = e * w * 0.33;
+    b.add(G.rbox(0.135, h + 0.10, 0.115, 0.022, q + 1), oak, xf(x, -h / 2 + 0.01, -0.01), 'wood'); b.add(G.rbox(0.165, 0.055, 0.145, 0.012, q + 1), raw('#a07c47'), xf(x, -0.055, -0.01), 'brass');
+    b.add(sweep([[x, -h + 0.055, -0.60], [x, -h + 0.075, -0.42], [x, -h + 0.13, -0.12], [x, -h + 0.13, 0.12], [x, -h + 0.075, 0.42], [x, -h + 0.055, 0.60]], [0.060, 0.072, 0.095, 0.095, 0.072, 0.060], { sides: [6, 8, 12][q], steps: [8, 14, 20][q] }), old, null, 'wood'); }
+  return b.build();
+}
