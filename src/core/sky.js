@@ -25,7 +25,7 @@ const DOME = steps => /* glsl */`${SKY_GLSL}
       vec3 d = normalize(vD), c = skyBase(d); float px = length(fwidth(d))*0.6, calm = smoothstep(0.0, 0.30, uCalm.w); float up = smoothstep(-0.015, 0.02, d.y);
       // sun: white heart, amber rim, a little flattened near the horizon
       vec3 ds = d - uSunDir; ds.y *= 1.0 + 0.16*smoothstep(0.12, 0.0, uSunDir.y); float sr = length(ds)/0.0405;
-      if (sr < 1.1) c = mix(c, mix(vec3(1.0,0.90,0.70), uSunCol, smoothstep(0.35,1.0,sr)*0.75) * uHot * (1.0-0.55*uStorm), smoothstep(1.03, 0.94, sr) * up * (1.0-uNight));
+      if (sr < 1.1 && uHot > 0.0) c = mix(c, mix(vec3(1.0,0.90,0.70), uSunCol, smoothstep(0.35,1.0,sr)*0.75) * uHot * (1.0-0.55*uStorm), smoothstep(1.03, 0.94, sr) * up * (1.0-uNight));
       if (d.y > 0.0) {
         float night = smoothstep(0.42, 1.0, uNight) * (1.0-uStorm);
         if (night > 0.0) {
@@ -111,9 +111,10 @@ export function makeSky() {
   const S = { t: 0, on: 0, next: 5 }, Rn = () => Math.random(); let last = -1, q = null;
   /** a shooting star; dir = where it appears (optional) */
   g.shoot = dir => { const az = Rn() * 6.283, el = 0.45 + Rn() * 0.45, A = dir ? dir.clone().normalize() : new THREE.Vector3(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)), s = Rn() < 0.5 ? -1 : 1, side = new THREE.Vector3(-A.z, 0, A.x).normalize(), B = A.clone().addScaledVector(side, s * (0.28 + Rn() * 0.22)); B.y -= 0.16 + Rn() * 0.12; B.normalize(); du.uShootA.value.set(A.x, A.y, A.z, 0); du.uShootB.value.set(B.x, B.y, B.z, 0); S.on = 1; S.t = 0; S.dur = 0.75 + Rn() * 0.5; };
-  dome.onBeforeRender = () => {
+  let hot = 7; dome.onBeforeRender = (_, scene, cam) => {
+    du.uHot.value = cam.name === 'mirror' ? 0 : hot; // on the water the sun is a broken road (sea.js), never a second round sun
     const t = uniforms.uTime.value; if (t === last) return; const dt = clamp(t - last, 0, 0.1); last = t;
-    const c = current(); if (c !== q) { q = c; sg.setDrawRange(0, c.stars); du.uHot.value = c.post ? 7 : 2.6; const f = DOME(c.aurora); if (dome.material.fragmentShader !== f) { dome.material.fragmentShader = f; dome.material.needsUpdate = true; } }
+    const c = current(); if (c !== q) { q = c; sg.setDrawRange(0, c.stars); hot = c.post ? 7 : 2.6; const f = DOME(c.aurora); if (dome.material.fragmentShader !== f) { dome.material.fragmentShader = f; dome.material.needsUpdate = true; } }
     if (S.on) { S.t += dt / S.dur; du.uShootA.value.w = clamp(S.t); du.uShootB.value.w = clamp((1.15 - S.t) * 5) * clamp(S.t * 9) * clamp(uniforms.uNight.value * 1.6 - 0.4); if (S.t > 1.2) { S.on = 0; du.uShootB.value.w = 0; S.next = 5 + Rn() * 11; } }
     else if (uniforms.uNight.value > 0.6 && uniforms.uStorm.value < 0.3 && (S.next -= dt) < 0) g.shoot();
   };
