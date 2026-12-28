@@ -1,5 +1,8 @@
 // What only the last island needs: the four tools of the journey, the place of the violet twin, the knots of light that count the blocks, the lock in the door of the dome.
-import { THREE, glow } from '../core/kit.js';
+import { THREE, glow, G, Builder, xf } from '../core/kit.js';
+import { raw } from '../core/masonry.js';
+import { sweep } from '../core/sculpt.js';
+import { piece, together, turn, tool, plainly } from '../core/stage_craft.js';
 import { uniforms } from '../core/env.js';
 import { Lock } from '../core/stage.js';
 import { once, lit, C, GLASS, MINT } from '../core/stage_base.js';
@@ -16,6 +19,24 @@ export function tools(S, u) {
     lock: hold('lock', S.add(new Lock(u / 1.80)), (l, q) => { l.position.set(0, 0, 0); l.set(1).clip(1.25); l.ring.scale.y *= 2.6; q.rotation.x = 0.62; }),
   };
 }
+/** The oak bench on which the four tools wait: two thick planks, splayed legs held by a beam and its wedges. Each tool has its own rest: a forged fork, a hook, a small plinth.
+ * list: the tools in their order, at their places ; top: height of the wood */
+export class Bench extends THREE.Group {
+  constructor(list, top) {
+    super(); const b = new Builder(31), x = list.map(t => t.position.x), u = list[0].u, a = Math.min(...x) - u * 0.78, z = Math.max(...x) + u * 0.78, m = (a + z) / 2, L = z - a, D = u * 0.98, oak = k => raw('#7d5a3a', k), S = [];
+    for (const [i, d] of [-1, 1].entries()) b.add(G.rbox(L - 0.03 * i, 0.085, D / 2 - 0.007, 0.018, 2), oak(0.92 + 0.16 * i), xf(m + 0.01 * i, top - 0.0425, d * D / 4), 'wood');
+    const q = L / 2 - u * 0.62, h = top - 0.085; for (const s of [-1, 1]) { const w = m + s * q; b.add(G.rbox(0.10, 0.075, D * 0.92, 0.014, 2), oak(0.72), xf(w, h - 0.0375, 0), 'wood'); for (const d of [-1, 1]) b.add(G.rbox(0.085, h * 1.02, 0.095, 0.014, 2), oak(0.80), xf(w, h / 2 - 0.02, d * (D * 0.30 + 0.05), d * -0.17), 'wood'); b.add(G.rbox(0.05, 0.12, 0.030, 0.008, 1), oak(1.15), xf(w + s * 0.075, h * 0.42, 0, 0, 0, s * 0.08), 'wood'); } b.add(G.rbox(q * 2 + 0.26, 0.075, 0.045, 0.012, 2), oak(0.86), xf(m, h * 0.42, 0), 'wood');
+    for (const t of list) { const { x: X, y: Y } = t.position, up = Y - top;
+      if (t.name === 'twin') b.add(G.rbox(u * 0.92, up - u * 0.40, u * 0.86, 0.012, 2), raw('#3d2c20'), xf(X, top + (up - u * 0.40) / 2, 0), 'wood');
+      else if (t.name === 'lock') S.push(hook(u, up).translate(X, top, 0));
+      else { const e = t.name === 'key' ? up + 0.01 * u : up + 0.03 * u, B = -0.115 * u; S.push(piece(turn([[0.17 * u, 0], [0.17 * u, 0.014], [0.12 * u, 0.026], [0.03 * u, 0.034], [0.018 * u, 0.06 * u], [0.014 * u, e - 0.09 * u]], { r: 0.006, n: plainly() ? 10 : 24 }).translate(0, 0, B), 'dark').translate(X, top, 0), piece(sweep([[-0.10 * u, 0.02 * u, B + 0.11 * u], [-0.085 * u, -0.03 * u, B + 0.03 * u], [0, -0.09 * u, B], [0.085 * u, -0.03 * u, B + 0.03 * u], [0.10 * u, 0.02 * u, B + 0.11 * u]], 0.016 * u, { sides: 7, steps: 18 }), 'dark').translate(X, top + e, 0)); } }
+    this.add(b.build(), this.rests = new THREE.Mesh(together(...S), tool())); this.rests.castShadow = this.rests.receiveShadow = true; this.traverse(o => { o.raycast = () => {}; });
+  }
+  dispose() { this.rests.geometry.dispose(); }
+}
+/** a slender iron stem with a hook: the lock hangs from it by the back of its band. up: height of the middle of the lock above the foot */
+const hook = (u, up) => { const B = -0.40 * u, h = up + 0.27 * u, f = turn([[0, 0], [0.20 * u, 0], [0.20 * u, 0.014], [0.14 * u, 0.028], [0.035 * u, 0.038], [0.024 * u, 0.09 * u], [0.018 * u, 0.10 * u]], { r: 0.006, n: plainly() ? 12 : 28 }).translate(0, 0, B); return together(piece(f, 'dark'), piece(sweep([[0, 0.02, B], [0, h * 0.5, B - 0.012 * u], [0, h - 0.10 * u, B - 0.075 * u], [0, h - 0.01 * u, B - 0.062 * u], [0, h + 0.010 * u, B - 0.004 * u], [0, h + 0.050 * u, B + 0.055 * u]], 0.0175 * u, { sides: 7, steps: 30 }), 'dark')); };
+export class Post extends THREE.Mesh { constructor(u, up) { super(hook(u, up), tool()); this.castShadow = this.receiveShadow = true; this.raycast = () => {}; } dispose() { this.geometry.dispose(); } }
 /** length of the handle of a hammer, 1 = as in the Forge */
 export function stub(h, k) { const [, , , oak, cap] = h.arm.children; oak.scale.x = k; cap.position.x = -2.08 * (1 - k); return h; }
 
