@@ -3,6 +3,7 @@ import { stage } from '../core/stage.js';
 import { once } from '../core/stage_base.js';
 import { THREE, glow } from '../core/kit.js';
 
+import { sparks } from './shatter.js';
 import { workbench, mooring } from './props.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), go = p => { p.catch(() => {}); };
@@ -29,11 +30,11 @@ export async function mine(ctx, xp) {
   await ctx.say('a2b'); await sent;
 
   // the strike. On a wide screen the picture comes down a little: the hammer hangs below the words, never behind them
-  if (!ctx.portrait) view(flat ? 1.15 : 0.75).look({ dur: 0.9, pitch: 0.10 });
+  (ctx.portrait ? S.board({ at: [0, 4.15, 0.6], tall: 64 }) : view(flat ? 1.15 : 0.75)).look({ dur: 0.9, pitch: 0.10 });
   const ham = S.hammer({ size: 0.95 }), top = theirs.position.clone().add(V(0, 0.83, 0)); ham.rotation.y = Math.PI; const at = top.clone().add(V(0.05, 0.94, 0)); ham.position.copy(at).y += 2.4; ctx.sfx('whoosh', { d: 0.4 }); go(ctx.tween(0.55, k => { ham.position.copy(at).y += 2.4 * (1 - k); }, 'out')); await ctx.wait(0.35);
   const off = xp.helped(ctx); await S.strike(theirs, { key: 'o1', miss: 'miss', r: 1.42, delay: 3.4, onMiss: () => go(ham.strike(top, null, { soft: true })) }); off(); ctx.ui.unsay?.(); xp.buzz(18);
   let done; ham.rest = null; await ham.strike(top, () => {
-    ctx.sfx('hammer'); if (!calm) ctx.cam.shake(0.32); kiln.blow?.(1); go(ctx.tween(0.9, k => theirs.lit(0.75 * (1 - k)), 'out')); go(S.undial(0.5)); go(ring(ctx, S.g, top, 0.3, 2.6)); go(ring(ctx, S.g, b.position.clone().setZ(1.5), 0.8, 1.9, 0.24)); done = both();
+    ctx.sfx('hammer'); if (!calm) ctx.cam.shake(0.32); sparks(ctx, top, 1.5, 22); kiln.blow?.(1); go(ctx.tween(0.9, k => theirs.lit(0.75 * (1 - k)), 'out')); go(S.undial(0.5)); go(ring(ctx, S.g, top, 0.3, 2.6)); go(ring(ctx, S.g, b.position.clone().setZ(1.5), 0.8, 1.9, 0.24)); done = both();
   }, { back: false });
   /** one light, from the fingerprint to our block: the same computation is worth two */
   async function both() {
@@ -42,7 +43,7 @@ export async function mine(ctx, xp) {
     // both hooks close in the same instant, and the same light runs down the two chains
     ctx.sfx('ring', { pitch: 5 }); go(ctx.tween(1, k => b.lit(0.7 * (1 - k)), 'out')); go(ctx.wait(0.3).then(() => { ctx.sfx('lock'); return ctx.tween(1, k => { for (const q of [A.blocks[0], B.blocks[0]]) q.lit(0.6 * (1 - k)); }, 'out'); })); await Promise.all([A.hook(b, { slide: false, dur: 0.42 }), B.hook(theirs, { slide: false, dur: 0.42, sound: 'ring' })]);
   }
-  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 94], [54, 100])); ctx.glee(0.5); await done; go(S.leave(ham)); if (!ctx.portrait) lens.look({ dur: 1.0, pitch: 0.10 }); await ctx.wait(0.7); await ctx.say('a3'); S.unlabel();
+  await ctx.wait(0.12); xp.pop(ctx, 'mined', P([48, 94], [54, 100])); ctx.glee(0.5); await done; go(S.leave(ham)); lens.look({ dur: 1.0, pitch: 0.10 }); await ctx.wait(0.7); await ctx.say('a3'); S.unlabel();
 }
 /** one fine ring that opens from a point and is gone, always as thin on the screen, with a breath of light in its middle */
 export function ring(c, parent, at, r0, r1, wait = 0, { color = '#ffffff', core = 0.7, dur = 0.7, px = 1.6 } = {}) {
