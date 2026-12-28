@@ -225,7 +225,7 @@ class App {
     const t = this.time, P = this.player; let focus = P.pos;
     for (const k of ORDER) this.safe('landmark ' + k, () => this.world.isles[k].landmark.update?.(dt, t, this.level?.id === k));
     const F = this.flight; this.input.poll();
-    if (this.mode === 'title') { focus = F.cine.title(dt, t); this.post.focus?.(P.pos, { range: 34, blur: 0.6 }); }
+    if (this.mode === 'title') { focus = F.cine.title(dt, t); this.post.focus?.(P.pos, { range: 70, blur: 0.28 }); }
     else if (this.mode === 'cut') { if (this.express.shot && this.ui.$('#card[data-pause]')) dt = 0; if (!F.cine.step(dt, t)) P.hover(dt, t, this.world.isles[this.gaze || 'observatoire'].pos); const w = innerWidth, h = innerHeight; this.express.view(dt) || P.camera(this.camera, dt, h > w); this.story.view(this.camera, dt); if (F.cine.blend) F.cine.mix(dt); else { this._cs = clamp(this.ui.viewShift(), (this._cs || 0) - dt * 0.4, (this._cs || 0) + dt * 0.4); this.camera.setViewOffset(w, h, 0, this._cs * h, w, h); } }
     else if (this.mode === 'fly') { F.step(dt, t); if (this.mode === 'fly' && !this.game && !F.panel.yard) { if (!F.cine.run) this.checkLanding(); this.autoChip(); this.hailing(); } }
     else if (this.mode === 'play') { if (!this.ui.$('#card')) this.game?.m.update(dt, t, this.input.steer(dt)); }
