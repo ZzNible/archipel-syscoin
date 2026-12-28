@@ -88,7 +88,9 @@ void main(){
   #if TIER > 0
   float cl = texture2D(tNoise, ab.xz/(ab.y + 0.55)*0.20 + vec2(0.13, 0.31)).r, cu = smoothstep(0.47, 0.66, cl)*(1.0 - bev); mir += (uHor*0.5 + 0.35*day)*cu*(1.0 - 0.7*uNight); fz += 0.055*cu/(0.4 + 0.6*uDense);
   #endif
-  vec3 c = mix(body, mir, min(fz, 0.9)); float gs = max(dot(rf, uKeyDir), 0.0); c += sc*(pow(gs, 900.0)*5.0 + pow(gs, 60.0)*0.16)*mix(0.45, 1.0, day);
+  vec3 c = mix(body, mir, min(fz, 0.9)); float lid = smoothstep(0.90, 0.99, wn.y)*smoothstep(0.50, 0.86, -wv.y)*(1.0 - bev)*(1.0 - uDust); if (lid > 0.0) { // seen from above, the polished lid catches the light of the sky in two slanting strokes
+    float x = dot(vO.xz, vec2(0.86, -0.50)) + rf.x*0.55 + 0.06, a = 0.010 + fwidth(x), k = smoothstep(-a, a, x + 0.30)*smoothstep(a, -a, x - 0.02) + 0.55*smoothstep(-a, a, x - 0.08)*smoothstep(a, -a, x - 0.15); c = mix(c, skyBase(normalize(vec3(rf.x, 0.45, rf.z)))*0.55 + 0.42*day + 0.05, lid*(0.05 + 0.20*k)); }
+  float gs = max(dot(rf, uKeyDir), 0.0); c += sc*(pow(gs, 900.0)*5.0 + pow(gs, 60.0)*0.16)*mix(0.45, 1.0, day);
   // the ground bevel: frosted, it drinks the light and gives it back; two bright hairs where it meets the polish
   float dl = max(dot(wn, uKeyDir), 0.0), up = smoothstep(-0.55, 0.85, wn.y); float gr = texture2D(tNoise, (an.x > an.y ? vO.zy : vO.xz)*2.3 + vO.y).b; vec3 frost = (uC*0.40 + uA*0.40 + 0.04)*(sc*dl*0.98*mix(0.5, 1.0, day) + (0.05 + 0.46*up*up)*mix(vec3(0.62, 0.72, 0.95), vec3(0.92, 0.98, 1.06), day))*(0.80 + 0.40*gr) + uA*0.07; frost += sc*pow(max(dot(wn, normalize(uKeyDir - wv)), 0.0), 26.0)*0.55*day;
   float fw = fwidth(mx), band = smoothstep(0.955, 0.86, mx), hair = smoothstep(0.985, 0.955, mx)*(1.0 - band)/(1.0 + 9.0*fw), line = band; c = mix(c, mix(body*1.15, frost, 0.46), band); c += (uC*0.6 + 0.4)*hair*(0.10 + 1.5*dl + 0.40*up)*(0.6 + 0.8*gr);

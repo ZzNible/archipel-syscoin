@@ -63,7 +63,7 @@ const FINAL = luma => `${SAFE}${DEPTH}${IGN}${TONE_GLSL} varying vec2 vUv; unifo
     if (uOn.w > 0.01) { // rain, two curtains
       for (int i=0;i<2;i++) { float fi = float(i), sc = 34.0+fi*30.0; vec2 r = (vUv-0.5)*vec2(uAsp,1.0); r.x += r.y*(0.13+fi*0.03); vec2 g2 = vec2(r.x*sc, r.y*(2.4+fi)+uTime*(5.2-fi*0.9)+fract(sin(floor(r.x*sc)*12.9898+fi*7.0)*43758.5453)*9.0); float h2 = fract(sin(dot(floor(g2),vec2(41.3,289.1)))*24634.63), x2 = abs(fract(g2.x)-0.5), y2 = fract(g2.y); c += mix(vec3(0.42,0.52,0.70), vec3(0.8,0.9,1.0), uFlash)*step(0.70,h2)*smoothstep(0.055+fi*0.04,0.0,x2)*smoothstep(0.0,0.75,y2)*smoothstep(1.0,0.9,y2)*(0.30-0.12*fi)*uOn.w; } }
     vec3 glow = texture2D(tBloom,uv).rgb*uGlow; c += glow; if (uOn.z > 0.5) c += texture2D(tShaft,uv).rgb*uShaftC*(0.22+0.78*smoothstep(12.0,320.0,d)); // little air, little light, in front of what is near
-    c += ring*vec3(1.0,0.86,0.62)*0.30; c *= uExp*(1.0+ring*0.45);
+    if (ring > 0.001) c += ring*vec3(1.0,0.86,0.62)*(0.03 + 0.27*smoothstep(0.05, 0.55, dot(c, vec3(0.30,0.59,0.11)))); /* a wave of light on what is lit, never a ring of fog in the night */ c *= uExp*(1.0+ring*0.45);
     vec3 g = sqrt(sysTone(c)); g = sysGrade(g, uLo, uHi, uK, uSat);${luma ? '' : ' g = max(g+crisp, 0.0);'}
     vec2 v = vUv-0.5; float vg = smoothstep(0.10,0.78,dot(v,v)*1.35)*uVig; g *= mix(vec3(1.0), vec3(0.62,0.64,0.70), vg); g += uFlash;
     c = g*g; c = mix(c*12.92, 1.055*pow(max(c,vec3(0.0031308)),vec3(1.0/2.4))-0.055, step(0.0031308,c));
