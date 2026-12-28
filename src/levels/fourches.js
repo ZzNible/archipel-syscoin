@@ -13,7 +13,7 @@ async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, say = (k, who = 'orso') => ctx.say(k, { who }); S.steps = 4; S.calm(); await meet(ctx, S, crew(ctx).bear, { tall: 1.14 });
 
   // 1. two branches on a balance: four light blocks, three heavy ones
-  let P = S.board({ at: [0, port ? 4.1 : 3.7, 1.2], tall: 70, wide: flat ? 60 : 72 }); P.look({ dur: 1.9, pitch: 0.08 });
+  let P = S.board({ at: [0, port ? 4.1 : 3.7, 1.2], tall: 70, wide: flat ? 55 : 72 }); P.look({ dur: 1.9, pitch: 0.08 });
   const root = P([50, 92], [64, flat ? 83 : 90]), T = S.chain({ at: root.toArray(), axis: 'y', first: 2997, count: 1, size: 0.9, max: 4 }), W = new Balance(ctx, { arm: port ? 1.6 : 2.3 }); W.position.copy(root).y += 0.45; S.add(W); T.settle(); T.show(0.7).catch(() => {});
   const low = W.position.y; W.visible = false; ctx.wait(0.45).then(() => { W.visible = true; return ctx.tween(0.55, (k, t) => { W.position.y = low + 1.3 * (1 - k); W.scale.setScalar(Math.max(0.01, Math.min(1, t * 1.6))); }, 'out'); }).then(() => ctx.sfx('drop')).catch(() => {});
   const side = (o, s) => { const c = T.branch(2997, { lane: [s * W.arm, 0, 0], ...o }); c.line.from(9); return c; }, L = side({ size: LIGHT.size, gap: LIGHT.gap }, -1), R = side({ size: HEAVY.size, gap: HEAVY.gap }, 1), arms = [L, R], half = [LIGHT.size * (1 + LIGHT.heavy * 0.16) / 2, BIG / 2], tmp = V(0, 0, 0); let glued = true;
