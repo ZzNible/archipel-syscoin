@@ -6,11 +6,14 @@
 /** plays a work to its end, at once; what it waits for is not waited for: only for works that never yield a promise */
 export const drain = g => { if (!g || typeof g.next !== 'function') return g; for (;;) { const r = g.next(); if (r.done) return r.value; } };
 /** the page may answer, draw and move here */
-const breath = (() => { const c = typeof MessageChannel === 'function' && new MessageChannel(), L = []; if (c) c.port1.onmessage = () => L.shift()?.(); let n = 0; return () => globalThis.scheduler?.yield && ++n % 8 ? scheduler.yield() : c && n % 8 ? new Promise(ok => { L.push(ok); c.port2.postMessage(0); }) : new Promise(ok => setTimeout(ok, 0)); })();
+const breath = (() => {
+  let c = null, n = 0; const L = [], open = () => { c = new MessageChannel(); c.port1.onmessage = () => L.shift()?.(); return c; }; // opened with the first use only: an open channel would keep a tool of the command line alive
+  return () => globalThis.scheduler?.yield && ++n % 8 ? scheduler.yield() : typeof MessageChannel === 'function' && n % 8 ? new Promise(ok => { L.push(ok); (c || open()).port2.postMessage(0); }) : new Promise(ok => setTimeout(ok, 0));
+})();
 
 export class Works {
   /** now: everything at once, for the robots that test the game. slice: how long the page may wait, in milliseconds */
-  constructor({ now = false, slice = 12 } = {}) { this.now = now; this.slice = slice; this.list = []; this.all = new Map(); this.going = false; this.held = 0; this.log = []; this.tell = null; /** how the page breathes between two slices: the game puts its own way here once pictures are drawn (one slice after each picture) */ this.rest = breath; }
+  constructor({ now = false, slice = 12 } = {}) { this.now = now; this.slice = slice; this.list = []; this.all = new Map(); this.going = false; this.held = 0; this.log = []; /** the pieces that kept the page waiting longer than a slice: [work, piece, ms] */ this.slow = []; this.tell = null; /** how the page breathes between two slices: the game puts its own way here once pictures are drawn (one slice after each picture) */ this.rest = breath; }
   /** a new work, after those that are waiting. make: a generator function, or a plain function. weight: how long it takes compared with the others, for the thread of the first screen. after: works that must be finished before this one starts. Resolves with what it returns; a work that fails says so in the console and gives null: the game goes on without it */
   add(id, make, weight = 1, after = []) { if (this.all.has(id)) return this.all.get(id).done; const w = { id, make, weight, after, g: null, over: false, ms: 0, top: 0, n: 0, at: '' }; w.done = new Promise(ok => { w.ok = ok; }); this.all.set(id, w); this.list.push(w); this.stir?.(); this.go(); return w.done; }
   /** these works come next, in this order, each behind those it cannot start without */
@@ -30,7 +33,7 @@ export class Works {
   /** one piece of the first work. Returns false when there is nothing left */
   piece() {
     const w = this.next; if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
-    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else w.back = undefined; return true;
+    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > this.slice) this.slow.push([w.id, w.at, Math.round(ms)]); if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else w.back = undefined; return true;
   }
   /** what the last slice has taken, in seconds */
   took = 0;

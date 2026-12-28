@@ -1,4 +1,5 @@
-// Small deterministic noise + random helpers (no dependency).
+// Small deterministic noise + random helpers.
+import { drain } from './works.js';
 export function rng(seed) {
   let s = seed >>> 0 || 1;
   return () => {

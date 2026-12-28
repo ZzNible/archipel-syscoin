@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, noise2, noise3, fbm, rng, segDist } from './core/noise.js';
-import { SHAPES, terrace } from './world_shape.js';
+import { terrace } from './world_shape.js';
 import { FINE, gridOf, grounding, vaulting } from './world_relief.js';
 import { drain } from './core/works.js';
 import { groundMat, MEADOW } from './world_mat.js';

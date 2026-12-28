@@ -35,17 +35,16 @@ const headForm = () => {
   f = F.cut(0.35, f, T(orb(EYE[0] + 0.40, EYE[1], EYE[2] + 0.22, 1.03))); f = F.cut(0.12, f, T(orb(0.30, 3.10, 25.10, 0.12))); return F.skin(f, nk);
 };
 /** the whole animal in one mesh. aW: what it is (0 skin, 1 shell, -1 face), how far a fin beats (its side in the sign), how fine the scales are */
-export function turtleGeo(level) {
+export function* turtleGeo(level) {
   const B = new Body(), nr = [15, 24, 36][level], na = [44, 76, 112][level], R = rng(77), under = 3, plateAt = (x, z) => plate(x / SX, z / SZ);
   // the back: domed plates, seams as deep as a hand, a rim that turns up
-  const pts = []; for (let i = 0; i <= nr + under; i++) for (let j = 0; j < na; j++) { const a = (j + 0.5) / na * TAU, t = i <= nr ? pow(i / nr, 0.82) : 1 - (i - nr) * 0.09, E = edge(a), x = sin(a) * t * E * SX, z = cos(a) * t * E * SZ; let y = i <= nr ? dome(t) : -0.45 - (i - nr) * 0.55; if (i <= nr) { const [e, id] = plateAt(x, z), m = e * 13.6; y += 0.42 * smooth(0, 0.9, m) - 0.20 * smooth(0.30, 0.0, m) + 0.16 * noise3(x * 0.35, id, z * 0.35) + 0.30 * smooth(0.90, 1.0, t) * smooth(1.2, 0.2, y) - 0.30 * smooth(0.97, 1, t); if (id >= 40) y += 0.12 * ((id * 7) % 3 - 1); } y += 3.3 * Math.exp(-pow(min(a, TAU - a) / 0.27, 2)) * smooth(0.62, 1, i <= nr ? t : 1); pts.push([x, y, z]); }
-  const shell = sheet(nr + under, na, (u, v) => pts[Math.round(u * (nr + under)) * na + Math.round(v * na) % na], true); B.add(shell, { c: '#ffffff', w: [1, 0, 0, 0] });
-  // head and neck
-  B.add(twinned(headForm(), { min: [0, -1.4, 12.6], max: [3.7, 6.2, 26.0], cell: [0.52, 0.36, 0.25][level], loose: 1.35 }), { w: (x, y, z) => [z > 22 ? -1 : 0, 0, 0.8, 0] });
-  for (const s of [-1, 1]) { const n = [10, 14, 20][level], q = [2, 3, 5][level];
+  const pts = []; for (let i = 0; i <= nr + under; i++) { if (i % 8 === 7) yield 'turtle'; for (let j = 0; j < na; j++) { const a = (j + 0.5) / na * TAU, t = i <= nr ? pow(i / nr, 0.82) : 1 - (i - nr) * 0.09, E = edge(a), x = sin(a) * t * E * SX, z = cos(a) * t * E * SZ; let y = i <= nr ? dome(t) : -0.45 - (i - nr) * 0.55; if (i <= nr) { const [e, id] = plateAt(x, z), m = e * 13.6; y += 0.42 * smooth(0, 0.9, m) - 0.20 * smooth(0.30, 0.0, m) + 0.16 * noise3(x * 0.35, id, z * 0.35) + 0.30 * smooth(0.90, 1.0, t) * smooth(1.2, 0.2, y) - 0.30 * smooth(0.97, 1, t); if (id >= 40) y += 0.12 * ((id * 7) % 3 - 1); } y += 3.3 * Math.exp(-pow(min(a, TAU - a) / 0.27, 2)) * smooth(0.62, 1, i <= nr ? t : 1); pts.push([x, y, z]); } }
+  yield 'turtle'; const shell = sheet(nr + under, na, (u, v) => pts[Math.round(u * (nr + under)) * na + Math.round(v * na) % na], true); B.add(shell, { c: '#ffffff', w: [1, 0, 0, 0] });
+  yield 'turtle head'; B.add(twinned(headForm(), { min: [0, -1.4, 12.6], max: [3.7, 6.2, 26.0], cell: [0.52, 0.36, 0.25][level], loose: 1.35 }), { w: (x, y, z) => [z > 22 ? -1 : 0, 0, 0.8, 0] });
+  for (const s of [-1, 1]) { yield 'turtle'; const n = [10, 14, 20][level], q = [2, 3, 5][level];
     B.add(tube([[s * 8.2, 0.5, 9.6, 2.3, 0.95], [s * 11.6, 0.75, 9.9, 2.35, 0.75], [s * 15.6, 0.95, 7.6, 2.30, 0.55], [s * 19.4, 0.75, 3.6, 1.65, 0.36], [s * 21.6, 0.35, -0.4, 0.85, 0.20], [s * 22.3, 0.10, -2.4, 0.12, 0.06]], { wide: [s * 0.35, 0, 1], sides: n, steps: q }), { w: x => [0, s * smooth(10, 22, abs(x)), 0.8, 0] });
     B.add(tube([[s * 6.6, 0.3, -11.6, 1.7, 0.7], [s * 9.0, 0.5, -13.8, 1.9, 0.55], [s * 11.2, 0.45, -16.2, 1.75, 0.36], [s * 12.4, 0.25, -18.2, 0.8, 0.16], [s * 12.7, 0.1, -19.0, 0.1, 0.05]], { wide: [1, 0, s * 0.5], sides: n, steps: q }), { w: x => [0, s * 0.5 * smooth(7, 13, abs(x)), 0.8, 0] }); }
-  B.add(tube([[0, 0.3, -13.6, 1.25, 0.8], [0, 0.2, -16.4, 0.75, 0.5], [0, 0.0, -18.8, 0.10]], { sides: 8, steps: 2 }), { w: [0, 0, 0.9, 0] }); void R; return B.build();
+  B.add(tube([[0, 0.3, -13.6, 1.25, 0.8], [0, 0.2, -16.4, 0.75, 0.5], [0, 0.0, -18.8, 0.10]], { sides: 8, steps: 2 }), { w: [0, 0, 0.9, 0] }); void R; yield 'turtle'; return B.build();
 }
 /** the skin of the whole animal */
 export function turtleMat(level) {

@@ -23,8 +23,10 @@ class Combo {
 }
 
 export class Flight {
-  constructor(app, W = {}) {
-    app.flight = this; this.app = app; const P = app.player; this.prog = new Progress(app); this.hud = new Hud(app); this.combo = new Combo(this); this.cine = new Cine(app); this.air = new Air(app); this.mail = new Mail(app); this.race = new Regatta(app, W?.COURSE_GATES); this.photo = new Photo(app, W?.WONDERS); this.guide = new Guide(app); this.panel = new Panel(app); this.kT = 0;
+  constructor(app) { app.flight = this; this.app = app; this.prog = new Progress(app); this.kT = 0; }
+  /** its parts, one after the other (works.js) */
+  *rigging(W = {}) {
+    const app = this.app, P = app.player; this.hud = new Hud(app); this.combo = new Combo(this); yield 'cine'; this.cine = new Cine(app); this.air = new Air(app); yield 'mail'; this.mail = new Mail(app); yield 'race'; this.race = new Regatta(app, W?.COURSE_GATES); yield 'photo'; this.photo = new Photo(app, W?.WONDERS); this.guide = new Guide(app); yield 'panel'; this.panel = new Panel(app); yield 'flight';
     P.sea = app.sea; P.solids = new Solids(app.world); P.air = (p, dt) => this.race.on ? null : this.air.at(p, dt); P.reduced = app.reduced; const land = { roll: 25, loop: 45 };
     P.on = {
       ring: () => { P.refill(0.22); this.combo.add('ring', 30); this.sfx('ring', null); this.prog.gain({ xp: 2, coins: 1, quiet: true }); }, trick: () => { app.audio.play('whoosh', { d: 0.4 }); P.g.pilot?.emote('joy', 0.8); }, landed: k => { this.combo.add(k, land[k] || 20); P.g.pilot?.emote('nod', 0.6); },

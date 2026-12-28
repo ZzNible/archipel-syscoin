@@ -121,7 +121,7 @@ class App {
   }
   /** what has to know how high the ground is: the road of light, the flight and its games, the story */
   *ways() {
-    this.chain = new LightChain(this.scene); yield 'drops'; this.shardList = CX['SHARDS'] || []; this.ambient.setShards(this.shardList, this.progress.shards); this.ray = new Ray(this.scene); yield 'story'; this.story = new Story(this); const W = yield WONDERS; yield 'flight'; new Flight(this, W); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); yield 'end';
+    this.chain = new LightChain(this.scene); yield 'drops'; this.shardList = CX['SHARDS'] || []; this.ambient.setShards(this.shardList, this.progress.shards); this.ray = new Ray(this.scene); yield 'story'; this.story = new Story(this); const W = yield WONDERS; yield 'flight'; yield* new Flight(this).rigging(W); this.modes.regatta = this.flight.race; Object.assign(this.modes, defiModes(this)); yield 'end';
     this.ui.applySettings(); /* the flight follows the settings from now on */ this.env.target = this.titleLight(); this.env.apply(this.env.target); this.relink(true); this.player.setFlags(ORDER.map(k => this.progress.stars[k]), true); this.refreshMarks(); this.ui.refresh(); guard(this, store);
   }
   /** what every picture shows: its shaders are asked for while the rest goes on */
@@ -137,7 +137,7 @@ class App {
   /** something new stands: what is too small to be seen in the water is looked for again */
   grown() { const L = this.noMirror ||= []; L.length = 0; L.push(this.fx.pts); if (this.ambient) L.push(this.ambient.sg); this.world.group.traverse(o => { if (o.userData.veg === 'tuft') L.push(o); }); this.player?.solids?.more?.(); }
   /** nothing is missing any more: the shores and the life of all that stands, then the mist goes away */
-  *complete() { if (!this.robot) { yield* this.world.seabed(); yield* this.world.life(); yield this.ask(this.world.group); } this.grown(); this.quarry?.close(); this.whole = true; }
+  *complete() { yield* this.ambient.growing(); if (!this.robot) { yield* this.world.seabed(); yield* this.world.life(); yield this.ask(this.world.group); } this.grown(); this.quarry?.close(); this.whole = true; }
   /** the size of the page, its visibility, the first gestures, the address */
   listen() {
     addEventListener('resize', () => this.resize()); this.resize(); addEventListener('visibilitychange', () => { if (document.hidden) this.audio.sleep(); else { this.audio.wake(); this.clock = performance.now(); this._ad = null; } }); for (const n of ['pointerdown', 'click', 'keydown']) addEventListener(n, () => { if (this.audio.ctx || this.mode !== 'title') this.audio.start(); }, true); // browsers only allow sound after a gesture

@@ -130,7 +130,7 @@ const awaited = () => !!document.querySelector?.('svg[data-face]');
 /** never while the player flies or plays: at the title, while somebody speaks, on a card */
 const calm = g => g.mode === 'title' || g.mode === 'cut' || g.mode === 'level' && !g.ctx?.live || !!document.getElementById('card') || awaited();
 function tick() {
-  timer = 0; if (dead || !job && !wish.length) return; const g = app(), r = g?.renderer; if (!r || !g.mode || document.hidden) return later(600);
+  timer = 0; if (dead || !job && !wish.length) return; const g = app(), r = g?.renderer; if (!r || !g.clock || document.hidden) return later(300); /* not before the first living picture */
   if (!job) { if (!trusted() || !r.extensions?.has?.('EXT_color_buffer_float') && !r.extensions?.has?.('EXT_color_buffer_half_float') || /[?&]nr\b/.test(location.search)) { dead = true; return; } }
   if (r.getContext().isContextLost()) { if (job) wish.push(job.role); job = null; kit?.free(); return later(1500); } if (!calm(g)) return later(400);
   // only faces that are already in the world or that somebody asked for: building the others now would be work for nothing
