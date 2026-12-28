@@ -21,7 +21,7 @@ export class Express {
   get left() { return this.on ? 0 : kept.get()?.act > 1 ? kept.get().act : 0; }
   /** an island, with the words of the express */
   level(k) { const L = LEVELS[k]; return { ...L, steps: 3, text: Object.fromEntries(Object.entries(L.text).map(([l, t]) => [l, { ...t, ...text[l] }])) }; }
-  /** from the title, from a link, or from the last card. act: 1 mine, 2 lock, 3 defend; without it, the move where the tab was left. read: its first sentence has been read on the first screen */
+  /** from the title, from a link, or from the last card. act: 1 mine, 2 lock, 3 defend; without it, the move where the tab was left. read: how many sentences have been read on the first screen, see mine.js */
   start(act = 0, { read = 0 } = {}) {
     const a = this.app, K = act ? null : kept.get(); a.audio.start(); a.ui.hideTitle(); a.ui.closeCard(true); a.ui.hush(); a.stopMode(true); a.flight.panel.closeYard(); a.flight.cine.end(); if (a.mode === 'level') a.endLevel(false);
     if (!a.embed && !short()) try { history.replaceState(history.state, '', '#express'); } catch { /* sandbox */ } // a page that is reloaded comes back here
@@ -30,6 +30,8 @@ export class Express {
   /** the glass shards and the ship of mist belong to the long voyage: nothing passes behind the lesson */
   alone(v) { const a = this.app; a.ambient.sg.visible = !v; if (a.world.ghost) a.world.ghost.visible = !v; }
   enter() { this.alone(true); this.app.startLevel(PLACE[this.act], { xp: this }); }
+  /** the scene behind the first screen is set again, to go on after n sentences */
+  from(n) { this.app.endLevel(false); this.read = n; this.enter(); }
   /** from here to the long voyage, at any moment: it starts, or goes on */
   full() { const a = this.app; a.ui.closeCard(true); if (a.mode === 'level') a.endLevel(false); a.ui.blink(); a.moor(); a.begin(); }
   /** the title, a new chapter, the open sea: the express is over, and this is no longer its address. keep: a move where this tab was left earlier can still be taken up again (a challenge, the title); the long voyage puts an end to it */

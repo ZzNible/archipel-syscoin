@@ -3,7 +3,9 @@
 // The game finds it as window.__start:
 //   lang, sound       the language chosen here; false or true once the sound has been cut or put back here
 //   door              null, 'voyage', 'go' (a voyage that goes on), 'express', 'isle:pali' or 'defi'. The last two come from the address and need no touch
-//   act, read         0 when the express goes on from the move where this tab left it, 1 when it starts; how many sentences have been read
+//   act               0 when the express goes on from the move where this tab left it, 1 when it starts
+//   read, due         how many sentences have been read, and how many will have been once the one on the screen has
+//   here(n)           the scene that goes on after n sentences can be shown: nothing more is read here after them. false when the reader is already further
 //   on(fn)            fn(door) as soon as a door is known
 //   told              a promise, kept when all that had to be read has been read
 //   share(k)          how far the works of this door are, 0 to 1
@@ -16,7 +18,7 @@
 //   face              the portrait of Nova, the one who speaks here: the game shows the same one until it has taken its own (core/ui_art.js)
 import { WORDS, SAVE, XP, read, home, big, fit, noise, tongue } from './words.js';
 
-/** written by tools/build.mjs from the files of the game. isles: [id, French name, English name]; dares: names of the challenges by id; tale, a1: what is said, ready to be shown; next: the arrow; snd: the two pictures of the sound, on and off; shots: the page comes with the pictures of the story; face: the portrait, when it is inside the page */
+/** written by tools/build.mjs from the files of the game. isles: [id, French name, English name]; dares: names of the challenges by id; tale, xp: what is said before the voyage and before the short version, ready to be shown; next: the arrow; snd: the two pictures of the sound, on and off; shots: the page comes with the pictures of the story; face: the portrait, when it is inside the page */
 const G = GAME, D = document, H = D.documentElement, box = D.getElementById('boot'), one = q => box.querySelector(q), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), media = q => matchMedia(q).matches, later = setTimeout, wait = ms => new Promise(ok => later(ok, ms));
 const own = D.querySelector('meta[name=home]'), base = own ? new URL(own.content, location.href).href : location.href.split(/[?#]/)[0], at = n => new URL(`start/${n}.webp`, base).href; // from the address of now: the one in the bar changes later
 
@@ -35,7 +37,7 @@ const shot = n => { const f = `${n}-${upright() ? 'tall' : 'wide'}`; return shot
 /** melts into picture n. A page that carries only the first one comes closer to the pearl instead, step k */
 async function show(n, k) {
   shown = [n, k]; if (!G.shots) { one('.s-zoom').dataset.at = k; return; }
-  const my = ++turn, i = await shot(n); if (!i || my !== turn || S.gone) return; const old = [...pics.children], p = node('div', 's-pic'); p.append(i); pics.append(p); later(() => old.forEach(o => o.remove()), calm ? 60 : 950);
+  const my = ++turn, i = await shot(n); if (!i || my !== turn || S.gone) return; const old = [...pics.children].slice(0, -1), p = node('div', 's-pic'); p.append(i); pics.append(p); later(() => old.forEach(o => o.remove()), calm ? 60 : 950); /* the one before stays under it: a busy device paints a picture long after it is said to be ready */
 }
 { const p = one('.s-pic'), i = p?.querySelector('img'), tiny = one('.s-tiny'), here = () => { p.classList.remove('soon'); later(() => tiny?.remove(), 700); }; if (i && !i.complete) { p.classList.add('soon'); i.onload = here; } else here(); }
 addEventListener('resize', () => { if (!S.gone) fit(one('.hn')); if (upright() === tall) return; tall = !tall; if (shown && G.shots && !S.gone) show(...shown); });
@@ -66,25 +68,26 @@ function line() {
   if (!bubble) { rise('', `<div class="who"><span class="pt"><img src="${S.face}" alt=""></span><b>Nova</b></div><p></p><button class="go">${G.next}</button>`); bubble.setAttribute('role', 'group'); bubble.setAttribute('aria-label', 'Nova'); if (keys || media('(hover:hover)')) one('.s-say .go').focus({ preventScroll: true }); }
   const p = node('p', '', text[lang]); p.dataset.say = S.read; one('.s-say p').replaceWith(p); one('.s-say .go').setAttribute('aria-label', W.next); say('Nova. ' + p.textContent);
 }
-/** one sentence after the other, each over its own picture. A touch anywhere or a key goes on */
+/** one sentence after the other, each over its own picture. A touch anywhere or a key goes on. stop: after that many the living scene takes over, and tells the rest itself */
+let stop = 9;
 async function recite(list) {
   hello.classList.add('out'); hello.inert = true; box.append(cap); mode = 'read';
-  for (const [i, [t, n, k]] of list.entries()) { text = t; show(n, k); if (list[i + 1] && G.shots) later(() => shot(list[i + 1][1]), 300); line(); since = performance.now(); await new Promise(ok => { over = ok; }); over = null; S.read = i + 1; }
+  for (const [i, [t, n, k]] of list.entries()) { text = t; show(n, k); if (list[i + 1] && G.shots) later(() => shot(list[i + 1][1]), 300); line(); since = performance.now(); await new Promise(ok => { over = ok; }); over = null; S.read = i + 1; if (S.read >= stop) break; }
   close(); mode = 'told'; heard(); later(() => { if (mode === 'told' && !bye) { mode = 'wait'; patience(); later(useful, 3400); } }, 350);
 }
 const go = () => { if (over && performance.now() - since > 260) over(); };
 /** everything has been read and the world is not there yet: an honest word, and how far it is */
 let tip = 'wait', told = 0;
 function patience() { const t = W[slow && !alive ? 'slow' : tip], h = `<p>${t}</p>${thread()}`; if (bubble) bubble.innerHTML = h; else rise('wait', h); say(t); pull(); }
-/** a little later something that will be of use, and for whoever waits long something else every seven seconds. The short version also turns the pictures of the story: it does not begin on one of them */
-const TIPS = { express: [['tipX', 'pearl', 2], ['tipB', 'book', 1], ['tipC', 'dome', 0]], voyage: [[media('(hover:hover)') ? 'tipK' : 'tipT'], ['tipM']] };
+/** a little later something that will be of use, and for whoever waits long something else every seven seconds. The short version also turns the pictures of the story */
+const TIPS = { express: [['tipG', 'twin', 0], ['tipX', 'pearl', 2], ['tipC', 'dome', 1]], voyage: [[media('(hover:hover)') ? 'tipK' : 'tipT'], ['tipM']] };
 function useful() { if (mode !== 'wait' || bye) return; const T = TIPS[S.door], [t, n, k] = T[told++ % T.length]; tip = t; if (n && told > 1) show(n, k); patience(); if (!calm) later(useful, 7000); }
 
 // ---------- doors ----------
 const hooks = []; let bye = null, painted = false, tries = 0;
 function open(id) {
   if (S.door || bye || kind) return; S.door = id; S.chosen = performance.now(); const T = G.tale;
-  if (id === 'voyage') recite(['dome', 'book', 'pearl'].map((n, i) => [{ fr: T.fr[i], en: T.en[i] }, n, i])); else if (id === 'express' && !act) recite([[G.a1, 'pearl', 2]]); else { mode = 'place'; draw(); one('.lk').classList.add('in'); heard(); } hooks.forEach(f => f(id));
+  if (id === 'voyage') recite(['dome', 'book', 'pearl'].map((n, i) => [{ fr: T.fr[i], en: T.en[i] }, n, i])); else if (id === 'express' && !act) recite(['pearl', 'page', 'twin'].slice(0, G.shots ? 3 : 1).map((n, i) => [G.xp[i], n, 2 - i])); /* without its picture, a block is better told by the living scene */ else { mode = 'place'; draw(); one('.lk').classList.add('in'); heard(); } hooks.forEach(f => f(id));
 }
 /** the first picture of a door is asked for as soon as a finger comes near it, and the one of the first door once the code of the game has arrived: the network has nothing else to do */
 const peek = d => { if (G.shots && d?.dataset.door === 'voyage') shot('dome'); if (G.shots && d?.dataset.door === 'express' && !act) shot('pearl'); }, near = e => peek(e.target.closest?.('[data-door]')); for (const n of ['pointerover', 'pointerdown', 'focusin']) box.addEventListener(n, near);
@@ -98,6 +101,8 @@ addEventListener('keydown', e => { S.touched = true; if (bye) return; keys = tru
 const ui = D.getElementById('ui'), last = [];
 const S = window.__start = {
   lang, door: direct, act: act ? 0 : 1, read: 0, touched: false, leaving: false, gone: false, home: base, face: G.face || at('nova'), told: new Promise(ok => { heard = ok; }),
+  get due() { return S.read + (mode === 'read' ? 1 : 0); },
+  here(n) { if (S.due > n) return false; stop = n; return true; },
   on(f) { hooks.push(f); if (S.door) f(S.door); },
   after(f) { if (S.gone) f(); else last.push(f); },
   share(k) { alive = 1; share = Math.max(share, Math.min(1, k)); pull(); },

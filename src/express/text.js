@@ -1,9 +1,10 @@
 // Words of the two-minute version. One idea per bubble, three lines at most on a phone, and the words of the lessons.
+// a1, a2 and a2b are also read on the first screen, over still pictures, while the world is being built (src/start/start.js): each of them must be understood there too.
 export const text = {
   fr: {
     _name: 'Un paiement, trois gestes', _teach: 'Syscoin en deux minutes',
     a1: '**Syscoin** est un livre de comptes copié partout. Cette **perle dorée**, c’est notre paiement : 80 SYS.',
-    a2: 'Un **bloc** est une page du livre. L’accrocher à la **chaîne** demande un énorme calcul : c’est **miner**.',
+    a2: 'Le voici dans un **bloc**, une page du livre. L’accrocher à la **chaîne**, c’est **miner** : un énorme calcul.',
     a2b: '**Bitcoin**, la chaîne orange, fait déjà ce calcul. On y glisse l’**empreinte** de notre bloc.',
     o1: 'Frappe quand l’aiguille est dans la cible', miss: 'Raté, rien n’est perdu. Attends que l’aiguille entre dans la cible.', mined: 'Miné !',
     a3: 'Un même calcul peut servir aux deux chaînes. Mais un bloc tout neuf peut encore être remplacé.',
@@ -19,7 +20,7 @@ export const text = {
   en: {
     _name: 'One payment, three moves', _teach: 'Syscoin in two minutes',
     a1: '**Syscoin** is an account book copied worldwide. This **golden pearl** is our payment: 80 SYS.',
-    a2: 'A **block** is a page of the book. Hooking it to the **chain** takes a huge computation: that’s **mining**.',
+    a2: 'It’s now in a **block**, a page of the book. Hooking it to the **chain** is **mining**: a huge computation.',
     a2b: '**Bitcoin**, the orange chain, already does this. We slip our block’s **fingerprint** into its own block.',
     o1: 'Strike when the needle is in the target', miss: 'Missed, no harm done. Wait until the needle enters the target.', mined: 'Mined!',
     a3: 'The same computation can serve both chains. But a brand-new block can still be replaced.',

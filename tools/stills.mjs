@@ -1,14 +1,17 @@
 // Makes the still pictures of the first screen from the real game, in high quality: assets/start/<name>-wide.webp (1600x900) and <name>-tall.webp (900x1600).
-//   node tools/build.mjs && node tools/stills.mjs [poster,tiny,dome,book,pearl,nova] [--only wide|tall] [--ss 2] [--keep dir]
+//   node tools/build.mjs && node tools/stills.mjs [poster,tiny,dome,book,pearl,page,twin,nova] [--only wide|tall] [--ss 2] [--keep dir]
 //   poster             the boat with the golden pearl at its bow, the islands behind, calm water where the words are
 //   tiny               the poster again, a few hundred bytes: its colours are in the page itself, blurred, until the real one is there
 //   dome, book, pearl  the three scenes of the story (src/flight_story.js), framed as the game frames them when they begin: the last one melts into the living one
+//   page, twin         two moments of the short version (src/express/mine.js): our block over the chain of Syscoin, then the chain of Bitcoin beside it. The living scene goes on from the same picture
 //   nova               the small portrait of the one who speaks
 // ss: how many times larger they are painted before they are reduced; keep: also writes the large pictures there, as PNG.
 import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { slot } from './slot.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url)), OUT = root + 'assets/start/';
 const SIZE = { wide: [1600, 900], tall: [900, 1600] };
+/** a lesson leaves room for its words, which are as large on every screen: its pictures are framed for a screen of the usual size, and painted finer */
+const VIEW = { wide: [1280, 720], tall: [450, 800] }, LESSON = ['page', 'twin'];
 /** heaviest file, in bytes */
 const MOST = { 'poster-wide': 90e3, 'poster-tall': 70e3 }, REST = 60e3;
 
@@ -32,6 +35,8 @@ export const kit = () => {
 
 /** the staging of each picture, also in the page */
 const story = i => `async () => { const S = window.__still, { g } = S, T = g.story, port = g.spawn(); g.ui.hideTitle(); S.hour(0.26); T.scene(0, port); if (${i}) T.scene(${i}, port); const st = g.player.g.pay.state; if (${i} === 2) st.up = 1; await S.run(3.6); g.camera.clearViewOffset(); T.t = 0; await S.run(0.16, 5); S.after = () => { T.t = 0; }; }`;
+/** the short version, stopped where it goes on after n sentences: time passes, but whoever waits for it waits for ever */
+const lesson = n => `async () => { const S = window.__still, { g } = S; g.ui.hideTitle(); g.express.start(1); const C = Object.getPrototypeOf(g.ctx); C.wait = () => new Promise(() => {}); g.express.from(${n}); g.scene.traverse(o => { if (o.hope) { o.hope.visible = false; o.hope.k = () => {}; } }); /* the dotted threads come with the living scene */ S.hour(g.env.target); await S.run(4, 5); }`;
 export const SCENES = {
   poster: String(async () => {
     const S = window.__still, { g, V3, tall } = S, P = g.player, pay = P.g.pay, st = pay.state, [pearl, , , halo] = pay.children, k = P.g.scale.x, nacre = pearl.material;
@@ -47,7 +52,7 @@ export const SCENES = {
     S.after = () => { st.rise = st.up = 1; pearl.position.y = 0.792; pearl.scale.setScalar(K.big); halo.position.y = aura.position.y = 0.80; halo.scale.setScalar(1.5 * K.big); halo.material.opacity = 0.3; aura.scale.setScalar(1.09 * K.big); aura.material.opacity = 0.85; nacre.uniforms.uG.value = 1.62; nacre.uniforms.uGlow.value = 0.06; for (const f of P.g.tips) f.p.rotation.set(0.30, 0, f.s * K.wing); };
     S.cam = () => S.look({ p: S.eye, yaw: K.v, f: K.f, at: S.pearl, sx: K.sx, sy: K.sy }); await S.run(2.5); await S.run(0.16, 5);
   }),
-  dome: story(0), book: story(1), pearl: story(2),
+  dome: story(0), book: story(1), pearl: story(2), page: lesson(2), twin: lesson(3),
 };
 /** the bust of the one who speaks, on the ground of the bubbles */
 const FACE = String(async n => {
@@ -58,19 +63,19 @@ const FACE = String(async n => {
 });
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; }, only = opt('only', ''), ss = +opt('ss', 2), keep = opt('keep', ''), page = opt('page', root + 'dist/index.html'), want = (args[0] || 'poster,tiny,dome,book,pearl,nova').split(',');
+  const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; }, only = opt('only', ''), ss = +opt('ss', 2), keep = opt('keep', ''), page = opt('page', root + 'dist/index.html'), want = (args[0] || 'poster,tiny,dome,book,pearl,page,twin,nova').split(',');
   const pw = createRequire('/opt/')('playwright'); await slot(); fs.mkdirSync(OUT, { recursive: true }); if (keep) fs.mkdirSync(keep, { recursive: true });
   for (const name of want) for (const form of name === 'nova' ? ['wide'] : ['wide', 'tall']) {
-    if (only && only !== form && name !== 'nova') continue; const t0 = Date.now(), [w, h] = SIZE[form], b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] });
+    if (only && only !== form && name !== 'nova') continue; const t0 = Date.now(), [w, h] = SIZE[form], [vw, vh] = (LESSON.includes(name) ? VIEW : SIZE)[form], b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] });
     try {
-      const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p.on('pageerror', e => console.error(e.stack)); p.setDefaultTimeout(240000);
+      const p = await (await b.newContext({ viewport: { width: vw, height: vh } })).newPage(); p.on('pageerror', e => console.error(e.stack)); p.setDefaultTimeout(240000);
       if (name === 'tiny') {
         const d = Buffer.from(await p.evaluate(async ([src, w, h]) => { const i = new Image(); i.src = src; await i.decode(); let s = i, W = i.width, H = i.height; do { W = Math.max(w, W >> 1); H = Math.max(h, H >> 1); const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, W, H); s = c; } while (W > w || H > h); return s.toDataURL('image/webp', 0.55).split(',')[1]; }, [`data:image/webp;base64,${fs.readFileSync(`${OUT}poster-${form}.webp`).toString('base64')}`, w / 50, h / 50]), 'base64');
         fs.writeFileSync(`${OUT}tiny-${form}.webp`, d); console.log(`tiny-${form}.webp ${d.length} bytes`); continue;
       } await p.addInitScript(() => { let s = 20261228; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; }); // the same picture every time
       await p.goto(pathToFileURL(page).href + '?test=1&q=high&lang=fr'); await p.waitForFunction('window.__game?.clock||window.__lastError'); await p.evaluate(`(${kit})()`);
       if (name === 'nova') { const d = Buffer.from(await p.evaluate(`(${FACE})(112)`), 'base64'); fs.writeFileSync(OUT + 'nova.webp', d); console.log(`nova.webp ${(d.length / 1024).toFixed(1)} kB`); continue; }
-      await p.evaluate(ss => { const g = window.__still.g; g.ratio = () => ss; g.resize(); }, ss); await p.evaluate(`(${SCENES[name]})()`); await p.evaluate(async ([w, h]) => { window.__still.c = await window.__still.shot(w, h); }, [w, h]);
+      await p.evaluate(ss => { const g = window.__still.g; g.ratio = () => ss; g.resize(); }, ss * w / vw); await p.evaluate(`(${SCENES[name]})()`); await p.evaluate(async ([w, h]) => { window.__still.c = await window.__still.shot(w, h); }, [w, h]);
       if (keep) fs.writeFileSync(path.join(keep, `${name}-${form}.png`), Buffer.from(await p.evaluate(() => window.__still.file(window.__still.c, 'image/png')), 'base64'));
       // the best quality whose file is light enough
       const most = MOST[`${name}-${form}`] || REST; let lo = 0.3, hi = 0.95, best = null; for (let i = 0; i < 8; i++) { const q = (lo + hi) / 2, d = Buffer.from(await p.evaluate(q => window.__still.file(window.__still.c, 'image/webp', q), q), 'base64'); if (d.length <= most) { best = [d, q]; lo = q; } else hi = q; } if (!best) throw new Error(`${name}-${form} is too heavy`);

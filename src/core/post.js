@@ -87,7 +87,7 @@ export class Post {
     this.grade = { uniforms: this.fu }; this.th = { value: 1.8 }; this.f = { p: null, v: new THREE.Vector3(), z: 20, r: 12, range: 12, blur: 0, want: 0 }; this.crisp = null; /* the place where the soft horizon is switched off */ this.sp = { v: 0, want: 0 }; this.pu = { t: 9, k: 0, p: null }; this.lookId = null; this.lk = flat(LOOKS.title); this._v = new THREE.Vector3(); this.w = this.h = 4;
   }
   // ---------- what the others call ----------
-  focus(point, { range = 12, blur = 1 } = {}) { const f = this.f; if (point) { f.v.copy(point); f.p = f.v; f.range = range; f.want = clamp(blur, 0, 1.5); } else f.want = 0; }
+  focus(point, { range = 12, blur = 1 } = {}, cut = false) { const f = this.f; if (point) { f.v.copy(point); f.p = f.v; f.range = range; f.want = clamp(blur, 0, 1.5); } else f.want = 0; f.cut = cut; }
   /** the soft horizon. false: everything is sharp from the next frame on, even while somebody speaks, until true or until the player leaves the place */
   get miniature() { return this.crisp !== this.place(); }
   set miniature(v) { this.crisp = v === false ? this.place() : null; if (this.crisp !== null) this.f.blur = 0; }
@@ -131,7 +131,7 @@ export class Post {
     // focus: glides from one subject to the next
     let z = 0, R = f.range, W = 0; const crisp = this.crisp === place; if (f.p && !crisp) { z = this.depthOf(f.v); W = f.want; }
     if (W === 0 && !crisp && g?.mode === 'level' && g.rig?.look) { const G = g.rig, d = G.pos.distanceTo(G.look) * (G.fit?.().back || 1); z = d; R = clamp(d * 0.62, 15, 36); W = 0.46; } // the whole stage stays sharp, only the far shore softens
-    if (W > 0) { if (f.blur < 0.02) { f.z = z; f.r = R; } f.z = damp(f.z, z, 5, dt); f.r = damp(f.r, R, 5, dt); } f.blur = damp(f.blur, W, 3.5, dt); if (W === 0 && f.blur < 0.01) { f.p = null; f.blur = 0; } s.uFocus.value.set(f.z, f.r, Math.max(3, f.r * 1.1 + f.z * 0.35), f.blur);
+    if (W > 0) { if (f.cut) f.blur = W; if (f.cut || f.blur < 0.02) { f.z = z; f.r = R; } f.z = damp(f.z, z, 5, dt); f.r = damp(f.r, R, 5, dt); } f.blur = damp(f.blur, W, 3.5, dt); if (W === 0 && f.blur < 0.01) { f.p = null; f.blur = 0; } f.cut = false; s.uFocus.value.set(f.z, f.r, Math.max(3, f.r * 1.1 + f.z * 0.35), f.blur);
     this.sp.v = damp(this.sp.v, this.sp.want, this.sp.want > this.sp.v ? 3.5 : 2.2, dt); fu.uSpeed.value = this.reduced ? 0 : this.sp.v;
     const p = this.pu; p.t += dt; const pk = clamp(p.t / 0.95), pe = 1 - (1 - pk) * (1 - pk); fu.uPulse.value.set(0.04 + pe * 1.25, pk < 1 ? p.k * (1 - pk) * (1 - pk) * Math.min(1, p.t * 14) * (this.reduced ? 0.35 : 1) : 0, this.reduced ? 0 : 1, 0); if (p.t < 1 && p.p) { this._v.copy(p.p).project(cam); fu.uCen.value.set(clamp(this._v.x * 0.5 + 0.5, -0.2, 1.2), clamp(this._v.y * 0.5 + 0.5, -0.2, 1.2), 0, 0); } else if (p.t < 1) fu.uCen.value.set(0.5, 0.5, 0, 0);
   }
