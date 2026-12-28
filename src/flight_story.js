@@ -71,7 +71,7 @@ export class Story {
     await this.away();
   }
   /** the third picture alone, for who has read the three sentences on the first screen */
-  pearl(port) { const A = this.app; A.flight.cine.end(); A.mode = 'cut'; document.body.dataset.mode = 'cut'; this.scene(2, port); }
+  pearl(port) { const A = this.app; A.flight.cine.end(); A.mode = 'cut'; document.body.dataset.mode = 'cut'; this.scene(2, port); const P = A.player, to = A.world.isles[A.gaze].pos; for (let i = 0; i < 30; i++) P.hover(0.1, A.time + i * 0.1, to); /* the pearl is already up, the boat at rest */ }
   /** the pearl goes back to the bow and the camera behind the boat */
   async away() { const A = this.app; A._line = null; this.scene(-1); A.audio.play('drop'); await new Promise(r => setTimeout(r, A.test || A.reduced ? 0 : 900)); }
   /** 0: the dome far away, and the comet above it. 1: the book, and its copies as far as one can see. 2: our payment. -1: back behind the boat */
