@@ -1,4 +1,4 @@
-// Challenge "Two towers, one tap": a Core block and its NEVM twin swing in mirror above two towers of glass. One tap drops both.
+// Challenge "Two towers, one tap": a Core block and its NEVM twin swing in mirror above two towers of glass, under the beam of one small crane. One tap drops both.
 // The rule of the game is the rule of the chain: one Core block, one NEVM block, forward together and backward together.
 import { THREE, PAL } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
@@ -41,18 +41,18 @@ function stage(g, dt, t) {
   const { yard: Y, floors: F, app } = g, K = Y.stack, rig = app.rig, n = F.length - (g.reo ? g.reo.left : 0), y = F.length * H, q = g.pair;
   g.topY = damp(g.topY, y, 9, dt); g.camY = damp(g.camY, y, 3.6, dt);
   // ----- the storeys
-  K.begin(); const wave = g.wave, from = Math.max(0, g.view === 'end' ? 0 : F.length - (g.portrait ? 18 : 14)); for (let i = from; i < F.length; i++) {
-    const f = F[i], doomed = i >= n, base = i * H; f.t += dt; const fall = f.t < 0.075 ? HANG * (1 - (f.t / 0.075) ** 2) : 0, k = f.t - 0.075, sq = k > 0 && k < 0.34 && !app.reduced ? 1 - Math.sin(k / 0.34 * Math.PI * 2) * 0.09 * (1 - k / 0.34) : 1;
+  Y.begin(); const wave = g.wave, from = Math.max(0, g.view === 'end' ? 0 : F.length - (g.portrait ? 18 : 14)); for (let i = from; i < F.length; i++) {
+    const f = F[i], doomed = i >= n, base = i * H; f.t += dt; const fall = f.t < 0.075 ? HANG * (1 - (f.t / 0.075) ** 2) : 0, k = f.t - 0.075, kick = k > 0 && k < 0.16 && !app.reduced ? Math.sin(k / 0.16 * Math.PI) * 0.035 * (1 - k / 0.16) : 0, run = !f.best || k <= 0 || k > 1.5 ? 0 : k < 0.32 ? k / 0.32 : 1 + (k - 0.32) / 1.18;
     if (f.want && f.gold < 1) f.gold = Math.min(1, f.gold + dt * 2.2); f.lamp = damp(f.lamp, 0, 4, dt); let lit = f.lamp; if (wave != null) lit += 0.9 * Math.exp(-(((wave - i) / 2.2) ** 2)); if (doomed) { Y.ghost(f, base + fall, t, 1, i); continue; }
-    const o = { lit, seed: f.seed, gold: f.gold, sq }; K.put(0, -f.r, base + fall, f.w, { ...o, n: i + 1 }); K.put(1, f.r, base + fall, f.w, o); Y.weave(f, base + fall, t, i > from ? F[i - 1] : null);
+    const o = { lit, seed: f.seed, gold: f.gold, run }, h = base + fall + kick; K.put(0, -f.r, h, f.w, { ...o, n: i + 1 }); K.put(1, f.r, h, f.w, o); Y.weave(f, h, run, i > from ? F[i - 1] : null);
   }
   // ----- the pair that swings, and the place that waits for it
-  if (q) {
-    q.t += dt; q.show = damp(q.show, q.gone ? 0 : 1, 16, dt); const e = 1 - Math.min(1, q.t / 0.22), yy = g.topY + HANG + e * e * 0.7 + q.lift + Math.sin(t * 2.1) * 0.02, top = F.at(-1), near = !q.dark && Math.abs(q.p - q.r) <= 0.095 + q.v * 0.008 ? 1 : 0; q.lean = damp(q.lean, clamp(q.dir * q.v * 0.012 + g.gust * 0.05, -0.12, 0.12), 7, dt); q.off = damp(q.off ??= q.dark ? 1 : 0, q.dark ? 1 : 0, 12, dt); q.flash = damp(q.flash, 0, 5, dt);
+  let held = 0; if (q) {
+    q.t += dt; q.show = damp(q.show, q.gone ? 0 : 1, 16, dt); const e = 1 - Math.min(1, q.t / 0.22), yy = g.topY + HANG + e * e * 0.7 + q.lift + Math.sin(t * 2.1) * 0.02, top = F.at(-1), near = !q.dark && Math.abs(q.p - q.r) <= 0.095 + q.v * 0.008 ? 1 : 0; q.lean = damp(q.lean, clamp(q.dir * q.v * 0.012 + g.gust * 0.05, -0.12, 0.12), 7, dt); q.off = damp(q.off ??= q.dark ? 1 : 0, q.dark ? 1 : 0, 12, dt); q.flash = damp(q.flash, 0, 5, dt); held = yy;
     if (q.tag) { q.tag.pos.set(q.p, yy + H + 0.78, 0.5); if (!q.dark && (q.say -= dt) < 0) { q.tag.remove(); q.tag = null; } }
     if (!q.gone) { const a = Math.min(1, q.t * 6) * (q.lift > 0.1 ? 1 - 0.55 * clamp(q.lift) : 1), o = { lit: q.flash * 0.4 + 0.10 * near, seed: q.seed, a }; K.put(0, -q.p, yy, q.w, { ...o, rot: q.lean, n: F.length + 1 }); K.put(1, q.p, yy, q.w, { ...o, rot: -q.lean, off: q.off }); if (!g.reo && q.lift < 0.1) { Y.threads(q, yy, near); q.near = damp(q.near || 0, near, 30, dt); Y.place(top, y, q.near, q.show * (g.helping ? 1 : 0.85)); } }
   }
-  Y.tick(dt, t); g.pour.tick(dt, t); K.end(); if (g.word) { const w = g.word; w.t -= dt; w.at(w.T.pos); if (w.t < 0) { w.T.remove(); g.word = null; } }
+  Y.tick(dt, t); g.pour.tick(dt, t); Y.carry(q, held, dt, t); K.end(); if (g.word) { const w = g.word; w.t -= dt; w.at(w.T.pos); if (w.t < 0) { w.T.remove(); g.word = null; } }
   // ----- the camera climbs with the towers, and takes a breath on big moments
   if (g.view === 'play') { const calm = app.reduced ? 0 : 1, f = rig.solve(g.box(g.camY)); g.zoom = damp(g.zoom, 0, 4.5, dt); const d = f.pos.clone().sub(f.look).multiplyScalar(1 - g.zoom * calm).applyAxisAngle(UP, Math.sin(t * 0.16) * 0.03 * calm); rig.look.copy(f.look); rig.pos.copy(f.look).add(d); rig.fov = f.fov; rig.fitK = 0; rig.framed = null; app.post?.focus?.(g.world([0, g.camY + 1, 0]), { range: 6, blur: 0.8 }); }
 }
