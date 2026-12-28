@@ -59,3 +59,15 @@ export function table(w, d, h) {
   const col = (x, y, z) => { const n = noise3(x * 2.2, y * 2.2, z * 2.2), m = noise3(x * 8, y * 8, z * 8); return t.copy(stone).lerp(dark, clamp(0.28 + n * 0.5 + m * 0.35)).lerp(moss, clamp((-0.62 * h - y + n * 0.30) * 4) * 0.75); };
   b.add(rough(w, T, d, 1), col, xf(0, -T / 2, 0), 'stone'); for (const e of [-1, 1]) b.add(rough(w * 0.17, h - T + 0.04, d * 0.72, 4 + e), col, xf(e * w * 0.32, -T - (h - T) / 2, 0, 0, e * 0.05), 'stone'); return b.build();
 }
+
+/**
+ * A plant stand of wrought iron, as in every old greenhouse: a ring under each bowl, one bent bar from ring to ring, two legs that go back and out so that they never touch what stands in front.
+ * at: the place of each bowl (its foot), r: the width of each foot, back: how far behind the legs reach the ground, out: how far aside
+ */
+export function rack(at, r, { back = 1.7, out = 0.45, low = 0.02 } = {}) {
+  const b = new Builder(23), q = fine(), iron = raw('#403d39'), bar = (P, w, steps = 14) => b.add(sweep(P, t => w, { sides: [5, 6, 8][q], steps: [Math.ceil(steps / 2), steps, steps * 2][q] }), iron, null, 'iron'), n = at.length - 1, u = 0.026;
+  at.forEach((p, i) => { const R = r[i] * 1.12; b.add(new THREE.TorusGeometry(R, u * 0.8, [5, 6, 8][q], [18, 28, 40][q]).rotateX(Math.PI / 2), iron, xf(p.x, p.y - 0.005, p.z), 'iron'); for (let k = 0; k < 3; k++) { const a = Math.PI / 6 + k * Math.PI * 2 / 3; bar([[p.x + Math.cos(a) * R, p.y - 0.01, p.z + Math.sin(a) * R], [p.x + Math.cos(a) * R * 0.7, p.y - 0.13, p.z + Math.sin(a) * R * 0.7], [p.x, p.y - 0.20, p.z]], u * 0.7, 6); } });
+  const hub = i => [at[i].x, at[i].y - 0.20, at[i].z]; for (let i = 0; i < n; i++) { const a = hub(i), c = hub(i + 1), y = Math.min(a[1], c[1]) - 0.06, z = (a[2] + c[2]) / 2 - 0.06; bar([a, [a[0] + (c[0] - a[0]) * 0.25, y + 0.03, z], [(a[0] + c[0]) / 2, y - 0.03, z], [a[0] + (c[0] - a[0]) * 0.75, y + 0.03, z], c], u, 14); }
+  for (const [i, e] of [[0, -1], [n, 1]]) { const h = hub(i), X = x => h[0] + e * x, foot = low; bar([h, [X(out * 0.16), h[1] * 0.72, h[2] - back * 0.32], [X(out * 0.50), h[1] * 0.36, h[2] - back * 0.72], [X(out * 0.92), foot + 0.10, h[2] - back], [X(out + 0.10), foot + 0.025, h[2] - back], [X(out + 0.21), foot + 0.05, h[2] - back], [X(out + 0.21), foot + 0.13, h[2] - back], [X(out + 0.13), foot + 0.13, h[2] - back]], u * 1.15, 26); }
+  return b.build();
+}

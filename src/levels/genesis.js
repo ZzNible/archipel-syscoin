@@ -5,7 +5,7 @@ import { clamp, damp } from '../core/noise.js';
 import { landmark, crew } from './set_genesis.js';
 import { text, where } from './genesis_text.js';
 import { Batch, put, amount, Sheet, Curtain, lie, Lily } from './genesis_parts.js';
-import { welcome, pedestal, pots } from './staging.js';
+import { welcome, pedestal, pots, rack } from './staging.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {});
 
@@ -36,6 +36,7 @@ async function play(ctx) {
 
   // 4. machines make the proofs, each for its batch. Ours goes to Core, and the batch is settled
   P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); P.look({ dur: 1.5, pitch: deep }); const W = port ? [112, 172, 112] : flat ? [140, 200, 140] : [150, 226, 150], yl = flat ? 25 : 28, where_ = [P([15, 25], [49, yl]), P([50, 26], [68, yl + 1]), P([85, 25], [87, yl])], lilies = W.map((w, i) => { const l = S.add(new Lily(S, { size: P.m(w) / 2.3, dish: true })); l.position.copy(where_[i]); l.visible = false; return l; });
+  const iron = S.add(rack(lilies.map(l => l.position.clone().setY(l.position.y - 0.40 * l.size)), lilies.map(l => l.size * 0.27), { back: port ? 1.9 : 2.9, out: port ? 0.60 : 0.55 })); iron.position.y = -4.6; quiet(ctx.wait(0.15).then(() => ctx.tween(0.95, k => { iron.position.y = -4.6 * (1 - k); }, 'out')));
   await fold(ctx, S, web, lilies[1]);
   const pool2 = P([50, 81], [68, flat ? 72 : 84]); core.visible = true; core.position.copy(pool2).y -= 3; quiet(ctx.wait(0.5).then(() => ctx.tween(1.1, k => core.position.copy(pool2).y -= 3 * (1 - k), 'out'))); quiet(S.enter([lilies[0], lilies[2]], { gap: 0.14 })); const night = ballet(ctx, lilies); await say('g9');
   await fetch_(ctx, S, lilies, core, night); const spark = lilies[1].proof; await sink(ctx, core, spark);
