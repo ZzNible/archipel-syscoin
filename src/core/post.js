@@ -115,6 +115,11 @@ export class Post {
     if (q.dof) { this.dof = this.target(hw, hh); this.mDof = this.mat(DOF(q.dof), { tC: { value: this.half.texture }, uAsp: s.uAsp }); this.fu.tDof.value = this.dof.texture; }
     this.mFinal = this.mat(FINAL(q.fxaa), this.fu); if (q.fxaa) { this.ldr = this.target(w, h, { type: THREE.UnsignedByteType }); this.mFx = this.mat(FXAA, { tC: { value: this.ldr.texture }, uPx: V2(1 / w, 1 / h) }); }
   }
+  /** asks for the shaders of its passes before the first picture needs them, and says which materials they belong to. Only the last pass draws on the screen, which has other colours than the pictures in between */
+  ask() {
+    const r = this.r, old = r.getRenderTarget(), last = this.mats.includes(this.mFx) ? this.mFx : this.mFinal, go = (L, to) => { const s = new THREE.Scene(); for (const m of L) s.add(new THREE.Mesh(this.tri.geometry, m)); r.setRenderTarget(to); return r.compile(s, this.cam); };
+    try { return [...go(this.mats.filter(m => m !== last), this.half), ...go([last], null)]; } finally { r.setRenderTarget(old); }
+  }
   draw(m, to) { this.tri.material = m; this.r.setRenderTarget(to); this.r.render(this.tri, this.cam); this.passes++; }
   /** the 3D picture itself, before any lens (tools/nan.mjs looks at it) */
   scenePass() { this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.camera); }
