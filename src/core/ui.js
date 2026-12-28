@@ -53,7 +53,7 @@ export class Interface {
   click(e) {
     const t = e.target.closest('[data-term]'); if (t) { e.stopPropagation(); this.popover(t.dataset.term, t); return; }
     const b = e.target.closest('button'), a = e.target.closest('[data-a]')?.dataset.a; if (b && b.dataset.snd !== '') this.app.audio?.play(b.dataset.snd || 'tap');
-    if (a === 'map') this.map(); if (a === 'codex') this.codex(); if (a === 'menu') this.pause(); if (a === 'lang') this.swapLang(); if (a === 'sound') this.app.toggleSound(); if (a === 'log') this.log();
+    if (a === 'map') this.map(); if (a === 'codex') this.codex(); if (a === 'menu') this.pause(); if (a === 'lang') this.swapLang(); if (a === 'sound') this.app.toggleSound(); if (a === 'log') this.log(); if (a === 'full') this.app.express.full();
     if (this.popEl && !e.target.closest('#pop,#stat,[data-state]')) this.popover(null);
     if (e.detail && b && b === document.activeElement && b.closest('#top,#side,#acts,#goal,#stat,#arc,#xs')) b.blur(); // after a click, Space and the arrows go back to the boat
   }

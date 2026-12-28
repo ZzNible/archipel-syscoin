@@ -8,19 +8,15 @@
 <meta name="description" content="Un jeu 3D communautaire, non officiel, pour comprendre Syscoin : suis un paiement jusqu’à ce que plus personne ne puisse l’effacer.">
 <meta name="theme-color" content="#8fbdee">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%234a93ff'/%3E%3Cstop offset='1' stop-color='%230b3fd9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23a)'/%3E%3Ccircle cx='16' cy='19' r='7' fill='%23ffb72e'/%3E%3Ccircle cx='13.6' cy='16.4' r='2' fill='%23ffe9b0'/%3E%3C/svg%3E">
-<style>/*FONTS*/
-/*CSS*/</style>
+<!-- written by tools/build.mjs: styles, the first screen (src/start/), then the code of the game -->
+<!--HEAD--><style>/*CSS*/</style>
 </head>
 <body>
 <div id="view"></div>
 <div id="tags" aria-hidden="true"></div>
 <div id="ui"></div>
-<div id="boot"><div class="hero"><p class="hn"><span>Archipel</span> <span>Syscoin</span></p><div class="boot-in"><p id="boot-s">Un jeu pour comprendre Syscoin : suis un paiement de 80 SYS jusqu’à ce que plus personne ne puisse l’effacer.</p><i><b></b></i><span id="boot-t" class="sr" role="status"></span></div></div></div>
-<script>/* The first words, in the right language, before the game is ready. They are those of the title (core/ui_menu.js), at the same place: when the game appears behind them, nothing jumps. The short version has its own sentence */
-(function () { var l = (/[?&]lang=(\w+)/.exec(location.search) || [])[1], x = /^#express/.test(location.hash), $ = function (q) { return document.querySelectorAll('#boot ' + q); }; try { l = l || JSON.parse(localStorage.getItem('archipel-syscoin-v1')).lang; } catch (e) { /* first visit */ } var fr = /^fr/i.test(l || navigator.language || 'fr'), n = $('.hn span'), s = $('#boot-s')[0];
-  if (!fr) { n[0].textContent = 'Syscoin'; n[1].textContent = 'Archipelago'; n[0].parentNode.style.setProperty('--n', 11); s.textContent = 'A game to understand Syscoin: follow one payment of 80 SYS until nobody can erase it.'; }
-  if (x) s.textContent = fr ? 'Un paiement peut encore disparaître. Rends-le définitif en trois gestes.' : 'A payment can still vanish. Make it final in three moves.'; })();</script>
+<!--START-->
 <noscript>Ce jeu a besoin de JavaScript. This game needs JavaScript.</noscript>
-<script>/*JS*/</script>
+<!--GAME-->
 </body>
 </html>

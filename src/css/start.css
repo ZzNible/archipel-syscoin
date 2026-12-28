@@ -1,0 +1,68 @@
+/* ==========================================================================
+   The first screen (index.html, src/start/) and the title of the game (core/ui_menu.js): the same words, the same doors, at the same place, so that nothing jumps when the living world takes the place of the picture.
+   Comes right after base.css. On the site these two files are the only styles that the first screen waits for.
+   ========================================================================== */
+.hero{--sc:248 250 253}html.night .hero{--sc:9 20 48}
+
+/* seen from further away, everything is a little larger */
+@media (min-width:2300px) and (min-height:1200px){:root{--big:1.5}}
+
+/* ---------- the words over the picture ---------- */
+.hero{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(72px + var(--st)) calc(max(5.4vw,24px) + var(--sr)) calc(max(3.6vh,20px) + var(--sb)) calc(max(5.4vw,24px) + var(--sl));overflow:hidden auto}
+.hn{--n:8;margin:0;color:var(--ink);font:640 min(calc((100vw - 48px)/var(--n)/.56),17.4vw,15.2vh,136px)/.93 var(--font);letter-spacing:-.05em}.hn span{display:block}
+.hero p:not(.hn){max-width:31em;margin-top:.85em;color:var(--ink2);font:480 var(--t3)/1.42 var(--font);letter-spacing:-.006em;text-wrap:pretty}
+#title,#hello{pointer-events:auto}#title,#xt{transition:opacity .6s}#xt{background:linear-gradient(to top,rgb(var(--sc)/.97) 18%,rgb(var(--sc)/.86) 40%,rgb(var(--sc)/.5) 54%,rgb(var(--sc)/0) 74%)}
+/* upright, the veil follows the words, whatever their height: the boat above them stays clear */
+:is(#title,#hello){isolation:isolate;padding-right:calc(max(5.4vw,24px) + var(--sr) + 2px);padding-bottom:calc(max(3.6vh,20px) + var(--sb) + 2px)}:is(#title,#hello) .lk{position:relative}
+:is(#title,#hello) .lk:before{content:'';position:absolute;z-index:-1;inset:-84px calc(-2px - max(5.4vw,24px) - var(--sr)) calc(-2px - max(3.6vh,20px) - var(--sb)) calc(-1*(max(5.4vw,24px) + var(--sl)));background:linear-gradient(to bottom,rgb(var(--sc)/0),rgb(var(--sc)/.26) 44px,rgb(var(--sc)/.64) 92px,rgb(var(--sc)/.88) 200px,rgb(var(--sc)/.97) 72%);pointer-events:none}
+#title.off,#xt.out{opacity:0;pointer-events:none}
+/* under a sheet the title is only a picture: no large letters cut by its edges */
+#title :is(.lk,.cap){transition:opacity .2s}#ui:has(>.card:not(.bye)) #title :is(.lk,.cap){opacity:0}
+/* two doors: what it is, then what it asks for. The first one is filled, the second one is just as easy to see */
+:is(#title,#hello) .start{display:grid;gap:10px;margin-top:22px}
+:is(#title,#hello) .door{justify-content:space-between;gap:12px;min-height:62px;padding:9px 22px 10px 26px;font-size:calc(18px*var(--ts));text-align:left}.door span{display:grid;gap:2px}.door b{font-weight:660;line-height:1.16}.door small{font:500 var(--t1)/1.26 var(--font);letter-spacing:0}
+:is(#title,#hello) .alt{color:var(--ink);background:var(--paper);box-shadow:inset 0 0 0 1px var(--hi),inset 0 0 0 1.5px var(--line),var(--shadow)}.alt small{color:var(--ink2)}:is(#title,#hello) .alt .i{color:var(--blue2)}:is(#title,#hello) .alt:hover{background:var(--solid)}
+.door .i{transition:transform .2s var(--out)}@media(hover:hover){.door:hover .i{transform:translateX(3px)}}
+:is(#title,#hello) .ft{display:block;margin-top:10px;color:var(--ink2);font:500 var(--t0)/1.35 var(--font);text-align:center}
+#title:not(.now) .lk>:not(.hn){animation:in .5s .25s var(--out) both}#title:not(.now) .lk>.start{animation-delay:.38s}#title:not(.now) .lk>.ft,#title:not(.now) .cap{animation:fade .6s .7s both}
+.cap{position:absolute;top:calc(14px + var(--st));right:calc(14px + var(--sr));display:flex;padding:3px;border-radius:999px;color:var(--ink);background:var(--paper);box-shadow:inset 0 0 0 1px var(--hi),var(--shadow)}[data-hand=left] .cap{right:auto;left:calc(14px + var(--sl))}
+.cap button{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;font:640 var(--t1)/1 var(--font);transition:background .18s}.cap button:hover{background:var(--soft)}.cap .i{width:22px;height:22px}
+@media (min-width:721px),(min-aspect-ratio:1/1){
+ .hero p:not(.hn){max-width:22.5em;font-size:var(--t4);line-height:1.4}
+ :is(#title,#hello) .start{--dw:calc(278px*var(--ts));grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--dw)),1fr));gap:12px;max-width:calc(2*var(--dw) + 12px)}:is(#title,#hello) .start:has(.wordy){--dw:calc(336px*var(--ts))}:is(#title,#hello) .door{padding:11px 24px 12px 28px}:is(#title,#hello) .ft{margin-top:16px;text-align:left}
+}
+/* on a screen wider than it is high the words leave one side free: the veil comes from their corner, as wide as their letters are high */
+@media (min-aspect-ratio:5/4){:is(#title,#hello) .hn{font-size:min(calc(40vw/var(--n)/.56),15.2vh,136px)}:is(#title,#hello) .lk:before{display:none}#title,#hello,#xt{background:radial-gradient(max(118vw,210vh) 132% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.88) 30%,rgb(var(--sc)/.46) 48%,rgb(var(--sc)/0) 66%)}}
+@media (max-height:480px){:is(#title,#hello) .lk:before{display:none}#title,#hello,#xt{background:radial-gradient(150% 190% at 0% 100%,rgb(var(--sc)/.97) 0,rgb(var(--sc)/.9) 32%,rgb(var(--sc)/.5) 50%,rgb(var(--sc)/0) 68%)}.hero{padding-top:calc(12px + var(--st))}.hn{font-size:min(9vw,60px)}:is(#title,#hello) .hn{font-size:min(calc(57vw/var(--m)/.47),60px)}.hn span{display:inline}.hero p:not(.hn){max-width:27em;font-size:var(--t2);margin-top:.6em}:is(#title,#hello) .start{--dw:calc(274px*var(--ts));margin-top:14px;gap:10px;max-width:calc(2*var(--dw) + 10px)}:is(#title,#hello) .start:has(.wordy){--dw:calc(326px*var(--ts))}:is(#title,#hello) .door{min-height:54px;padding:7px 20px 8px 24px;font-size:var(--t3)}:is(#title,#hello) .ft{margin-top:8px}}
+@media (max-height:700px) and (max-width:720px){.hn{font-size:min(calc((100vw - 48px)/var(--n)/.56),15.4vw)}.hero p:not(.hn){font-size:var(--t2)}:is(#title,#hello) .start{margin-top:16px;gap:8px}:is(#title,#hello) .door{min-height:58px;padding-top:7px;padding-bottom:8px}:is(#title,#hello) .ft{margin-top:8px}}
+/* a long name keeps to one line on a narrow phone */
+@media (max-width:420px){.door.wordy b{font-size:calc(16px*var(--ts));letter-spacing:-.018em}}
+
+/* ==========================================================================
+   Only on the first screen. The page is busy building the world: whatever moves here is moved by transform and opacity alone.
+   ========================================================================== */
+#boot{position:fixed;inset:0 -2px -2px 0;z-index:9;overflow:hidden;color:var(--ink);background:#a9cbe6;user-select:none;-webkit-user-select:none}
+#boot.bye{opacity:0;transition:opacity .9s cubic-bezier(.4,0,.3,1)}#boot.bye,#boot.bye *{pointer-events:none}#boot.bye:not(.still) :is(#hello,.s-say){opacity:0;transition:opacity .28s}
+/* the picture: first a breath of its colours, which comes with the page itself, then the real one */
+.s-pics,.s-pic,.s-pic img,.s-tiny{position:absolute;inset:0}.s-pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:74% 42%}.s-tiny{inset:-6%;background:var(--tiny) 74% 42%/cover;filter:blur(14px)}
+@media (orientation:portrait){.s-pic img{object-position:50% 18%}.s-tiny{background-position:50% 18%}}
+.s-pic{animation:fade .9s both}.s-pic:first-of-type{animation-duration:.45s}.s-pic.soon{opacity:0;animation:none}.s-pic img{transform-origin:62% 44%;animation:s-drift 26s cubic-bezier(.2,.5,.4,1) both}@keyframes s-drift{from{transform:scale(1.055)}}
+/* one picture for the whole story, when the page carries no other: the eye comes closer to the pearl */
+.s-pics .s-zoom{transition:transform 2.4s cubic-bezier(.4,0,.2,1);transform-origin:73.5% 40%}.s-zoom[data-at='1']{transform:scale(1.16)}.s-zoom[data-at='2']{transform:scale(1.5)}@media (orientation:portrait){.s-pics .s-zoom{transform-origin:43% 0}}
+/* the words give way to others */
+#hello{transition:opacity .35s}#hello.out{opacity:0;pointer-events:none}#hello .lk.in{animation:fade .5s both}
+/* a place: where this address leads, or where the voyage goes on */
+.s-ov{color:var(--blue2)!important;font-weight:620!important}#hello .s-ov{margin:0 0 .5em}#hello .s-place{padding-bottom:clamp(8px,6vh,72px)}.s-place .btn{margin-top:20px}.s-place a{display:inline-block;margin-top:12px;color:var(--blue2);font:560 var(--t2)/1.4 var(--font);overflow-wrap:anywhere}
+/* the thread and its pearl: how far the world is */
+.s-thr{position:relative;display:block;width:min(100%,340px);height:2px;margin:34px 0 12px;border-radius:2px;background:#0f1c3324}html.night .s-thr{background:#ffffff2b}
+.s-thr b,.s-thr u{position:absolute;inset:0;transform-origin:0 50%;transition:transform .6s var(--out)}.s-thr b{border-radius:2px;background:#1f6bff;transform:scaleX(0)}.s-thr u:after{content:'';position:absolute;left:-7px;top:-6px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#ffe9b0,#ffb72e 62%,#ef9414);box-shadow:0 0 0 5px #ffb72e2e}
+/* what is said while the world is being built: the bubble of the game (.dlg in lesson.css), at the same place */
+.s-say{position:absolute;left:calc(12px + var(--sl));right:calc(14px + var(--sr));bottom:calc(16px + var(--sb));max-width:620px;margin:0 auto;padding:16px 18px 19px;border-radius:28px;color:var(--ink);background:var(--paper);box-shadow:inset 0 0 0 1px var(--hi),var(--shadow2);cursor:pointer;animation:rise .42s var(--out) both}.s-say.out{animation:sink .22s both;pointer-events:none}
+.s-say .who{display:flex;align-items:center;gap:10px;margin:0 38px 9px 0}.s-say .pt{width:40px;height:40px;background:linear-gradient(160deg,#dbebff,#8dbcff)}.s-say .pt img{display:block;width:100%;height:100%}.s-say .who b{font:640 calc(15px*var(--ts))/1.2 var(--font);letter-spacing:-.006em}
+.s-say p{padding-right:50px;font:460 calc(18px*var(--ts))/1.42 var(--font);letter-spacing:-.004em;text-wrap:pretty;animation:s-words .36s var(--out)}@keyframes s-words{from{opacity:0;transform:translateY(7px)}}.s-say p b{color:var(--blue2);font-weight:680}
+.s-say .go{position:absolute;right:14px;bottom:14px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#fff;background:#1f6bff;box-shadow:0 8px 18px -6px #1f6bff99}.s-say .go .i{width:20px;height:20px;stroke-width:2.4}.s-say .go:focus-visible{border-radius:50%}
+.s-say.wait{max-width:460px;padding:18px 24px 16px;cursor:default}.s-say.wait p{padding:0;font-size:calc(17px*var(--ts));text-align:center;text-wrap:balance}.s-say.wait .s-thr{width:auto;margin:20px 7px 12px}
+@media (min-width:721px){.s-say{bottom:calc(24px + var(--sb));padding:18px 22px 21px}.s-say .go{right:18px;bottom:18px}}
+@media (max-width:374px){.s-say{padding:14px 16px 17px}}
+@media (max-height:480px){.s-say{max-width:700px;bottom:calc(12px + var(--sb));padding:10px 14px 12px 64px;border-radius:24px}.s-say .who{margin:0 34px 1px 0;gap:8px}.s-say .pt{position:absolute;left:12px;top:12px}.s-say p{font-size:calc(16.5px*var(--ts));line-height:1.34}.s-say .go{right:12px;bottom:10px}.s-say.wait{padding:12px 24px 10px}.s-say.wait .s-thr{margin:14px 7px 8px}.s-thr{margin-top:22px}}
+[data-hand=left] .s-say .go{right:auto;left:14px}[data-hand=left] .s-say:not(.wait) p{padding:0 4px 0 56px}

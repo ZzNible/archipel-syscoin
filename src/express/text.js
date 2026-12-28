@@ -42,9 +42,8 @@ export const words = {
     time: 'Ton temps : {t}', best: 'ton meilleur : {t}', min: '{m} min {s}', sec: '{s} s',
     pts: ['**Miné avec Bitcoin.** Un même calcul peut servir aux deux chaînes.', '**Verrouillé par les Sentries.** Trois groupes sur quatre suffisent.', '**Défendu par les nœuds.** Un nœud qui applique le verrou refuse toute chaîne sans ce bloc.'],
     note: 'Ces trois étapes fonctionnent aujourd’hui sur Syscoin. Jeu communautaire, non officiel.',
-    tease: 'Et si les Sentries tombent en panne ? Et si un ordinateur quantique imite leur signature ?', full: 'Jouer l’histoire complète', fullD: '8 îles, environ 5 min chacune',
+    tease: 'Et si les Sentries tombent en panne ? Et si un ordinateur quantique imite leur signature ?', full: 'Jouer l’histoire complète', go: 'Passer au grand voyage',
     share: 'Partager', copied: 'Lien copié', again: 'Rejouer', voice: 'Mon avis', shareText: 'Dans ce jeu, j’ai suivi un paiement Syscoin jusqu’à ce que plus personne ne puisse l’effacer. Trois gestes, deux minutes.', shareTime: ' Mon temps : {t}.', turn: ' À toi :',
-    open: 'Version express', openD: 'Un paiement, trois gestes, 2 min',
   },
   en: {
     steps: ['Mine', 'Lock', 'Defend'], quit: 'Leave', leave: 'You can start again whenever you like.',
@@ -52,8 +51,7 @@ export const words = {
     time: 'Your time: {t}', best: 'your best: {t}', min: '{m} min {s} s', sec: '{s} s',
     pts: ['**Mined with Bitcoin.** The same computation can serve both chains.', '**Locked by the Sentries.** Three groups out of four are enough.', '**Defended by the nodes.** A node that enforces the lock refuses any chain without this block.'],
     note: 'These three steps run on Syscoin today. Unofficial community game.',
-    tease: 'What if the Sentries go silent? What if a quantum computer fakes their signature?', full: 'Play the full story', fullD: '8 islands, about 5 min each',
+    tease: 'What if the Sentries go silent? What if a quantum computer fakes their signature?', full: 'Play the full story', go: 'Go to the full voyage',
     share: 'Share', copied: 'Link copied', again: 'Play again', voice: 'Feedback', shareText: 'In this game, I followed a Syscoin payment until nobody could erase it. Three moves, two minutes.', shareTime: ' My time: {t}.', turn: ' Your turn:',
-    open: 'Two-minute version', openD: 'One payment, three moves',
   },
 };

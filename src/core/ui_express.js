@@ -16,7 +16,7 @@ export const Express = {
   /** the way of the payment at the top of the screen: three moves on one thread, the pearl on the one that is played now. 0 takes it away */
   xpSteps(n) {
     let e = this.$('#xs'); if (!n) { this.$('#xt')?.remove(); return e?.remove(); } const X = this.X, at = e?.querySelector('.on i')?.getBoundingClientRect().left; if (!e) { e = document.createElement('div'); e.id = 'xs'; this.el.append(e); } e.dataset.n = n;
-    e.innerHTML = `<button class="ic" data-a="menu" aria-label="${this.L.pause}">${icon('menu')}</button><ol aria-label="${esc(X.steps.join(', '))}">${X.steps.map((s, i) => `<li class="${i + 1 < n ? 'ok' : i + 1 === n ? 'on' : ''}" ${i + 1 === n ? 'aria-current="step"' : ''}><i></i><span>${s}</span></li>`).join('')}</ol><button class="ic" data-a="sound" data-snd=""></button>`; this.xpDress();
+    e.innerHTML = `<button class="ic" data-a="menu" aria-label="${this.L.pause}">${icon('menu')}</button><ol aria-label="${esc(X.steps.join(', '))}">${X.steps.map((s, i) => `<li class="${i + 1 < n ? 'ok' : i + 1 === n ? 'on' : ''}" ${i + 1 === n ? 'aria-current="step"' : ''}><i></i><span>${s}</span></li>`).join('')}</ol><button class="ic" data-a="sound" data-snd=""></button>${n === 1 && !this.app.embed ? `<button class="xg" data-a="full" data-snd="page">${X.go}${icon('next')}</button>` : ''}`; this.xpDress(); // somebody who came by this address may have wanted the long voyage: the first move offers it
     const p = e.querySelector('.on i'); if (at !== undefined && !this.calm) p.animate({ transform: [`translateX(${(at - p.getBoundingClientRect().left).toFixed(1)}px)`, 'none'] }, { duration: 1100, easing: 'cubic-bezier(.5,0,.2,1)' }); // the pearl travels from one move to the next
   },
   /** the sound can be cut without opening a card */
@@ -44,7 +44,7 @@ export const Express = {
     const X = this.X, L = this.L, T = text[this.app.lang]; this.show('top', false); const c = this.card(`<p class="kk">${L.unofficial}</p><h2>${esc(T._name)}</h2><p class="sub">${esc(T._teach)}</p><button class="btn full" data-x="again" data-af>${X.again}${icon('next')}</button><div class="lns">${this.fullLink('', 'ln')}${icon('map')}<span><b>${L.fullGame}</b><small>${L.fullGameD}</small></span>${icon('out', 'to')}</a></div>`, { close: false, cls: 'mn dock hbr quiet' });
     c.querySelector('[data-x]').onclick = () => { this.closeCard(); this.app.express.start(1); }; return c;
   },
-  /** where this short version lives. The site has a page of its own for it, so that its link shows the right picture */
+  /** where this short version lives. The site has a page of its own for it, one step below the main one, so that its link shows the right picture */
   xpAddress() { const at = this.address(); if (!at) return ''; const m = document.querySelector('meta[name=express]')?.content; if (!m) return at + '#express'; const u = new URL(at), v = new URL(m, u.origin + u.pathname); v.search = u.search; return v.href; },
   xpShare(R, b) {
     const X = this.X, w = b.querySelector('span'), at = this.xpAddress() || this.L.title, all = `${X.shareText}${R.time < 180 ? fill(X.shareTime, { t: this.span(R.time) }) : ''}${X.turn} ${at}`;
