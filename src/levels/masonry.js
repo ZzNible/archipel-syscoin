@@ -34,10 +34,7 @@ export class Soup {
   get count() { return this.i / 39; }
   /** inside out: a wall seen from the room */
   turn() { const f = this.f; for (let t = 0; t < this.i; t += 39) { for (let v = 0; v < 3; v++) for (let c = 3; c < 6; c++) f[t + v * 13 + c] *= -1; for (let c = 0; c < 13; c++) { const a = f[t + 13 + c]; f[t + 13 + c] = f[t + 26 + c]; f[t + 26 + c] = a; } } return this; }
-  into(b, kind, m = null) {
-    if (!this.i) return this; const g = new THREE.BufferGeometry(), f = this.f, n = this.i / 13, P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 4); for (let i = 0, k = 0; i < n; i++, k += 13) { const a = i * 3, c = i * 4; P[a] = f[k]; P[a + 1] = f[k + 1]; P[a + 2] = f[k + 2]; N[a] = f[k + 3]; N[a + 1] = f[k + 4]; N[a + 2] = f[k + 5]; U[c] = f[k + 6]; U[c + 1] = f[k + 7]; U[c + 2] = f[k + 8]; U[c + 3] = f[k + 9]; }
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.userData.aU = U; b.add(g, (x, y, z, i) => { i = i * 13 + 10; _c.r = f[i]; _c.g = f[i + 1]; _c.b = f[i + 2]; return _c; }, m, kind); return this;
-  }
+  into(b, kind, m = null) { if (this.i) b.raw(this.f, this.i / 13, kind, m); return this; }
 }
 export const soups = n => Array.from({ length: n }, () => new Soup());
 

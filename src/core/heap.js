@@ -1,0 +1,37 @@
+// The pieces of one mesh, written one after the other in long arrays. A piece is written once, at the place where it stays until the mesh is made: thousands of small
+// geometries used to be copied four times each, and that was a good part of the wait before the first picture.
+import * as THREE from 'three';
+
+const { sqrt } = Math, WORDS = { position: ['p', 3], normal: ['q', 3], color: ['c', 3], aS: ['S', 4], aU: ['U', 4] };
+/** room for `size` points: place, normal, colour, and for the lit ones the two attributes of surface.js */
+const block = (size, lit) => ({ size, n: 0, p: new Float32Array(size * 3), q: new Float32Array(size * 3), c: new Float32Array(size * 3), S: lit ? new Uint8Array(size * 4) : null, U: lit ? new Float32Array(size * 4) : null });
+
+export class Heap {
+  constructor(lit = false) { this.lit = lit; this.B = []; this.length = 0; this.at = null; this.o = 0; this.n = 0; }
+  /** n points more. They go in the block `at`, from its point `o` on */
+  room(n) { let b = this.at; if (!b || b.n + n > b.size) this.B.push(b = block(Math.max(n, b ? Math.min(b.size * 4, 16384) : 768), this.lit)); this.at = b; this.o = b.n; this.n = n; b.n += n; this.length++; return b; }
+  /** all the pieces in one geometry; it can be left between two attributes */
+  *merging() {
+    const g = new THREE.BufferGeometry(), B = this.B; let n = 0; for (const b of B) n += b.n;
+    for (const name in WORDS) { const [k, w] = WORDS[name]; if (!B[0][k]) continue; let a; if (B.length === 1) a = B[0].n === B[0].size ? B[0][k] : B[0][k].slice(0, n * w); else { a = new B[0][k].constructor(n * w); let o = 0; for (const b of B) { a.set(b[k].subarray(0, b.n * w), o); o += b.n * w; } } g.setAttribute(name, new THREE.BufferAttribute(a, w)); if (n > 20000) yield; }
+    return g;
+  }
+}
+
+/** n points and their normals moved by the matrix m, with the arithmetic of three to the last bit. q may be null */
+export function move(p, q, o, n, m) {
+  const e = m.elements, a = o * 3, z = a + n * 3, e0 = e[0], e1 = e[1], e2 = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10], e12 = e[12], e13 = e[13], e14 = e[14];
+  if (e[3] === 0 && e[7] === 0 && e[11] === 0 && e[15] === 1) for (let i = a; i < z; i += 3) { const x = p[i], y = p[i + 1], w = p[i + 2]; p[i] = e0 * x + e4 * y + e8 * w + e12; p[i + 1] = e1 * x + e5 * y + e9 * w + e13; p[i + 2] = e2 * x + e6 * y + e10 * w + e14; }
+  else for (let i = a; i < z; i += 3) { const x = p[i], y = p[i + 1], w = p[i + 2], k = 1 / (e[3] * x + e[7] * y + e[11] * w + e[15]); p[i] = (e0 * x + e4 * y + e8 * w + e12) * k; p[i + 1] = (e1 * x + e5 * y + e9 * w + e13) * k; p[i + 2] = (e2 * x + e6 * y + e10 * w + e14) * k; }
+  if (!q) return; const t1 = e10 * e5 - e6 * e9, t2 = e6 * e8 - e10 * e4, t3 = e9 * e4 - e5 * e8, det = e0 * t1 + e1 * t2 + e2 * t3, d = det === 0 ? 0 : 1 / det; // the inverse, turned over
+  const n0 = t1 * d, n1 = t2 * d, n2 = t3 * d, n3 = (e2 * e9 - e10 * e1) * d, n4 = (e10 * e0 - e2 * e8) * d, n5 = (e1 * e8 - e9 * e0) * d, n6 = (e6 * e1 - e2 * e5) * d, n7 = (e2 * e4 - e6 * e0) * d, n8 = (e5 * e0 - e1 * e4) * d;
+  let x0 = NaN, y0 = 0, w0 = 0, u = 0, v = 0, w = 0; for (let i = a; i < z; i += 3) { const x = q[i], y = q[i + 1], c = q[i + 2]; if (x !== x0 || y !== y0 || c !== w0) { x0 = x; y0 = y; w0 = c; u = n0 * x + n3 * y + n6 * c; v = n1 * x + n4 * y + n7 * c; w = n2 * x + n5 * y + n8 * c; const l = 1 / (sqrt(u * u + v * v + w * w) || 1); u *= l; v *= l; w *= l; } q[i] = u; q[i + 1] = v; q[i + 2] = w; }
+}
+
+/** one normal for each triangle, as computeVertexNormals() gives it when no corner is shared */
+export function facets(p, q, o, n) {
+  for (let i = o * 3, z = i + n * 3; i + 8 < z; i += 9) {
+    const bx = p[i + 3], by = p[i + 4], bz = p[i + 5], cx = p[i + 6] - bx, cy = p[i + 7] - by, cz = p[i + 8] - bz, ax = p[i] - bx, ay = p[i + 1] - by, az = p[i + 2] - bz;
+    q[i] = cy * az - cz * ay; q[i + 1] = cz * ax - cx * az; q[i + 2] = cx * ay - cy * ax; const x = q[i], y = q[i + 1], w = q[i + 2], l = 1 / (sqrt(x * x + y * y + w * w) || 1); q[i] = q[i + 3] = q[i + 6] = x * l; q[i + 1] = q[i + 4] = q[i + 7] = y * l; q[i + 2] = q[i + 5] = q[i + 8] = w * l;
+  }
+}

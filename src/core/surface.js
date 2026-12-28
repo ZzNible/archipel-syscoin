@@ -32,47 +32,54 @@ function guess(color, geo) {
 }
 
 // ---------- pieces: where is a point on its piece? ----------
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _u = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), TAU = Math.PI * 2;
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), TAU = Math.PI * 2;
 const FREE = 1000; // "no edge on this side"
+/** the primitives that are read by their uv, the others by the direction of their faces */
+export const ROUND = new Set(['CylinderGeometry', 'ConeGeometry', 'SphereGeometry', 'TorusGeometry', 'TubeGeometry', 'LatheGeometry', 'CapsuleGeometry', 'CircleGeometry', 'RingGeometry']);
 /**
- * Computes the two attributes of a piece. `src`: the primitive as created (type, parameters, groups), `g`: the same, not indexed, before it is moved by m.
+ * Writes the two attributes of a piece of n points: where each of them lies on it. `src`: the primitive as created (type, parameters, groups) ; P, N: its points and normals once no corner is shared,
+ * before it is moved by m, S, U: where the result goes, all of them from the point `o` on ; V: its uv from the start (only looked at for the ROUND ones) ; box: its box when it is known.
  * Modes (aS.w): 2 rectangle, 3 wraps around u, 4 wraps around v.
  */
-export function annotate(src, g, m, kind, seed) {
-  const P = g.attributes.position, n = P.count, S = new Uint8Array(n * 4), U = new Float32Array(n * 4), uv = g.attributes.uv, p = src.parameters || {}, t = src.type, grain = GRAIN.has(kind);
-  const e = m?.elements, sx = e ? Math.hypot(e[0], e[1], e[2]) : 1, sy = e ? Math.hypot(e[4], e[5], e[6]) : 1, sz = e ? Math.hypot(e[8], e[9], e[10]) : 1, sc = Math.cbrt(sx * sy * sz) || 1;
-  let soft = 0; const put = (i, u, v, hu, hv, mode, k) => { const j = i * 4; U[j] = u; U[j + 1] = v; U[j + 2] = hu; U[j + 3] = hv; S[j] = kind; S[j + 1] = seed; S[j + 2] = k; S[j + 3] = mode; };
-  const cyl = t === 'CylinderGeometry' || t === 'ConeGeometry';
-  if (cyl && uv) {
-    const r1 = p.radiusTop ?? 0, r2 = p.radius ?? p.radiusBottom, h = p.height * sc, N = p.radialSegments, R = Math.max(r1, r2) * sc, facet = 2 * R * Math.sin(Math.PI / N), round = N >= 8 ? facet < 0.72 : N >= 5 && facet < 0.2;
-    if (round || N >= 7) {
-      soft = round ? 255 : 0; const C = (r1 + r2) * 0.5 * sc * (p.thetaLength ?? TAU), side = src.groups?.[0] ? src.groups[0].count : p.openEnded ? n : n; let gi = src.groups?.length ? src.groups : [{ start: 0, count: side, materialIndex: 0 }];
-      for (const q of gi) for (let i = q.start; i < Math.min(n, q.start + q.count); i++) {
-        const x = uv.getX(i) - 0.5, y = uv.getY(i) - 0.5;
-        if (q.materialIndex === 0) { if (grain) put(i, y * h, x * C, h / 2, C / 2, 4, soft); else put(i, x * C, y * h, C / 2, h / 2, 3, soft); }
-        else { const r = (q.materialIndex === 1 ? r1 : r2) * sc; put(i, x * 2 * r, y * 2 * r, -r, -r, 2, 0); }
+export function settle(src, P, N, V, o, n, m, kind, seed, S, U, box = null) {
+  const p = src.parameters || {}, t = src.type, grain = GRAIN.has(kind), end = o + n, e = m?.elements, sx = e ? Math.hypot(e[0], e[1], e[2]) : 1, sy = e ? Math.hypot(e[4], e[5], e[6]) : 1, sz = e ? Math.hypot(e[8], e[9], e[10]) : 1, sc = Math.cbrt(sx * sy * sz) || 1;
+  if (V && (t === 'CylinderGeometry' || t === 'ConeGeometry')) {
+    const r1 = p.radiusTop ?? 0, r2 = p.radius ?? p.radiusBottom, h = p.height * sc, K = p.radialSegments, R = Math.max(r1, r2) * sc, facet = 2 * R * Math.sin(Math.PI / K), round = K >= 8 ? facet < 0.72 : K >= 5 && facet < 0.2;
+    if (round || K >= 7) {
+      const soft = round ? 255 : 0, C = (r1 + r2) * 0.5 * sc * (p.thetaLength ?? TAU); S.fill(0, o * 4, end * 4); U.fill(0, o * 4, end * 4);
+      for (const q of src.groups?.length ? src.groups : [{ start: 0, count: n, materialIndex: 0 }]) for (let i = q.start, z = Math.min(n, q.start + q.count), r = (q.materialIndex === 1 ? r1 : r2) * sc; i < z; i++) {
+        const x = V[i * 2] - 0.5, y = V[i * 2 + 1] - 0.5, j = (o + i) * 4; S[j] = kind; S[j + 1] = seed;
+        if (q.materialIndex !== 0) { U[j] = x * 2 * r; U[j + 1] = y * 2 * r; U[j + 2] = U[j + 3] = -r; S[j + 3] = 2; }
+        else if (grain) { U[j] = y * h; U[j + 1] = x * C; U[j + 2] = h / 2; U[j + 3] = C / 2; S[j + 2] = soft; S[j + 3] = 4; } else { U[j] = x * C; U[j + 1] = y * h; U[j + 2] = C / 2; U[j + 3] = h / 2; S[j + 2] = soft; S[j + 3] = 3; }
       }
-      return { S, U };
+      return;
     }
+  } else if (V) {
+    const flat = t === 'CircleGeometry' || t === 'RingGeometry'; let L = 1, H = 1; if (flat) L = (p.radius ?? p.outerRadius) * sc; else if (t === 'SphereGeometry') { L = p.radius * (p.phiLength ?? TAU); H = p.radius * (p.thetaLength ?? Math.PI); } else if (t === 'TorusGeometry') { L = p.radius * TAU; H = p.tube * TAU; } else if (t === 'TubeGeometry') { L = (src.userData.len ||= p.path?.getLength?.() || 1); H = p.radius * TAU; } else { const b = src.boundingBox || (src.computeBoundingBox(), src.boundingBox); L = (b.max.x - b.min.x) * Math.PI; H = b.max.y - b.min.y; }
+    if (flat) { for (let i = 0, j = o * 4; i < n; i++, j += 4) { U[j] = (V[i * 2] - 0.5) * 2 * L; U[j + 1] = (V[i * 2 + 1] - 0.5) * 2 * L; U[j + 2] = U[j + 3] = -L; S[j] = kind; S[j + 1] = seed; S[j + 2] = 0; S[j + 3] = 2; } return; }
+    L *= sc; H *= sc; const soft = t === 'SphereGeometry' && p.widthSegments < 6 ? 0 : 255, turn = t !== 'TorusGeometry' && t !== 'TubeGeometry' && grain; for (let i = 0, j = o * 4; i < n; i++, j += 4) { const x = (V[i * 2] - 0.5) * L, y = (V[i * 2 + 1] - 0.5) * H; U[j] = turn ? y : x; U[j + 1] = turn ? x : y; U[j + 2] = U[j + 3] = FREE; S[j] = kind; S[j + 1] = seed; S[j + 2] = soft; S[j + 3] = 2; } return;
   }
-  if (uv && (t === 'SphereGeometry' || t === 'TorusGeometry' || t === 'TubeGeometry' || t === 'LatheGeometry' || t === 'CapsuleGeometry')) {
-    let L = 1, H = 1; if (t === 'SphereGeometry') { L = p.radius * (p.phiLength ?? TAU); H = p.radius * (p.thetaLength ?? Math.PI); } else if (t === 'TorusGeometry') { L = p.radius * TAU; H = p.tube * TAU; } else if (t === 'TubeGeometry') { L = (src.userData.len ||= p.path?.getLength?.() || 1); H = p.radius * TAU; } else { const b = src.boundingBox || (src.computeBoundingBox(), src.boundingBox); L = (b.max.x - b.min.x) * Math.PI; H = b.max.y - b.min.y; }
-    L *= sc; H *= sc; soft = t === 'SphereGeometry' && p.widthSegments < 6 ? 0 : 255; const sw = t === 'TorusGeometry' || t === 'TubeGeometry' ? false : grain; for (let i = 0; i < n; i++) { const x = (uv.getX(i) - 0.5) * L, y = (uv.getY(i) - 0.5) * H; if (sw) put(i, y, x, FREE, FREE, 2, soft); else put(i, x, y, FREE, FREE, 2, soft); } return { S, U };
-  }
-  if (uv && (t === 'CircleGeometry' || t === 'RingGeometry')) { const r = (p.radius ?? p.outerRadius) * sc; for (let i = 0; i < n; i++) put(i, (uv.getX(i) - 0.5) * 2 * r, (uv.getY(i) - 0.5) * 2 * r, -r, -r, 2, 0); return { S, U }; }
+  for (let j = o * 4, z = end * 4; j < z; j += 4) { S[j] = kind; S[j + 1] = seed; S[j + 3] = 2; }
   if (src.userData.free) { // a sculpted form: read from the side each triangle looks at, in metres, without any edge
-    const N = g.attributes.normal; for (let i = 0; i + 2 < n; i += 3) { const ax = Math.abs(N.getX(i) + N.getX(i + 1) + N.getX(i + 2)), ay = Math.abs(N.getY(i) + N.getY(i + 1) + N.getY(i + 2)), az = Math.abs(N.getZ(i) + N.getZ(i + 1) + N.getZ(i + 2)), q = ay > ax * 1.3 && ay > az * 1.3 ? 1 : ax > az ? 0 : 2;
-      for (let j = i; j < i + 3; j++) { const x = P.getX(j) * sx, y = P.getY(j) * sy, z = P.getZ(j) * sz, u = q === 0 ? z : x, v = q === 1 ? z : y; if (grain) put(j, v, u, FREE, FREE, 2, 255); else put(j, u, v, FREE, FREE, 2, 255); } } return { S, U };
+    for (let i = o; i + 2 < end; i += 3) { const a = i * 3, ax = Math.abs(N[a] + N[a + 3] + N[a + 6]), ay = Math.abs(N[a + 1] + N[a + 4] + N[a + 7]), az = Math.abs(N[a + 2] + N[a + 5] + N[a + 8]), q = ay > ax * 1.3 && ay > az * 1.3 ? 1 : ax > az ? 0 : 2;
+      for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const u = q === 0 ? P[k + 2] * sz : P[k] * sx, v = q === 1 ? P[k + 2] * sz : P[k + 1] * sy; U[j] = grain ? v : u; U[j + 1] = grain ? u : v; U[j + 2] = U[j + 3] = FREE; S[j + 2] = 255; } } return;
   }
   // flat faces: along the two natural axes of each face
-  if (!g.boundingBox) g.computeBoundingBox(); const B = g.boundingBox, cx = (B.min.x + B.max.x) / 2, cy = (B.min.y + B.max.y) / 2, cz = (B.min.z + B.max.z) / 2, hx = (B.max.x - B.min.x) / 2 * sx, hy = (B.max.y - B.min.y) / 2 * sy, hz = (B.max.z - B.min.z) / 2 * sz; soft = t === 'RoundedBoxGeometry' ? 255 : 0;
-  for (let i = 0; i + 2 < n; i += 3) {
-    _a.fromBufferAttribute(P, i); _b.fromBufferAttribute(P, i + 1); _d.fromBufferAttribute(P, i + 2); _n.crossVectors(_t.subVectors(_b, _a), _u.subVectors(_d, _a)); const l = _n.length(); if (l > 1e-12) _n.divideScalar(l); else _n.copy(Y);
-    const ax = Math.abs(_n.x), ay = Math.abs(_n.y), az = Math.abs(_n.z), M = Math.max(ax, ay, az), curved = soft && M < 0.999;
-    if (M > 0.97 || curved) { const q = M === ay ? 1 : M === ax ? 0 : 2; for (let k = 0; k < 3; k++) { const j = i + k, x = (P.getX(j) - cx) * sx, y = (P.getY(j) - cy) * sy, z = (P.getZ(j) - cz) * sz; let u, v, hu, hv; if (q === 1) { u = x; v = z; hu = hx; hv = hz; } else if (q === 0) { u = z; v = y; hu = hz; hv = hy; } else { u = x; v = y; hu = hx; hv = hy; } if ((grain || q === 1) && hv > hu) put(j, v, u, hv, hu, 2, soft); else put(j, u, v, hu, hv, 2, soft); } }
-    else { _n.set(_n.x / sx, _n.y / sy, _n.z / sz).normalize(); _t.crossVectors(Y, _n).normalize(); if (!(_t.lengthSq() > 0.5)) _t.set(1, 0, 0); _u.crossVectors(_n, _t); for (let k = 0; k < 3; k++) { const j = i + k; _a.set((P.getX(j) - cx) * sx, (P.getY(j) - cy) * sy, (P.getZ(j) - cz) * sz); const u = _a.dot(_t), v = _a.dot(_u); if (grain) put(j, v, u, FREE, FREE, 2, 0); else put(j, u, v, FREE, FREE, 2, 0); } }
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; if (box) { x0 = box.min.x; y0 = box.min.y; z0 = box.min.z; x1 = box.max.x; y1 = box.max.y; z1 = box.max.z; } else for (let i = o * 3, z = end * 3; i < z; i += 3) { const x = P[i], y = P[i + 1], w = P[i + 2]; x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, w); x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, w); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2 * sx, hy = (y1 - y0) / 2 * sy, hz = (z1 - z0) / 2 * sz, soft = t === 'RoundedBoxGeometry' ? 255 : 0;
+  for (let i = o; i + 2 < end; i += 3) {
+    const a = i * 3, tx = P[a + 3] - P[a], ty = P[a + 4] - P[a + 1], tz = P[a + 5] - P[a + 2], ux = P[a + 6] - P[a], uy = P[a + 7] - P[a + 1], uz = P[a + 8] - P[a + 2]; let nx = ty * uz - tz * uy, ny = tz * ux - tx * uz, nz = tx * uy - ty * ux, l = Math.sqrt(nx * nx + ny * ny + nz * nz); if (l > 1e-12) { l = 1 / l; nx *= l; ny *= l; nz *= l; } else { nx = 0; ny = 1; nz = 0; }
+    const ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), M = Math.max(ax, ay, az);
+    if (M > 0.97 || (soft && M < 0.999)) { const q = M === ay ? 1 : M === ax ? 0 : 2, hu = q === 0 ? hz : hx, hv = q === 1 ? hz : hy, turn = (grain || q === 1) && hv > hu; for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const x = (P[k] - cx) * sx, y = (P[k + 1] - cy) * sy, w = (P[k + 2] - cz) * sz, u = q === 0 ? w : x, v = q === 1 ? w : y; if (turn) { U[j] = v; U[j + 1] = u; U[j + 2] = hv; U[j + 3] = hu; } else { U[j] = u; U[j + 1] = v; U[j + 2] = hu; U[j + 3] = hv; } S[j + 2] = soft; } continue; }
+    nx /= sx; ny /= sy; nz /= sz; l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l; // a slope: one axis level, the other up the slope
+    let px = nz - 0 * ny, py = 0 * nx - 0 * nz, pz = 0 * ny - nx; l = 1 / (Math.sqrt(px * px + py * py + pz * pz) || 1); px *= l; py *= l; pz *= l; if (!(px * px + py * py + pz * pz > 0.5)) { px = 1; py = pz = 0; } const qx = ny * pz - nz * py, qy = nz * px - nx * pz, qz = nx * py - ny * px;
+    for (let k = a, j = i * 4; k < a + 9; k += 3, j += 4) { const x = (P[k] - cx) * sx, y = (P[k + 1] - cy) * sy, w = (P[k + 2] - cz) * sz, u = x * px + y * py + w * pz, v = x * qx + y * qy + w * qz; U[j] = grain ? v : u; U[j + 1] = grain ? u : v; U[j + 2] = U[j + 3] = FREE; S[j + 2] = 0; }
   }
-  return { S, U };
+}
+const plainly = a => { if (!a) return null; if (!a.isInterleavedBufferAttribute && !a.normalized && a.array instanceof Float32Array) return a.array; const w = a.itemSize, r = new Float32Array(a.count * w); for (let i = 0; i < r.length; i++) r[i] = a.getComponent(i / w | 0, i % w); return r; };
+/** the same for a geometry `g` whose corners are not shared: { S, U } */
+export function annotate(src, g, m, kind, seed) {
+  const { position, normal, uv } = g.attributes, n = position.count, S = new Uint8Array(n * 4), U = new Float32Array(n * 4); settle(src, plainly(position), plainly(normal), ROUND.has(src.type) ? plainly(uv) : null, 0, n, m, kind, seed, S, U, g.boundingBox); return { S, U };
 }
 /** a tube told along and around: matters with a grain follow it, the others wrap it upright */
 export const lay = (aU, kind) => { if (GRAIN.has(kind)) return aU; const U = aU.slice(); for (let i = 0; i < U.length; i += 4) { U[i] = aU[i + 1]; U[i + 1] = aU[i]; } return U; };

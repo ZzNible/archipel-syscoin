@@ -17,8 +17,8 @@ const GREY = ['#8a8c8d', '#9b9b98', '#7f8386', '#a6a39c', '#958f8a', '#9c9486', 
  * ring(r0, r1, y0, y1, n, o): radius at the foot and at the head, from y0 to y1, n blocks ; o.cap = how far the top goes inwards ; o.turn ; o.paint(x, y, z, angle, block colour) ; o.holes = [[angle, half width, y0, y1]]
  */
 class Masonry {
-  constructor(sub) { this.sub = sub; this.P = []; this.N = []; this.K = []; this.U = []; this.S = []; this.seed = 1; }
-  quad(v, i, j, k, l) { for (const q of [i, j, k, i, k, l]) { const a = v[q]; this.P.push(a[0], a[1], a[2]); this.N.push(a[3], a[4], a[5]); this.U.push(a[6], a[7], this.hu, this.hv); this.K.push(a[8], a[9], a[10]); this.S.push(this.id); } }
+  constructor(sub) { this.sub = sub; this.f = new Float32Array(14 * 24000); this.i = 0; this.seed = 1; }
+  quad(v, i, j, k, l) { let f = this.f, o = this.i; if (o + 84 > f.length) { f = new Float32Array(f.length * 2); f.set(this.f); this.f = f; } for (const q of [i, j, k, i, k, l]) { const a = v[q]; f[o] = a[0]; f[o + 1] = a[1]; f[o + 2] = a[2]; f[o + 3] = a[3]; f[o + 4] = a[4]; f[o + 5] = a[5]; f[o + 6] = a[6]; f[o + 7] = a[7]; f[o + 8] = this.hu; f[o + 9] = this.hv; f[o + 10] = a[8]; f[o + 11] = a[9]; f[o + 12] = a[10]; f[o + 13] = this.id; o += 14; } this.i = o; }
   ring(r0, r1, y0, y1, n, { cap = 0, turn = 0, paint, holes = [], rough = 0.016, under = 0 } = {}) {
     const gap = 0.006, bev = 0.016, R = y => r0 + (r1 - r0) * (y - y0) / (y1 - y0), slope = (r0 - r1) / (y1 - y0), cut = []; for (let i = 0; i < n; i++) cut.push((i + (rnd(this.seed * 3.1 + i) - 0.5) * 0.34) / n * TAU + turn);
     for (let i = 0; i < n; i++) {
@@ -30,7 +30,7 @@ class Masonry {
         const L = v.length; v.push(at(b0, yb + bev, bev * 1.3, -0.8, 0), at(b0, yt - bev, bev * 1.3, -0.8, 0), at(A[0], yb + bev, 0, -0.5, 0), at(A[0], yt - bev, 0, -0.5, 0), at(b1, yb + bev, bev * 1.3, 0.8, 0), at(b1, yt - bev, bev * 1.3, 0.8, 0), at(A[w], yb + bev, 0, 0.5, 0), at(A[w], yt - bev, 0, 0.5, 0)); this.quad(v, L, L + 2, L + 3, L + 1); this.quad(v, L + 6, L + 4, L + 5, L + 7);
         for (const [c, y, n] of [[cap, yt, 1], [under, yb, -1]]) if (c) { const o = v.length; for (const d of [bev * 1.3, c]) for (let j = 0; j <= w; j++) { const q = at(A[j], y, d, 0, 0); q[3] = q[5] = 0; q[4] = n; q[7] = this.hv - d * 0.8; v.push(q); } for (let j = 0; j < w; j++) n > 0 ? this.quad(v, o + j, o + j + 1, o + w + 2 + j, o + w + 1 + j) : this.quad(v, o + j + 1, o + j, o + w + 1 + j, o + w + 2 + j); } } }
   }
-  into(b, kind = 'stone') { const g = new THREE.BufferGeometry(), K = this.K; g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); g.userData = { aU: new Float32Array(this.U) }; b.add(g, (x, y, z, i) => Object.assign(_c.setRGB(K[i * 3], K[i * 3 + 1], K[i * 3 + 2]), { pure: true }), null, kind); const S = b.g.at(-1).userData.s.S; this.S.forEach((v, i) => { S[i * 4 + 1] = v; }); return b; }
+  into(b, kind = 'stone') { return b.raw(this.f, this.i / 14, kind, null, 14); }
 }
 const _c = new THREE.Color();
 /** a dressed stone: a box whose edges are cut, 44 triangles (12 when the edge is too small to be seen) */
@@ -95,7 +95,7 @@ export function tower(h = 8, painted = false) {
     tick(dt) { on += (goal - on) * Math.min(1, dt * 4); L.set(on); ray += (rayGoal - ray) * Math.min(1, dt * 3); beam.set(ray); turn += dt * (0.25 + 0.35 * on); if (ray > 0.02) { way.set(0, 0, 1).applyQuaternion(beam.quaternion); turn = Math.atan2(way.x, way.z); } lens.rotation.y = turn; } });
 }
 export function landmark() {
-  const g = new THREE.Group(), b = new Builder(); arch.plaza(b, 16.4, 0.02, '#8f9498', 'slabs', ['#6c8040', '#546c33']); { const c = b.g.at(-1).attributes.color, k = C('#99999a'); for (let i = 0; i < c.count; i++) c.setXYZ(i, k.r, k.g, k.b); } g.add(b.build()); const T = WIDE.map(([x, z, h], i) => { const t = tower(h, i === 1); t.position.set(x, 0, z); t.rotation.y = -Math.atan2(x, -z) * 0.55; t.up = t.want = 1; t.size = 1; g.add(t); return t; });
+  const g = new THREE.Group(), b = new Builder(); arch.plaza(b, 16.4, 0.02, '#8f9498', 'slabs', ['#6c8040', '#546c33']); b.paint('#99999a'); g.add(b.build()); const T = WIDE.map(([x, z, h], i) => { const t = tower(h, i === 1); t.position.set(x, 0, z); t.rotation.y = -Math.atan2(x, -z) * 0.55; t.up = t.want = 1; t.size = 1; g.add(t); return t; });
   let lit = 0, mine = false; const stand = t => { const k = t.up * t.up * (3 - 2 * t.up); t.visible = k > 0.002; t.position.y = -(1 - k) * (t.h + 2.7) * t.size; }, api = { group: g, towers: T, setLit(v) { lit = v; if (!mine) T.forEach(t => t.set(v * 0.85)); },
     /** the four towers back in their place, as they are seen from the sea */
     reset() { mine = false; T.forEach((t, i) => { const [x, z] = WIDE[i]; t.aim(null); t.set(lit * 0.85); t.resize(1); t.position.set(x, 0, z); t.up = t.want = 1; stand(t); }); },
