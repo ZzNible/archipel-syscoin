@@ -21,6 +21,10 @@ const aimed = (app, ask) => { const r = app.renderer, P = app.post, q = current(
 export function warm(app) { if (app.noRender || app.lost || app.renderer.getContext().isContextLost()) return; aimed(app, r => { r.compile(app.scene, app.camera); r.compile(spare || pair(), app.camera, app.scene); }); }
 /** when the shaders of these materials are made. The renderer has the same in compileAsync(), but stumbles over a material that is thrown away in the meantime: a shader that is gone (the player leaves the lesson) is never ready, and nobody needs it */
 const made = (r, L) => new Promise(ok => { const P = L.map(m => r.properties.get(m).currentProgram).filter(Boolean), look = () => P.every(p => !p.program || p.isReady()) ? ok() : setTimeout(look, 15); setTimeout(look, 15); });
+/** asks for the shaders of something that will be shown soon. A promise, kept when they are there */
+export const ask = (app, root) => app.lost || app.renderer.getContext().isContextLost() ? Promise.resolve() : Promise.race([made(app.renderer, aimed(app, r => r.compile(root, app.camera, app.scene))), new Promise(ok => setTimeout(ok, 8000))]);
+/** the first picture of a place: its shaders are asked for, then it is drawn. Kept when it can be seen without a jerk */
+export const settle = app => new Promise(ok => { if (app.noRender) return ok(); change(app, () => { app.resize(); app.pictures(2).then(ok); }); });
 /** when the graphics card has done all that was asked so far, without stopping the page */
 const drained = g => new Promise(ok => { const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), look = () => { if (s && !g.isContextLost() && g.clientWaitSync(s, 0, 0) === g.TIMEOUT_EXPIRED) return setTimeout(look, 15); g.deleteSync(s); ok(); }; g.flush(); setTimeout(look, 15); });
 /**

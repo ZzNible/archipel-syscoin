@@ -68,8 +68,12 @@ export class Story {
   /** the three sentences before the first departure, one picture each; the pages turn in the mist. port: where the voyage starts. Resolves once the pearl is back at the bow */
   async tell(port) {
     const A = this.app; for (let i = 0; i < TALE.fr.length; i++) { await A.ui.mist(() => this.scene(i, port)); await new Promise(r => { A._line = () => A.ui.say(TALE[A.lang][i], NOVA, r); A._line(); }); }
-    A._line = null; this.scene(-1); A.audio.play('drop'); await new Promise(r => setTimeout(r, A.test || A.reduced ? 0 : 900));
+    await this.away();
   }
+  /** the third picture alone, for who has read the three sentences on the first screen */
+  pearl(port) { const A = this.app; A.flight.cine.end(); A.mode = 'cut'; document.body.dataset.mode = 'cut'; this.scene(2, port); }
+  /** the pearl goes back to the bow and the camera behind the boat */
+  async away() { const A = this.app; A._line = null; this.scene(-1); A.audio.play('drop'); await new Promise(r => setTimeout(r, A.test || A.reduced ? 0 : 900)); }
   /** 0: the dome far away, and the comet above it. 1: the book, and its copies as far as one can see. 2: our payment. -1: back behind the boat */
   scene(i, port) {
     const A = this.app, P = A.player, F = A.flight, tall = innerHeight > innerWidth; if (i === this.shot) return; this.shot = i; this.t = 0; P.g.pay.state.rise = i === 2 ? 1 : 0; P.g.visible = i !== 0 || !tall; /* on a phone held upright the boat would stand in front of the dome */ A.gaze = i ? A.nextKey() : 'observatoire'; if (i < 0) return F.cine.from(1.7);

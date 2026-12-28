@@ -69,7 +69,7 @@ export function frameWorld(scene, quality, quarry = null) {
     const I = W.isles[k]; yield* furnishing(k, I, W, level); yield 'watch'; for (const o of I.land.children) if (o.name === 'arch' || o.children.some(c => c.name === 'site')) W.far.watch(o, { x: I.pos.x, z: I.pos.z, r: I.spec.r * 0.8 });
     yield 'feet'; feet(I.land); yield 'guests'; guests(k, W, level); yield* W.forest.growing(); W.fresh();
   };
-  W.distance = function* () { W.group.add(yield* farRanges(level)); };
+  W.distance = function* () { const g = yield* farRanges(level); W.group.add(g); return g; };
   // what stands in the open sea has a place of its own: it is shown when all of it is there
   const sea = W.sea = new THREE.Group(); sea.name = 'sea'; W.group.add(sea); const at = new Proxy(W, { get: (t, k) => k === 'group' ? sea : t[k] });
   W.open = function* () { yield* seaRocks(at, detail); const rocks = sea.children.length; yield* buildingWonders(at, level); for (const o of sea.children.slice(rocks)) { yield 'watch'; W.far.watch(o, Object.defineProperties({ r: 18 }, { x: { get: () => o.position.x }, z: { get: () => o.position.z } })); feet(o); } yield* W.forest.growing(); W.fresh(); };

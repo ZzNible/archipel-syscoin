@@ -32,9 +32,11 @@ export class Works {
     const w = this.next; if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
     const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else w.back = undefined; return true;
   }
+  /** what the last slice has taken, in seconds */
+  took = 0;
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
-    while (this.list.length && !this.held) { const end = performance.now() + this.slice; let more; do more = this.piece(); while (more && !this.held && (this.now || performance.now() < end)); if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) await this.rest(); }
+    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; do more = this.piece(); while (more && !this.held && (this.now || performance.now() < end)); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) await this.rest(); }
     this.going = false;
   }
 }
