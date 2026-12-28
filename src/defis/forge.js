@@ -84,7 +84,7 @@ class Forge {
   lose(b) { const s = this.n % 2 ? 1 : -1; return this.g.tween(0.46, (k, t) => { const q = clamp(t * 6); b.tint('old', q); b.clear(1 - q); b.u.uDense.value = 1 + 1.5 * q; b.position.copy(this.home).add(V(s * 0.35 * k, -0.6 * k, -1.8 * k)); b.rotation.z = -s * 0.4 * k; b.fade(clamp((t - 0.45) / 0.5) * 0.99); }, t => t * t * (1.6 - 0.6 * t)).then(() => this.drop(b)); }
   tick(dt) {
     for (const c of [this.sys, this.btc]) c.shift = damp(c.shift, c.want, 18, dt); // room is made before the new block lands
-    const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.y = this.top.y + this.lift * k; this.ham.up = k * LEAN; this.heat = damp(this.heat || 0, 0, this.heat > 0.5 ? 5 : 2.6, dt); this.scar.set(this.heat); this.bed.position.y = this.bed.y - (h < 0.05 ? 0 : 0.075 * Math.exp(-(h - 0.05) * 13) * Math.cos((h - 0.05) * 34)); this.bed.scale.setScalar(this.dial.u.uK.value);
+    const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.y = this.top.y + this.lift * k; this.ham.up = k * LEAN; this.heat = damp(this.heat || 0, 0, this.heat > 0.5 ? 5 : 2.6, dt); this.scar.set(this.heat); this.bed.position.y = this.bed.y - (h < 0.05 ? 0 : 0.075 * Math.exp(-(h - 0.05) * 13) * Math.cos((h - 0.05) * 34));
   }
 }
 
