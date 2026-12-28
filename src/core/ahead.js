@@ -33,7 +33,7 @@ const as = (o, m, more) => Object.create(o, { material: { value: m }, children: 
 /** all: every thing under root ; kinds: one of each sort for each place, { o, m, to, key }. Lamps are counted on the way */
 function look(app, root, hidden) {
   const all = [], kinds = new Map(), cast = app.env.key.castShadow, add = (o, m, to) => { const key = m.uuid + shape(o) + to; if (!kinds.has(key)) kinds.set(key, { o, m, to, key }); };
-  root[hidden ? 'traverse' : 'traverseVisible'](o => { if (o.isPointLight) track(o); if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; all.push(o); for (const m of [o.material].flat()) if (m) { add(o, m, 0); if (cast && o.castShadow && !o.isSprite) add(o, shade(o, m), 2); } });
+  root[hidden ? 'traverse' : 'traverseVisible'](o => { if (o.isPointLight) track(o); if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; all.push(o); for (const m of [o.material].flat()) if (m?.isMaterial) { add(o, m, 0); if (cast && o.castShadow && !o.isSprite) add(o, shade(o, m), 2); } });
   return { all, kinds: [...kinds.values()] };
 }
 
