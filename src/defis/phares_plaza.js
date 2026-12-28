@@ -1,8 +1,11 @@
-// The plaza of the challenge: four small lighthouses, five lanterns around each of them, one block above, and one round light that follows the hand.
+// The storm: four small lighthouses on their reefs, five lanterns afloat around each of them, one block above, and one round light that follows the hand.
 import { stage } from '../core/stage.js';
 import { THREE, glow } from '../core/kit.js';
 import { damp } from '../core/noise.js';
+import { uniforms } from '../core/env.js';
 import { Ray, Rain, wave } from '../levels/phares_parts.js';
+import { tier } from '../core/stage_glass.js';
+import { Shore } from './phares_sea.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = k => k * k * (3 - 2 * k), TAU = Math.PI * 2, X = V(1, 0, 0);
 export const PER = 5, NEED = 3, FULL = 2.75;
@@ -38,13 +41,16 @@ export function plaza(g, { on = {}, dwell = 0.4 } = {}) {
   const { app, fx } = g, go = p => { p?.catch?.(() => {}); }, K = stage(g), cam = app.camera, lm = g.isle.landmark, towers = lm.towers, S = { K, n: 0, live: false, groups: [], G: [], L: [], t: 0, T: 1e9, sail: 1, sealK: 0, sealed: true, k: 0, twin: null, wind: null, pace: 1, sky: V(0, 0, 0), sx: 0, sy: 0 }; K.calm();
   lm.take(); g.offs.push(() => lm.reset()); let P = picture(), A = null, ring = null; S.P = P;
   const lamps = K.lanterns(Array.from({ length: 4 * PER }, () => [0, 0, 0]), { size: P.lamp }); lamps.raycast = () => {}; for (let i = 0; i < 4 * PER; i++) S.L.push({ i, f: Math.floor(i / PER), x: 0, z: 0, was: [0, 0], ch: 0, lit: 0, on: 0, pop: 0, sx: 0, sy: 0, p: lamps.spots[i].position });
-  // the light on the ground: a clear disc with a soft edge; and the same light in the air, near the block
-  const uL = { uK: { value: 0 } }, pool = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), paint('uniform float uK; void main(){ float r = length(vP), e = fwidth(r), in_ = smoothstep(1.0 + e, 1.0 - e, r), rim = smoothstep(0.030 + e, 0.030 - e, abs(r - 0.985)), out_ = exp(-max(r - 1.0, 0.0)*12.0)*step(1.0, r)*smoothstep(1.3, 1.08, r); vec3 c = mix(vec3(1.0, 0.995, 0.97), vec3(0.10, 0.36, 1.0), rim*0.9); float a = max(in_*(0.62 + 0.20*r*r), rim*0.95) + out_*0.22*(1.0 - rim); gl_FragColor = vec4(c, a*uK);' + END + '}', uL, { vertexShader: FLAT.replace('position.xy;', 'position.xz;') })), air = glow('#fff6e2', 1, 0); pool.position.y = 0.05; pool.renderOrder = 2; K.add(pool, air); pool.raycast = air.raycast = () => {};
+  const sea = S.sea = new Shore(g, K, lamps);
+  // the light on the water, as a lens throws it: rings of glass cut one inside the other, a crisp edge; and the same light in the air, near the block
+  const uL = { uK: { value: 0 }, uTime: uniforms.uTime }, pool = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2), paint(`uniform float uK, uTime; void main(){ float r = length(vP), e = fwidth(r), in_ = smoothstep(1.0 + e, 1.0 - e, r), rim = smoothstep(0.026 + e, 0.026 - e, abs(r - 0.984)), out_ = exp(-max(r - 1.0, 0.0)*11.0)*step(1.0, r)*smoothstep(1.3, 1.08, r);
+    float q = r*r*4.6, cut = abs(fract(q) - 0.5)*2.0, w = fwidth(q)*2.0, lens = smoothstep(0.80 - w, 1.0, cut)*smoothstep(0.30, 0.55, r)*in_, ca = sin(vP.x*13.0 + uTime*2.1 + sin(vP.y*9.0 - uTime*1.7)*1.6)*sin(vP.y*11.0 - uTime*1.6 + sin(vP.x*8.0 + uTime*1.3)*1.8), net = smoothstep(0.25, 0.0, abs(ca))*in_;
+    vec3 c = mix(vec3(1.0, 0.955, 0.86), vec3(1.0, 0.985, 0.94), rim); c = mix(c, vec3(1.0, 0.90, 0.70), lens*0.6); float a = max(in_*(0.34 + 0.16*r*r + 0.16*lens + 0.11*net), rim*0.98) + out_*0.26*(1.0 - rim); gl_FragColor = vec4(c, a*uK);` + END + '}', uL, { vertexShader: FLAT.replace('position.xy;', 'position.xz;') })), air = glow('#fff6e2', 1, 0); pool.position.y = 0.05; pool.renderOrder = 2; K.add(pool, air); pool.raycast = air.raycast = () => {};
   // the time left before the tide: one thin ring of light around the block
   const uT = { uK: { value: 1 }, uO: { value: 0 }, uC: { value: new THREE.Color('#ffffff') } }, tide = new THREE.Mesh(new THREE.RingGeometry(1, 1.045, 128), paint('uniform float uK, uO; uniform vec3 uC; void main(){ float a = atan(-vP.x, vP.y)/6.28318; a = a < 0.0 ? a + 1.0 : a; float on = step(1.0 - uK, a); gl_FragColor = vec4(uC, uO*mix(0.16, 0.95, on));' + END + '}', uT)); tide.renderOrder = 4; tide.raycast = () => {}; K.add(tide);
   const paths = towers.map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.988, 1.012, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })); m.raycast = () => {}; m.position.y = 0.04; K.add(m); return m; });
-  let gale = null; const shade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), paint('uniform float uK; void main(){ float a = smoothstep(1.0, 0.35, abs(vP.x))*smoothstep(1.0, 0.45, abs(vP.y)); gl_FragColor = vec4(0.20, 0.27, 0.42, a*uK*0.34);' + END + '}', { uK: { value: 0 } }, { vertexShader: FLAT.replace('position.xy;', 'position.xz;') })); shade.position.y = 0.03; shade.raycast = () => {}; K.add(shade);
-  g.offs.push(() => { for (const m of [pool, tide, shade, ...paths]) { m.geometry.dispose(); m.material.dispose(); } air.material.dispose(); gale?.dispose(); rays.forEach(r => r?.dispose()); });
+  let gale = null; const fine = tier() ? K.add(new Rain({ w: 34, h: 26, at: [0, 6, 3] })) : null; if (fine) { fine.rotation.set(-0.3, 0, -0.24); }
+  g.offs.push(() => { fine?.dispose(); for (const m of [pool, tide, ...paths]) { m.geometry.dispose(); m.material.dispose(); } air.material.dispose(); gale?.dispose(); rays.forEach(r => r?.dispose()); });
   const rays = [null, null, null, null], eye = i => towers[i].eye.clone().multiplyScalar(towers[i].size).add(V(P.spots[i][0], 0, P.spots[i][1])), hand = new Hand(app), w3 = V(0, 0, 0), dir = V(0, 0, 0), hit = V(0, 0, 0);
   S.ax = innerWidth / 2; S.ay = innerHeight * 0.64; S.aim = V(0, 0, 0);
   const px = p => { g.stage.localToWorld(w3.copy(p)).project(cam); return [(w3.x * 0.5 + 0.5) * innerWidth, (0.5 - w3.y * 0.5) * innerHeight]; }; S.px = px;
@@ -54,7 +60,7 @@ export function plaza(g, { on = {}, dwell = 0.4 } = {}) {
   S.lay = () => {
     P = S.P = picture(); S.w = innerWidth; S.h = innerHeight; S.unit = S.w / P.w; S.sq = Math.sin(P.pitch); S.sky.set(...P.sky); hand.lift = Math.min(84, P.R * S.unit * 1.25); if (A) { A.at.copy(S.sky); A.max = P.max; }
     towers.forEach((t, i) => { const up = t.want; lm.put(i, ...P.spots[i], FULL / (t.h + 2.45)); t.rotation.y = 0; if (up) { t.up = 0.999; lm.rise(i); } if (rays[i]) { rays[i].dispose(); rays[i].removeFromParent(); } const r = rays[i] = new Ray(eye(i), S.sky.clone().add(V(0, -P.size * 0.47, 0)), { width: P.size * 0.028 }); r.on = 0; K.add(r); });
-    gale?.removeFromParent(); gale?.dispose(); gale = K.add(new Rain({ w: P.gale * 3.4, h: 17, at: [0, 7.6, P.spots[3][1] + P.R] })); gale.rotation.x = -P.pitch * 0.5; shade.scale.set(P.gale * 1.25, 1, P.spots[3][1] - P.spots[0][1] + P.R * 5); shade.position.z = (P.spots[0][1] + P.spots[3][1]) / 2;
+    gale?.removeFromParent(); gale?.dispose(); gale = K.add(new Rain({ w: P.gale * 3.4, h: 17, at: [0, 7.6, P.spots[3][1] + P.R] })); gale.rotation.x = -P.pitch * 0.5; sea.lay(P.spots, P.ring * 0.50);
   };
   S.lay(); A = K.chain({ axis: 'x', at: P.sky, size: P.size, gap: 0.65, first: 1000, count: 0, max: P.max });
   S.enter = async (dur = 1.4) => { const [p, l] = lens(); go(g.cam._go(p, l, P.fov, 0, dur, 'cine', null)); await g.wait(dur * 0.5); for (let i = 0; i < 4; i++) { lm.rise(i); await g.wait(0.12); } await g.wait(dur * 0.5); S.home = true; app.rig.follow = (a, b) => { const [p2, l2] = lens(); a.copy(p2); b.copy(l2); app.rig.fov = P.fov; }; g.offs.push(() => { app.rig.follow = null; }); };
@@ -81,20 +87,22 @@ export function plaza(g, { on = {}, dwell = 0.4 } = {}) {
   };
   const steer = dt => {
     const H = hand.update(dt), f = 1 - Math.exp(-15 * dt); S.ax += (H.x - S.ax) * f; S.ay += (H.y - S.ay) * f; S.k = damp(S.k, S.live ? 1 : 0.55 * (S.home ? 1 : 0), 4, dt); cam.updateMatrixWorld(); const o = g.stage.worldToLocal(hit.copy(cam.position)); g.stage.worldToLocal(dir.set(S.ax / S.w * 2 - 1, 1 - S.ay / S.h * 2, 0.5).unproject(cam)).sub(o).normalize(); const back = P.spots[0][1] - P.R * 1.9, y0 = px(w3.set(0, 0, back))[1]; S.high = clamp((y0 - S.ay) / (P.R * S.unit * 0.5) + 0.5);
-    const t = dir.y < -0.02 ? o.y / -dir.y : 1e3; S.aim.copy(o).addScaledVector(dir, Math.min(t, 200)); S.aim.z = Math.max(S.aim.z, back - 1); pool.position.set(S.aim.x, 0.05, S.aim.z); pool.scale.setScalar(P.R); uL.uK.value = S.k * (1 - S.high) * (1 + 0.6 * (S.flare || 0)); pool.visible = uL.uK.value > 0.004;
+    const t = dir.y < -0.02 ? o.y / -dir.y : 1e3; S.aim.copy(o).addScaledVector(dir, Math.min(t, 200)); S.aim.z = Math.max(S.aim.z, back - 1); pool.position.set(S.aim.x, sea.y + 0.09, S.aim.z); pool.scale.setScalar(P.R); sea.lamp(S.aim.x, S.aim.z, P.R, S.k * (1 - S.high)); uL.uK.value = S.k * (1 - S.high) * (1 + 0.6 * (S.flare || 0)); pool.visible = uL.uK.value > 0.004;
     const s = (P.sky[2] + P.size * 0.7 - o.z) / dir.z; air.position.copy(o).addScaledVector(dir, s); air.scale.setScalar(P.size * 2.1); air.material.opacity = S.k * S.high * 0.55; air.visible = air.material.opacity > 0.004; S.flare = damp(S.flare || 0, 0, 3, dt);
   };
+  /** foam torn off the crests runs along with the squall, low over the water */
+  const spindrift = (d, x) => { if (app.reduced || Math.random() > 0.6) return; const z = P.spots[0][1] - 1 + Math.random() * (P.spots[3][1] - P.spots[0][1] + P.R * 3); fx.emit(g.world(V(x + (Math.random() - 0.5) * P.gale * 1.6, sea.y + 0.1 + Math.random() * 0.5, z)), Math.random() < 0.5 ? '#c4d2df' : '#8ea4b8', { v: [d * (2.6 + Math.random() * 2), 0.5 + Math.random(), 0.3], life: 0.7, size: 0.35 + Math.random() * 0.35, kind: 4, add: 0, k: 0.7, grow: 0.8, drag: 0.6 }); };
   const blow = (dt, play) => { // the squall crosses the plaza. Returns its place, in metres
-    const w = S.wind; if (!w || S.sealed) { S.gust = damp(S.gust || 0, 0, 6, dt); gale.set(S.gust); shade.material.uniforms.uK.value = S.gust; return 99; } if (play) { const b = w.t; w.t += dt; if (b < 0 && w.t >= 0) { on.squall?.(); g.sfx('wind'); } }
-    const e = P.wide + P.gale * 2, x = w.dir * (-e + 2 * e * clamp(w.t / w.dur)); S.gust = clamp(w.t * 2) * clamp((w.dur - w.t) * 2); gale.position.x = shade.position.x = x; gale.set(S.gust); shade.material.uniforms.uK.value = S.gust; shade.visible = S.gust > 0.004; S.wx = w.t > 0 && w.t < w.dur ? x : 99; return S.wx;
+    const w = S.wind; if (!w || S.sealed) { S.gust = damp(S.gust || 0, 0, 6, dt); gale.set(S.gust); sea.gale(gale.position.x, P.gale, S.gust); return 99; } if (play) { const b = w.t; w.t += dt; if (b < 0 && w.t >= 0) { on.squall?.(); g.sfx('wind'); } }
+    const e = P.wide + P.gale * 2, x = w.dir * (-e + 2 * e * clamp(w.t / w.dur)); S.gust = clamp(w.t * 2) * clamp((w.dur - w.t) * 2); gale.position.x = x; gale.set(S.gust); sea.gale(x, P.gale, S.gust); if (play && S.gust > 0.3) spindrift(w.dir, x); S.wx = w.t > 0 && w.t < w.dur ? x : 99; return S.wx;
   };
   const swing = (dt, play, wx) => {
     S.sail = Math.min(1, S.sail + dt / 0.8); const se = ease(S.sail);
     for (const L of S.L) {
-      place(L); const F = S.groups[L.f], o = lamps.spots[L.i]; L.x = L.was[0] + (L.tx - L.was[0]) * se; L.z = L.was[1] + (L.tz - L.was[1]) * se; L.pop = damp(L.pop, 0, 6, dt); o.position.set(L.x, 0, L.z); [L.sx, L.sy] = px(o.position); L.in = S.k > 0.7 && S.high < 0.5 && Math.hypot(L.x - S.aim.x, L.z - S.aim.z) < P.R;
+      place(L); const F = S.groups[L.f], o = lamps.spots[L.i]; L.x = L.was[0] + (L.tx - L.was[0]) * se; L.z = L.was[1] + (L.tz - L.was[1]) * se; L.pop = damp(L.pop, 0, 6, dt); o.position.set(L.x, 0, L.z); [L.sx, L.sy] = px(o.position); /* the hand aims at the plane of the stage; what is seen rides on the swell */ L.in = S.k > 0.7 && S.high < 0.5 && Math.hypot(L.x - S.aim.x, L.z - S.aim.z) < P.R;
       if (play && !F.done) { if (Math.abs(L.x - wx) < P.gale) { if (L.lit) { L.lit = 0; F.lit--; g.sfx('close'); if (!S.wind.hurt) { S.wind.hurt = 1; on.snuff?.(L); } } L.ch = Math.max(0, L.ch - dt * 3); } else if (!L.lit) { if (L.in) { L.ch += dt / (dwell * P.dwell); if (L.ch >= 1) { L.ch = 1; light(L); } } else L.ch = Math.max(0, L.ch - dt * 0.9); } }
-      L.on = damp(L.on, L.lit ? 1 : L.ch * 0.55, 12, dt); const up = clamp(towers[L.f].up * 1.4 - 0.4 * (L.i % PER) / PER); o.scale.setScalar(Math.max(0.001, P.lamp * ease(up) * (1 + 0.22 * L.pop))); lamps.set(L.i, 'mint', L.on);
-    } lamps.place(); paths.forEach((m, i) => { const [x, z] = P.spots[i], F = S.groups[i], q = S.G[i]; m.position.set(x, 0.04, z); m.scale.setScalar(P.ring * (q?.k || 1)); m.k = damp(m.k || 0, F?.done ? 1 : 0, 6, dt); m.material.color.setRGB(1 - 0.85 * m.k, 1 - 0.15 * m.k, 1 - 0.4 * m.k); m.material.opacity = ease(towers[i].up) * (0.42 + 0.4 * m.k); });
+      L.on = damp(L.on, L.lit ? 1 : L.ch * 0.55, 12, dt); const up = clamp(towers[L.f].up * 1.4 - 0.4 * (L.i % PER) / PER); o.scale.setScalar(Math.max(0.001, P.lamp * ease(up) * (1 + 0.22 * L.pop))); lamps.set(L.i, 'mint', L.on); sea.ride(L.i, o, P.lamp, L.on);
+    } lamps.place(); paths.forEach((m, i) => { const [x, z] = P.spots[i], F = S.groups[i], q = S.G[i]; m.position.set(x, sea.y + 0.05, z); m.scale.setScalar(P.ring * (q?.k || 1)); m.k = damp(m.k || 0, F?.done ? 1 : 0, 6, dt); m.material.color.setRGB(1 - 0.85 * m.k, 1 - 0.15 * m.k, 1 - 0.4 * m.k); m.material.opacity = ease(towers[i].up) * (0.20 + 0.55 * m.k); });
   };
   const above = (dt, play) => {
     [S.sx, S.sy] = px(S.sky); const done = S.done = S.groups.filter(f => f.done).length, r = P.size * 0.5 * S.unit, near = Math.hypot(S.sx - S.ax, S.sy - S.ay) < r * 1.7, ready = S.ready = done >= 3 && !S.sealed && !S.busy, lit = ready && play && near; S.sealK = lit ? S.sealK + dt / 0.26 : Math.max(0, S.sealK - dt * 3);
@@ -108,7 +116,7 @@ export function plaza(g, { on = {}, dwell = 0.4 } = {}) {
     const f = clamp(Math.min(k, 1 - k) * 9), z0 = P.spots[0][1] - P.R, z1 = P.spots[3][1] + P.R * 0.8; b.fade((1 - f) * 0.999); if (T.guard) b.position.set(Math.sin(T.t * 0.9) * P.size * 1.25 * T.dir, P.size * 0.5 + 1.6, P.spots[1][1] - 1.2); else b.position.set(T.dir * (-e + 2 * e * k), P.lamp + P.twin * 0.62 + 0.10 * Math.sin(g.time * 1.8), z0 + (z1 - z0) * T.v);
     [T.sx, T.sy] = px(b.position); T.r = P.twin * 0.62 * S.unit; T.cool -= dt; T.hot = play && T.cool <= 0 && Math.hypot(T.sx - S.ax, T.sy - S.ay) < T.r + P.R * S.unit * 0.22 ? T.hot + dt / 0.36 : Math.max(0, T.hot - dt * 2.5); b.lit(0.7 * T.hot); if (T.hot >= 1) { T.hot = 0; T.cool = 2; on.twin?.(b.position.toArray()); }
   };
-  g.on(dt => { if (g.paused) dt = 0; if (S.w !== innerWidth || S.h !== innerHeight) S.lay(); const play = S.live && !g.paused && !S.sealed && !S.busy; steer(dt); if (!S.G.length) return; if (play) { S.t += dt * S.pace; if (S.t >= S.T) on.late?.(); } const p2 = play && !S.sealed; swing(dt, p2, blow(dt, p2)); above(dt, p2); prowl(dt, p2 && !S.sealed); S.after?.(dt); });
+  g.on(dt => { if (g.paused) dt = 0; if (S.w !== innerWidth || S.h !== innerHeight) S.lay(); const play = S.live && !g.paused && !S.sealed && !S.busy; steer(dt); if (!S.G.length) return; if (play) { S.t += dt * S.pace; if (S.t >= S.T) on.late?.(); } const p2 = play && !S.sealed; swing(dt, p2, blow(dt, p2)); above(dt, p2); prowl(dt, p2 && !S.sealed); sea.tide(S.sealed ? 0 : S.t / S.T); sea.update(dt, S.gust || 0); fine?.set(0.17 + 0.22 * (S.gust || 0)); S.after?.(dt); });
 
   // ---------- small helps ----------
   /** a point of the stage that is seen at (x, y) pixels right now */

@@ -1,9 +1,13 @@
 // "Une frappe, deux mondes": the next block waits in the middle, a needle swings under it. In the blue, one strike hooks it to the chain of Syscoin; in the orange heart, the same strike gives Bitcoin a block too.
-import { stage, Thread } from '../core/stage.js';
+import { stage } from '../core/stage.js';
 import { THREE } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
+import { uniforms } from '../core/env.js';
 import { Finger } from '../core/stage_pieces.js';
+import { once } from '../core/stage_base.js';
+import { forged, piece, together, tool } from '../core/stage_craft.js';
 import { Swing } from './forge_dial.js';
+import { Sparks } from './sparks.js';
 
 const text = {
   fr: {
@@ -22,10 +26,19 @@ const text = {
 const V = (x, y, z) => new THREE.Vector3(x, y, z), PI = Math.PI, RAD = PI / 180, quiet = p => p.catch(() => {});
 /** how the game grows. SWING: how far the needle goes on each side ; PACE: seconds from one side to the other along the game ; the half width of the blue starts at START and stays between two limits ;
     HEART: share of the blue that the orange heart takes, at first and later ; ASIDE: from this second it leaves the middle ; WORTH: points of a double strike before its factor of 2.5 */
-const SWING = 1.2, PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 0.98], [1, 0.77]], START = 25 * RAD, LEAST = 10.5 * RAD, MOST = 29 * RAD, HEART = [0.32, 0.22], THIN = 3.2 * RAD, ASIDE = 15, EVERY = 8, WORTH = 140, SIDE = 1.5;
+const SWING = 1.2, PACE = [[0, 1.62], [0.12, 1.45], [0.4, 1.2], [0.75, 0.98], [1, 0.77]], START = 25 * RAD, LEAST = 10.5 * RAD, MOST = 29 * RAD, HEART = [0.32, 0.22], THIN = 3.2 * RAD, ASIDE = 15, EVERY = 8, LEAN = 1.6, WORTH = 140, SIDE = 1.5;
 const at = (T, k) => { let i = 1; while (i < T.length - 1 && k > T[i][0]) i++; const [a, b] = [T[i - 1], T[i]], u = clamp((k - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * u; };
 
 /** the picture: the block and its dial in the middle, the blue chain on the left, the orange one on the right, the hammer above. Nothing else, and one camera */
+/** the head of an anvil, under the block: a horn on one side, a square heel on the other, its face polished by the work. It ends above the needle */
+const anvil = () => once('fg-anvil', () => together(
+  piece(forged([[-1.50, 0.004], [-1.46, 0.035, 0.045, 2, 0, 0.055], [-1.30, 0.075, 0.13, 2, 0, 0.035], [-1.08, 0.110, 0.21, 2.1, 0, 0.02], [-0.90, 0.138, 0.27, 2.4, 0, 0.004], [-0.885, 0.150, 0.40, 6, 0, 0], [-0.80, 0.158, 0.45, 9, 0, 0], [0.88, 0.158, 0.45, 9, 0, 0], [1.02, 0.150, 0.43, 8, 0, 0], [1.10, 0.120, 0.38, 6, 0, 0.026], [1.115, 0.004, 0.02, 3, 0, 0.03]], { axis: 'x', n: 44, steps: 4, dent: 0.006, seed: 3 }), 'steel', { s: 0.03, rub: (x, y) => clamp((y - 0.10) * 16) * 0.9 }),
+  piece(forged([[-0.145, 0.62, 0.30, 5], [-0.30, 0.50, 0.24, 4.4], [-0.40, 0.44, 0.21, 4], [-0.402, 0.02, 0.02, 3]].reverse(), { axis: 'y', n: 36, steps: 3, dent: 0.006, seed: 8 }), 'steel', { s: 0.03 })));
+/** where the hammer fell: the glass is white hot, then orange, then it is over */
+class Scar extends THREE.Mesh {
+  constructor(size) { super(new THREE.PlaneGeometry(size * 1.05, size * 1.05).rotateX(-PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 }, tNoise: uniforms.tNoise }, vertexShader: 'varying vec2 vP; void main(){ vP = uv*2.0 - 1.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: 'varying vec2 vP; uniform float uK; uniform sampler2D tNoise; void main(){ float r = length(vP), n = texture2D(tNoise, vP*0.35 + 0.2).r, a = smoothstep(1.0, 0.1, r + (n - 0.5)*0.7)*uK; vec3 c = mix(vec3(1.0, 0.26, 0.05), vec3(1.0, 0.86, 0.60), smoothstep(0.35, 0.95, a)); gl_FragColor = vec4(c, a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.raycast = () => {}; this.renderOrder = 3; this.set(0); }
+  set(k) { this.material.uniforms.uK.value = k; this.visible = k > 0.01; }
+}
 class Forge {
   constructor(g) {
     const S = this.S = stage(g), port = this.port = g.portrait, flat = this.flat = !port && innerHeight < 480; this.g = g; this.kiln = g.isle.landmark; this.spare = []; this.n = 0; this.t = 0; this.hit = 9; this.from = 1; this.tall = 2999;
@@ -33,7 +46,8 @@ class Forge {
     this.home = P([50, 65], [50, 53]); this.R = 1.88; this.dial = S.add(new Swing(this.R, SWING + 0.09, flat ? 1.35 : 1)); this.dial.position.copy(this.home); this.dial.draw(0); this.top = this.home.clone().add(V(0, SIDE / 2, 0)); this.lift = port ? 0.46 : 0.5; this.under = this.home.clone().add(V(0, -this.R - P.m(port ? 50 : 48), 0)); this.word = flat ? this.home.clone().add(V(-1.95, 2.18, 0)) : this.under; // a phone held sideways has no room for a word under the dial
     const row = (kind, size, x, w, foot, first) => { const c = S.chain({ kind, size, gap: flat ? 0.34 : 0.42, axis: 'y', count: 0, max: 2, first, at: P([x, foot / 4.8], [w, foot / 4.8]) }); c.at.y += size / 2; c.floor = c.at.y - size / 2; return c; };
     this.sys = row('sys', a, 17, 20, port ? 184 : 395, 2997); this.btc = row('btc', b, 83, 80, port ? 184 : 395, 1); for (const c of [this.sys, this.btc]) { for (let i = 0; i < 2; i++) this.seat(this.block(), c); c.shift = c.want = c._goal(); c.settle(); }
-    this.wing = ['#4c97ff', '#ff9a3c'].map(color => { const l = S.add(new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color, width: 0.05, tail: 0.5 })); l.k(0); return l; });
+    this.bed = S.add(new THREE.Mesh(anvil(), tool())); this.bed.receiveShadow = true; this.bed.raycast = () => {}; this.bed.y = this.home.y - SIDE / 2 - 0.175; this.bed.position.copy(this.home).setY(this.bed.y);
+    this.sparks = new Sparks(S, { n: 46, cold: '#ff5a12', solid: 1 }); this.scar = S.add(new Scar(SIDE)); this.scar.position.copy(this.home).y += SIDE / 2 + 0.012; g.offs.push(() => { this.scar.geometry.dispose(); this.scar.material.dispose(); });
     this.ham = S.hammer({ size: port ? 0.95 : 1.12 }); this.ham.rotation.y = port ? 1.24 : 0.85; this.ham.traverse(o => { o.castShadow = false; }); /* its shadow would fall far aside, a stain without a cause */ this.ham.position.copy(this.top).add(V(port ? -0.11 : 0, this.lift, 0)); g.on(dt => this.tick(dt)); g.offs.push(() => this.dial.dispose());
   }
   /** a phone turned in the middle of a game keeps the upright picture, smaller: it stays under the clock, and the names give way to their colour */
@@ -47,19 +61,25 @@ class Forge {
   /** the next block comes forward from the light */
   async next(wait = 0) { if (wait) await this.g.wait(wait); if (this.over) return; const b = this.cur = this.block(), a = V(0, 0.25, -4.2); b.number(this.S.num(this.tall)); b.live = false; b.fade(0.99); await this.g.tween(0.2, k => { b.position.copy(this.home).addScaledVector(a, 1 - k); b.scale.setScalar(0.72 + 0.28 * k); b.fade(0.99 * (1 - k)); if (k > 0.8) b.live = true; }, 'out'); }
   /** the hammer falls. q: 2 both chains, 1 the blue one, 0 none */
-  strike(q, a) { const b = this.cur, g = this.g; this.cur = null; if (q) this.tall++; this.from = this.height; this.hit = 0; this.dial.mark(a, q); return quiet(g.wait(0.05).then(() => { b.lit(0.9); if (!q) return this.lose(b); this.kiln.blow?.(q * 0.45); const twin = q > 1 ? this.block() : null; if (twin) { twin.position.copy(this.home).z -= 0.4; twin.tint('btc', 1); twin.clear(0); } this.fly(b, this.sys, -1, twin ? 0.9 : 0.5); if (twin) this.fly(twin, this.btc, 1, 0.9); })); }
+  strike(q, a) { const b = this.cur, g = this.g; this.cur = null; if (q) this.tall++; this.from = this.height; this.hit = 0; this.dial.mark(a, q); return quiet(g.wait(0.05).then(() => { b.lit(0.9); this.blaze(q); if (!q) return this.lose(b); this.kiln.blow?.(q * 0.45); const twin = q > 1 ? this.block() : null; if (twin) { twin.position.copy(this.home).z -= 0.4; twin.tint('btc', 1); twin.clear(0); } this.fly(b, this.sys, -1, twin ? 0.9 : 0.5); if (twin) this.fly(twin, this.btc, 1, 0.9); })); }
+  /** steel on glass: sparks that fall, a hot mark that cools down, a breath of dust. q as in strike() */
+  blaze(q) {
+    const g = this.g, at = g.world(this.home.clone().add(V(0, SIDE / 2 + 0.05, 0.1))); this.heat = q ? 0.7 + q * 0.15 : 0.35;
+    if (!g.app.reduced) this.sparks.throw(this.home.clone().add(V(0, SIDE / 2 + 0.06, 0.15)), q); else return;
+    g.fx.burst(at, ['#d9cfc2', '#a99c8c'], 6 + q * 2, { speed: 1.9, size: 0.85, life: 0.7, grav: 0.25, up: 0.35, kind: 4, add: 0, k: 0.75, drag: 2.2 }); g._spark?.(at, q ? '#ff9f4a' : '#a8886c', 1.6 + q * 1.1); if (q) g.fx.ring(at, q > 1 ? '#ffc27a' : '#ffe3bd', { size: q > 1 ? 1.5 : 1.15, dur: 0.3, width: 0.04 });
+  }
   /** leaves the middle, goes round the hammer, and comes down on the end of its chain while the chain makes room: it never passes in front of the other blocks */
   fly(b, c, s, light) {
-    const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 0.3, a.y + 3.7, a.z + 0.6) : V(a.x + s * 1.6, a.y + 1.0, a.z + 0.6), up = end.clone().add(this.port ? V(-s * 0.7, 1.35, 0.3) : V(0, this.flat ? 1.4 : 1.9, 0.3)), curve = new THREE.CubicBezierCurve3(a.add(V(light > 0.6 ? s * (this.port ? 0.2 : 0.3) : 0, 0, blue ? 0 : -0.4)), m, up, end), l = this.wing[blue ? 0 : 1], still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i); l.set(curve.getSpacedPoints(10));
+    const g = this.g, a = this.home.clone(), old = c.blocks[0], z = c.size / SIDE, blue = c === this.sys, end = c.at.clone().addScaledVector(c.dir, c.step), m = this.port ? V(a.x + s * 0.3, a.y + 3.7, a.z + 0.6) : V(a.x + s * 1.6, a.y + 1.0, a.z + 0.6), up = end.clone().add(this.port ? V(-s * 0.7, 1.35, 0.3) : V(0, this.flat ? 1.4 : 1.9, 0.3)), curve = new THREE.CubicBezierCurve3(a.add(V(light > 0.6 ? s * (this.port ? 0.2 : 0.3) : 0, 0, blue ? 0 : -0.4)), m, up, end), still = g.app.reduced; this.seat(b, c, true); c.want = c._goal(b.i);
     quiet(g.tween(0.1, k => { old.gone = k; }, 'lin').then(() => { c.blocks.splice(c.blocks.indexOf(old), 1); this.drop(old); }));
-    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * k ** 0.35); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 10); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); l.go(k); l.from(k - (this.port ? 0.24 : 0.55)); l.k(light * (1 - t * t)); }, t => 1 - (1 - t) ** 2.2).then(() => {
+    return quiet(g.tween(0.42, (k, t) => { curve.getPoint(k, b.position); b.position.lerp(c.place(b.i), k * k); b.scale.setScalar(1 + (z - 1) * k ** 0.35); b.rotation.z = still ? 0 : -s * (this.port ? 0.2 : 0.3) * Math.sin(PI * clamp(t * 1.4 - 0.22)); if (blue) { const q = clamp(t * 10); b.tint('sys', q); b.clear(1 - q); } b.lit(light * (1 - t)); if (!still) { const w = g.world(b.position); for (let i = 0; i < 2; i++) { w.x += (Math.random() - 0.5) * z; w.y += (Math.random() - 0.5) * z; g.fx.emit(w, blue ? (i ? '#9cc4ff' : '#5a9cff') : (i ? '#ffc98a' : '#ff9a3c'), { v: [-s * 1.2, -0.6, 0], life: 0.22 + Math.random() * 0.25, size: 0.26 + light * 0.24, grav: -3, k: 1.3 }); } } }, t => 1 - (1 - t) ** 2.2).then(() => {
       b.free = false; b.rotation.z = 0; g.sfx('drop'); this.on?.(blue ? 'sys' : 'btc'); return g.tween(0.34, k => { b.lit(0.5 * (1 - k)); c.line.pulse(1 - k); }, 'out'); }).then(() => c.line.pulse(-1)));
   }
   /** a computation that does not count: grey glass, it tilts, goes back and melts before it reaches the dial */
   lose(b) { const s = this.n % 2 ? 1 : -1; return this.g.tween(0.46, (k, t) => { const q = clamp(t * 6); b.tint('old', q); b.clear(1 - q); b.u.uDense.value = 1 + 1.5 * q; b.position.copy(this.home).add(V(s * 0.35 * k, -0.6 * k, -1.8 * k)); b.rotation.z = -s * 0.4 * k; b.fade(clamp((t - 0.45) / 0.5) * 0.99); }, t => t * t * (1.6 - 0.6 * t)).then(() => this.drop(b)); }
   tick(dt) {
     for (const c of [this.sys, this.btc]) c.shift = damp(c.shift, c.want, 18, dt); // room is made before the new block lands
-    const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.y = this.top.y + this.lift * k; this.ham.up = k;
+    const h = this.hit += dt, f = h < 0.05 ? this.from * (1 - (h / 0.05) ** 2) : h < 0.12 ? 0 : clamp((h - 0.12) / 0.3), k = this.height = h < 0.12 ? f : 1 - (1 - f) ** 3; this.ham.position.y = this.top.y + this.lift * k; this.ham.up = k * LEAN; this.heat = damp(this.heat || 0, 0, this.heat > 0.5 ? 5 : 2.6, dt); this.scar.set(this.heat); this.bed.position.y = this.bed.y - (h < 0.05 ? 0 : 0.075 * Math.exp(-(h - 0.05) * 13) * Math.cos((h - 0.05) * 34)); this.bed.scale.setScalar(this.dial.u.uK.value);
   }
 }
 
