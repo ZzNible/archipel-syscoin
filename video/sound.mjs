@@ -1,7 +1,7 @@
 // The sound of the film: the game's own instruments, played from a score, with the effects at the exact picture where things happen.
 // node sound.mjs <score.mjs> <out.wav> [--lufs -15] [--solo music|fx]
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'; import { execFileSync } from 'node:child_process';
-const pw = createRequire('/opt/')('playwright'), TRIAL = '$WORK/trial', esbuild = createRequire(TRIAL + '/package.json')('esbuild');
+const pw = createRequire('/opt/')('playwright'), TRIAL = process.env.WORK + '/trial', esbuild = createRequire(TRIAL + '/package.json')('esbuild');
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, score = (await import(pathToFileURL(path.resolve(A[0])) + '?' + Date.now())).default, out = path.resolve(A[1]);
 const js = (await esbuild.build({ stdin: { contents: "import { AudioKit, PIECE } from './src/core/audio.js'; window.AudioKit = AudioKit; window.PIECE = PIECE;", resolveDir: TRIAL }, bundle: true, format: 'iife', write: false })).outputFiles[0].text;
 const b = await pw.chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => console.log('>', m.text())); await p.setContent('<!doctype html>'); await p.addScriptTag({ content: js });
@@ -21,8 +21,8 @@ const r = await p.evaluate(async ([src, sec, solo, data]) => {
     /** an effect of the game at a second of the film; vol: how loud, 1 = as in the game */
     fx: (name, at, o = {}) => { const d = K.fxd, x = K.fxs; if (o.vol != null) { K.fxd = K.G(o.vol, d); K.fxs = K.G(o.vol, x); } K.play(name, { ...o, at }); K.fxd = d; K.fxs = x; },
     chord: (notes, t, len, v = 0.03, kind = 'string') => notes.forEach((n, i) => { K.sing(kind, n, t + i * 0.02, len, v, K.tone_, { a: Math.min(1.2, len * 0.4), r: 1.6, vib: 0, det: -5 }); K.sing(kind, n, t + i * 0.02, len, v, K.tone_, { a: Math.min(1.2, len * 0.45), r: 1.6, vib: 0, det: 6 }); }),
-    /** a real silence: everything stops, echoes too, between two seconds */
-    mute: (a, b, down = 0.05, up = 0.01) => { const g = K.master.gain; g.setValueAtTime(1, a); g.linearRampToValueAtTime(0, a + down); g.setValueAtTime(0, b - up); g.linearRampToValueAtTime(1, b); },
+    /** a silence: everything stops, echoes too, between two seconds. floor: what is left of it, 0 = nothing at all */
+    mute: (a, b, down = 0.05, up = 0.01, floor = 0) => { const g = K.master.gain; g.setValueAtTime(1, a); g.linearRampToValueAtTime(floor, a + down); g.setValueAtTime(floor, b - up); g.linearRampToValueAtTime(1, b); },
     /** the fire of the kiln over the film */
     fire: L => { const g = K.fire.g; g.cancelScheduledValues(0); g.setValueAtTime(L[0][1] * 0.16, 0); for (const [t, v] of L) g.linearRampToValueAtTime(v * 0.16, Math.max(0.001, t)); },
     /** one note: instrument, midi, second, force, place 0..4 */

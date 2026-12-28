@@ -42,5 +42,5 @@ export default { id: 's06mined', hash: 'forge', sec: 4.5,
     if (i === 30) { F.hit(); for (let n = 0; n < 30; n++) { const a = r(0, 6.283), s = r(1.6, 5.2); F.sparks.push(F.grain([T.x + Math.cos(a) * 0.3, T.y + 0.03, T.z + Math.sin(a) * 0.3], [Math.cos(a) * s, r(0.3, 3.4), Math.sin(a) * s * 0.7], { color: n % 3 ? '#ff7414' : '#ffb040', life: r(0.35, 0.9), size: r(0.34, 0.75), grav: -8, drag: 1.4, kind: 6, add: 0.15, k: 1.5 })); } }
     if (t > 1 && t < 3.8) for (let n = t < 1.4 ? 3 : i % 3 ? 0 : 1; n > 0; n--) F.grain([-5.5 + r(-0.9, 0.9), r(0.9, 2.6), -3.6 + r(-0.4, 0.4)], [r(0.1, 1.1), r(0.9, 2.6), r(0.2, 1.0)], { color: r() < 0.7 ? '#ff8a35' : '#ffc98a', life: r(1.2, 2.8), size: r(0.16, 0.32), grav: 0.2, drag: 0.5, add: 0.4, k: 2.4 });
   },
-  cam: t => { const F = window.F, a = Math.max(0, t - 1), s = 0.05 * Math.exp(-9 * a) * Math.sin(50 * a); return F.view(0.21, 1.2 + s * 0.4, F.mix(14.7, 13.7, Math.min(1, t)), [1.7, 2.41 + s, 0.6], 34); },
+  cam: t => { const F = window.F, a = Math.max(0, t - 1), s = 0.05 * Math.exp(-9 * a) * Math.sin(50 * a); return F.view(0.21, 1.2 + s * 0.4, (t < 1 ? F.mix(14.7, 13.7, t) : F.mix(13.7, 13.2, F.ease.sine((t - 1) / 3.4))), [1.7, 2.41 + s, 0.6], 34); },
 };

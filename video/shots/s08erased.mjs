@@ -30,7 +30,9 @@ export default {
     F.slow = 0.78; F.sharp = null;
     // the label stands left of the bend of the red thread, always 13 % of the width away from it (the label is centred there)
     F.mark = t => { const c = F.cam(t), n = c.l.map((v, i) => v - c.p[i]), L = Math.hypot(...n), D = n.map(v => v / L), r = Math.hypot(D[0], D[2]), R = [-D[2] / r, 0, D[0] / r], q = W(x - B.root + 0.16, y + B.up * 0.86, 0), z = q.reduce((s, v, i) => s + (v - c.p[i]) * D[i], 0), w = 0.13 * 2 * z * Math.tan(c.f * Math.PI / 360) * 16 / 9; return { cheat: q.map((v, i) => v - R[i] * w) }; };
-    return `ours ${B.O.map(b => b.n)} red ${B.R.length} way ${!!B.way} pearl ${!!B.pearl} astra ${!!B.astra} ember ${!!B.ember}`;
+    const GLINT = o => { const m = o.material, a = '(1.0 + 9.0*fw)', b = 'min(c, vec3(8.0))'; if (m?.fragmentShader?.includes(a) && m.fragmentShader.includes(b)) { m.fragmentShader = m.fragmentShader.replace(a, '(1.0 + 60.0*fw)').replace(b, 'min(c, vec3(1.5))'); m.needsUpdate = true; F.glints = (F.glints || 0) + 1; } }; /* the bright hairs along the edges of the glass, held lower: a clean line instead of white dashes */ S.traverse(GLINT);
+    g.sky.traverse(o => { const m = o.material, f = 'gl_FragColor = vec4(c, 0.0)'; if (m?.fragmentShader?.includes(f)) { m.fragmentShader = m.fragmentShader.replace(f, 'gl_FragColor = vec4(c, 1.0)'); m.needsUpdate = true; } }); /* stars stay sharp: the alpha of the sky tells the lens to leave it alone */
+    return `glints ${F.glints} ours ${B.O.map(b => b.n)} red ${B.R.length} way ${!!B.way} pearl ${!!B.pearl} astra ${!!B.astra} ember ${!!B.ember}`;
   },
   each: () => {},
   // the caption has two lines and ends at x 60 %, y 73 %: our block stays above it, the red row stays whole in the picture

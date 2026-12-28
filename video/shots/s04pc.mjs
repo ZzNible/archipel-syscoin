@@ -18,9 +18,10 @@ export default { id: 's04pc', hash: 'forge', sec: 4.5, ui: true, dpr: 2,
     F.px = p => { const w = P.parent.localToWorld(p.clone()); return F.screen([w.x, w.y, w.z]); }; F.hold = p => F.px(p.clone().setX(p.x + GRAB)); F.touch0 = touch;
     // the lens stands at its place from the first picture on (it only glides on painted pictures, so it would come late)
     F.lens = () => { const f = g.post.f; if (f.p) { f.z = g.post.depthOf(f.v); f.r = f.range; f.blur = f.want; } };
-    F.after = (g, F, t) => { F.lens(); for (const o of help) o.visible = false; if (F.live && !F.free && K.position.x > touch.x) K.position.x = touch.x; };
-    F.way = t => { const k = F.ease.sine((t - 1) / 2.4), a = F.from ||= F.hold(K.position), b = F.hold(touch); return { x: F.mix(a[0], b[0], k), y: F.mix(a[1], b[1], k) - Math.sin(Math.PI * k) * 20 * F.U }; };
+    F.after = (g, F, t) => { F.lens(); P.ball.material.uniforms.uG.value = 1.5; for (const o of help) o.visible = false; if (F.live && !F.free && K.position.x > touch.x) K.position.x = touch.x; };
+    F.way = t => { const k = F.ease.sine((t - 0.85) / 1.9), a = F.from ||= F.hold(K.position), b = F.hold(touch); return { x: F.mix(a[0], b[0], k), y: F.mix(a[1], b[1], k) - Math.sin(Math.PI * k) * 20 * F.U }; };
     F.mark = () => ({ pearl: F.at(P), edge: F.at(P).map((v, i) => v + (i === 1 ? P.r : 0)) });
+    K.position.x -= 0.6; // a longer way for the finger
     return 'lens ' + JSON.stringify([!!g.post.f.p, g.post.f.z, g.post.f.range, g.post.f.want].map(v => typeof v === 'number' ? +v.toFixed(2) : v)) + ' ' + F.where() + ' help ' + help.length + ' key ' + F.px(K.position).map(Math.round) + ' pearl ' + F.screen(F.at(P)).map(Math.round) + ' radius ' + g.getHint().to.radius;
   },
   each: (g, F, t, i) => {

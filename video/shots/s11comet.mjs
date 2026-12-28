@@ -40,7 +40,7 @@ export default { id: 's11comet', hash: 'observatoire', sec: 6.5,
       M.open(s(t, 0.45, 1.95), true).inside(0.35 + 0.35 * s(t, 0.5, 1.4) - 0.5 * s(t, 1.7, 2.6)).reach(2.0 * led(t, 1.1, 2.5, 0.9)).turn(0.98 * led(t, 1.5, 3.3, 1.1), 1).aim(0.62 + 0.08 * led(t, 1.5, 3.3, 1.4));
       const on = s(x, -0.05, 0.08), u = 1 - Math.exp(-X / 9.5), Y = F.sky; comet(Y.az + 0.05 * u, Y.el + 0.01 * u, Y.ang + 0.06 * u, Y.s, on * (1 + 0.35 * Math.exp(-X * 3)), 1.6); U.uFlare.value = 1 + 2.4 * on * Math.exp(-X * 3.4); U.uGrow.value = 0.02 + 1.34 * F.ease.out(x / 1.8); 
       // the light changes side in the dark: the moon goes down while the comet flashes, then the cold light of the comet comes up. No shadow travels over the ground. The pearl is lit by its own soft turn
-      const h = 0.18, dip = Math.max(0.03, x < h ? 1 - s(x, -0.05, h) : s(x, h, 0.75)); back(0); keyA.copy(kd.value); back(1.43); keyB.copy(kd.value); if (x < h) back(0); g.env.key.intensity *= dip; kc.multiplyScalar(dip); pearlKey.copy(keyA).lerp(keyB, s(x, -0.05, 0.75)).normalize();
+      const h = 0, dip = Math.max(0.03, x < h ? 1 - s(x, -0.8, h) : s(x, h, 0.5)); back(0); keyA.copy(kd.value); back(1.43); keyB.copy(kd.value); if (x < h) back(0); g.env.key.intensity *= dip; pearlKey.copy(keyA).lerp(keyB, s(x, -0.05, 0.75)).normalize();
       pearl.halo.material.opacity = 0.55 + 0.30 * p;
       wishes.start(8 + Math.max(0, t - 1.4) * 4.4);
       for (const [n, t0] of turn) { const i = N.indexOf(n), k = F.ease.sine((t - t0) / 0.85); P[n].rotation.y = mix(rot[i], to[i], k); if (k > 0 && k < 1) P[n].walk(0.42); else if (t > t0) P[n].walk(null); } all.forEach((o, i) => tick(i));

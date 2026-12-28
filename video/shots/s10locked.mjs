@@ -3,10 +3,10 @@ export default { id: 's10locked', hash: 'observatoire', sec: 4.5,
   pre: async (g, F) => {
     await F.until(g => g.mode === 'level' && g.ctx); await F.robot(() => /Appuie, et rel/i.test(F.obj()), { max: 260 }); await F.wait(0.4);
     const B = F.B = {}, st = g.ctx.stage, P0 = g.player.pos, v = (x, y, z) => P0.clone().set(x, y, z), rad = Math.PI / 180, { clamp, mix } = F; let pearl; st.traverse(o => { if (o.isBlock && o.i >= 4001 && o.i <= 4005) B[o.i] = o; if (o.isPearl && o.ours) pearl = o; });
-    const A = F.A = B[4001].chain, K = F.K = A.locks[0], S = B[4001].size, up = K.position.y, low = 0.13 * S, h = g.getHint(); h.hold.onDown(g.input); await F.wait(2.9); h.hold.onUp(g.input); await F.until(() => K.position.y < up - 0.002, 6);
+    const A = F.A = B[4001].chain, K = F.K = A.locks[0]; A.line.cut = () => [B[4001]]; const  S = B[4001].size, up = K.position.y, low = 0.13 * S, h = g.getHint(); h.hold.onDown(g.input); await F.wait(2.9); h.hold.onUp(g.input); await F.until(() => K.position.y < up - 0.002, 6);
     const rays = F.rays = []; st.traverse(o => { if (o.line?.isThread && o.air?.isThread) rays.push(o); });
     // the row leaves on a soft curve, so that the last block and its ring stand clear of the others. heading of each step in degrees, positive = away from us
-    F.lay = (H, turn = 0.5, end = 1.9, step = 2.48, y = 8.04) => { let x = 2.49, z = 0; const P = [v(x, y, z)]; for (const a of H) { x += Math.cos(a * rad) * step; z -= Math.sin(a * rad) * step; P.push(v(x, y, z)); } P.forEach((p, i) => { B[4001 + i].position.copy(p); B[4001 + i].rotation.y = i ? (H[i - 1] + H[Math.min(3, i)]) / 2 * rad * turn : 0; }); F.way = [P[0].clone().add(P[1].clone().sub(P[0]).multiplyScalar(-1.6)), ...P, P[4].clone().add(P[4].clone().sub(P[3]).multiplyScalar(end))]; F.P = P; };
+    F.lay = (H, turn = 0.5, end = 1.9, step = 2.48, y = 8.04) => { let x = 2.49, z = 0; const P = [v(x, y, z)]; for (const a of H) { x += Math.cos(a * rad) * step; z -= Math.sin(a * rad) * step; P.push(v(x, y, z)); } P.forEach((p, i) => { B[4001 + i].position.copy(p); B[4001 + i].rotation.y = i ? (H[i - 1] + H[Math.min(3, i)]) / 2 * rad * turn : 0; }); F.way = [v(P[0].x - 4, P[0].y, P[0].z), v(P[0].x - 0.9, P[0].y, P[0].z) /* it comes straight to the bolt */, ...P, P[4].clone().add(P[4].clone().sub(P[3]).multiplyScalar(end))]; F.P = P; };
     F.fan = L => { const p = F.P[4].clone(); p.y -= 0.47 * S; rays.forEach((r, i) => { r.line.set([v(...L[i]), p]); r.air.set([v(...L[i]), p]); }); };
     // the ring shows itself to an eye on the left and a little below: clasp towards the eye, near side up
     F.tilt = (yaw, a) => { K.quaternion.setFromAxisAngle(v(0, 1, 0), yaw * rad).multiply(K.quaternion.clone().setFromAxisAngle(v(1, 0, 0), -a * rad)); };
@@ -27,12 +27,13 @@ export default { id: 's10locked', hash: 'observatoire', sec: 4.5,
       mint.material.opacity = 0.10 + 0.08 * s(t, 0, 0.95) + 0.36 * hit(t - 1, 3.2) - 0.05 * s(t, 1.4, 2.4);
       const y = t - 2, G = y < -0.07 ? 0 : (y < 0.10 ? s(y, -0.07, 0.10) : 0.68 + 0.32 * Math.exp(-(y - 0.10) * 2.2)) + 0.05 * Math.sin(Math.max(0, y) * 2.4), big = y < -0.05 ? 0 : Math.sin(Math.PI * clamp((y + 0.05) / 0.75)) ** 2 * Math.exp(-Math.max(0, y) * 0.6);
       gold.material.opacity = 0.06 + 0.26 * G; b1.u.uGold.value = 1 + 0.12 * G; const w = r1 * (1 + 0.10 * big); b1.P[1].y += w - b1.P[1].w; b1.P[1].w = w; b1.children.forEach(o => { if (o.isSprite && o !== gold) o.visible = false; });
-      const q = F.ease.io((t - 0.95) / 1.0), a = F.at(B[4005]), z = F.at(b1); F.lens(mix(a, z, q), mix(2.2, 1.6, q), mix(0.62, 0.5, q));
+      const q = F.ease.io((t - 0.95) / 1.0), a = F.at(B[4005]), z = F.at(b1); F.lens(mix(a, z, q), mix(2.2, 2.6, q), mix(0.62, 0.2, q)); /* the far numbers and the lock stay readable while the pearl is the one that is seen */
     };
     // only the stage is seen: no top of a rock at the lower edge
     for (let o = st; o.parent && o.parent !== g.scene; o = o.parent) o.parent.children.forEach(c => { if (c !== o) c.visible = false; });
     F.mark = () => ({ pearl: F.at(gold), ring: F.at(K) });
-    return F.where() + ' ' + JSON.stringify([S, up, low, r1, rays.length]);
+    const GLINT = o => { const m = o.material, a = '(1.0 + 9.0*fw)', b = 'min(c, vec3(8.0))'; if (m?.fragmentShader?.includes(a) && m.fragmentShader.includes(b)) { m.fragmentShader = m.fragmentShader.replace(a, '(1.0 + 60.0*fw)').replace(b, 'min(c, vec3(1.5))'); m.needsUpdate = true; F.glints = (F.glints || 0) + 1; } }; /* the bright hairs along the edges of the glass, held lower: a clean line instead of white dashes */ st.traverse(GLINT);
+    return 'glints ' + F.glints + ' ' + F.where() + ' ' + JSON.stringify([S, up, low, r1, rays.length]);
   },
   each: (g, F, t, i) => { F.slow = t < 0.9999 ? 0.5373 : 1; },
   cam: t => { const F = window.F; return { p: F.W('observatoire', -0.35, 7.24, 4.25), l: F.W('observatoire', 4.45, 8.15, 0), f: 38 }; },

@@ -12,7 +12,7 @@ export default { id: 's04phone', hash: 'forge', sec: 4.5, ui: true, dpr: 2, touc
     { const G = F.pearl.ball.geometry, n = G.attributes.normal, q = G.attributes.position; for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 0.5) n.setXYZ(i, 0, Math.sign(q.getY(i)), 0); n.needsUpdate = true; }
     const help = g.ctx._stage.g.children.filter(o => o.isThread || o.material?.uniforms?.uFill && o.material.uniforms.uDown);
     // the lens stands at its place from the first picture on (it only glides on painted pictures, so it would come late)
-    F.after = () => { const f = g.post.f; if (f.p) { f.z = g.post.depthOf(f.v); f.r = f.range; f.blur = f.want; } for (const o of help) o.visible = false; };
+    F.after = () => { F.pearl.ball.material.uniforms.uG.value = 1.5; const f = g.post.f; if (f.p) { f.z = g.post.depthOf(f.v); f.r = f.range; f.blur = f.want; } for (const o of help) o.visible = false; };
     F.mark = () => ({ pearl: F.at(F.pearl), edge: F.at(F.pearl).map((v, i) => v + (i === 1 ? F.pearl.r : 0)) });
     return F.where() + ' help ' + help.length + ' pearl ' + F.screen(F.at(F.pearl)).map(Math.round) + ' key ' + F.screen(F.at(F.key)).map(Math.round) + ' ' + innerWidth + 'x' + innerHeight + ' portrait ' + g.ctx.portrait;
   },
