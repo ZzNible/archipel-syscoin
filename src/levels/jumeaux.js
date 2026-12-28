@@ -19,7 +19,7 @@ async function play(ctx) {
   await meet(ctx, S, Ida, { yaw: port ? 0.3 : 0.4 });
   // 1. on Core, money is made of coins: they are spent whole, new ones are made
   let P = view(); towers.light?.(0, 1); towers.light?.(1, 0.12); const pearl = S.pearl({ r: 0.31 }).sign(1), home = P([50, 34], [68, 32]);
-  pearl.position.copy(home).add(V(-3.2, 1.4, 1.6)); S.board({ at: port ? [0, 3.35, 1.3] : [1.5, 3.3, 1.3], tall: 150, wide: 150 }).look({ dur: 1.7, pitch: port ? 0.02 : 0.08 }); await pearl.fly(home, { dur: 1.6, arc: 0.4, ease: 'out' }); await ida('j1');
+  pearl.position.copy(home).add(V(-3.2, 1.4, 1.6)); S.board({ at: port ? [0, 3.35, 1.3] : [0, 2.95, 1.3], tall: 150, wide: 120 }).look({ dur: 1.7, pitch: port ? 0.02 : 0.1 }); await pearl.fly(home, { dur: 1.6, arc: 0.4, ease: 'out' }); await ida('j1');
   const coins = [['50', 0.48, [28, 17], [47, 30]], ['40', 0.42, [72, 17], [89, 30]]].map(([n, r, a, b]) => { const c = add(new Coin(n, r)); c.value = +n; c.home = P(a, b); c.visible = false; return c; }), sway = ctx.on((dt, t) => coins.forEach((c, i) => { c.disc.rotation.y = 0.16 * Math.sin(t * 1.1 + i * 2) + (c.spin || 0); c.disc.rotation.x = -0.08; }));
   const B = S.basin({ r: port ? 1.2 : 1.22, fill: 0.86, digits: 1.5 }), low = P([50, 74], [68, 76]); B.visible = false; B.glass.castShadow = false; face(B, low.x);
   P.look({ ...shot, dur: 1.3 }); const back = (async () => { // time goes backwards: the pearl opens into the two coins it was made of
