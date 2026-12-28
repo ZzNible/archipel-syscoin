@@ -24,10 +24,10 @@ export const STACKS = [];
 /** height of the ground at x, z. Where a mountain has a tunnel there are two grounds: y (default: the height of the boat, for
  *  points around it) chooses between the bottom of the tunnel and the top of the mountain */
 const boat = { on: false, x: 0, y: 0, z: 0 };
+const LANDS = [...Object.keys(ISLES).map(k => { const I = ISLES[k]; return { k, x: I.p[0], z: I.p[1], q: I.r * I.r * 2, cs: I.cs, sn: I.sn, g: null }; }), ...Object.keys(ISLET_POS).map(k => ({ k, x: ISLET_POS[k][0], z: ISLET_POS[k][1], q: 680, cs: 1, sn: 0, g: null }))];
 export function heightAt(x, z, y) {
   let h = -10; if (y === undefined && boat.on && (x - boat.x) ** 2 + (z - boat.z) ** 2 < 1300) y = boat.y;
-  for (const k in ISLES) { const I = ISLES[k], dx = x - I.p[0], dz = z - I.p[1]; if (dx * dx + dz * dz < I.r * I.r * 2) h = Math.max(h, inGrid(gridOf(k), dx * I.cs - dz * I.sn, dx * I.sn + dz * I.cs, y)); }
-  for (const k in ISLET_POS) { const p = ISLET_POS[k], dx = x - p[0], dz = z - p[1]; if (dx * dx + dz * dz < 680) h = Math.max(h, inGrid(gridOf(k), dx, dz, y)); }
+  for (let i = 0; i < LANDS.length; i++) { const l = LANDS[i], dx = x - l.x, dz = z - l.z; if (dx * dx + dz * dz < l.q) h = Math.max(h, inGrid(l.g ||= gridOf(l.k), dx * l.cs - dz * l.sn, dx * l.sn + dz * l.cs, y)); }
   for (const s of STACKS) { const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz, R = s.out ? s.r + 5 : s.r * 1.6; if (d2 > R * R) continue; if (s.out) { const a = ((Math.atan2(dz, dx) / 6.2832) + 1) % 1 * 16, i = Math.floor(a), e = Math.sqrt(d2) - lerp(s.out[i % 16], s.out[(i + 1) % 16], a - i); h = Math.max(h, e < 0 ? Math.min(s.h, -e * 1.4 - 0.12) : lerp(-0.12, -9, smooth(-1.2, 5, e))); } else h = Math.max(h, lerp(s.h, -9, smooth(s.r * 0.8, R, Math.sqrt(d2)))); }
   return h;
 }

@@ -76,7 +76,7 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
 
   // --- state
   const S = { x: {}, v: {} }, P0 = F.pose || {}, st = { talk: 0, on: false, em: null, et: 0, look: null, walk: null, sit: 0, w: 0, ph: Math.random() * 50, phase: 0 }, rnd = rng((Math.random() * 1e6) | 0);
-  let last = -1, nb = 1 + rnd() * 3, bl = 0, sac = 0, gx = 0, gy = 0, gt = 'open', gn = 0, prev = null, turn = 0; const armR0 = P0.R || [-0.08, 0.1, -0.25], armL0 = P0.L || (lantern ? [-0.30, 0.13, -0.86] : [0.02, 0.10, -0.24]);
+  let last = -1, nb = 1 + rnd() * 3, bl = 0, sac = 0, gx = 0, gy = 0, gt = 'open', gn = 0, prev = null, turn = 0; const rest = g.rest = { R: P0.R || [-0.08, 0.1, -0.25], L: P0.L || (lantern ? [-0.30, 0.13, -0.86] : [0.02, 0.10, -0.24]) }; /* the arms when they do nothing: forward, out, elbow, twist */ let slim = null;
   const aim = AIM[role] && new THREE.Quaternion().setFromUnitVectors(V3(0, 0, 1), V3(...AIM[role]).normalize());
   const step = (dt, t) => {
     const T = t + st.ph, em = st.em, ek = em ? st.et / EMOTE[em] : 0, env = em ? Math.min(1, ek * 7) * Math.min(1, (1 - ek) * 4) : 0, is = n => em === n ? env : 0; if (em) { st.et += dt; if (st.et >= EMOTE[em]) st.em = null; }
@@ -111,7 +111,7 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
       if (s === 'R' && role !== 'orso') { const wv = is('wave'), pt = is('point'); if (wv > 0) { a += (-2.6 - a) * wv; o2 += (0.5 - o2) * wv; e += (-0.5 + Math.sin(T * 13) * 0.42 - e) * wv; } if (think > 0) { a += (-1.0 - a) * think; o2 += (-0.12 - o2) * think; e += (-2.15 - e) * think; } if (pt > 0) { a += (-1.5 - pit - a) * pt; o2 += (clamp(-hy, -0.4, 1.1) - o2) * pt; e += (-0.08 - e) * pt; } }
       if (wide > 0 && !busy) { a += (-0.9 - a) * wide; o2 += (0.75 - o2) * wide; e += (-1.3 - e) * wide; } if (worry > 0 && !busy) { a += (-0.85 - a) * worry; o2 += (0.02 - o2) * worry; e += (-1.7 - e) * worry; }
       a += (s === 'L' ? 1 : -1) * sw * (s === 'L' && lantern ? 0.12 : 0.62) + br * 0.018; o2 += Math.abs(sh) * 0.02; const k = s === 'L' ? 1 : -1, A = J['arm' + s], E = J['fore' + s]; A.rotation.set(spring(S, 'a' + s, a, dt, 10, light), spring(S, 't' + s, w * -k, dt, 10, 0.8), spring(S, 'o' + s, o2 * k, dt, 10, light)); E.rotation.x = spring(S, 'e' + s, e, dt, 11, light);
-    }; arm('R', armR0); arm('L', armL0);
+    }; arm('R', rest.R); arm('L', rest.L);
     // legs
     for (const [q, k] of [['L', 1], ['R', -1]]) { const fw = -sw * k, kn = Math.max(0, Math.cos(ph) * k) * tw, th = fw * 0.52 - kn * 0.42 - sit * 1.42 - hop * 0.45 - sq * 0.35, sn = kn * 1.05 + (k > 0 ? 0.11 : 0.02) * (1 - tw) + Math.max(0, -fw) * 0.22 + sit * 1.40 + hop * 0.95 + sq * 0.7; J['leg' + q].rotation.set(th + (1 - tw) * (k > 0 ? -0.05 : 0.02), k * (0.16 - 0.10 * tw) + (k > 0 ? 0.10 : 0) * (1 - tw), k * (0.025 + hop * 0.08) + J.hips.rotation.z * -1); J['shin' + q].rotation.x = sn; J['foot' + q].rotation.x = -(th + sn) * (1 - 0.35 * tw) + hop * 0.5; }
     // cloth, hair and lantern follow late, and feel the wind
@@ -120,9 +120,11 @@ export function person(cloak = '#3f56b0', { hat = 'hood', lantern = true, scale 
     if (lantern) { const ax = J.armL.rotation.x + J.foreL.rotation.x + J.chest.rotation.x + J.hips.rotation.x; J.handL.rotation.x = -(J.foreL.rotation.x + J.armL.rotation.x) * 0.42 - 0.25; J.toolL.rotation.set(-ax - J.handL.rotation.x + spring(S, 'lx', sw * 0.4 + wind * 2 + hop * 0.5, dt, 5, 0.25), 0, -J.armL.rotation.z - J.chest.rotation.z + spring(S, 'lz', wind * 1.5 + sh * 0.1, dt, 5, 0.25)); if (g.userData.halo) g.userData.halo.material.opacity = (0.10 + 0.40 * (uniforms.uNight?.value ?? 0)) * (1 + Math.sin(T * 7) * 0.07 + Math.sin(T * 17.3) * 0.07); }
     if (role === 'hana') { const ax = J.armR.rotation.x + J.foreR.rotation.x + J.chest.rotation.x; J.handR.rotation.x = -ax * 0.45; J.toolR.rotation.x = -ax * 0.55 + sw * 0.2; } else if (role === 'orso') J.handR.quaternion.copy(tmpQ.copy(J.armR.quaternion).multiply(J.foreR.quaternion).invert()).multiply(STAND); else if (aim) { tmpQ.copy(J.armR.quaternion).multiply(J.foreR.quaternion).invert().multiply(aim); const an = 2 * Math.acos(Math.min(1, Math.abs(tmpQ.w))); J.handR.quaternion.slerp(tmpP.identity().slerp(tmpQ, Math.min(1, 0.85 / Math.max(0.01, an))), 0.9); J.toolR.quaternion.slerp(tmpP.copy(J.handR.quaternion).invert().multiply(tmpQ), 0.9); } // the tool keeps pointing the same way whatever the arm does
   };
-  const tick = () => { if (me.geometry !== R.geo) { R.sew(); me.geometry = R.geo; } const t = uniforms.uTime.value; if (t === last) return; const dt = last < 0 ? 0 : t - last; last = t; if (dt > 0.5) { st.ph += 0.01; } let r = Math.min(0.3, Math.max(0, dt)); do { const h = Math.min(r, 1 / 45); step(h || 0.001, t - r + h); r -= h; } while (r > 1e-4); };
+  const tick = () => { if (!slim && me.geometry !== R.geo) { R.sew(); me.geometry = R.geo; } const t = uniforms.uTime.value; if (t === last) return; const dt = last < 0 ? 0 : t - last; last = t; if (dt > 0.5) { st.ph += 0.01; } let r = Math.min(0.3, Math.max(0, dt)); do { const h = Math.min(r, 1 / 45); step(h || 0.001, t - r + h); r -= h; } while (r > 1e-4); };
   g.tick = tick; g.bob = tick; g.update = tick; me.onBeforeRender = tick; me.userData.noPick = false;
   g.talk = on => { st.on = !!on; if (on) gn = 0.35; return g; }; g.emote = n => { if (EMOTE[n]) { st.em = n; st.et = 0; } return g; }; g.look = p => { st.look = p || null; return g; }; g.walk = k => { st.walk = k == null ? null : clamp(k); return g; }; g.sit = on => { st.sit = on === false ? 0 : 1; return g; }; g.idle = () => { st.on = false; st.look = null; st.em = null; };
+  /** somebody who is never seen from near: another, lighter form of the same body */
+  g.slim = f => { const q = !slim && R.geo ? f(R.geo) : null; if (q) { q.userData.big = Infinity; me.geometry = slim = q; } return g; };
   g.headAt = (out = V3(0, 0, 0)) => J.head.getWorldPosition(out).add(tmpV.set(0, 0.13 * scale, 0)); g.joints = J; step(0.001, uniforms.uTime.value); return g;
 }
 /** the same character for a photograph: it uses the geometry that is already in memory */

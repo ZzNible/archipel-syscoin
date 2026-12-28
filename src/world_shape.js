@@ -116,12 +116,13 @@ export function rawHeight(S, x, z, o) {
   let D = Rc - r + noise2(x * 0.15 + s, z * 0.15) * 0.5; for (let i = 0; i < S.coves.length; i++) { const C = S.coves[i]; D = smin(D, hyp(x - C[0], z - C[1]) - C[2], 5); }
   const cl = S.cliff(x, z); if (cl > 0.02 && D > -9 && D < 14) { const g = noise2(x * 0.13 + s, z * 0.13 - s), v = noise2(x * 0.31 - s, z * 0.31); D += cl * (1.9 - Math.sqrt(g * g + 0.004) * 6.2 + v * 0.8) * (S.wild ? 0.4 : 1) * smooth(13, 5, D); } // buttresses, and gullies between them
   let main = D, sh = 0.9; for (let i = 0; i < S.spits.length; i++) { const P = S.spits[i], w = P[4], h = P[5], d = segD(x, z, P[0], P[1], P[2], P[3]); if (w * 1.35 - d < D - 3.5) continue; const e = w * (0.8 + 0.5 * noise2(x * 0.12 + s, z * 0.12)) - d; if (e > D - 3) sh = Math.max(sh, h); D = smax(D, e, 3.5); }
+  let h = 0; if (D > 0) { // hills, terraces and meadows exist on land only: nothing is worked out for the sea bed
   const out = S.wild ? 1 : smooth(S.plaza + 0.5, S.plaza + 13, r), n = fbm(x * 0.045 + s, z * 0.045 - s, 2);
-  let h = (S.base ?? (S.py ? 5 : PLAZA_Y * 0.84)) + S.relief(x, z, n, out) * out;
+  h = (S.base ?? (S.py ? 5 : PLAZA_Y * 0.84)) + S.relief(x, z, n, out) * out;
   if (S.terr) { const k = S.terr[1](x, z); if (k > 0.01) h = lerp(h, terrace(h + noise2(x * 0.06 + 3, z * 0.06) * 1.2, S.terr[0]), k * (S.wild ? 1 : smooth(S.plaza + 2, S.plaza + 9, r))); }
   if (h > 1 && r > (S.plaza || 0) + 1) h += (noise2(x * 0.21 + s, z * 0.21) * 0.30 + noise2(x * 0.52, z * 0.52 + s) * 0.13) * (S.wild ? 0.5 : smooth(S.plaza + 1, S.plaza + 8, r)); // a meadow is never a carpet
   { const k = opening(S, x, z); if (k > 0) h = lerp(h, Math.min(h, py - 0.55 - 0.085 * Math.max(0, r - S.plaza) + n * 0.5), k); }
-  if (D > 0) { const low = Math.min(0.22 + D * 0.1, sh) + noise2(x * 0.2, z * 0.2) * 0.12 * clamp(D), w = lerp(S.beach, 2.6, cl); h = lerp(low, h, smooth(lerp(1.6, 0.1, cl), w + 1.5, main)); h = Math.min(h, D * lerp(0.9, 9, cl) + 0.05); if (h > 0.9 && h < 2.4) h += 0.30 * (smooth(1.24, 1.46, h) - smooth(0.9, 2.4, h)); /* the turf ends with a small step above the sand */ }
+  const low = Math.min(0.22 + D * 0.1, sh) + noise2(x * 0.2, z * 0.2) * 0.12 * clamp(D), w = lerp(S.beach, 2.6, cl); h = lerp(low, h, smooth(lerp(1.6, 0.1, cl), w + 1.5, main)); h = Math.min(h, D * lerp(0.9, 9, cl) + 0.05); if (h > 0.9 && h < 2.4) h += 0.30 * (smooth(1.24, 1.46, h) - smooth(0.9, 2.4, h)); /* the turf ends with a small step above the sand */ }
   else { const q = -D, L = lerp(S.shelf, 4, cl); h = S.lagoon ? -lerp(Math.min(q * 0.85, S.lagoon + noise2(x * 0.1, z * 0.1) * 0.5), 9.5, smooth(S.shelf * 0.62, S.shelf * 1.25, q)) : -9.5 * (1 - Math.exp(-q / L)) * lerp(1, 1.05, cl); }
   if (S.pass && z > 0) h = Math.min(h, lerp(-2.2, Math.max(h, -2.2), smooth(S.pass * 0.7, S.pass * 1.4, Math.abs(x + noise2(z * 0.3, s) * 0.8)))); // a way in for the sea
   if (o) o.d = D;
