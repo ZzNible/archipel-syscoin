@@ -8,7 +8,7 @@
 //   told              a promise, kept when all that had to be read has been read
 //   share(k)          how far the works of this door are, 0 to 1
 //   leave({ still })  melts away and is removed; a promise. still: the title of the game is behind, with the same words at the same place
-//   fail(kind)        'webgl', 'code' (the file did not come) or 'crash' (it could not start): a kind message takes the place of the doors
+//   fail(kind)        'webgl', 'code' (the file did not come), 'crash' (it could not start) or 'lost' (the graphics card has been taken back): a kind message takes the place of the doors
 //   run(fn)           starts the code of the game, once the first picture is on the screen
 //   touched, gone     a finger or a key has been used, so that sound may start; the first screen is no longer there
 //   home              the address of the game itself, also when the page is the one of the express
@@ -46,7 +46,7 @@ let mode = direct ? 'place' : 'doors', kind = null, keys = false;
 const write = (html, cls = '') => one('.lk').replaceWith(node('div', 'lk ' + cls, html));
 const place = () => { const d = S.door, isle = d === 'go' ? next : G.isles.find(i => 'isle:' + i[0] === d), line = d === 'go' || act ? W.again : W.wait; return [d === 'defi' ? W.dare : W.title, d === 'defi' ? G.dares[dare][L - 1] : d === 'go' && state.all ? W.sail : isle ? isle[L] : W.moves, slow && !alive ? W.slow : line]; };
 /** what went wrong. The address is written in full, so that it can be opened in another browser */
-const sorry = () => { const u = base + (location.hash || ''); return `${big(W.title, 'h1')}<p role="alert">${W[kind]}</p><button class="btn" data-retry>${W.retry}</button>${kind !== 'code' && /^https?:/.test(u) ? `<br><a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '')}</a>` : ''}`; };
+const sorry = () => { const u = base + (location.hash || ''); return `${big(W.title, 'h1')}<p role="alert">${W[kind]}</p><button class="btn" data-retry>${W.retry}</button>${/^(webgl|crash)$/.test(kind) && /^https?:/.test(u) ? `<br><a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '')}</a>` : ''}`; };
 function draw() {
   W = WORDS[lang]; L = lang === 'fr' ? 1 : 2; H.lang = lang; if (!own) D.title = W.title; cap.innerHTML = tongue(W); state.next = next[L];
   if (mode === 'doors') write(home(W, state, G.next)); if (mode === 'place') { const [a, b, c] = place(); write(`<p class="s-ov">${a}</p>${big(b)}<p>${c}</p>${thread()}`, 's-place'); pull(); say(`${b}. ${c}`); } if (mode === 'fail') write(sorry(), 's-place in'); if (mode === 'read') line(); if (mode === 'wait') patience();

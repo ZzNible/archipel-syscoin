@@ -13,19 +13,25 @@ export const WORDS = {
 /** a challenge is being played, or counts down */
 const playing = app => !!app.ctx?.defi && (app.ctx.live || !!app.ui.$('#count')) && !app.ui.$('#card');
 
-export function guard(app, store) {
-  // ---------- the graphics context goes away, then comes back empty ----------
-  const r = app.renderer, dom = r.domElement; let veil = null;
-  const cover = () => { if (veil) return; const L = WORDS[app.lang] || WORDS.fr; veil = document.createElement('div'); veil.className = 'card mid quiet'; veil.id = 'lost'; veil.innerHTML = `<div class="sheet" role="alertdialog" aria-label="${L.lost}"><h2>${L.lost}</h2><p>${L.lostText}</p><div class="foot"><button class="btn line">${L.reload}</button></div></div>`; veil.querySelector('button').onclick = () => location.reload(); app.ui.el.append(veil); };
-  dom.addEventListener('webglcontextlost', () => { app.lost = true; app.save(); cover(); });
+/** The graphics context goes away, then comes back empty. Called as soon as there is one: nothing else has to be there yet. app.losses counts how often it has happened, so that a first picture that was being prepared is prepared again (see arrive in main.js) */
+export function watch(app) {
+  const r = app.renderer, dom = r.domElement; let veil = null; app.losses = 0;
+  const cover = () => { if (veil || !app.ui) return; const L = WORDS[app.lang] || WORDS.fr; veil = document.createElement('div'); veil.className = 'card mid quiet'; veil.id = 'lost'; veil.innerHTML = `<div class="sheet" role="alertdialog" aria-label="${L.lost}"><h2>${L.lost}</h2><p>${L.lostText}</p><div class="foot"><button class="btn line">${L.reload}</button></div></div>`; veil.querySelector('button').onclick = () => location.reload(); app.ui.el.append(veil); };
+  dom.addEventListener('webglcontextlost', () => {
+    app.lost = true; app.losses++; if (app.clock) { app.save(); cover(); } const S = app.first; if (S && !S.gone) setTimeout(() => { if (app.lost && !S.gone) S.fail('lost'); }, 6000); // the first screen still stands in front of everything: it says so itself
+  });
   dom.addEventListener('webglcontextrestored', () => setTimeout(() => {
     if (r.getContext().isContextLost()) return; // gone again
+    const P = app.post; if (P) P.all = P.mats = P.old = null; if (app.sea) app.sea.ripples = null; /* what they held on the card is already gone */
+    if (!app.clock) { try { repaint(r); } catch (e) { console.error(e); } if (app.env) app.env._farAge = 99; app.lost = false; return; } // nobody has seen a picture yet: whoever prepares the first one goes on
     stop(); app.waiting = false; app.unready = null; // a change of level that was still waiting: everything is made again below
-    const P = app.post; P.all = P.mats = P.old = app.sea.ripples = null; /* what they held on the card is already gone */
     // the veil stays until the card knows everything again, never more than some seconds
-    const back = () => { if (r.getContext().isContextLost()) return; app.lost = app.waiting = false; app.clock = performance.now(); app._ad = null; veil?.remove(); veil = null; if (playing(app)) app.ui.pause(); };
+    const back = () => { if (r.getContext().isContextLost()) return; app.lost = app.waiting = false; if (app.turned) app.resize(); app.clock = performance.now(); app._ad = null; veil?.remove(); veil = null; if (playing(app)) app.ui.pause(); };
     try { repaint(r); app.env._farAge = 99; app.resize(); app.lost = false; app.waiting = true; Promise.race([settle(app), new Promise(ok => setTimeout(ok, 9000))]).catch(e => console.error(e)).then(back); } catch (e) { console.error(e); back(); }
   }, 40));
+}
+
+export function guard(app, store) {
   // ---------- the player leaves the page in the middle of a challenge: the clock waits for the return ----------
   addEventListener('visibilitychange', () => { if (document.hidden && playing(app)) app.ui.pause(); });
   // ---------- another tab of the game has saved ----------
