@@ -43,7 +43,7 @@ export function jellies(n, spread, R = rng(515), level = 2) {
         else if (kd < 3.5) { float e = abs(vK.w), gr = texture2D(tNoise, vec2(vK.w*0.2 + vK.z, u*0.8)).r; a = (0.22 + 0.30*smoothstep(0.55, 1.0, e) + 0.25*f)*(1.0 - u*0.75)*(0.6 + 0.7*gr); c = mix(warm, tint*0.9, 0.45 + 0.4*u)*day + mix(warm, cold, u)*dk*0.55*(1.0 - u*0.6); }
         else { float bead = smoothstep(0.55, 0.9, sin(u*vK.w*26.0 + vK.z*20.0))*near; a = (0.34 + 0.26*bead)*(1.0 - u*0.85)*mix(0.6, 1.0, near); c = tint*day + cold*dk*(0.45 + 0.6*bead); }
         vec4 air = sysHaze(v, l, cameraPosition.y); a *= 1.0 - air.w; c = mix(c, air.rgb, air.w*0.6); a *= smoothstep(0.6, 2.2, l); gl_FragColor = vec4(max(c, 0.0), clamp(a, 0.0, 1.0)); ${LAY} }` }, 0.6));
-  m.frustumCulled = false; m.userData.live = true; m.name = 'meduses'; m.userData.look = d => { const g = d < 55 ? near : far; if (m.geometry !== g) m.geometry = g; }; m.renderOrder = 4; return m;
+  near.boundingSphere = far.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 5, 0), spread + 14); m.userData.live = true; m.name = 'meduses'; /* never drawn behind our back */ m.userData.look = d => { const g = d < 55 ? near : far; if (m.geometry !== g) m.geometry = g; }; m.renderOrder = 4; return m;
 }
 /** one jellyfish; the coarse one (level 0) is also what is drawn from far */
 function body(R, level) {
@@ -125,5 +125,5 @@ export function shipMesh(level) {
         float lit = 0.5 + 0.5*dot(normalize(vN), uKeyDir)*sign(-dot(vN, v)); if (kd > 2.5) lit = 0.6; c = sky*0.42 + rim*0.26 + uKeyCol*(0.05 + 0.20*lit)*(0.6 + 0.8*n) + uKeyCol*back*0.25; c *= mix(rgb(176.0, 200.0, 232.0), vec3(1.0), clamp(lit*1.25 - 0.15 + 0.5*(n - 0.5), 0.0, 1.0)); c = mix(c, c*0.6 + rgb(150.0, 190.0, 255.0)*0.42, nt*0.8);
         float glow = exp(-abs(vO.y - 5.5)*0.35)*(exp(-abs(vO.z + 15.0)*0.22) + 0.5*exp(-abs(vO.z - 14.0)*0.3) + 0.5*exp(-abs(vO.z)*0.25)); c += rgb(255.0, 180.0, 100.0)*glow*(0.12 + 0.55*dusk());
         vec4 air = sysHaze(v, l, cameraPosition.y); c = mix(c, air.rgb, air.w*0.75); a *= 1.0 - air.w*0.35; gl_FragColor = vec4(max(c, 0.0), clamp(a, 0.0, 1.0)); ${LAY} }` }, 0.85));
-  m.frustumCulled = false; m.userData.live = true; m.name = 'brume'; m.renderOrder = 4; m.userData.look = d => { g.instanceCount = d < 150 ? nl : 1; }; return m;
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 9, 0), 36); m.userData.live = true; m.name = 'brume'; m.renderOrder = 4; m.userData.look = d => { g.instanceCount = d < 150 ? nl : 1; }; return m;
 }

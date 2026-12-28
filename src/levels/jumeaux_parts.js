@@ -79,7 +79,7 @@ export class Place extends THREE.Group {
 /** an eye bolt on one side of a block, for the shackle that holds its twin. s = 1 right, -1 left */
 const boltGeo = () => once('jm-bolt', () => { const g = eyesGeo(), h = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) h.setAttribute(k, g.attributes[k]); h.setIndex([...g.index.array.slice(0, g.index.count / 2)]); return h; });
 const BIG = 1.5; // one strong link and its two eyes, larger than those of a chain: this one holds two halves, it does not follow them
-export function bolt(b, s) { if (b.bolt) return b; const m = b.bolt = new THREE.Mesh(boltGeo(), steel({ color: '#b2b6ba' })), f = b.fade; S = b.body.scale.x; m.scale.setScalar(S * BIG); m.position.x = s * S * (1 - BIG) / 2; if (s < 0) m.rotation.z = Math.PI; m.castShadow = true; m.raycast = () => {}; b.add(m); b.fade = k => { f.call(b, k); m.visible = k < 0.4; return b; }; return b; }
+export function bolt(b, s) { if (b.bolt) return b; const m = b.bolt = new THREE.Mesh(boltGeo(), steel({ color: '#b2b6ba' })), f = b.fade, S = b.body.scale.x; m.scale.setScalar(S * BIG); m.position.x = s * S * (1 - BIG) / 2; if (s < 0) m.rotation.z = Math.PI; m.castShadow = true; m.raycast = () => {}; b.add(m); b.fade = k => { f.call(b, k); m.visible = k < 0.4; return b; }; return b; }
 /** the shackle between two twins: forged links from one bolt to the other */
 export const shackle = (a, b) => { bolt(a, 1); bolt(b, -1); return new Links({ size: a.size * BIG, color: '#8fb0ff', cut: () => [a, b] }).set([a.position, b.position]); };
 
