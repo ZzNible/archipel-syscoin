@@ -75,7 +75,7 @@ const FXAA = `varying vec2 vUv; uniform sampler2D tC; uniform vec2 uPx; float L(
   vec3 a = 0.5*(texture2D(tC,vUv+d*(1.0/3.0-0.5)).rgb+texture2D(tC,vUv+d*(2.0/3.0-0.5)).rgb); vec4 b1 = texture2D(tC,vUv-d*0.5), b2 = texture2D(tC,vUv+d*0.5); vec3 b = a*0.5+0.25*(b1.rgb+b2.rgb); float lb = dot(b,vec3(0.299,0.587,0.114)); gl_FragColor = vec4(lb<lo||lb>hi ? a : b, 1.0); }`;
 
 /** leaves keep no alpha of their own: drawn straight on the page they would let its colour through, so the picture is closed at the end */
-const solid = r => { const g = r.getContext(), c = g.getParameter(g.COLOR_CLEAR_VALUE); g.disable(g.SCISSOR_TEST); g.colorMask(false, false, false, true); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); g.colorMask(true, true, true, true); g.clearColor(c[0], c[1], c[2], c[3]); r.state.reset(); };
+const solid = r => { const g = r.getContext(); g.disable(g.SCISSOR_TEST); g.colorMask(false, false, false, true); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT); r.state.reset(); /* the engine sets its own state again. Nothing is asked of the card here: the page would wait for the whole picture */ };
 
 export class Post {
   constructor(renderer, scene, camera) {
