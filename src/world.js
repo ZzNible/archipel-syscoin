@@ -48,7 +48,7 @@ export function buildWorld(scene, quality) {
   for (const k of ORDER) {
     const I = ISLES[k], g = new THREE.Group(); g.position.set(I.p[0], 0, I.p[1]); g.name = k; const land = new THREE.Group(); land.rotation.y = I.ry; g.add(land);
     const ground = groundMesh(k, { step: [1.7, 1.3, 1][level], detail }); land.add(ground); const vg = vaultGeo(k); if (vg) { const m = new THREE.Mesh(vg, paintOf(k, detail)); m.castShadow = m.receiveShadow = true; m.name = 'vault'; land.add(m); W.hard.push(m); }
-    const [gn, gf] = ground.userData.lod; W.far.pair(ground, gf); W.lods.push({ x: I.p[0], z: I.p[1], r: I.r, set: d => { const g = d < [20, 40, 110][W.now] ? gn : gf; if (ground.geometry !== g) ground.geometry = g; } });
+    const [gn, gf] = ground.userData.lod; W.far.pair(ground, gf); W.lods.push({ x: I.p[0], z: I.p[1], r: I.r, set: d => { const g = d < [20, 40, 85][W.now] ? gn : gf; if (ground.geometry !== g) ground.geometry = g; } });
     const stage = new THREE.Group(); stage.position.y = plazaY(k); stage.rotation.y = I.ry; g.add(stage);
     const local = (x, z) => { const h = gridAt(gridOf(k), x * I.cs - z * I.sn, x * I.sn + z * I.cs); return h; };
     W.group.add(g); W.isles[k] = { key: k, spec: I, group: g, land, stage, terrain: ground, pos: new THREE.Vector3(I.p[0], plazaY(k), I.p[1]), localHeight: local };
@@ -80,7 +80,7 @@ export function buildWorld(scene, quality) {
   /** every frame: wind, level of detail, everything that moves on land */
   // houses and small trees too far away to be told apart in the waves are left out of the reflection
   const far = []; let out = []; const v0 = new THREE.Vector3(), faint = (app, cam) => {
-    if (!far.length) W.group.traverse(o => { if (o.isMesh && o.userData.veg !== 'tuft' && (o.name === 'site' || o.isInstancedMesh && o.frustumCulled)) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.boundingSphere || o.geometry.boundingSphere, p = v0.copy(b.center).applyMatrix4(o.matrixWorld); far.push([o, p.x, p.z, b.radius, o.name === 'site' ? [40, 60, 90] : [70, 110, 170]]); } });
+    if (!far.length) W.group.traverse(o => { if (o.isMesh && o.userData.veg !== 'tuft' && (o.name === 'site' || o.isInstancedMesh && o.frustumCulled)) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.boundingSphere || o.geometry.boundingSphere, p = v0.copy(b.center).applyMatrix4(o.matrixWorld); far.push([o, p.x, p.z, b.radius, o.name === 'site' ? [40, 60, 90] : [70, 110, 170], o.castShadow]); } }); for (const f of far) if (f[5]) f[0].castShadow = Math.hypot(cam.x - f[1], cam.z - f[2]) - f[3] < [30, 48, 80][W.now]; /* whose shade would fall too far away to be seen */
     const L = app.noMirror; for (const o of out) { const i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } out = far.filter(f => Math.hypot(cam.x - f[1], cam.z - f[2]) - f[3] > f[4][W.now]).map(f => f[0]); L.push(...out);
   };
   /** the arches and cave roofs of the islands, for whoever tests collisions: anything with traverse() */
