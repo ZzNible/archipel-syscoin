@@ -19,8 +19,8 @@ let spare = null; const pair = () => { const g = spare = new THREE.Group(), b = 
 const aimed = (app, ask) => { const r = app.renderer, P = app.post, q = current(), old = r.getRenderTarget(), lens = P.on && q.post; if (lens && (!P.all || P.q !== q)) P.build(q); app.lamps?.level(); if (lens) r.setRenderTarget(P.rt); try { return [...ask(r) || [], ...lens ? P.ask() : []]; } finally { r.setRenderTarget(old); } };
 /** prepares the shaders of everything in the scene */
 export function warm(app) { if (app.noRender || app.lost || app.renderer.getContext().isContextLost()) return; aimed(app, r => { r.compile(app.scene, app.camera); r.compile(spare || pair(), app.camera, app.scene); }); }
-/** when the shaders of these materials are made. The renderer has the same in compileAsync(), but stumbles over a material that is thrown away in the meantime */
-const made = (r, L) => new Promise(ok => { const P = L.map(m => r.properties.get(m).currentProgram).filter(Boolean), look = () => P.every(p => p.isReady()) ? ok() : setTimeout(look, 15); setTimeout(look, 15); });
+/** when the shaders of these materials are made. The renderer has the same in compileAsync(), but stumbles over a material that is thrown away in the meantime: a shader that is gone (the player leaves the lesson) is never ready, and nobody needs it */
+const made = (r, L) => new Promise(ok => { const P = L.map(m => r.properties.get(m).currentProgram).filter(Boolean), look = () => P.every(p => !p.program || p.isReady()) ? ok() : setTimeout(look, 15); setTimeout(look, 15); });
 /** when the graphics card has done all that was asked so far, without stopping the page */
 const drained = g => new Promise(ok => { const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), look = () => { if (s && !g.isContextLost() && g.clientWaitSync(s, 0, 0) === g.TIMEOUT_EXPIRED) return setTimeout(look, 15); g.deleteSync(s); ok(); }; g.flush(); setTimeout(look, 15); });
 /**
