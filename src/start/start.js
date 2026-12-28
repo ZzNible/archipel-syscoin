@@ -12,6 +12,7 @@
 //   run(fn)           starts the code of the game, once the first picture is on the screen
 //   touched, gone     a finger or a key has been used, so that sound may start; the first screen is no longer there
 //   home              the address of the game itself, also when the page is the one of the express
+//   face              the portrait of Nova, the one who speaks here: the game shows the same one until it has taken its own (core/ui_art.js)
 import { WORDS, SAVE, XP, read, home, big, tongue } from './words.js';
 
 /** written by tools/build.mjs from the files of the game. isles: [id, French name, English name]; dares: names of the challenges by id; tale, a1: what is said, ready to be shown; next: the arrow; shots: the page comes with the pictures of the story; face: the portrait, when it is inside the page */
@@ -60,7 +61,7 @@ function pull() { const t = one('.s-thr'), k = alive ? 0.34 + 0.66 * share : 0.3
 let bubble = null, text = null, since = 0, over = null, heard;
 const rise = (cls, html) => { close(); bubble = node('div', 's-say ' + cls, html); box.append(bubble); }, close = () => { const b = bubble; bubble = null; if (b) { b.classList.add('out'); later(() => b.remove(), calm ? 0 : 240); } };
 function line() {
-  if (!bubble) { rise('', `<div class="who"><span class="pt"><img src="${G.face || at('nova')}" alt=""></span><b>Nova</b></div><p></p><button class="go">${G.next}</button>`); bubble.setAttribute('role', 'group'); bubble.setAttribute('aria-label', 'Nova'); if (keys || media('(hover:hover)')) one('.s-say .go').focus({ preventScroll: true }); }
+  if (!bubble) { rise('', `<div class="who"><span class="pt"><img src="${S.face}" alt=""></span><b>Nova</b></div><p></p><button class="go">${G.next}</button>`); bubble.setAttribute('role', 'group'); bubble.setAttribute('aria-label', 'Nova'); if (keys || media('(hover:hover)')) one('.s-say .go').focus({ preventScroll: true }); }
   const p = node('p', '', text[lang]); p.dataset.say = S.read; one('.s-say p').replaceWith(p); one('.s-say .go').setAttribute('aria-label', W.next); say('Nova. ' + p.textContent);
 }
 /** one sentence after the other, each over its own picture. A touch anywhere or a key goes on */
@@ -89,7 +90,7 @@ addEventListener('pointerdown', () => { S.touched = true; }, true);
 addEventListener('keydown', e => { S.touched = true; if (bye) return; keys = true; e.stopImmediatePropagation(); /* the game behind does not hear what is meant for this screen */ if (!over || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(Tab|Shift|Escape|F\d+|Control|Alt|Meta)$/.test(e.key) || e.target.closest?.('.cap')) return; e.preventDefault(); go(); }, true);
 
 const S = window.__start = {
-  lang, door: direct, act: act ? 0 : 1, read: 0, touched: false, gone: false, home: base, told: new Promise(ok => { heard = ok; }),
+  lang, door: direct, act: act ? 0 : 1, read: 0, touched: false, gone: false, home: base, face: G.face || at('nova'), told: new Promise(ok => { heard = ok; }),
   on(f) { hooks.push(f); if (S.door) f(S.door); },
   share(k) { alive = 1; share = Math.max(share, Math.min(1, k)); pull(); },
   leave({ still = !!D.getElementById('title') } = {}) {

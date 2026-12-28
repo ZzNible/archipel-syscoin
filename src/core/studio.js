@@ -160,11 +160,5 @@ export const faces = {
   /** asks for a face as soon as possible. false: there will never be one */
   want(role) { if (dead || !ROLES.includes(role)) return false; if (!got.has(role)) { asked.add(role); first(role); if (timer) { clearTimeout(timer); timer = 0; } later(0); } return true; },
   start(fn) { hang = fn; first('nova'); later(900); },
-  /** the same as a work of the start (works.js), behind the still picture: the first who speaks has a face from the first word */
-  *work(role) {
-    const r = app()?.renderer; if (dead || got.has(role) || !ROLES.includes(role) || !r || !able(r)) return; while (job) { yield new Promise(ok => setTimeout(ok, 30)); if (dead || got.has(role)) return; }
-    const i = wish.indexOf(role), me = job = { role, held: true }; if (i >= 0) wish.splice(i, 1); let L = null; try { L = yield* photograph(role, r); } catch (e) { return spoiled(e); } if (job !== me) return; job = null;
-    if (r.getContext().isContextLost()) { wish.push(role); kit?.free(); return later(1500); } yield shown(role, L);
-  },
 };
 export { ROLES };

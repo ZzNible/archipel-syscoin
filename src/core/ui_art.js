@@ -89,9 +89,12 @@ const ground = role => `style="background:${tone(role)}"`;
 const photo = role => `<svg class="face" viewBox="0 0 120 120" aria-hidden="true" ${ground(role)} data-pics="${faces.pics(role).join(' ')}"><g class="bu"><use href="#pf-${role}-0"/><g class="hd">${FRAMES.map((f, i) => i ? `<use class="f-${f}" href="#pf-${role}-${i}"/>` : '').join('')}</g></g></svg>`;
 /**
  * The bust of a character, or a plain lantern when nobody is known under that name. The picture taken from the 3D character is used
- * as soon as it exists; until then this returns the same person out of focus, which is replaced in the page by itself.
+ * as soon as it exists; until then this returns a drawing of the same person, which is replaced in the page by itself. Nova has been seen on the first screen: hers is the picture from there.
  */
-export const portrait = role => faces.has(role) ? photo(role) : `<svg viewBox="0 0 120 120" aria-hidden="true" ${ground(role)}${faces.want(role) ? ` data-face="${role}"` : ''}>${drawn(role)}</svg>`;
+export const portrait = role => {
+  if (faces.has(role)) return photo(role); const soon = faces.want(role), known = soon && role === 'nova' && window.__start?.face;
+  return `<svg${known ? ' class="face"' : ''} viewBox="0 0 120 120" aria-hidden="true" ${ground(role)}${soon ? ` data-face="${role}"` : ''}>${known ? `<g class="bu"><image href="${known}" width="120" height="120"/></g>` : drawn(role)}</svg>`;
+};
 /** the pictures of a role are ready: they live once in the page, every bubble points to them */
 function hang(role, urls) {
   let d = document.getElementById('faces'); if (!d) { d = document.createElement('div'); d.id = 'faces'; d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; document.body.append(d); }
