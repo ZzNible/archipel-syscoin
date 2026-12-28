@@ -64,11 +64,11 @@ class App {
   async init() {
     const S = this.first = window.__start || bare(this), W = this.works = new Works({ now: this.robot }), level = levelOf(Q[this.quality]), door = S.door; this.calls = 0; if (!this.robot) W.look = peek;
     this.quarry = this.robot ? null : new Quarry(level, landsOf(level, [...this.near(door), ...door && door !== 'voyage' ? [] : ['tiny']])); /* the other threads begin while the graphics card is being asked for */ if (!this.card()) { this.quarry?.close(); return void S.fail('webgl'); }
-    W.add('frame', () => this.frame(), 12); W.add('paint', () => painting(this.renderer, { night: false, keys: BOAT, leaves: false }), 3, ['frame']); W.add('matter', () => this.held(painting(this.renderer, { night: false, few: !!this.clock || /^(voyage|go)$/.test(this.door) })), 3, ['paint']); W.add('dusk', () => this.held(painting(this.renderer, { night: true, keys: [], leaves: false, few: !!this.clock })), 1, ['paint']); W.add('grain', () => this.world.grain(), 1, ['frame']); W.add('heights', () => this.world.heights(), 4, ['grain']); W.add('ways', () => this.ways(), 4, ['heights']);
+    W.add('frame', () => this.frame(), 12); W.add('paint', () => painting(this.renderer, { night: false, keys: BOAT, leaves: false }), 3, ['frame']); W.add('matter', () => this.inTurn(painting(this.renderer, { night: false, few: !!this.clock || /^(voyage|go)$/.test(this.door) })), 3, ['paint']); W.add('dusk', () => this.inTurn(painting(this.renderer, { night: true, keys: [], leaves: false, few: !!this.clock })), 1, ['paint']); W.add('grain', () => this.world.grain(), 1, ['frame']); W.add('heights', () => this.world.heights(), 4, ['grain']); W.add('ways', () => this.ways(), 4, ['heights']);
     for (const k of ORDER) { W.add('relief:' + k, () => this.world.relief(k), 2, ['grain']); W.add('isle:' + k, () => this.isle(k), 6, ['relief:' + k, 'ways']); }
     if (!this.robot) W.add('cove', () => this.cove(), 4, ['ways']); W.add('open', () => this.open(), 6, this.robot ? ['ways'] : ['cove']); W.add('bed', () => this.world.seabed(), 2, ['heights']); W.add('life', () => this.life(), 2, ['ways']); W.add('far', () => this.far(), 1, ['grain']); W.add('whole', () => this.complete(), 3, [...W.all.keys()]);
-    if (this.robot) { await W.empty(); return this.live(); } W.add('light', () => settling(this, this.scene, true), 5, ['frame']); W.add('wings', () => this.held(this.wings()), 2, ['light', 'ways']);
-    for (const k of ['sea', 'express', 'guard', ...ORDER]) W.add('props:' + k, () => this.held(props(this, k)), 1, ['light', 'ways']); /* what a lesson brings on its stage */
+    if (this.robot) { await W.empty(); return this.live(); } W.add('light', () => settling(this, this.scene, true), 5, ['frame']); W.add('wings', () => this.inTurn(this.wings()), 2, ['light', 'ways']);
+    for (const k of ['sea', 'express', 'guard', ...ORDER]) W.add('props:' + k, () => this.inTurn(props(this, k)), 1, ['light', 'ways']); /* what a lesson brings on its stage */
     this.toward(door || (this.progress.seenIntro ? 'go' : 'voyage')); S.on(d => this.toward(d)); return this.arrive(await Promise.race([new Promise(ok => S.on(ok)), W.empty().then(() => null)]));
   }
   /** the islands that the first living picture needs, for each door of the first screen: 'voyage', 'go' (a voyage that goes on), 'express', 'isle:pali', 'defi' */
@@ -123,9 +123,9 @@ class App {
     const to = d < 1e4 ? 1 / d : 0; this.mist = this.mist === undefined ? to : this.mist + (to - this.mist) * (1 - Math.exp(-dt * (to > this.mist ? 2.5 : 0.8))); if (this.whole && this.mist < 3e-4) { this.bright = true; this.mist = 0; } this.env.mist(this.mist && 1 / this.mist);
   }
   /** what has just been made goes to the graphics card a little at a time, and is drawn once where nobody sees it: when it is shown at last, that picture is like any other. A robot has it all with its first picture */
-  *send(root) { if (!this.robot) yield* this.held(settling(this, root)); }
+  *send(root) { if (!this.robot) yield* this.inTurn(settling(this, root)); }
   /** a part of a work that is made with the graphics card: it waits for its turn (see only() in core/works.js) */
-  *held(g) { yield CARD; const v = yield* g; yield FREE; return v; }
+  *inTurn(g) { yield CARD; const v = yield* g; yield FREE; return v; }
   /** the graphics card. false: this browser has none to give */
   card() {
     const q = Q[this.quality]; let r; try { r = new THREE.WebGLRenderer({ antialias: !q.post, powerPreference: 'high-performance' }); } catch { return false; }
@@ -153,7 +153,7 @@ class App {
   /** a place of the open sea is ready: the sea learns where its shores are, and both show at once */
   *landing(g) { if (!this.robot) { yield* this.send(g); yield* this.send(this.world.forest.group); (yield* this.world.seabed(true))(); } g.visible = true; }
   /** the birds, the fish, the lamps: nobody misses them in the first picture, and all of them would be drawn there */
-  *life() { yield* this.held(this.world.life()); yield* this.send(this.world.group); }
+  *life() { yield* this.inTurn(this.world.life()); yield* this.send(this.world.group); }
   /** an island with everything that stands on it; nobody sees it before it is ready. Its monument comes with its lamp: lit when the chapter has been played */
   *isle(k) {
     const I = this.world.isles[k], L = LEVELS[k]; I.group.visible = this.robot; yield* this.world.furnish(k); yield 'monument'; try { const made = L.landmark?.(I, this), lm = (typeof made?.next === 'function' ? yield* made : made) || {}; I.landmark = lm; if (lm.group) { I.stage.add(lm.group); this.world.far.watch(lm.group, { x: I.pos.x, z: I.pos.z, r: 16 }); } lm.setLit?.(this.progress.stars[k] ? 1 : 0); } catch (e) { console.error('landmark', k, e); I.landmark = {}; }
