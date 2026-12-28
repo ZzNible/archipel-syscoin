@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { patch } from './core/env.js';
 import { V as F } from './core/sculpt.js';
-import { smooth, clamp, lerp, noise3 } from './core/noise.js';
+import { smooth, lerp, noise3 } from './core/noise.js';
 import { Body, tube, sheet, twinned, egg, orb, blend, coat, declare, TURNS } from './beast_coat.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, once = {}, keep = (k, f) => once[k] ||= f(), { abs, sin, cos, hypot } = Math, ball = (r, a = 12, b = 9) => { const g = new THREE.SphereGeometry(r, a, b); return g; }, put = (g, x, y, z, sx = 1, sy = 1, sz = 1) => g.scale(sx, sy, sz).translate(x, y, z);

@@ -28,7 +28,7 @@ class Trace extends THREE.Mesh {
 }
 
 export async function defend(ctx, xp, G) {
-  const { app, ui, env, cam } = ctx, { S, A, L, T, port, flat, low, size } = G, calm = app.reduced, dom = app.input.dom;
+  const { app, ui, env, cam } = ctx, { S, A, T, port, flat, low, size } = G, calm = app.reduced, dom = app.input.dom;
   if (!A.blocks.length) { G.look(calm ? 0.8 : 1.6, true); await ctx.wait(0.5); for (let j = 0; j < 5; j++) { go(G.add(j, { dur: 0.45 })); await ctx.wait(0.1); } await ctx.wait(0.9); G.ready(); await ctx.wait(0.9); } // the game starts again here
 
   warm(ctx, ctx.stage);
@@ -37,7 +37,8 @@ export async function defend(ctx, xp, G) {
   app.post.dry = true; ctx.offs.push(() => { env.stormTarget = 0; app.post.dry = false; rain.dispose(); }); env.target = 0.68; env.stormTarget = 0.55; ctx.audio.setMood(1); ctx.sfx('thunder'); go(G.raise(false)); if (flat) go(ctx.tween(0.6, k => G.vega.scale.setScalar(Math.max(1e-3, 1 - k))).then(() => { G.vega.visible = false; })); // sideways she would be cut by the edge
   go(ctx.tween(2, k => rain.set(k * 0.5))); go(shot(calm ? 0.8 : 1.9));
   // our node: one small lantern beside the block of our payment. It flares each time it refuses something
-  const tall = port ? 1.5 : 2.2, node = S.lanterns([[0, -0.42 * tall, 0]], { size: tall }), seat = port ? V(-2.3, 0.42 * tall, 0) : P([8.5, 78]); let lamp = 0, flare = 0; node.visible = false; if (!port) { const h = +(seat.y - 0.42 * tall).toFixed(2), Q = S.add(post(h)); Q.position.set(seat.x, -h - 0.4, seat.z); go(ctx.tween(calm ? 0.5 : 1.3, k => { Q.position.y = (-h - 0.4) * (1 - k); }, 'out')); } // in the open air it stands on a post ctx.on(dt => { flare = damp(flare, 0, 2.6, dt); node.set(0, 'blue', lamp * Math.min(1, 0.62 + 0.5 * flare)); node.halos[0].material.opacity *= 1 + 1.4 * flare; });
+  const tall = port ? 1.5 : 2.2, node = S.lanterns([[0, -0.42 * tall, 0]], { size: tall }), seat = port ? V(-2.3, 0.42 * tall, 0) : P([8.5, 78]); let lamp = 0, flare = 0; node.visible = false; if (!port) { const h = +(seat.y - 0.42 * tall).toFixed(2), Q = S.add(post(h)); Q.position.set(seat.x, -h - 0.4, seat.z); go(ctx.tween(calm ? 0.5 : 1.3, k => { Q.position.y = (-h - 0.4) * (1 - k); }, 'out')); } // in the open air it stands on a post
+  ctx.on(dt => { flare = damp(flare, 0, 2.6, dt); node.set(0, 'blue', lamp * Math.min(1, 0.62 + 0.5 * flare)); node.halos[0].material.opacity *= 1 + 1.4 * flare; });
   await ctx.wait(calm ? 0.4 : 0.9); node.visible = true; go(ctx.tween(0.7, k => { node.position.copy(seat).y += 1.6 * (1 - k); node.scale.setScalar(0.3 + 0.7 * k); }, 'out').then(() => { ctx.sfx('lamp'); return ctx.tween(0.5, k => { lamp = k; }, 'out'); })); S.label(node, 'node', { side: 't', r: tall * 0.5 });
 
   // ---------- the red chains ----------
@@ -110,7 +111,7 @@ export async function defend(ctx, xp, G) {
   // ---------- the heaviest one: nobody touches anything ----------
   await finale(); ctx.hint = null; ctx.onKey = null;
   async function finale() {
-    ui.unsay(); ui.xpQuiet?.(true); ctx.offs.push(() => ui.xpQuiet?.(false)); last = true; xp.touched = 0; ctx.narrate('c2'); ctx.sfx('thunder'); env.stormTarget = 1; const K = A.locks[0], b5 = A.blocks.at(-1), b1 = A.blocks[0];
+    ui.unsay(); ui.xpQuiet?.(true); ctx.offs.push(() => ui.xpQuiet?.(false)); last = true; xp.touched = 0; ctx.narrate('c2'); ctx.sfx('thunder'); env.stormTarget = 1; const K = A.locks[0], b5 = A.blocks.at(-1);
     const big = port ? 3.7 : 5.3, gap = big * 1.3, end = lockAt.y + size * 0.5 + big * 0.5 + 0.05, x = lockAt.x, B = [0, 1].map(i => S.block({ kind: 'bad', heavy: 1, size: big / 1.16, pays: 5, seed: 61 + i * 5 })), line = S.add(new Links({ size: big, color: '#ff4a5e', cut: () => B })), z = -big * 0.32; let h = big * (port ? 1.7 : 1.75);
     const place = () => { B.forEach((b, i) => b.position.set(x, end + h + i * gap, z)); line.set([B[0].position, V(x, end + h + gap * 1.8, z)]); }; place(); B.forEach(b => b.thread('y')); await ctx.wait(1.2);
     const rumble = ctx.on(() => { if (!calm) app.rig.shakeK = Math.max(app.rig.shakeK, 0.012); }), h0 = h; let quiet = false; await ctx.tween(7.8, (_, t) => { h = h0 * (1 - (t * 0.86 + 0.14 * (1 - (1 - t) ** 3))); place(); if (t > 0.9 && !quiet) { quiet = true; ctx.hush(); xp.silence(true); } }, 'lin'); rumble();

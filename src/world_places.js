@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { PAL, xf } from './core/kit.js';
 import { clamp, lerp, smooth, noise2 } from './core/noise.js';
-import { Site, G, at, prism, WOOD, CABLE } from './world_build.js';
+import { Site, G, at, prism, CABLE } from './world_build.js';
 import { chapel, mill, vane, lampion, torii, raw } from './core/masonry.js';
 import { archGeo, stackGeo, boulders, mergeRocks, paintOf } from './world_terrain.js';
 import { CRATER } from './world_shape.js';

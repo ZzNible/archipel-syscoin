@@ -36,7 +36,7 @@ async function play(ctx) {
   const last = R.blocks.at(-1), top = last.position.clone().add(V(0, BIG / 2 + 0.42 * tall, 0)); await ctx.move(node, top, 0.45, { hop: 0.25 }); ctx.sfx('lock'); ctx.tween(0.9, k => R.line.pulse(1 - k), 'io').then(() => R.line.pulse(-1), () => {});
   await Promise.all([...R.blocks].reverse().concat(T.blocks).map((b, j) => ctx.wait(j * 0.13).then(() => ctx.tween(0.5, k => b.lit(0.5 * Math.sin(k * Math.PI)), 'lin'))));
   L.blocks.slice().reverse().forEach((b, j) => ctx.wait(j * 0.12).then(() => { ctx.sfx('tick', { pitch: 3 - j }); const d = b.u.uDense.value; return ctx.tween(0.5, k => { b.tint('old', k); b.u.uDense.value = d + (2.2 - d) * k; }, 'io'); }).catch(() => {})); L.line.color('#aeb9c8'); await ctx.wait(0.55);
-  const first = L.blocks[0], pearl = S.pearl({ r: 0.36 }), pals = [-1, 1].map(() => S.pearl({ ours: false, r: 0.21 })), bowlAt = port ? P([21, 63]) : P([64, 50], [40, 50]); pals.forEach(p => { p.visible = false; });
+  const first = L.blocks[0], pearl = S.pearl({ r: 0.36 }), pals = [-1, 1].map(() => S.pearl({ ours: false, r: 0.21 })); pals.forEach(p => { p.visible = false; });
   { const s0 = 0.15 * first.size / 0.36, out = first.position.clone().add(port ? V(0.25, 0.1, 1.15) : V(0.35, 0.1, 1.15)); ctx.tween(0.9, k => pearl.scale.setScalar(s0 + (1 - s0) * k), 'out').catch(() => {}); ctx.sfx('pick'); pearl.from(first, out, { dur: 0.9, arc: 0.25, ease: 'out' }).catch(() => {}); }
   await ctx.wait(0.7); const lane = L.lane.clone(); ctx.tween(1.1, k => { L.lane.copy(lane).y -= 0.7 * k; L.blocks.forEach(b => { b.gone = k; }); L.line.k(1 - k); }, 'in').then(() => { L.visible = false; }, () => {}); await say('r6', 'nova');
 

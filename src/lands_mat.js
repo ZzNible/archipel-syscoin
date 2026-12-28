@@ -1,6 +1,6 @@
 // The matters of the small lands: rock that has a story (streaks, lichen, a dark tide, signs that fill with light), old blue ice under snow, and clear crystal.
 import * as THREE from 'three';
-import { patch, uniforms } from './core/env.js';
+import { patch } from './core/env.js';
 import { groundMat, noiseTex } from './world_mat.js';
 
 const C = h => new THREE.Color(h);

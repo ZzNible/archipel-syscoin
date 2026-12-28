@@ -1,6 +1,6 @@
 // Challenge of the Pali garden: on one side what was agreed, on the other what somebody asks us to sign. The same thing: sign. Anything else: refuse.
 // Three kinds of objects: the sheets of the chapter, its padlocks that change, and the golden pearl that signs. The line to sign on grows shorter: that is the time left.
-import { THREE, PAL, rng } from '../core/kit.js';
+import { THREE, rng } from '../core/kit.js';
 import { stage } from '../core/stage.js';
 import { crew } from '../levels/set_pali.js';
 import { Sheet, Padlock } from '../levels/pali_parts.js';

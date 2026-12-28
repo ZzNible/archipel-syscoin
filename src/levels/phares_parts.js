@@ -1,6 +1,6 @@
 // What only the lighthouses need: a crowd of 400 lanterns, thin rays of light, the hook of the cheater, rain far away, and the great lock of tomorrow.
-import { THREE, glow } from '../core/kit.js';
-import { uniforms, patch, SKY_GLSL } from '../core/env.js';
+import { THREE } from '../core/kit.js';
+import { uniforms } from '../core/env.js';
 import { sweep } from '../core/sculpt.js';
 import { MINT, once, C, V, Thread, PRINT_GLSL } from '../core/stage_base.js';
 import { soft, lampMat } from '../core/stage_pieces.js';

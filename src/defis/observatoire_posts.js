@@ -12,7 +12,7 @@ import { stub } from '../levels/observatoire_parts.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, wrap = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI, put = (m, x, y, z = 0) => { m.position.set(x, y, z); return m; };
 /** speed of a decision: seconds since the post stood in front */
 const quick = (s, a, b) => s < a ? 'perfect' : s < b ? 'great' : 'good';
-const DUSK = '#8fa3c4', RED = '#ff3b55';
+const RED = '#ff3b55';
 
 /** what every post shares */
 function post(ctx, K, id) {
@@ -52,7 +52,7 @@ export function pali(ctx, K) {
 // ---------- the strike: the needle has to be in the blue ----------
 export function forge(ctx, K) {
   const P = post(ctx, K, 'forge'), size = 1.12, b = K.S.block({ kind: 'clear', size, pays: 3, seed: 11 }), h = stub(K.S.hammer({ size: 0.60 }), 0.8), d = new Dial((ctx.portrait ? 1.40 : 1.20) * K.q); P.g.add(b, h, d); put(b, 0, -0.35); put(h, 0, -0.35 + size / 2 + 0.03); put(d, 0, -0.35, 0.8); h.rest = null; for (let i = 0; i < 3; i++) b.put(i, 0);
-  Object.assign(P, { gems: 0, a: 0, cool: 0 }); let hv = 0, hot = 0, ok = 0, half = 0.4; const have = [0, 0, 0]; let done = 0;
+  Object.assign(P, { gems: 0, a: 0, cool: 0 }); let hv = 0, hot = 0, half = 0.4; const have = [0, 0, 0]; let done = 0;
   P.show = j => { half = j.half; P.a = j.zone - j.dir * j.w * j.lead; };
   P.press = () => { if (!P.active || P.cool > 0) return; P.tg = null; const j = P.job, e = Math.abs(wrap(P.a - j.zone)); hv = 1; P.cool = 0.32; ctx.sfx('hammer'); ctx.cam.shake(0.1); if (e <= j.half + 0.02) { hot = 1; done = 0.001; P.end(e <= j.heart + 0.015 ? 'perfect' : e <= j.half * 0.6 ? 'great' : 'good'); } else P.fail('m_out'); };
   P.eta = () => P.plan(() => { const j = P.job; return ((j.zone - P.a) * j.dir % TAU + TAU) % TAU / j.w; });

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { uniforms, SKY_GLSL, HAZE_GLSL } from './core/env.js';
 import { rng, clamp, lerp, smooth, noise3 } from './core/noise.js';
 
-const { abs, sin, cos, min, max, hypot, pow, PI } = Math, TAU = PI * 2;
+const { abs, sin, cos, min, max, pow, PI } = Math, TAU = PI * 2;
 const HEAD = `${SKY_GLSL}\n${HAZE_GLSL}\nuniform sampler2D tNoise; uniform vec3 uKeyDir, uKeyCol; vec3 rgb(float r, float g, float b){ return pow(vec3(r, g, b)/255.0, vec3(2.2)); }
   float dusk(){ return max(uNight, 1.0 - smoothstep(0.03, 0.30, uSunDir.y)); }`;
 // colours are kept apart from their opacity until the tone is set, then laid down multiplied. solid: how much of what is behind they hide; under 1 they shine a little by themselves

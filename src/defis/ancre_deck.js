@@ -6,7 +6,7 @@ import { stage, Thread } from '../core/stage.js';
 import { Dial } from '../core/stage_pieces.js';
 import { Anchor, Line, Clip } from '../levels/ancre_parts.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), go = p => { p?.catch?.(() => {}); };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** how many places the row has: the landmark, the block to judge, the newest ones. What lies between is a dotted thread */
 const ROOM = 7;
 export const LIMIT = { lag: 36, age: 120, rival: 2 };

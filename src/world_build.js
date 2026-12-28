@@ -6,7 +6,7 @@ import { clamp, lerp, noise2, noise3, damp } from './core/noise.js';
 import { gridAt } from './world_shape.js';
 import { gridOf, FINE } from './world_terrain.js';
 import { ring, surround, gate, raw } from './core/masonry.js';
-import { Sprig, mergeGeometries } from './world_flora.js';
+import { Sprig } from './world_flora.js';
 import { leafMat, flowMat } from './world_mat.js';
 import { pelt } from './beast_coat.js';
 import { catGeo, catCoat } from './beast_forms.js';

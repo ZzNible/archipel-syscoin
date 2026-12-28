@@ -1,6 +1,6 @@
 // The living and the dreamt: a family of penguins, the sleeping turtle, the bottle, the ship of mist, jellyfish that taste the wind, a cloud of sheep, a very old carp, a crab with a drum.
 import * as THREE from 'three';
-import { xf, rng } from './core/kit.js';
+import { rng } from './core/kit.js';
 import { patch } from './core/env.js';
 import { clamp, smooth, damp, noise3 } from './core/noise.js';
 import { at } from './world_build.js';

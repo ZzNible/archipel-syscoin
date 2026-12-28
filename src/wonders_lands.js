@@ -10,7 +10,7 @@ import { coarse } from './core/far.js';
 import { clamp, lerp, smooth, damp, noise2, noise3, rng } from './core/noise.js';
 import { pol } from './world_shape.js';
 import { archGeo, stackGeo, boulders, mergeRocks, PAINT } from './world_terrain.js';
-import { Site, G, at } from './world_build.js';
+import { Site, G } from './world_build.js';
 import { crystals } from './world_places.js';
 import { rainbow } from './world_life.js';
 import { STACKS } from './world.js';
@@ -19,7 +19,7 @@ import { penguins } from './wonders_beasts.js';
 import { rockMat, iceMat } from './lands_mat.js';
 import { strands, tops, hoop, hewn, pile, shaft, menhir, torn, tooth, flue, scatter, iceVault, icicles } from './lands_forms.js';
 
-const own = c => Object.assign(c, { pure: true }), OAK = raw('#7d6c58'), GREY = raw('#988a76'), ROPE = '#b99e76', IRON = '#454341';
+const own = c => Object.assign(c, { pure: true }), GREY = raw('#988a76'), ROPE = '#b99e76', IRON = '#454341';
 /** the same mesh of rock, in a matter of its own */
 const stone = (land, geo, W, name, mat) => { const m = rockMesh(land, geo, 'mer', W, name); m.material = mat; return m; };
 /** turns of rope round a post, seen from the side; the last one crosses the others */

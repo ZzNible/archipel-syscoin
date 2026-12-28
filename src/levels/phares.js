@@ -8,7 +8,7 @@ import { text, where } from './phares_text.js';
 
 /** a lock is seen from a little below, so that it always reads as a ring */
 const TILT = 0.40;
-const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), NEED = 240, MINT = '#2fd9a8';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), NEED = 240;
 
 async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, L = ctx.isle.landmark, T = L.towers, low = ctx.app.quality === 'low', say = (k, who = 'vega') => ctx.say(k, { who }), go = p => { p.catch(() => {}); }; S.steps = 5; S.calm(0.94, { r0: 72, r1: 110 }); const forks = ctx.app.world?.isles?.fourches?.land; if (forks) { forks.visible = false; ctx.offs.push(() => { forks.visible = true; }); } /* the tall rocks of the next island would stand like pale columns on the right */ // the far islands and their rocks melt into the morning mist: behind the lesson there is only the sea and the sky

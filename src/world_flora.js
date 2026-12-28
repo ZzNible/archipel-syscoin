@@ -9,7 +9,7 @@ import { gridOf, groundColor, PAINT, FINE } from './world_terrain.js';
 import { bareAt } from './world_rock.js';
 import { leafMat as plainLeaf } from './world_mat.js';
 import { Builder, xf } from './core/kit.js';
-import { V as F3, sculpt, sweep } from './core/sculpt.js';
+import { V as F3, sculpt } from './core/sculpt.js';
 import { Foliage, grow, leafMat, leafDepth } from './core/foliage.js';
 
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
@@ -43,7 +43,6 @@ export class Sprig {
   }
   build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(this.l, 2)); return g; }
 }
-const at = (x, y, z, rx = 0, ry = 0, rz = 0, s = 1, sy = s, sz = s) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(s, sy, sz));
 
 // ---------- species ----------
 /** h: height at scale 1 ; wood: how it grows ; cut, n, size, r: the twigs at each tip (how many, how large, how far round it) ; tones: from the shade to the light */

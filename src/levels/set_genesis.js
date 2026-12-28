@@ -1,6 +1,6 @@
 // The greenhouse: a palm house of white iron and hand-made glass on a low wall of stone, its door open, an old tree inside. What grows here is shown to everybody.
 import { THREE, PAL, G, Builder, xf, glow, arch, villager } from '../core/kit.js';
-import { door, Lamp } from '../core/stage_set.js';
+import { Lamp } from '../core/stage_set.js';
 import { patch } from '../core/env.js';
 import { sculpt, sweep, V as F } from '../core/sculpt.js';
 import { Foliage } from '../core/foliage.js';

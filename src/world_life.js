@@ -1,10 +1,9 @@
 // Everything that moves by itself, in small numbers and slowly: lights in the air, steam, petals, white sails, two balloons, birds, fish, dolphins,
 // a few passers-by. Counted in instances: the whole of it costs about a dozen draw calls. During a lesson nothing passes behind the stage.
 import * as THREE from 'three';
-import { PAL, G as K0, xf, villager, rng } from './core/kit.js';
+import { villager, rng } from './core/kit.js';
 import { uniforms, SKY_GLSL, HAZE_GLSL, patch } from './core/env.js';
-import { clamp, lerp, smooth, damp } from './core/noise.js';
-import { Sprig } from './world_flora.js';
+import { clamp, smooth, damp } from './core/noise.js';
 import { boatGeo, balloonGeo } from './flight_things.js';
 import { thingMat } from './flight_hull.js';
 import { birdGeo, dolphinGeo, butterflyGeo, flyMat } from './life_shapes.js';
