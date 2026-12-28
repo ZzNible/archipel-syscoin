@@ -140,7 +140,7 @@ let turn = 0; /** whoever makes everything again puts an end to a change that wa
 function* mine(g) { const me = turn; for (;;) { const x = g.next(); if (x.done || me !== turn) return; yield x.value; } }
 export function change(app, done) {
   const me = ++turn; app.unready = null; app.waiting = false; followNow(); rewrite(); again();
-  const end = () => { if (me !== turn) return; turn++; app.waiting = false; if (app.clock) app.clock = now(); done(); if (app.spares && app.clock && !gone(app)) play(mine(settling(app, app.spares)), true).catch(e => console.error(e)); }; // last, what a lesson may still bring (spares.js): a piece after each picture
+  const end = () => { if (me !== turn) return; turn++; app.waiting = false; if (app.clock) app.clock = now(); done(); if (app.clock && !gone(app)) app.loop(); /* its new size has wiped the picture out: the next one is drawn at once, nobody sees it empty */ if (app.spares && app.clock && !gone(app)) play(mine(settling(app, app.spares)), true).catch(e => console.error(e)); }; // last, what a lesson may still bring (spares.js): a piece after each picture
   if (!app.clock || gone(app)) return end();
   const work = function* () { const r = app.renderer, L = yield* asking(app, look(app, app.scene, false).kinds, true); yield made(r, L); yield* meeting(app, L); yield drained(r); };
   app.unready = () => { app.unready = null; app.waiting = true; Promise.race([play(mine(work())), new Promise(ok => setTimeout(ok, 6000))]).catch(e => console.error(e)).then(end); };
