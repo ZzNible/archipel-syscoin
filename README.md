@@ -101,6 +101,7 @@ npm run pages && npm run check    # chaque écran, île et défi démarre et s'a
 npm test                          # la version express et les huit chapitres, du début à la fin
 node tools/defi.mjs forge         # le défi d'une île, avec trois niveaux d'adresse
 node tools/voyage.mjs             # du titre à la deuxième île rallumée, avec de vrais clics
+node tools/pilot.mjs              # le pilote automatique fait tous les trajets, sans rien toucher
 ```
 
 Les médailles des défis sont réglées avec des joueurs modélisés (`tools/players/sim.mjs`), de la première à la dixième partie, et non avec un panel de vraies personnes.
@@ -222,6 +223,7 @@ npm run pages && npm run check    # every screen, island and challenge starts an
 npm test                          # the two-minute version and the eight chapters, from start to finish
 node tools/defi.mjs forge         # the challenge of an island, with three levels of skill
 node tools/voyage.mjs             # from the title to the second island relit, with real clicks
+node tools/pilot.mjs              # the autopilot makes every trip without touching anything
 ```
 
 The medals of the challenges are set with modelled players (`tools/players/sim.mjs`), from their first to their tenth game, not with a panel of real people.

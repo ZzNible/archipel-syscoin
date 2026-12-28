@@ -118,7 +118,7 @@ class App {
   /** a safe place in the air in front of an island, looking at the next one */
   offshore(I) { const nx = this.world.isles[this.nextKey()].pos, f = I.spec.face * Math.PI / 180, p = I.pos.clone().add(new THREE.Vector3(Math.cos(f), 0, Math.sin(f)).multiplyScalar(I.spec.r)); p.y = Math.max(13, I.pos.y + 6); return { p, yaw: Math.atan2(nx.x - p.x, nx.z - p.z) }; }
   async begin() {
-    const { p, yaw } = this.spawn(), F = this.flight, soft = this.mode === 'title' && !this.reduced && !this.test; this.audio.start(); this.audio.play('dock'); this.ui.hideTitle(); if (!this.progress.seenIntro) return this.intro(p, yaw); if (soft) { F.cine.sh = null; F.cine.from(1.9); } else if (this.mode === 'title') F.cine.end(); this.fly(true); this.player.first = true; if (await F.cine.dash(p, yaw)) this.sail();
+    const { p, yaw } = this.spawn(), F = this.flight, soft = this.mode === 'title' && !this.reduced && !this.test; this.audio.start(); this.audio.play('dock'); this.ui.hideTitle(); if (!this.progress.seenIntro) return this.intro(p, yaw); if (soft) { F.cine.sh = null; F.cine.swing(); this.fly(true); this.player.first = true; this.player.home = null; return this.sail(undefined, 30); /* the boat goes on from where it is, the camera takes its place behind it */ } if (this.mode === 'title') F.cine.end(); this.fly(true); this.player.first = true; if (await F.cine.dash(p, yaw)) this.sail();
   }
   /** three sentences, three pictures (flight_story.js), then the boat leaves for the first island */
   async intro(p, yaw) { await this.story.tell({ p, yaw }); if (this.mode !== 'cut') return; this.progress.seenIntro = true; this.save(); this.player.first = true; this.fly(true); this.sail(); }
@@ -129,15 +129,15 @@ class App {
   autoChip() { const a = this.player.auto?.key ? this.player.auto : null, k = a?.key || this.nextKey(), s = (a ? '1' : '0') + k; if (s === this._chip) return; const b = this.ui.$('[data-side=auto]'); if (!b) return; this._chip = s; b.classList.toggle('on', !!a); b.textContent = !a && this.allDone() ? this.ui.L.result : `${a ? this.ui.L.heading : this.ui.L.autopilot}${this.ui.colon}${this.ui.the(k)}`; }
   /**
    * The voyage goes on by itself: the boat leaves for the next island, calmly. A thumb on the helm is enough to take it. When a new act begins, its name is written in the sky
-   * and the boat takes the time that the reading asks for. left: seconds still needed to read what is already there
+   * and the boat takes the time that the reading asks for. left: seconds still needed to read what is already there; top: the highest speed
    */
-  sail(left = this.story.act(this.nextKey())) {
-    if (this.mode !== 'fly' || this.game || this.allDone() || this.flight.mail.load) return; const k = this.nextKey(), I = this.world.isles[k], P = this.player, d = Math.hypot(I.pos.x - P.pos.x, I.pos.z - P.pos.z) - 15; this.landed = null; this.ui.actions(null); P.autopilot(I.pos, () => this.startLevel(k), { speed: clamp(d / Math.max(left, 5.5), 11, 22) }); P.auto.key = k; this.autoChip();
+  sail(left = this.story.act(this.nextKey()), top = 22) {
+    if (this.mode !== 'fly' || this.game || this.allDone() || this.flight.mail.load) return; const k = this.nextKey(), I = this.world.isles[k], P = this.player, d = Math.hypot(I.pos.x - P.pos.x, I.pos.z - P.pos.z) - 15; this.landed = null; this.ui.actions(null); P.autopilot(I.pos, () => this.startLevel(k), { speed: clamp(d / Math.max(left, 5.5), 11, top) }); P.auto.key = k; this.autoChip();
   }
   /** autopilot (or direct jump) to an island, then land */
   goTo(k, instant) {
     this.audio.start(); this.ui.hideTitle(); this.story.hush(); this.stopMode(true); this.flight.panel.closeYard(); const F = this.flight, was = this.mode; if (was === 'level') { F.cine.from(1.8); this.endLevel(false); } this.ui.hush(); this.progress.seenIntro = true; const I = this.world.isles[k]; if (instant || this.reduced && (was === 'title' || was === 'cut')) { F.cine.end(); this.startLevel(k); return; }
-    if (was === 'title' || was === 'cut') { F.cine.sh = null; F.cine.from(1.6); this.fly(true); this.player.first = true; const { p } = this.offshore(I); p.addScaledVector(p.clone().sub(I.pos).setY(0).normalize(), 14); F.cine.dash(p, Math.atan2(I.pos.x - p.x, I.pos.z - p.z), { look: I.pos }).then(ok => { if (ok && this.mode === 'fly') this.startLevel(k); }); return; }
+    if (was === 'title' || was === 'cut') { F.cine.sh = null; F.cine.swing(2.2); this.fly(true); this.player.first = true; const { p } = this.offshore(I); p.addScaledVector(p.clone().sub(I.pos).setY(0).normalize(), 14); F.cine.dash(p, Math.atan2(I.pos.x - p.x, I.pos.z - p.z), { look: I.pos }).then(ok => { if (ok && this.mode === 'fly') this.startLevel(k); }); return; }
     if (this.mode !== 'fly') this.fly(); F.cine.stop(); this.landed = null; this.ui.actions(null); this.player.autopilot(I.pos, () => this.startLevel(k)); this.player.auto.key = k; this.audio.play('tap'); this.autoChip();
   }
   // ---------- other games ----------

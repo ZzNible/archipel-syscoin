@@ -42,11 +42,16 @@ export class Player {
     // steer around the central mountain
     let tx = T.x, tz = T.z; const cx = this.pos.x, cz = this.pos.z, ux = dx / d, uz = dz / d, tca = -(cx * ux + cz * uz);
     if (tca > 0 && tca < d) { const px = cx + ux * tca, pz = cz + uz * tca, m = Math.hypot(px, pz), safe = 86; if (m < safe && Math.hypot(T.x, T.z) > 60) { const nx = m > 1 ? px / m : -uz, nz = m > 1 ? pz / m : ux; tx = px + nx * (safe - m + 12); tz = pz + nz * (safe - m + 12); } }
-    const e = wrap(Math.atan2(tx - cx, tz - cz) - this.yaw), alt = Math.max(T.y + (A.alt ?? 6), A.floor ?? 15) - this.pos.y; return { x: clamp(-e * 2.2, -1, 1), y: clamp(alt * 0.09 - this.pitch * 1.2, -1, 1), boost: !A.speed && d > 60 && Math.abs(e) < 0.6, auto: true };
+    const to = Math.atan2(tx - cx, tz - cz), way = this.clear(to, Math.min(d - 5, Math.max(26, this.speed * 1.5))), e = wrap(way - this.yaw), alt = Math.max(T.y + (A.alt ?? 6), A.floor ?? 15) - this.pos.y, off = Math.abs(e), short = off > 1.2 || off > 0.5 && d < 62 || off > 0.2 && !this.free(this.yaw, this.speed); // the goal is behind, or close but not in front, or a rock is: it slows down to turn short, instead of circling for ever or bumping
+    return { x: clamp(-e * 2.2, -1, 1), y: clamp(alt * 0.09 - this.pitch * 1.2, -1, 1), boost: !A.speed && d > 60 && way === to && off < 0.6, brake: short, auto: true };
   }
+  /** is there air, straight ahead in this direction, for so many metres? */
+  free(yaw, reach) { const S = this.solids, p = this.pos, sx = Math.sin(yaw), sz = Math.cos(yaw), up = clamp(this.pitch, -0.3, 0.4); if (S) for (let s = 4; s <= reach; s += 2.4) for (let w = -3.2, y = p.y + up * s; w < 4; w += 1.6) { const x = p.x + sx * s - sz * w, z = p.z + sz * s + sx * w; if (S.has(x, y - 2.2, z) || S.has(x, y - 0.6, z) || S.has(x, y + 1.6, z)) return false; } return true; }
+  /** arches, monuments and houses are seen from afar: the free way that is closest to the one wanted, on the same side as long as it takes */
+  clear(yaw, reach) { if (this.free(yaw, reach)) return yaw; const g = this.side || 1; for (let i = 1; i < 9; i++) for (const k of [g, -g]) if (this.free(yaw + k * i * 0.17, reach)) { this.side = k; return yaw + k * i * 0.17; } return yaw; }
   update(dt, t, input) {
     this.home = null; let { x = 0, y = 0, boost = false, brake = false } = input;
-    if (this.auto) { if (Math.abs(x) > 0.25 || Math.abs(y) > 0.25) this.auto = null; else { const a = this.pilotAuto(dt); if (!a) return; ({ x, y, boost } = a); } }
+    if (this.auto) { if (Math.abs(x) > 0.25 || Math.abs(y) > 0.25) this.auto = null; else { const a = this.pilotAuto(dt); if (!a) return; ({ x, y, boost, brake } = a); } }
     const auto = !!this.auto, easy = this.easy || auto, p = this.pos, F = this.F; this.cool = Math.max(0, this.cool - dt); if (input.trick && !auto) this.figure(input.trick.k, input.trick.dir);
     const T = this.trick, loop = T?.k === 'loop';
     // the ground is seen from afar: with easy flight the boat rises and turns away by itself
@@ -56,7 +61,7 @@ export class Player {
     let want = y > 0 ? y * FLY.climb : y * 0.74; if (easy) want = up > 0 ? Math.max(want, Math.min(1.0, up * 1.25)) : want; want += input.lift || 0; const settle = y === 0 && !up ? 2.1 : 3.3; this.pitch = damp(this.pitch, want, settle, dt); this.climbing = damp(this.climbing, clamp(this.pitch / 0.66, -1, 1), 7, dt);
     // engine: diving gives speed, climbing costs some, the gauge feeds the boost
     const can = auto || this.gauge > 0.02, push = boost && can; if (push && !this.was) { this.speed += this.gauge > 0.12 || auto ? 6 : 2; this.cam.kick = 1; this.emit('boost'); } if (boost && !can && !this.dry) { this.dry = true; this.emit('empty'); } if (!boost) this.dry = false; this.was = push; if (push && !auto) this.gauge = Math.max(0, this.gauge - dt / FLY.gauge); else this.gauge = clamp(this.gauge + dt * 0.045);
-    this.boosting = damp(this.boosting, push ? 1 : 0, push ? 7 : 2.6, dt); const goal = this.auto?.speed ? this.auto.speed : push ? (auto ? 44 : FLY.boost) : brake ? FLY.slow : boost ? 31 : this.calm ? 15 : FLY.cruise, g = -Math.sin(this.pitch) * (this.pitch > 0 ? 9 : 21), k = this.speed > goal ? (brake ? 1.9 : 0.36) : push ? 1.7 : 0.95; this.speed = clamp(this.speed + (g + (goal - this.speed) * k) * dt, 8, FLY.max);
+    this.boosting = damp(this.boosting, push ? 1 : 0, push ? 7 : 2.6, dt); const goal = auto && brake ? FLY.slow : this.auto?.speed ? this.auto.speed : push ? (auto ? 44 : FLY.boost) : brake ? FLY.slow : boost ? 31 : this.calm ? 15 : FLY.cruise, g = -Math.sin(this.pitch) * (this.pitch > 0 ? 9 : 21), k = this.speed > goal ? (brake ? 1.9 : 0.36) : push ? 1.7 : 0.95; this.speed = clamp(this.speed + (g + (goal - this.speed) * k) * dt, 8, FLY.max);
     // wind: thermals lift, streams carry
     const W = this.air?.(p, dt); if (W) { this.drift.lerp(W.v, 1 - Math.exp(-3 * dt)); if (W.gauge) this.refill(W.gauge * dt); if (W.speed) this.speed = Math.max(this.speed, damp(this.speed, W.speed, 1.5, dt)); if (W.turn) this.yaw += W.turn * dt; if (W.hold && y > -0.3 && y < 0.3) this.pitch = damp(this.pitch, W.pitch, 3 * W.hold, dt); } else this.drift.multiplyScalar(Math.exp(-2.5 * dt));
     // figures
