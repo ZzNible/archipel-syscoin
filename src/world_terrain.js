@@ -8,7 +8,7 @@ import { face, seen, carve, crease, crust, debris, block, bare, bareAt, leanAt }
 
 /** what each land is made of, in colours measured on true ones. An island only leans towards one tone. bed: how fast the beds of stone change colour, moss: how much grows on the ledges */
 export const PAINT = {
-  forge: { grass: ['#7c7f45', '#667239', '#a39a5c'], rock: ['#c6ad8e', '#9d8269'], sand: '#c2ab84', path: '#a18a68', bed: 0.42, moss: 0.12 },
+  forge: { grass: ['#7c7f45', '#667239', '#a39a5c'], rock: ['#c6ad8e', '#9d8269'], sand: '#c2ab84', path: '#a18a68', bed: 0.42, moss: 0.12, fire: true },
   phares: { grass: ['#6c8040', '#546c33', '#929252'], rock: ['#cbc3b6', '#9f988f'], sand: '#d2bf99', path: '#a8946f', moss: 0.35 },
   ancre: { grass: ['#7a8547', '#606f3a', '#a0995a'], rock: ['#ded2b6', '#b7a686'], sand: '#d4c099', path: '#ab9670', moss: 0.25 },
   fourches: { grass: ['#838246', '#69743a', '#ac9d5e'], rock: ['#dfc6a0', '#b99872'], sand: '#d0ba92', path: '#aa9069', moss: 0.25 },

@@ -62,14 +62,6 @@ export class Lot extends Block {
   constructor({ size = 0.5, long = false, n = '', kind = 'zk' } = {}) { super({ kind, size, pays: 0, n }); this.long = long; this.len = long ? 1.6 : 1; const sw = longer(this, this.len / 2 - 0.5); sw('vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185);', 'vec2 uv = (vO.xy + vec2(0.45, 0.35))/vec2(0.90, 0.675);'); }
   number(s) { s = String(s ?? ''); this.n = s; if (this.own) this.u.uNum.value.dispose(); this.own = !!s; if (s) { this.u.uNum.value = figure(s); this.u.uNumK.value = 1; } return this; }
 }
-/** the place of a batch that is not there yet: a thin line around its number. on(k): 1 = the one that comes next */
-export class Slot extends THREE.Mesh {
-  constructor(S, n, size) {
-    const t = figure(String(n)), u = { ...uniforms, uNum: { value: t }, uOn: { value: 0 }, uK: { value: 1 } }; super(once('gen-slot', () => new THREE.PlaneGeometry(1, 1)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 vU; void main(){ vU = uv - 0.5; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: `varying vec2 vU; uniform sampler2D uNum; uniform float uOn, uK, uNight, uTime; void main(){ vec2 q = max(abs(vU) - 0.33, 0.0); float d = length(q) - 0.14, w = fwidth(vU.x)*1.2 + 1e-4, a = smoothstep(w, -w, d), th = mix(0.010, 0.022, uOn), l = smoothstep(w, -w, abs(d + 0.035) - th); vec3 ink = mix(vec3(0.42, 0.28, 0.90), vec3(0.30, 0.13, 0.86), uOn), c = mix(vec3(0.97, 0.96, 1.0), vec3(1.0), uOn)*mix(1.0, 0.78, uNight); vec2 v = (vU + vec2(0.45, 0.35))/vec2(0.90, 0.675); float t = texture2D(uNum, v).a*step(0.0, v.y)*step(v.y, 1.0); c = mix(c, ink, max(l*mix(0.55, 1.0, uOn), t*mix(0.80, 1.0, uOn))); gl_FragColor = vec4(c, a*uK*mix(max(0.46, max(l, t)*0.95), 0.90 + 0.10*sin(uTime*4.0), uOn));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` }));
-    this.n = n; this.u = u; this.size = size; this.scale.setScalar(size); this.raycast = () => {}; this.k = 0; S.ctx.offs.push(() => this.dispose());
-  }
-  dispose() { this.material.dispose(); this.u.uNum.value.dispose(); }
-}
 /** the light of a batch on the ground: the same as a block, but as long as it is */
 export function put(S, b) { S.add(b); S.cast(b); for (const q of S.shades) if (q.b === b) { q.material.fragmentShader = q.material.fragmentShader.replace('(-0.5 - o)/d, b = (0.5 - o)/d', `(-vec3(${LEN / 2}, 0.5, 0.5) - o)/d, b = (vec3(${LEN / 2}, 0.5, 0.5) - o)/d`); const t = q.tick; q.tick = y => { const r = t.call(q, y), w = (LEN - 1) * b.size * b.scale.x; q.scale.x += w; q.scale.z += w; return r; }; } return b; }
 /** the amount of a payment, written on the front of its pearl */
