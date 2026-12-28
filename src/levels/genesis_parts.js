@@ -13,7 +13,7 @@ const FONT = '"Google Sans Flex Rounded", sans-serif', PALE = '#cdbcff', RED = '
 // ---------- a batch ----------
 const LEN = 2.8, BAY = 0.655, FLOOR = -0.365;
 /** The number of the account, large, at the right end of the glass */
-function figure(s) { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'); x.font = `640 128px ${FONT}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 128, 102); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
+export function figure(s) { const c = document.createElement('canvas'); c.width = 256; c.height = 192; const x = c.getContext('2d'); x.font = `640 128px ${FONT}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 128, 102); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; }
 /** Makes the glass of a block longer than it is high: D = what is added on each side. Returns the tool that changes the drawing of the glass */
 function longer(b, D) {
   const d = D.toFixed(3), sw = (a, c) => { const f = b.m.fragmentShader; if (!f.includes(a)) console.warn('batch: the glass has changed', a); b.m.fragmentShader = f.replaceAll(a, c); }; if (D) b.body.geometry = once('gen-long' + d, () => brickGeo(1 + 2 * D, 1, 1)); // the same edges as a block, only further apart
