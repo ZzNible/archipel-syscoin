@@ -32,7 +32,9 @@ export class Works {
   mine = null; closed = false;
   /** true once pictures are drawn: a single work at a time has the card, the first of the list among those that want it and may have it. Its queue stays short, and the next picture never waits behind the shaders of five islands */
   single = false;
-  apart(w) { return !!this.mine && !this.mine.has(w.id) && (this.closed || [...this.mine].some(i => !this.has(i))); }
+  apart(w) { return !!this.mine && !this.mine.has(w.id) && (this.closed || this.owed); }
+  /** somebody still waits for one of these works */
+  get owed() { return !!this.mine && [...this.mine].some(i => !this.has(i)); }
   shut(w) { return !!w.card && (this.apart(w) || this.single && this.list.find(x => x.card && !this.apart(x)) !== w); }
   get idle() { return !this.list.length; }
   /** when nothing is left to do */
@@ -46,19 +48,19 @@ export class Works {
   /** one piece of the first work. Returns false when there is nothing left */
   piece(w = this.next) {
     if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next(w.back) : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
-    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > this.slice) this.slow.push([w.id, w.at, Math.round(ms)]); if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; w.card = false; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else { w.back = undefined; if (r.value === CARD || r.value === FREE) w.card = r.value === CARD; } return true;
+    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > this.slice) this.slow.push([w.id, w.at, Math.round(ms)]); if (ms > w.top) { w.top = ms; w.worst = w.at; } w.at = typeof r.value === 'string' ? r.value : ''; if (r.done) { w.over = true; w.card = false; if (this.wide) { this.single = true; this.wide = false; } this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n, w.worst]); w.ok(r.value); this.tell?.(w); } else if (typeof r.value?.then === 'function') { w.wait = true; const on = v => { w.back = v; w.wait = false; this.stir?.(); }; r.value.then(on, e => { console.error(w.id, e); on(null); }); } else { w.back = undefined; if (r.value === CARD || r.value === FREE) w.card = r.value === CARD; } return true;
   }
   /** what one is waiting for is not finished yet: whatever is done meanwhile must not be in its way */
-  get tight() { return !!this.mine && !this.now && (this.closed || [...this.mine].some(i => !this.has(i))); }
+  get tight() { return !!this.mine && !this.now && (this.closed || this.owed); }
   /** asks the graphics card whether it has finished something (easel.js). Once per slice: it does not answer more often */
   look = null;
   /** what the last slice has taken, in seconds */
   took = 0;
   /** somebody waits and nothing has moved for a long time: maybe one of these works needs something that another one holds, which has been put aside. Rather than never, everybody goes on */
-  open() { if (!this.tight) return; console.warn('works: nothing moves, everybody goes on', this.list.filter(w => w.wait).map(w => w.id).join(' ')); this.closed = this.single = false; this.only(); }
+  open() { if (!this.owed) return; console.warn('works: nothing moves, everybody goes on', this.list.filter(w => w.wait).map(w => w.id).join(' ')); this.wide = this.single; this.closed = this.single = false; this.only(); }
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
-    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; const tight = this.tight; let w; do { w = this.next; more = this.piece(w); } while (more && !this.held && (this.now || performance.now() < end && (!tight || this.mine?.has(w.id)))); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) { const late = this.tight && setTimeout(() => this.open(), 12000); await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); clearTimeout(late); } else if (!this.now) { await this.rest(); if (this.look?.()) await null; /* those who were waiting for it are back in the list */ } }
+    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; const tight = this.tight; let w; do { w = this.next; more = this.piece(w); } while (more && !this.held && (this.now || performance.now() < end && (!tight || this.mine?.has(w.id)))); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) { const late = this.owed && !this.now && setTimeout(() => this.open(), 12000); await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); clearTimeout(late); } else if (!this.now) { await this.rest(); if (this.look?.()) await null; /* those who were waiting for it are back in the list */ } }
     this.going = false;
   }
 }
