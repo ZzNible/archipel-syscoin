@@ -32,6 +32,7 @@ import { painting } from './core/paint.js';
 import { needs as props } from './spares.js';
 import { YARD } from './flight_progress.js';
 import { Express } from './express/run.js';
+import { goHome, short } from './start/where.js';
 
 /** the wonders of the open sea and the drawn courses, when the world has them */
 const extra = globalThis.__wonders || 'wonders', WONDERS = (async () => { try { return await import(`./world_${extra}.js`); } catch { return null; } })();
@@ -43,12 +44,12 @@ const HOUR = { forge: 0, fourches: 0.2, phares: 0.55, jumeaux: 0.05, genesis: 0.
 const store = new Store({ isles: ORDER, langs: Object.keys(UI), levels: Object.keys(Q), looks: Object.fromEntries(Object.entries(YARD).map(([k, l]) => [k, l.map(i => i[0])])) });
 
 /** the page without its first screen: the address alone says where to go */
-const bare = app => { const s = app.straight(location.hash); return { door: s?.express ? 'express' : s?.defi ? 'defi' : s?.isle ? 'isle:' + s.isle : null, act: 0, read: 0, touched: false, told: Promise.resolve(), on(f) { if (this.door) f(this.door); }, share() {}, async leave() { document.getElementById('boot')?.remove(); } }; };
+const bare = app => { const s = app.straight(location.hash); return { door: s?.express ? 'express' : s?.defi ? 'defi' : s?.isle ? 'isle:' + s.isle : null, act: 0, read: 0, touched: false, told: Promise.resolve(), on(f) { if (this.door) f(this.door); }, share() {}, fail() {}, async leave() { document.getElementById('boot')?.remove(); } }; };
 
 class App {
   constructor() {
     const s = store.open(), url = new URLSearchParams(location.search); this.test = url.has('test'); /** robots wait for the whole world; ?real=1 starts the game for them as it does for a player */ this.robot = this.test && !url.has('real'); this.touch = matchMedia('(pointer:coarse)').matches; this.reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    this.progress = { stars: s.stars, seenIntro: s.seenIntro, shards: s.shards, v2: s.v2, born: s.born }; this.lang = url.get('lang') || s.lang || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); if (!Object.hasOwn(UI, this.lang)) this.lang = 'fr'; document.documentElement.lang = this.lang; document.title = UI[this.lang].title;
+    this.progress = { stars: s.stars, seenIntro: s.seenIntro, shards: s.shards, v2: s.v2, born: s.born }; this.lang = window.__start?.lang /* chosen on the first screen */ || url.get('lang') || s.lang || ((navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'); if (!Object.hasOwn(UI, this.lang)) this.lang = 'fr'; document.documentElement.lang = this.lang; document.title = UI[this.lang].title;
     this.manual = !!s.manual; this.measured = s.sharp !== undefined; this.sharp = s.sharp ?? (this.touch && (navigator.deviceMemory ? navigator.deviceMemory >= 8 && navigator.hardwareConcurrency >= 8 : devicePixelRatio >= 3) ? 0.5 : 0); /* a guess for strong phones, so that the first picture is already fine: adapt() measures, and has the last word */ this.quality = url.get('q') || s.quality || (this.touch || innerWidth < 800 ? 'medium' : 'high'); if (!Object.hasOwn(Q, this.quality)) this.quality = 'high'; this.levels = LEVELS; this.order = ORDER; this.mode = 'title'; this.time = 0;
     /** extra games: { id: { start(app, opts), update(dt, t, helm), stop(), own } }. own: the game has the whole screen and its own camera (app.mode is then 'play') */ this.modes = {}; this.game = null; this.defis = DEFIS; /** opened inside another page: ?embed=1 */ this.embed = url.has('embed') && url.get('embed') !== '0'; if (this.embed) document.documentElement.classList.add('embed'); /** robots that only check the rules draw nothing */ this.noRender = this.blind = this.test && url.has('nr');
   }
@@ -58,7 +59,7 @@ class App {
    */
   async init() {
     const S = this.first = window.__start || bare(this), W = this.works = new Works({ now: this.robot }), level = levelOf(Q[this.quality]), door = S.door; this.calls = 0;
-    this.quarry = this.robot ? null : new Quarry(level, landsOf(level, this.near(door))); /* the other threads begin while the graphics card is being asked for */ if (!this.card()) { this.quarry?.close(); return void this.refused('webgl'); }
+    this.quarry = this.robot ? null : new Quarry(level, landsOf(level, this.near(door))); /* the other threads begin while the graphics card is being asked for */ if (!this.card()) { this.quarry?.close(); return void S.fail('webgl'); }
     W.add('frame', () => this.frame(), 12); W.add('paint', () => painting(this.renderer), 3, ['frame']); W.add('dusk', () => painting(this.renderer, true), 1, ['paint']); W.add('grain', () => this.world.grain(), 1, ['frame']); W.add('heights', () => this.world.heights(), 4, ['grain']); W.add('ways', () => this.ways(), 4, ['heights']);
     for (const k of ORDER) { W.add('relief:' + k, () => this.world.relief(k), 2, ['grain']); W.add('isle:' + k, () => this.isle(k), 6, ['relief:' + k, 'ways']); }
     W.add('open', () => this.open(), 6, ['ways']); W.add('bed', () => this.world.seabed(), 2, ['heights']); W.add('life', () => this.life(), 2, ['ways']); W.add('far', () => this.far(), 1, ['grain']); W.add('whole', () => this.complete(), 3, [...W.all.keys()]);
@@ -74,19 +75,20 @@ class App {
   toward(door) { const N = this.needs(door), W = this.works, S = this.first; for (const k of [...this.near(door)].reverse()) this.quarry?.first(k); W.first(...N, ...(door === 'express' ? [S.act ? 'props:express' : 'props:guard', 'isle:phares'] : [])); W.tell = () => S.share(W.share(...N)); W.tell(); }
   /** the living picture takes the place of the first screen as soon as it is ready and all that had to be read has been read. door: null when nobody has chosen and nothing is missing any more: the title */
   async arrive(door) {
-    const S = this.first, W = this.works, set = async d => { if (d) await W.need(...this.needs(d)); if (S.lang && S.lang !== this.lang) this.setLang(S.lang); const then = this.enter(d); this.resize(); await settle(this); return then; };
-    S.told.then(() => { this.told = true; }); await W.need('frame', 'ways'); try { await document.fonts.ready; } catch { /* old browser */ } this.listen(); let then = await set(door); if (!door && S.door) then = await set(door = S.door);
-    if (door && !this.told) await S.told; if (S.lang && S.lang !== this.lang) this.setLang(S.lang); this.run(); await this.pictures(2); this.pace(); const gone = S.leave({ still: !door }); if (door === 'voyage') await gone; then?.(); await gone; this.renewed();
+    const S = this.first, W = this.works, say = () => { if (S.lang && S.lang !== this.lang) this.setLang(S.lang); }; let then;
+    const set = async d => { if (d) await W.need(...this.needs(d)); say(); this.resize(); this.waiting = true; then = this.enter(d); await settle(this); if (d && !this.told) await S.told; say(); this.waiting = false; this.run(); await this.pictures(2); };
+    S.told.then(() => { this.told = true; }); await W.need('frame', 'ways'); try { await document.fonts.ready; } catch { /* old browser */ } this.listen(); await set(door); while (!door && S.door) await set(door = S.door); // touched at the last moment
+    this.pace(); const gone = S.leave({ still: !door }); if (door === 'voyage') await gone; then?.(); await gone; this.renewed();
   }
   /** the scene behind a door is set, and time does not pass there before it is seen. Returns what begins then */
   enter(door) {
     const S = this.first, F = this.flight, w = String(door || '').split(':')[0], d = linkOf(location.hash.slice(1), DEFIS); if (S.touched) this.audio.start();
     if (w === 'express') return void this.express.start(S.act, { read: S.read || !this.told && S.act ? 1 : 0 }); /* its first sentence is read on the first screen */ if (w === 'defi' && d) return void this.startDefi(d.id, d); if (w === 'isle') return void this.goTo(door.slice(5), true);
-    if (w !== 'voyage' && w !== 'go') { this.ui.title(); if (d === false) this.badLink(); return; } const { p, yaw } = this.spawn(); this.ui.hideTitle(); if (w === 'voyage') { this.story.pearl({ p, yaw }); return async () => { await this.story.away(); if (this.mode === 'cut') this.depart(); }; }
+    if (w !== 'voyage' && w !== 'go') { this.ui.title(); if (d === false) this.badLink(); return; } const { p, yaw } = this.spawn(); this.dropHash(); this.ui.hideTitle(); if (w === 'voyage') { this.story.pearl({ p, yaw }); return async () => { await this.story.away(); if (this.mode === 'cut') this.depart(); }; }
     F.cine.end(); this.player.place(p, yaw); this.fly(); this.player.first = true; return () => this.sail();
   }
   /** pictures are drawn from now on */
-  run() { if (this.clock) return; store.fine(); this.clock = performance.now(); this.renderer.setAnimationLoop(() => this.loop()); }
+  run() { if (this.clock) return void (this.clock = performance.now()); store.fine(); this.clock = performance.now(); this.renderer.setAnimationLoop(() => this.loop()); }
   /** once n more pictures have been drawn */
   pictures(n) { return new Promise(ok => { (this.drawn ||= []).push({ n, ok }); }); }
   /** the works that are left go on after each picture, one slice at a time */
@@ -110,10 +112,6 @@ class App {
   card() {
     const q = Q[this.quality]; let r; try { r = new THREE.WebGLRenderer({ antialias: !q.post, powerPreference: 'high-performance' }); } catch { return false; }
     this.renderer = r; r.debug.checkShaderErrors = this.test; /* three questions to the card for each shader, and the page waits for the answers */ document.getElementById('view').append(r.domElement); r.shadowMap.enabled = true; /* the key light decides, so that a better quality chosen later brings the shadows back */ r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.08; return true;
-  }
-  /** nothing can be shown: the page says so, and gives the address, ready to be opened in another browser */
-  refused(kind) {
-    if (this.first?.fail) return this.first.fail(kind); const at = location.href.split('?')[0].split('#')[0] + (location.hash || ''); document.querySelector('.boot-in').innerHTML = `<p style="max-width:34ch">${UI[this.lang].nowebgl}</p>${/^https?:/.test(at) ? '<a target="_blank" rel="noopener"></a>' : ''}`; const link = document.querySelector('.boot-in a'); if (link) { link.href = at; link.textContent = at.replace(/^https?:\/\//, ''); }
   }
   /** what every picture needs: the light, the sky, the sea, the sound, the screens, the boat, and eight empty places */
   *frame() {
@@ -147,13 +145,13 @@ class App {
   }
   /** a robot has the whole world at once, and no first screen */
   async live() {
-    this.listen(); const boot = document.getElementById('boot'); if (!this.straight(location.hash)) this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } this.env.update(0, this.player.pos); this.resize(); await settle(this); this.run(); boot?.remove();
+    this.listen(); if (!this.straight(location.hash)) this.ui.title(); try { await document.fonts.ready; } catch { /* old browser */ } this.env.update(0, this.player.pos); this.resize(); await settle(this); this.run(); this.first.leave();
     this.renewed();
   }
   /** when the page is replaced by a newer version while someone plays, the voyage resumes where it was */
-  renewed() { const hot = window.claude?.hot, resume = d => { try { if (d?.stars || this.robot) this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data); }
+  renewed() { const hot = window.claude?.hot, resume = d => { try { if (d?.stars && !this.express.on || this.robot) this.resume(d || {}); } catch (e) { console.error(e); } }; hot?.snapshot?.(() => this.snapshot()); if (hot?.ready) hot.ready(resume); else resume(hot?.data); }
   /** an address that leads straight to an island, a challenge or the two-minute version: { isle }, { defi } or { express }. A game opened inside another page never shows the title */
-  straight(hash) { const h = String(hash || '').slice(1), d = linkOf(h, DEFIS); return h === 'express' ? { express: true } : d ? { defi: d } : Object.hasOwn(LEVELS, h) ? { isle: h } : this.embed ? { isle: this.nextKey() } : null; }
+  straight(hash) { const h = String(hash || '').slice(1) || (short() ? 'express' : ''), d = linkOf(h, DEFIS); return h === 'express' ? { express: true } : d ? { defi: d } : Object.hasOwn(LEVELS, h) ? { isle: h } : this.embed ? { isle: this.nextKey() } : null; }
   /** somebody was invited to a challenge, but the link was cut on its way: the field for the codes says so */
   badLink() { const c = this.ui.challenges(), f = c?.querySelector('.code'), i = f?.querySelector('input'); if (!i) return; i.value = location.hash.replace(/^.*?defi=/i, '').slice(0, 60); f.requestSubmit?.(); }
   /** shaders made ready before they are needed, see core/guard.js */
@@ -180,7 +178,7 @@ class App {
   toggleSound() { this.audio.start(); this.audio.setOn(!this.audio.on); if (this.audio.on) this.audio.play('good'); this.save(); this.ui.refresh(); }
   resetProgress() { this.express.off(); if (this.mode === 'level') this.endLevel(false); this.ui.hush(); this.ui.shed(); this.ui.actions(null); this.ui.side(null); this.ui.$('#flyhelp').hidden = true; this.stopMode(true); this.flight.panel.closeYard(); this.flight.leave(); this.player.autopilot(null); this.progress = { stars: {}, seenIntro: false, shards: [], born: Date.now() }; this.flight.prog.wipe(); this.flight.apply(); this.flight.dress(); this.save(); this.dropHash(); this.syncWorld(); this.begin(); }
   /** a sandboxed frame refuses to change the address: never let that stop the game */
-  dropHash() { if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandbox */ } }
+  dropHash() { goHome(); if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandbox */ } }
   // ---------- the back button of the browser or of the phone ----------
   /** an island adds one step to the history: going back opens the pause card instead of throwing a chapter away. Inside somebody's page, the back button stays theirs */
   hold() { if (this.held || this.embed) return; try { history.replaceState({ under: 1 }, ''); history.pushState({ isle: 1 }, ''); this.held = true; } catch { /* sandbox */ } }
@@ -208,7 +206,7 @@ class App {
   /** a safe place in the air in front of an island, looking at the next one */
   offshore(I) { const nx = this.world.isles[this.nextKey()].pos, f = I.spec.face * Math.PI / 180, p = I.pos.clone().add(new THREE.Vector3(Math.cos(f), 0, Math.sin(f)).multiplyScalar(I.spec.r)); p.y = Math.max(13, I.pos.y + 6); return { p, yaw: Math.atan2(nx.x - p.x, nx.z - p.z) }; }
   async begin() {
-    const { p, yaw } = this.spawn(), F = this.flight, soft = this.mode === 'title' && !this.reduced && !this.test; this.audio.start(); this.audio.play('dock'); this.ui.hideTitle(); if (!this.progress.seenIntro) return this.intro(p, yaw); if (soft) { F.cine.sh = null; F.cine.swing(); this.fly(true); this.player.first = true; this.player.home = null; return this.sail(undefined, 30); /* the boat goes on from where it is, the camera takes its place behind it */ } if (this.mode === 'title') F.cine.end(); this.fly(true); this.player.first = true; if (await F.cine.dash(p, yaw)) this.sail();
+    const { p, yaw } = this.spawn(), F = this.flight, soft = this.mode === 'title' && !this.reduced && !this.test; this.dropHash(); this.audio.start(); this.audio.play('dock'); this.ui.hideTitle(); if (!this.progress.seenIntro) return this.intro(p, yaw); if (soft) { F.cine.sh = null; F.cine.swing(); this.fly(true); this.player.first = true; this.player.home = null; return this.sail(undefined, 30); /* the boat goes on from where it is, the camera takes its place behind it */ } if (this.mode === 'title') F.cine.end(); this.fly(true); this.player.first = true; if (await F.cine.dash(p, yaw)) this.sail();
   }
   /** three sentences, three pictures (flight_story.js), then the boat leaves for the first island */
   async intro(p, yaw) { await this.story.tell({ p, yaw }); if (this.mode === 'cut') this.depart(); }
@@ -345,4 +343,4 @@ class App {
   }
 }
 addEventListener('unhandledrejection', e => { if (e.reason === ABORT) e.preventDefault(); }); // leaving an island cancels its running animations
-const app = new App(); window.__game = app; if (/[?&]test/.test(location.search)) window.__stage = { ...stageKit, LEVELS, THREE }; app.init().catch(e => { console.error(e); window.__lastError = String(e?.stack || e); if (store.rescue()) return location.reload(); const b = document.querySelector('.boot-in'); if (b) b.innerHTML = `<p style="max-width:34ch">${UI[app.lang].crash}</p>`; });
+const app = new App(); window.__game = app; if (/[?&]test/.test(location.search)) window.__stage = { ...stageKit, LEVELS, THREE }; app.init().catch(e => { console.error(e); window.__lastError = String(e?.stack || e); if (store.rescue()) return location.reload(); window.__start?.fail('crash'); });

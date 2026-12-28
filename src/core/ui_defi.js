@@ -1,4 +1,5 @@
 // The cards of a challenge: the rule before, the result after. Mixed into Interface.
+import { HOME } from '../start/where.js';
 import { icon } from './ui_art.js';
 import { esc, rich, plain, fill, fold } from './ui_text.js';
 
@@ -45,7 +46,7 @@ export const Defi = {
     if (this.calm || !d.points) return land(); const t0 = performance.now() + 320, dur = 700 + 260 * d.rank, step = now => { if (!c.isConnected || c.classList.contains('bye')) return; const k = Math.max(0, Math.min(1, (now - t0) / dur)), v = d.points * (1 - Math.pow(1 - k, 2.4)); if (k > 0 && now - last > 62) { last = now; A.audio?.play('tick', { pitch: Math.round(k * 14) }); } if (v !== shown) put(shown = v); if (k < 1) requestAnimationFrame(step); else land(); }; requestAnimationFrame(step);
   },
   /** where the full game lives, or nothing when this page has no address of its own */
-  address() { if (!/^https?:/.test(location.href) || /claudeusercontent|localhost|127\.0\.0\.1/.test(location.host)) return ''; const q = new URLSearchParams(location.search); for (const k of ['embed', 'test', 'nr', 'q']) q.delete(k); const s = String(q); return location.origin + location.pathname + (s ? '?' + s : ''); },
+  address() { if (!/^https?:/.test(location.href) || /claudeusercontent|localhost|127\.0\.0\.1/.test(location.host)) return ''; const q = new URLSearchParams(location.search); for (const k of ['embed', 'test', 'nr', 'q']) q.delete(k); const s = String(q); return HOME + (s ? '?' + s : ''); },
   /** the address of this very game, or a code when the page cannot be linked to */
   dareText(d) { const L = this.L, at = this.address(); return fill(L.dareText, { t: d.title, n: this.num(d.points) }) + '\n' + (at ? `${at}#defi=${d.code}` : fill(L.dareCode, { c: d.code })); },
   /** the share sheet on a phone if it is wanted, else the clipboard, else hand(), which shows the text ready to be copied: a press always gives something. done('shared' | 'copied') */

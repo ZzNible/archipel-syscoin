@@ -1,0 +1,41 @@
+// The words of the first screen, in both languages, and its two doors. The title of the game (core/ui_menu.js) draws its own doors from here: when it takes over, nothing changes under the finger.
+export const WORDS = {
+  fr: {
+    title: 'Archipel Syscoin', pitch: 'Un jeu pour comprendre Syscoin : suis un paiement de 80 SYS jusqu’à ce que plus personne ne puisse l’effacer.', note: 'Projet communautaire, non officiel', other: 'EN', lang: 'Switch to English', doors: 'Deux façons de jouer',
+    voyage: 'Le grand voyage', voyageD: '8 îles, environ 5 min chacune', go: 'Continuer', sail: 'Reprendre le large', sailD: 'Tes 8 îles sont terminées',
+    express: 'Version express', expressD: '2 minutes, trois gestes', back: 'Reprendre la version express', back2: 'Geste 2 sur 3 : verrouiller', back3: 'Geste 3 sur 3 : défendre', moves: 'Un paiement, trois gestes',
+    again: 'On reprend là où tu en étais.', dare: 'Un défi t’attend', wait: 'Encore un instant : les\u00a0îles sortent de la brume.', slow: 'La connexion est lente. Le jeu arrive, garde cette page ouverte.', next: 'Continuer', far: 'Avancement',
+    webgl: 'Ton navigateur n’arrive pas à ouvrir la 3D (WebGL\u00a02). Essaie avec une version récente de Chrome, Edge, Firefox ou Safari.', code: 'Le jeu n’est pas arrivé jusqu’ici. Vérifie ta connexion, puis réessaie : ta progression est gardée.', crash: 'Le jeu n’a pas réussi à démarrer. Réessaie, ou ouvre cette page avec un autre navigateur : ta progression est gardée.', retry: 'Réessayer',
+  },
+  en: {
+    title: 'Syscoin Archipelago', pitch: 'A game to understand Syscoin: follow one payment of 80 SYS until nobody can erase it.', note: 'Unofficial community project', other: 'FR', lang: 'Passer en français', doors: 'Two ways to play',
+    voyage: 'The full voyage', voyageD: '8 islands, about 5 min each', go: 'Continue', sail: 'Back to the sea', sailD: 'All 8 of your islands are done',
+    express: 'Express version', expressD: '2 minutes, three moves', back: 'Resume the express version', back2: 'Move 2 of 3: lock', back3: 'Move 3 of 3: defend', moves: 'One payment, three moves',
+    again: 'Picking up where you left off.', dare: 'A challenge is waiting for you', wait: 'Just a moment: the islands are rising from the mist.', slow: 'The connection is slow. The game is on its way, keep this page open.', next: 'Continue', far: 'Progress',
+    webgl: 'Your browser could not open 3D graphics (WebGL\u00a02). Try a recent Chrome, Edge, Firefox or Safari.', code: 'The game did not make it here. Check your connection, then try again: your progress is kept.', crash: 'The game could not start. Try again, or open this page in another browser: your progress is kept.', retry: 'Try again',
+  },
+};
+
+for (const W of Object.values(WORDS)) for (const k in W) if (typeof W[k] === 'string') W[k] = W[k].replace(/ ([:;?!])/g, '\u00a0$1').replace(/(\d) (?=SYS|min)/g, '$1\u00a0'); // a sign or a unit never starts a line
+
+/** what is written in the drawer of the browser (core/save.js) and in this tab (express/run.js), read without ever failing */
+export const SAVE = 'archipel-syscoin-v1', XP = 'archipel-express';
+export const read = (box, k) => { try { const v = JSON.parse(globalThis[box].getItem(k)); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
+
+/**
+ * The two doors, the first one first. s: { next: name of the next island, begun: the voyage has started, all: every island is lit, act: the move (2 or 3) where the express was left in this tab, short: this address is the one of the express, known: the express has been finished before }
+ * id: 'voyage' (from its beginning), 'go' (a voyage that goes on) or 'express'
+ */
+export function doors(W, s) {
+  const long = s.all ? { id: 'go', name: W.sail, sub: W.sailD } : s.begun ? { id: 'go', name: W.go, sub: s.next } : { id: 'voyage', name: W.voyage, sub: W.voyageD };
+  const brief = s.act ? { id: 'express', name: W.back, sub: W['back' + s.act] } : { id: 'express', name: W.express, sub: W.expressD };
+  return s.act || s.short && !s.begun && !s.known ? [brief, long] : [long, brief];
+}
+
+// ---------- the same marks for the page, for the first screen and for the title of the game ----------
+/** a name in large letters, on two lines as even as possible (one, for a short name or on a screen held sideways). Their size comes from the longest line, n letters, and from the whole name, m letters */
+export const big = (t, tag = 'p') => { let a = t, two = ''; if (t.length > 12) for (let i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1)) if (Math.max(i, t.length - i - 1) < Math.max(a.length, two.length)) [a, two] = [t.slice(0, i), t.slice(i + 1)]; return `<${tag} class="hn" style="--n:${Math.max(a.length, two.length, 5)};--m:${t.length}"><span>${a}</span>${two ? ` <span>${two}</span>` : ''}</${tag}>`; };
+/** the name of the game, one sentence, two doors. next: the arrow. data-x is what the title of the game listens to */
+export const home = (W, s, next) => `${big(W.title, 'h1')}<p>${W.pitch}</p><div class="start" role="group" aria-label="${W.doors}">${doors(W, s).map((d, i) => `<button class="btn door${i ? ' alt' : ''}${d.name.length > 20 ? ' wordy' : ''}" data-x="${d.id === 'express' ? d.id : 'go'}" data-door="${d.id}"><span><b>${d.name}</b><small>${d.sub}</small></span>${next}</button>`).join('')}</div><small class="ft">${W.note}</small>`;
+/** the button that changes the language: always at the far end, on the first screen as in the title */
+export const tongue = W => `<button data-x="lang" lang="${W.other.toLowerCase()}" aria-label="${W.lang}" data-tip="${W.lang}"><span aria-hidden="true">${W.other}</span></button>`;

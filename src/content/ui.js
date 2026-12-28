@@ -2,7 +2,7 @@
 export const UI = {
   fr: {
     title: 'Archipel Syscoin',
-    start: 'Embarquer', resume: 'Reprendre le voyage', restart: 'Recommencer à zéro', langLabel: 'Switch to English',
+    resume: 'Reprendre le voyage', restart: 'Recommencer à zéro', langLabel: 'Switch to English',
     credits: 'Jeu communautaire, non officiel. Il ne demande jamais de vraie clé et ne connecte aucun portefeuille. Faits vérifiés dans le code et la documentation publics de Syscoin.',
     next: 'Suite', land: 'Se poser', menu: 'Menu', map: 'Carte', sound: 'Son', soundOff: 'Son coupé', hint: 'Indice', hintDo: 'Montre-moi', quit: 'Quitter l’île', close: 'Fermer', cont: 'Continuer', autopilot: 'Pilote auto', heading: 'En route', langSure: 'Changer de langue relance cette île. Touche encore pour continuer en français.',
     done: 'Terminé', of: 'sur', wellDone: 'Île allumée', where: 'Aujourd’hui', source: 'Source',
@@ -10,7 +10,7 @@ export const UI = {
     st_mainnet: 'En service sur le mainnet', st_testnet: 'Sur le réseau d’essai public', st_integration: 'En intégration', st_design: 'Conception de référence', st_timeless: 'Principe général',
     st_mainnet_d: 'Le mainnet est le réseau principal, celui des vrais SYS. Ce mécanisme y tourne aujourd’hui.', st_testnet_d: 'Tout le monde peut l’essayer sur un réseau d’essai (testnet), où l’argent ne vaut rien.', st_integration_d: 'En préparation dans le code public de Syscoin. Ce n’est pas encore en service, et aucune date n’est fixée.', st_design_d: 'Un plan publié avec son code, pour montrer comment cela pourrait marcher. Ce n’est pas un service ouvert.', st_timeless_d: 'Une idée générale, montrée avec un exemple simple. Elle ne dépend d’aucun réseau.',
     all: 'Tout',
-    copy: 'Copier le texte', copied: 'Copié', replay: 'Explorer encore', result: 'Mon voyage', leftShards: 'Toutes les îles brillent. Éclats de savoir encore à trouver en vol : {n}', quality: 'Qualité', q_high: 'Haute', q_medium: 'Moyenne', q_low: 'Légère', settings: 'Réglages', loading: 'L’archipel sort de la brume', nowebgl: 'Ton navigateur n’arrive pas à ouvrir la 3D (WebGL 2). Essaie avec une version récente de Chrome, Edge, Firefox ou Safari.', crash: 'Le jeu n’a pas réussi à démarrer. Recharge la page, ou essaie avec un autre navigateur.',
+    copy: 'Copier le texte', copied: 'Copié', replay: 'Explorer encore', result: 'Mon voyage', leftShards: 'Toutes les îles brillent. Éclats de savoir encore à trouver en vol : {n}', quality: 'Qualité', q_high: 'Haute', q_medium: 'Moyenne', q_low: 'Légère', settings: 'Réglages',
     // title, pause, settings
     fresh: 'Nouveau voyage', keep: 'Garder mon voyage',
     challenges: 'Défis', pause: 'Pause', back: 'Reprendre', backTitle: 'Retour', settingsIntro: 'Chaque réglage s’applique tout de suite et reste sur cet appareil.',
@@ -42,7 +42,7 @@ export const UI = {
   },
   en: {
     title: 'Syscoin Archipelago',
-    start: 'Set sail', resume: 'Resume the journey', restart: 'Start over', langLabel: 'Passer en français',
+    resume: 'Resume the journey', restart: 'Start over', langLabel: 'Passer en français',
     credits: 'Unofficial community game. It never asks for a real key and never connects a wallet. Facts checked against Syscoin’s public code and documentation.',
     next: 'Next', land: 'Land', menu: 'Menu', map: 'Map', sound: 'Sound', soundOff: 'Sound off', hint: 'Hint', hintDo: 'Show me', quit: 'Leave the island', close: 'Close', cont: 'Continue', autopilot: 'Autopilot', heading: 'On course', langSure: 'Changing the language restarts this island. Tap again to continue in English.',
     done: 'Done', of: 'of', wellDone: 'Island lit', where: 'Today', source: 'Source',
@@ -50,7 +50,7 @@ export const UI = {
     st_mainnet: 'Live on mainnet', st_testnet: 'On the public test network', st_integration: 'In integration', st_design: 'Reference design', st_timeless: 'General principle',
     st_mainnet_d: 'Mainnet is the main network, the one with real SYS. This already runs there today.', st_testnet_d: 'Anyone can try it on a test network (testnet), where the money is worth nothing.', st_integration_d: 'Being prepared in Syscoin’s public code. It isn’t live yet, and no date has been set.', st_design_d: 'A plan published with its code, to show how this could work. It isn’t an open service.', st_timeless_d: 'A general idea, shown with a simple example. It doesn’t depend on any network.',
     all: 'All',
-    copy: 'Copy the text', copied: 'Copied', replay: 'Keep exploring', result: 'My journey', leftShards: 'Every island is lit. Shards of knowledge still to find in flight: {n}', quality: 'Quality', q_high: 'High', q_medium: 'Medium', q_low: 'Low', settings: 'Settings', loading: 'The archipelago rises from the mist', nowebgl: 'Your browser could not open 3D graphics (WebGL 2). Try a recent Chrome, Edge, Firefox or Safari.', crash: 'The game could not start. Reload the page, or try another browser.',
+    copy: 'Copy the text', copied: 'Copied', replay: 'Keep exploring', result: 'My journey', leftShards: 'Every island is lit. Shards of knowledge still to find in flight: {n}', quality: 'Quality', q_high: 'High', q_medium: 'Medium', q_low: 'Low', settings: 'Settings',
     // title, pause, settings
     fresh: 'New journey', keep: 'Keep my journey',
     challenges: 'Challenges', pause: 'Paused', back: 'Resume', backTitle: 'Back', settingsIntro: 'Every setting applies right away and stays on this device.',

@@ -9,26 +9,31 @@ import { mine } from './mine.js';
 import { guard } from './guard.js';
 import { lock } from './lock.js';
 import { defend } from './cut.js';
+import { goHome, short } from '../start/where.js';
 
 const V3 = THREE.Vector3, ease = k => k * k * (3 - 2 * k), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), KEY = 'archipel-express', PLACE = [null, 'forge', 'phares', 'phares'];
 /** where somebody was, for as long as the tab lives: a page reloaded by mistake goes on from the same move */
 const kept = { get() { try { const k = JSON.parse(sessionStorage.getItem(KEY)); return k && PLACE[k.act] ? k : null; } catch { return null; } }, set(v) { try { if (v) sessionStorage.setItem(KEY, JSON.stringify(v)); else sessionStorage.removeItem(KEY); } catch { /* sandbox */ } } };
 
 export class Express {
-  constructor(app) { this.app = app; this.on = false; this.act = 1; this.time = 0; }
+  constructor(app) { this.app = app; this.on = false; this.act = 1; this.time = 0; addEventListener('popstate', () => { if (!this.on && !app.embed) goHome(); }); /* a step back in the history may be a step back to this address */ }
+  /** the move where this tab was left in the middle, 2 or 3, else 0 */
+  get left() { return this.on ? 0 : kept.get()?.act > 1 ? kept.get().act : 0; }
   /** an island, with the words of the express */
   level(k) { const L = LEVELS[k]; return { ...L, steps: 3, text: Object.fromEntries(Object.entries(L.text).map(([l, t]) => [l, { ...t, ...text[l] }])) }; }
-  /** from the title, from a link, or from the last card. act: 1 mine, 2 lock, 3 defend; without it, the move where the tab was left */
-  start(act = 0) {
+  /** from the title, from a link, or from the last card. act: 1 mine, 2 lock, 3 defend; without it, the move where the tab was left. read: its first sentence has been read on the first screen */
+  start(act = 0, { read = 0 } = {}) {
     const a = this.app, K = act ? null : kept.get(); a.audio.start(); a.ui.hideTitle(); a.ui.closeCard(true); a.ui.hush(); a.stopMode(true); a.flight.panel.closeYard(); a.flight.cine.end(); if (a.mode === 'level') a.endLevel(false);
-    if (!a.embed && location.hash !== '#express') try { history.replaceState(history.state, '', '#express'); } catch { /* sandbox */ } // a page that is reloaded comes back here
-    Object.assign(this, { on: true, act: act || K?.act || 1, time: K?.time || 0, seen: (K?.act || act || 1) > 1, touched: 0, keys: false }); this.enter();
+    if (!a.embed && !short()) try { history.replaceState(history.state, '', '#express'); } catch { /* sandbox */ } // a page that is reloaded comes back here
+    Object.assign(this, { on: true, act: act || K?.act || 1, time: K?.time || 0, seen: (K?.act || act || 1) > 1, read, touched: 0, keys: false }); this.enter();
   }
   /** the glass shards and the ship of mist belong to the long voyage: nothing passes behind the lesson */
   alone(v) { const a = this.app; a.ambient.sg.visible = !v; if (a.world.ghost) a.world.ghost.visible = !v; }
   enter() { this.alone(true); this.app.startLevel(PLACE[this.act], { xp: this }); }
-  /** the title, a new chapter, the open sea: the express is over */
-  off() { if (!this.on) return; this.on = false; kept.set(null); document.body.classList.remove('xp'); this.app.ui.xpSteps(0); this.shot = null; this.silence(false); this.bow(null); this.alone(false); }
+  /** from here to the long voyage, at any moment: it starts, or goes on */
+  full() { const a = this.app; a.ui.closeCard(true); if (a.mode === 'level') a.endLevel(false); a.ui.blink(); a.moor(); a.begin(); }
+  /** the title, a new chapter, the open sea: the express is over, and this is no longer its address */
+  off() { if (!this.app.embed) goHome(); if (!this.on) return; this.on = false; kept.set(null); document.body.classList.remove('xp'); this.app.ui.xpSteps(0); this.shot = null; this.silence(false); this.bow(null); this.alone(false); }
   step(n) { this.act = n; kept.set({ act: n, time: Math.round(this.time) }); this.app.ui.xpSteps(n); }
 
   /** called once the island is ready */

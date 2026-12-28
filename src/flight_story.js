@@ -67,7 +67,7 @@ export class Story {
 
   /** the three sentences before the first departure, one picture each; the pages turn in the mist. port: where the voyage starts. Resolves once the pearl is back at the bow */
   async tell(port) {
-    const A = this.app; for (let i = 0; i < TALE.fr.length; i++) { await A.ui.mist(() => this.scene(i, port)); await new Promise(r => { A._line = () => A.ui.say(TALE[A.lang][i], NOVA, r); A._line(); }); }
+    const A = this.app; for (let i = 0; i < TALE.fr.length; i++) { await A.ui.mist(() => this.scene(i || A.world.isles.observatoire.there ? i : 2, port)); /* the dome of the first picture may still be in the making */ await new Promise(r => { A._line = () => A.ui.say(TALE[A.lang][i], NOVA, r); A._line(); }); }
     await this.away();
   }
   /** the third picture alone, for who has read the three sentences on the first screen */
