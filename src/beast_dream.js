@@ -6,7 +6,7 @@ import { rng, clamp, lerp, smooth, noise3 } from './core/noise.js';
 const { abs, sin, cos, min, max, hypot, pow, PI } = Math, TAU = PI * 2;
 const HEAD = `${SKY_GLSL}\n${HAZE_GLSL}\nuniform sampler2D tNoise; uniform vec3 uKeyDir, uKeyCol; vec3 rgb(float r, float g, float b){ return pow(vec3(r, g, b)/255.0, vec3(2.2)); }
   float dusk(){ return max(uNight, 1.0 - smoothstep(0.03, 0.30, uSunDir.y)); }`;
-// colours are kept apart from their opacity until the tone is set, then laid down multiplied: a light can shine without hiding what is behind
+// colours are kept apart from their opacity until the tone is set, then laid down multiplied. solid: how much of what is behind they hide; under 1 they shine a little by themselves
 const LAY = `
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -46,7 +46,7 @@ export function jellies(n, spread, R = rng(515), level = 2) {
         if (kd < 0.5) { float ang = vK.z*6.2832, ray = pow(0.5 + 0.5*cos(ang*16.0), 24.0)*smoothstep(0.18, 0.4, u)*near, net = texture2D(tNoise, vec2(vK.z*4.0, u*0.9)).b, rim = smoothstep(0.90, 0.985, u), spot = smoothstep(0.62, 0.74, texture2D(tNoise, vec2(vK.z*5.0, u*1.1 + 0.3)).a)*(1.0 - smoothstep(0.3, 0.75, u))*near;
           a = 0.055 + 0.62*pow(f, 2.4) + 0.16*ray + 0.05*smoothstep(0.16, 0.02, net)*near + 0.30*rim + 0.12*spot; c = tint*day; vec3 h = normalize(uKeyDir - v); float sp = pow(max(dot(n, h), 0.0), 160.0)*2.0 + pow(max(dot(n, h), 0.0), 18.0)*0.10; c += uKeyCol*sp; a = min(a + sp*0.5, 0.95); c += cold*(0.55*rim + 0.35*pow(f, 2.0) + 0.25*ray)*dk; vec3 r = reflect(v, n); c += skyBase(vec3(r.x, abs(r.y), r.z))*pow(f, 4.0)*0.5; }
         else if (kd < 1.5) { a = 0.05 + 0.22*pow(f, 1.6) + 0.10*smoothstep(0.7, 1.0, u); c = mix(tint, warm, 0.35)*day + warm*exp(-u*u*7.0)*(0.10 + 0.75*dk); a += exp(-u*u*7.0)*0.16; }
-        else if (kd < 2.5) { a = 0.26 + 0.40*f; float gr = texture2D(tNoise, vec2(u*0.8, vK.z + vN.y*0.2)).r; c = warm*(0.65 + 0.7*gr)*(day*0.75 + 0.10) + warm*(0.10 + 1.25*dk)*(0.75 + 0.45*vS); }
+        else if (kd < 2.5) { a = 0.16 + 0.42*smoothstep(0.1, 0.8, nv); float gr = texture2D(tNoise, vec2(u*0.8, vK.z + vN.y*0.2)).r; c = warm*(0.65 + 0.7*gr)*(day*0.75 + 0.10) + warm*(0.10 + 1.25*dk)*(0.75 + 0.45*vS); }
         else if (kd < 3.5) { float e = abs(vK.w), gr = texture2D(tNoise, vec2(vK.w*0.2 + vK.z, u*0.8)).r; a = (0.22 + 0.30*smoothstep(0.55, 1.0, e) + 0.25*f)*(1.0 - u*0.75)*(0.6 + 0.7*gr); c = mix(warm, tint*0.9, 0.45 + 0.4*u)*day + mix(warm, cold, u)*dk*0.55*(1.0 - u*0.6); }
         else { float bead = smoothstep(0.55, 0.9, sin(u*vK.w*26.0 + vK.z*20.0))*near; a = (0.34 + 0.26*bead)*(1.0 - u*0.85)*mix(0.6, 1.0, near); c = tint*day + cold*dk*(0.45 + 0.6*bead); }
         vec4 air = sysHaze(v, l, cameraPosition.y); a *= 1.0 - air.w; c = mix(c, air.rgb, air.w*0.6); a *= smoothstep(0.6, 2.2, l); gl_FragColor = vec4(max(c, 0.0), clamp(a, 0.0, 1.0)); ${LAY} }` }, 0.6));
@@ -80,7 +80,7 @@ export function cloudMesh(level) {
           #endif
           float den = smoothstep(0.42, -0.60, dd); if (den > 0.004) { float st = FINE > 1 ? 0.26 : FINE > 0 ? 0.38 : 0.6, k = 1.0 - exp(-den*den*st*4.2); float s1 = vol(p + vS*0.8).x + (dd - s.x)*0.6, s2 = vol(p + vS*2.2).x; float sh = exp(-max(0.45 - s1, 0.0)*1.35 - max(0.3 - s2, 0.0)*0.75), pw = 0.72 + 0.28*smoothstep(0.0, 0.8, den);
             vec3 L = uKeyCol*sh*hg*0.36*pw + mix(side, top, 0.45)*(0.10 + 0.40*s.y) + low*(0.06 + 0.14*smoothstep(1.5, -2.5, p.y)); c += (1.0 - a)*k*L; if (a < 0.4 && a + (1.0 - a)*k >= 0.4) hit = t; a += (1.0 - a)*k; t += st; } else t += max(0.22, dd*0.55); }
-        if (a < 0.012) discard; c /= a; a = min(a*1.02, 1.0); vec3 w = (modelMatrix*vec4(vE + v*hit, 1.0)).xyz, vw = w - cameraPosition; float l = length(vw); vw /= l; vec4 air = sysHaze(vw, l, cameraPosition.y); c = mix(c, air.rgb, air.w); vec4 q = projectionMatrix*viewMatrix*vec4(w, 1.0); gl_FragDepth = clamp(q.z/q.w*0.5 + 0.5, 0.0, 1.0); gl_FragColor = vec4(c, a); ${LAY} }` }, 0.35));
+        if (a < 0.012) discard; c /= a; a = min(a*1.02, 1.0); vec3 w = (modelMatrix*vec4(vE + v*hit, 1.0)).xyz, vw = w - cameraPosition; float l = length(vw); vw /= l; vec4 air = sysHaze(vw, l, cameraPosition.y); c = mix(c, air.rgb, air.w); vec4 q = projectionMatrix*viewMatrix*vec4(w, 1.0); gl_FragDepth = clamp(q.z/q.w*0.5 + 0.5, 0.0, 1.0); gl_FragColor = vec4(c, a); ${LAY} }` }));
   m.userData.live = true; m.castShadow = false; m.name = 'nuage'; m.renderOrder = 3; return m;
 }
 
@@ -115,11 +115,11 @@ export function shipMesh(level) {
           #include <colorspace_fragment>
           gl_FragColor.a = h*0.12; return; }
         vec2 f1 = vec2(vO.z*0.034 + t*0.022, vO.y*0.050 + vO.x*0.03 - t*0.011), f2 = vec2(vO.z*0.11 + vO.x*0.09 + t*0.045, vO.y*0.12 - t*0.02 + vI*0.37); float n1 = texture2D(tNoise, f1).r, n2 = texture2D(tNoise, f2).r, n = n1*0.62 + n2*0.38;
-        if (kd > 2.5) { vec2 q = vK.zw; float r0 = length(q), r = r0 + (texture2D(tNoise, q*0.16 + vO.xz*0.13 + t*0.01).r - 0.5)*0.9; a = smoothstep(1.0, 0.1, r)*smoothstep(1.0, 0.7, r0)*smoothstep(-0.2, 1.2, vW.y)*0.17*sin(vI*3.1416); }
-        else { vec3 nn = normalize(vN); float g = abs(dot(nn, v)); a = vK.y*(0.24 + 0.86*smoothstep(0.36, 0.64, n))*(0.55 + 0.45*(1.0 - g)); if (kd < 0.5) { float pl = abs(fract(vK.w*11.0) - 0.5)*2.0; a *= 0.80 + 0.30*smoothstep(0.75, 1.0, pl); a *= smoothstep(-1.2, 2.0, vO.y + n*1.5)*0.7 + 0.3; a *= smoothstep(-16.8, -9.0, vO.z + n2*6.0)*0.35 + 0.65; } else if (kd < 1.5) { float tear = smoothstep(0.30, 0.44, n2*0.55 + n1*0.45 + (1.0 - vK.w)*0.22), seam = smoothstep(0.90, 1.0, abs(fract(vK.z*5.0) - 0.5)*2.0); a *= tear*(0.85 + 0.35*seam)*smoothstep(1.02, 0.90 - n2*0.35, vK.w); }
-          a *= vI < 0.5 ? 0.85 : 0.30/vI; }
+        if (kd > 2.5) { vec2 q = vK.zw; float r0 = length(q), r = r0 + (texture2D(tNoise, q*0.16 + vO.xz*0.13 + t*0.01).r - 0.5)*0.9; a = smoothstep(1.0, 0.1, r)*smoothstep(1.0, 0.7, r0)*smoothstep(-0.2, 1.2, vW.y)*0.21*sin(vI*3.1416); }
+        else { vec3 nn = normalize(vN); float g = abs(dot(nn, v)); a = vK.y*(0.40 + 0.80*smoothstep(0.36, 0.64, n))*(0.55 + 0.45*(1.0 - g)); if (kd < 0.5) { float pl = abs(fract(vK.w*11.0) - 0.5)*2.0; a *= 0.80 + 0.30*smoothstep(0.75, 1.0, pl); a *= smoothstep(-1.2, 2.0, vO.y + n*1.5)*0.7 + 0.3; a *= smoothstep(-16.8, -9.0, vO.z + n2*6.0)*0.35 + 0.65; } else if (kd < 1.5) { float tear = smoothstep(0.30, 0.44, n2*0.55 + n1*0.45 + (1.0 - vK.w)*0.22), seam = smoothstep(0.90, 1.0, abs(fract(vK.z*5.0) - 0.5)*2.0); a *= tear*(0.85 + 0.35*seam)*smoothstep(1.02, 0.90 - n2*0.35, vK.w); }
+          a *= vI < 0.5 ? 0.95 : 0.34/vI; }
         float lit = 0.5 + 0.5*dot(normalize(vN), uKeyDir)*sign(-dot(vN, v)); if (kd > 2.5) lit = 0.6; c = sky*0.42 + rim*0.26 + uKeyCol*(0.05 + 0.20*lit)*(0.6 + 0.8*n) + uKeyCol*back*0.25; c *= mix(rgb(176.0, 200.0, 232.0), vec3(1.0), clamp(lit*1.25 - 0.15 + 0.5*(n - 0.5), 0.0, 1.0)); c = mix(c, c*0.6 + rgb(150.0, 190.0, 255.0)*0.42, nt*0.8);
         float glow = exp(-abs(vO.y - 5.5)*0.35)*(exp(-abs(vO.z + 15.0)*0.22) + 0.5*exp(-abs(vO.z - 14.0)*0.3) + 0.5*exp(-abs(vO.z)*0.25)); c += rgb(255.0, 180.0, 100.0)*glow*(0.12 + 0.55*dusk());
-        vec4 air = sysHaze(v, l, cameraPosition.y); c = mix(c, air.rgb, air.w*0.75); a *= 1.0 - air.w*0.55; gl_FragColor = vec4(max(c, 0.0), clamp(a, 0.0, 1.0)); ${LAY} }` }, 0.6));
+        vec4 air = sysHaze(v, l, cameraPosition.y); c = mix(c, air.rgb, air.w*0.75); a *= 1.0 - air.w*0.35; gl_FragColor = vec4(max(c, 0.0), clamp(a, 0.0, 1.0)); ${LAY} }` }, 0.85));
   m.frustumCulled = false; m.userData.live = true; m.name = 'brume'; m.renderOrder = 4; return m;
 }
