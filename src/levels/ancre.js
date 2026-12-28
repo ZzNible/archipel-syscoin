@@ -4,7 +4,7 @@ import { THREE } from '../core/kit.js';
 import { drawing } from '../core/stage_base.js';
 import { landmark, crew } from './set_ancre.js';
 import { Anchor, Line, water, Clip, Gleam } from './ancre_parts.js';
-import { welcome, ropes } from './staging.js';
+import { welcome, ropes, crate } from './staging.js';
 import { text, where } from './ancre_text.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), go = p => { p.catch(() => {}); }, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -39,7 +39,7 @@ async function play(ctx) {
   ctx.sfx('ring', { pitch: 4 }); go(ctx.tween(0.8, k => line.pulse(k)).then(() => { line.pulse(-1); mark.lit(0); return ctx.tween(0.5, k => mark.lit(0.5 * Math.sin(k * Math.PI)), 'lin'); })); own.forEach((b, i) => { if (b !== mark) go(ctx.wait(0.35 + i * 0.07).then(() => ctx.tween(0.5, k => tile(b, DRAW[i], 1 - k)))); }); await ctx.wait(0.75); await say('a3');
 
   // 2. one Sentry looks at the chain with its own node: the block is there, above the old landmark. Vote
-  const X = T.place(4).x; P = port ? S.board({ at: [X + 0.06 * 350 / 76, 2.97, 1], tall: 76 }) : lens(S.board({ at: [0, 2.25, 1], wide: 90 })); P.look({ dur: 1.4 }); const b0 = blue.position.clone(), leash = port ? V(-1.25, 0.12, 0) : V(-1.7, 0.75, 0); let loose = 0; tail = () => blue.position.clone().lerp(A.eye().add(leash), loose);
+  const X = T.place(4).x; if (port) S.add(crate()).position.set(X + 1.42, 0.02, 4.7); P = port ? S.board({ at: [X + 0.06 * 350 / 76, 2.97, 1], tall: 76 }) : lens(S.board({ at: [0, 2.25, 1], wide: 90 })); P.look({ dur: 1.4 }); const b0 = blue.position.clone(), leash = port ? V(-1.25, 0.12, 0) : V(-1.7, 0.75, 0); let loose = 0; tail = () => blue.position.clone().lerp(A.eye().add(leash), loose);
   go(ctx.tween(0.9, k => { blue.position.copy(b0).x -= 1.6 * k; blue.fade(k); loose = k; line.u.uTail.value = 0.95 * k; }, 'io').then(() => { blue.visible = false; })); if (!port) { go(S.leave(sea, { dur: 0.5 })); go(T.shiftTo(P([0, 0], [83, 39]), 1.2)); } let grip = () => bite(mark); ctx.on(() => { if (grip) A.position.copy(grip()); });
   const sentry = new Watch(ctx, S, port ? 1.12 : 1.0), clip = S.add(new Clip(size, port ? 0 : -1)); let held = own[1]; clip.visible = false; ctx.on(() => { if (held) clip.at.copy(held.position); clip.tick(); }); await ctx.wait(port ? 0.6 : 0.9);
   sentry.come(P([84, 35], [70, 88])); await ctx.wait(0.35); clip.open = 1.6; clip.visible = true; go(ctx.tween(0.5, k => { clip.open = 1.6 * (1 - k); clip.scale.setScalar(k); }, 'out').then(() => ctx.sfx('lock'))); await ctx.wait(0.3); sentry.look([mark]); await say(['a4', 'a5']);

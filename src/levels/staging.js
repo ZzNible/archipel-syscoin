@@ -44,6 +44,14 @@ export function ropes(side = 1) {
   for (const y of [0.07, 0.25, 0.67, 0.85]) b.add(ring([[R(y - 0.022) + 0.017, y - 0.024], [R(y - 0.022) + 0.024, y - 0.022], [R(y + 0.022) + 0.024, y + 0.022], [R(y + 0.022) + 0.017, y + 0.024]], [18, 28, 44][q]), raw('#4a423b'), M, 'iron'); b.add(new THREE.CylinderGeometry(0.31, 0.31, 0.03, 28), raw('#7d6d58'), M.clone().multiply(xf(0, H - 0.05, 0)), 'wood'); return b.build();
 }
 
+/** another corner of the quay: a crate for fish, its slats grey with salt, a small coil left on it */
+export function crate() {
+  const b = new Builder(27), oak = ['#8b7c66', '#7d6e59', '#978872', '#84755f'], W = 0.78, D = 0.56, H = 0.50, M = xf(0, 0, 0, 0, -0.32), put = (w, h, d, x, y, z, i, a = 0) => b.add(G.rbox(w, h, d, 0.008, 1), raw(oak[i % 4], 0.92 + 0.06 * (i % 3)), M.clone().multiply(xf(x, y, z, 0, 0, a)), 'wood');
+  for (let i = 0; i < 3; i++) { const y = 0.085 + i * 0.165; for (const e of [-1, 1]) { put(W, 0.142, 0.022, 0, y, e * D / 2, i + e + 1, (i - 1) * 0.004 * e); put(0.022, 0.142, D - 0.03, e * (W / 2 - 0.012), y, 0, i + e + 2); } } for (const x of [-1, 1]) for (const z of [-1, 1]) put(0.045, H, 0.045, x * (W / 2 - 0.05), H / 2, z * (D / 2 - 0.035), 1);
+  for (let i = 0; i < 4; i++) put(W + 0.02, 0.022, D / 4 - 0.012, 0, H + 0.012, (i - 1.5) * D / 4, i + 1); for (const x of [-0.31, 0.31]) for (const y of [0.085, 0.25, 0.415]) b.add(new THREE.SphereGeometry(0.010, 8, 6), raw('#4a423b'), M.clone().multiply(xf(x, y, D / 2 + 0.012)), 'iron');
+  coil(b, M.clone().multiply(xf(0.04, H + 0.024, 0.0, 0, 1.2)), { R: 0.22, r: 0.024 }); return b.build();
+}
+
 /** a corner of the garden: a stone taken by the moss, a smaller one, ferns between them */
 export function mossy() {
   const g = new THREE.Group(), b = new Builder(14), F = new Foliage(33), q = fine(), t = Object.assign(new THREE.Color(), { pure: true }), stone = raw('#7d7a72'), dark = raw('#57554f'), moss = raw('#5f6c30'), U = new THREE.Vector3(), E = new THREE.Vector3(), N = new THREE.Vector3(), O = new THREE.Vector3();
