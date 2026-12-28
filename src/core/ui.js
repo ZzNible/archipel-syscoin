@@ -108,7 +108,10 @@ export class Interface {
   mist(run) { const v = this.$('#veil'); if (this.app.test) { run(); return Promise.resolve(); } v.classList.add('on'); return new Promise(ok => setTimeout(() => { run(); ok(); requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }, 520)); }
   // ---------- cards ----------
   /** a card taller than the screen keeps its buttons in view */
-  fitCard() { const c = this.$('#card'), s = c?.firstChild; if (s) c.classList.toggle('long', s.scrollHeight > s.clientHeight + 3); }
+  fitCard() {
+    const c = this.$('#card'), s = c?.firstChild, r = c?.querySelector('.scr'); if (s) c.classList.toggle('long', s.scrollHeight > s.clientHeight + 3);
+    if (r) (r.onscroll = () => r.classList.toggle('more', r.scrollTop + r.clientHeight < r.scrollHeight - 14))(); // something waits under the fold: a small arrow says so
+  }
   /** the part of the screen that the question of an island, or the card that ends it, leaves to the scene: left, right, top, bottom (0 to 1), and the size of the scene there. The camera moves the picture into it */
   get clearing() {
     const e = this.$('#card.low,#chap'), w = innerWidth, h = innerHeight, k = w * 1e4 + h; if (!e) return null; if (this._ce === e && this._ck === k) return this._cr; this._ce = e; this._ck = k; this._cr = null;

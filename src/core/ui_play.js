@@ -22,8 +22,13 @@ export const Play = {
     if (combo !== S.combo) { const c = e.querySelector('em'); c.textContent = '×' + combo.toLocaleString(this.app.lang === 'fr' ? 'fr-FR' : 'en-US'); c.hidden = combo <= 1; S.combo = combo; } if (S.shown === undefined) this.roll();
   },
   roll() { const S = this._sc; if (!S) return; if (Math.abs(S.to - S.at) > 0.5) S.at += (S.to - S.at) * 0.18; else S.at = S.to; const t = this.num(S.at); if (t !== S.shown) { S.shown = t; const b = this.$('#score > b'); if (b) b.textContent = t; } },
-  /** ui.pop('+50', { kind: 'good' | 'great' | 'perfect' | 'miss', x, y }): a word that rises from the action */
-  pop(text, { kind = 'good', x = innerWidth / 2, y = innerHeight * 0.36 } = {}) { const old = this.el.querySelectorAll('.apop'); if (old.length > 3) old[0].remove(); const e = document.createElement('div'); e.className = `apop ${kind}`; e.innerHTML = `<b>${esc(text)}</b>`; e.style.top = Math.max(96, Math.min(innerHeight - 70, y)) + 'px'; this.$('#arc').append(e); const w = e.offsetWidth / 2 + 10; e.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; setTimeout(() => e.remove(), 1100); },
+  /** ui.pop('+50', { kind: 'good' | 'great' | 'perfect' | 'miss', x, y }): a word that rises from the action. Never on top of another: one that has been read leaves, one that has just come keeps its place and the new word goes under it */
+  pop(text, { kind = 'good', x = innerWidth / 2, y = innerHeight * 0.36 } = {}) {
+    const old = [...this.el.querySelectorAll('.apop')], now = performance.now(); if (old.length > 3) old.shift().remove(); const e = document.createElement('div'); e.className = `apop ${kind}`; e.innerHTML = `<b>${esc(text)}</b>`; this.$('#arc').append(e);
+    const w = e.offsetWidth / 2, h = e.offsetHeight / 2; x = Math.max(w + 10, Math.min(innerWidth - w - 10, x)); y = Math.max(96, Math.min(innerHeight - 70, y));
+    for (const o of old.sort((a, b) => a.at.y - b.at.y)) { const q = o.at; if (Math.abs(q.x - x) > q.w + w + 6 || y - q.y > q.h + h + 4 || q.y - y > q.h + h + 28) continue; if (now - q.t > 420) o.remove(); else y = q.y + q.h + h + 6; }
+    e.at = { x, y, w, h, t: now }; e.style.left = x + 'px'; e.style.top = y + 'px'; setTimeout(() => e.remove(), 1100);
+  },
   /** ui.timer(seconds | null, { best, limit }): the time so far (or what is left), against the best one */
   timer(s, { best, limit } = {}) { if (s == null) { this._tm = null; return this.gone('timer'); } const e = this.part('timer', '<b></b><small hidden></small>'), t = this.time(s); if (t !== this._tm) { this._tm = t; e.querySelector('b').textContent = t; } const m = e.querySelector('small'), b = best == null ? '' : `${this.L.best} ${this.time(best)}`; if (m.textContent !== b) m.textContent = b; m.hidden = !b; e.classList.toggle('late', best != null && s > best); e.classList.toggle('hurry', !!limit && s < Math.min(10, limit)); },
   /** ui.countdown(3): 3, 2, 1, then the start; the promise resolves on the start itself */
