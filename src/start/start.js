@@ -21,8 +21,8 @@ const own = D.querySelector('meta[name=home]'), base = own ? new URL(own.content
 
 // ---------- who comes, and by which address ----------
 const ask = new URLSearchParams(location.search), tag = location.hash.slice(1), save = read('localStorage', SAVE), set = save.v2?.set || {}, left = G.isles.filter(i => !(+save.stars?.[i[0]] >= 1)), next = left[0] || G.isles[G.isles.length - 1], kept = +read('sessionStorage', XP).act;
-const embed = ask.has('embed') && ask.get('embed') !== '0', short = tag === 'express' || !!own && !tag, dare = (/defi=([a-z]+)/i.exec(tag) || [])[1]?.toLowerCase();
-const direct = dare && has(G.dares, dare) ? 'defi' : G.isles.some(i => i[0] === tag) ? 'isle:' + tag : !embed ? null : short ? 'express' : 'isle:' + next[0], act = (kept === 2 || kept === 3) && (!direct || direct === 'express') ? kept : 0;
+const embed = ask.has('embed') && ask.get('embed') !== '0', dare = (/defi=([a-z]+)/i.exec(tag) || [])[1]?.toLowerCase(), there = dare && has(G.dares, dare) ? 'defi' : G.isles.some(i => i[0] === tag) ? 'isle:' + tag : null, short = tag === 'express' || !!own && !there; // a link that has been cut on its way counts for nothing: the title of the game says it
+const direct = there || (!embed ? null : short ? 'express' : 'isle:' + next[0]), act = (kept === 2 || kept === 3) && (!direct || direct === 'express') ? kept : 0;
 const state = { begun: !!save.seenIntro || left.length < G.isles.length, all: !left.length, act, short, known: !!save.v2?.express?.n }, wish = ask.get('lang') || (has(WORDS, save.lang) ? save.lang : /^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en');
 let lang = has(WORDS, wish) ? wish : 'fr', W, L; const calm = set.motion ?? media('(prefers-reduced-motion:reduce)');
 H.dataset.motion = calm ? 'less' : 'full'; if (set.hand) H.dataset.hand = 'left'; if (set.text) H.style.setProperty('--us', [1, 1.14, 1.3][set.text] || 1); // the comfort chosen in the settings

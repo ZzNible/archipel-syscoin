@@ -30,7 +30,7 @@ export const OVER = Symbol('over');
 /** Paints pictures one stroke at a time. A brush is a fragment shader that reads vUv; a painting is a generator: it leaves after each stroke, and never has more than one or two of them waiting on the card. */
 export class Easel {
   /** few: pictures are drawn meanwhile. Each brush is asked for just before it is used, instead of all of them at once */
-  constructor(r, few = false) { this.r = r; this.few = few; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.o.frustumCulled = false; this.load = 0; this.wait = new Map(); this.gone = false; this.done = new Promise(ok => { this._ok = ok; }); }
+  constructor(r, few = false) { this.r = r; this.few = few; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.o.frustumCulled = false; this.load = 0; this.wait = new Map(); this.gone = false; }
   brush(fragmentShader, uniforms = {}) { return new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader }); }
   /** asks for these brushes all at once, in the order in which they will be used: the card makes several at a time, or says how far it is */
   ask(L) {
@@ -48,6 +48,6 @@ export class Easel {
   }
   check() { if (this.gone) throw OVER; }
   /** somebody else paints all of it again */
-  stop() { this.gone = true; this._ok(); }
-  free() { this.o.geometry.dispose(); this.small?.dispose(); this._ok(); }
+  stop() { this.gone = true; }
+  free() { this.o.geometry.dispose(); this.small?.dispose(); }
 }

@@ -54,9 +54,11 @@ export class Works {
   look = null;
   /** what the last slice has taken, in seconds */
   took = 0;
+  /** somebody waits and nothing has moved for a long time: maybe one of these works needs something that another one holds, which has been put aside. Rather than never, everybody goes on */
+  open() { if (!this.tight) return; console.warn('works: nothing moves, everybody goes on', this.list.filter(w => w.wait).map(w => w.id).join(' ')); this.closed = this.single = false; this.only(); }
   async go() {
     if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
-    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; const tight = this.tight; let w; do { w = this.next; more = this.piece(w); } while (more && !this.held && (this.now || performance.now() < end && (!tight || this.mine?.has(w.id)))); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); else if (!this.now) { await this.rest(); if (this.look?.()) await null; /* those who were waiting for it are back in the list */ } }
+    while (this.list.length && !this.held) { const t0 = performance.now(), end = t0 + this.slice; let more; const tight = this.tight; let w; do { w = this.next; more = this.piece(w); } while (more && !this.held && (this.now || performance.now() < end && (!tight || this.mine?.has(w.id)))); this.took = (performance.now() - t0) / 1000; if (!more && this.list.length) { const late = this.tight && setTimeout(() => this.open(), 12000); await new Promise(ok => { this.stir = ok; if (this.next) ok(); }); clearTimeout(late); } else if (!this.now) { await this.rest(); if (this.look?.()) await null; /* those who were waiting for it are back in the list */ } }
     this.going = false;
   }
 }
