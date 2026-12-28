@@ -65,7 +65,7 @@ class App {
     this.toward(door || (this.progress.seenIntro ? 'go' : 'voyage')); S.on(d => this.toward(d)); return this.arrive(await Promise.race([new Promise(ok => S.on(ok)), W.empty().then(() => null)]));
   }
   /** the islands that the first living picture needs, for each door of the first screen: 'voyage', 'go' (a voyage that goes on), 'express', 'isle:pali', 'defi' */
-  near(door) { const [w, k] = String(door || '').split(':'), last = [...ORDER].reverse().find(q => this.progress.stars[q]); return w === 'express' ? ['forge'] : w === 'isle' && Object.hasOwn(LEVELS, k) ? [k] : w === 'defi' ? [linkOf(location.hash.slice(1), DEFIS)?.id || 'forge'] : [...new Set([this.nextKey(), last || 'forge'])]; }
+  near(door) { const [w, k] = String(door || '').split(':'), last = [...ORDER].reverse().find(q => this.progress.stars[q]); return w === 'express' ? [this.first.act ? 'forge' : 'phares'] : /* a short version that goes on is at its second or third move */ w === 'isle' && Object.hasOwn(LEVELS, k) ? [k] : w === 'defi' ? [linkOf(location.hash.slice(1), DEFIS)?.id || 'forge'] : [...new Set([this.nextKey(), last || 'forge'])]; }
   /** everything that this picture needs. The last chapter looks at the whole archipelago */
   needs(door) { const L = this.near(door); return door === 'isle:observatoire' ? ['whole'] : ['frame', 'light', 'heights', 'ways', ...L.map(k => 'isle:' + k), ...(/^(voyage|go)$/.test(door) ? ['open'] : []), 'far', 'bed', 'life']; }
   /** where one will probably go, then where one goes: what this place needs is made before everything else */

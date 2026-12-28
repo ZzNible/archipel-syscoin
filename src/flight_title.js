@@ -28,7 +28,7 @@ export class Cine {
   /** the frame of the island that is left, for the passage that starts in the same instant */
   keep() { const v = this.app.camera.view; this.kept = v?.enabled ? { at: this.app.frameNo, v: [v.offsetX / v.fullWidth, v.offsetY / v.fullHeight, v.width / v.fullWidth] } : null; }
   // ---------- a soft passage of the camera from where it is to the chase view ----------
-  from(dur = 2, eye = false) { const c = this.app.camera, v = c.view, [ox, oy, z] = v?.enabled ? [v.offsetX / v.fullWidth, v.offsetY / v.fullHeight, v.width / v.fullWidth] : this.kept?.at === this.app.frameNo ? this.kept.v : [0, 0, 1]; this.blend = { p: c.position.clone(), q: c.quaternion.clone(), f: c.fov, ox, oy, z, t: 0, dur: this.app.reduced || this.app.test ? 0.01 : dur, eye: !!eye }; }
+  from(dur = 2, eye = false) { const c = this.app.camera, v = c.view, [ox, oy, z] = v?.enabled ? [v.offsetX / v.fullWidth, v.offsetY / v.fullHeight, v.width / v.fullWidth] : this.kept && this.kept.at === this.app.frameNo ? this.kept.v : [0, 0, 1]; this.blend = { p: c.position.clone(), q: c.quaternion.clone(), f: c.fov, ox, oy, z, t: 0, dur: this.app.reduced || this.app.test ? 0.01 : dur, eye: !!eye }; }
   /** the same, turning round the boat: it never leaves the picture, even when the camera was in front of it */
   swing(dur = 2.6) { this.from(dur); this.blend.o = this.app.camera.position.clone().sub(this.app.player.pos); }
   mix(dt) {
