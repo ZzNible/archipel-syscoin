@@ -123,7 +123,7 @@ export class Builder {
     if (m) g.applyMatrix4(m);
     for (const q of Object.keys(g.attributes)) if (q !== 'position' && q !== 'normal') g.deleteAttribute(q);
     if (!g.attributes.normal) g.computeVertexNormals();
-    if (fn) { for (let i = 0; i < n; i++) { const q = color(p.getX(i), p.getY(i), p.getZ(i), i); _c.set(q); if (lit && !told(q, _c)) tone(_c, kd, this.room); a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
+    if (fn) { let was = null; for (let i = 0; i < n; i++) { const q = color(p.getX(i), p.getY(i), p.getZ(i), i); if (q !== was || typeof q !== 'string') /* neighbours often share a colour: it is read once */ { _c.set(q); if (lit && !told(q, _c)) tone(_c, kd, this.room); was = q; } a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
     else { _c.set(color); if (lit && !told(color, _c)) tone(_c, kd, this.room); for (let i = 0; i < n; i++) { a[i * 3] = _c.r * k; a[i * 3 + 1] = _c.g * k; a[i * 3 + 2] = _c.b * k; } }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.userData = { s }; list.push(g); return this;
   }

@@ -139,28 +139,34 @@ export function sampleIsland(k, cell = 0.75) {
     const f = p[1] - 0.32, pond = q.map(([x, z]) => (S.ponds || []).find(o => hyp(x - o[0], z - o[1]) < o[2] * 0.96)?.[3]); let lv = -99; for (let i = q.length - 1; i >= 0; i--) { if (pond[i] != null) lv = pond[i]; ys[i] = pond[i] != null ? lv + f : Math.max(ys[i], lv + f); } for (let i = 1; i < q.length; i++) ys[i] = Math.min(ys[i], ys[i - 1]);
     return { w: p[0], dig: p[1], q, y: ys, box: boxOf(q, p[0] + 3.2) }; });
   const pads = (S.pads || []).map(([x, z, r]) => ({ x, z, r, y: Math.max(1.3, (base(x, z) * 2 + base(x + r * 0.6, z) + base(x - r * 0.6, z) + base(x, z + r * 0.6) + base(x, z - r * 0.6)) / 6) }));
-  const cw = S.canyonW;
+  const cw = S.canyonW, ponds = S.ponds || [], gorge = S.canyon && boxOf(S.canyon, cw + 4.2);
+  /** the point of a way that is closest to a cell, as (i, j) => square of the distance, and its number in `at0`: a way has few points and an island many cells, so every point marks the cells less than R metres from it */
+  let at0 = 0; const nearest = (p, R) => {
+    const q = p.q, lo = v => clamp(Math.floor((v - R + ext) / cell), 0, N - 1), hi = v => clamp(Math.ceil((v + R + ext) / cell), 0, N - 1), i0 = lo(p.box[0]), i1 = hi(p.box[1]), j0 = lo(p.box[2]), j1 = hi(p.box[3]), w = i1 - i0 + 1, D = new Float64Array(w * (j1 - j0 + 1)).fill(1e9), K = new Uint16Array(D.length);
+    for (let k = 0; k < q.length; k++) { const X = q[k][0], Z = q[k][1], a = lo(X), b = hi(X), e = hi(Z); for (let j = lo(Z); j <= e; j++) { const dz = Z - at(j); for (let i = a, c = (j - j0) * w + a - i0; i <= b; i++, c++) { const dx = X - at(i), d = dx * dx + dz * dz; if (d < D[c]) { D[c] = d; K[c] = k; } } } }
+    return (i, j) => { if (i < i0 || i > i1 || j < j0 || j > j1) return 1e9; const c = (j - j0) * w + i - i0; at0 = K[c]; return D[c]; };
+  }, byPath = paths.map(p => nearest(p, 5.48)), byStream = streams.map(p => nearest(p, p.w + 3));
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = at(i), z = at(j), r = hyp(x, z), id = j * N + i; if (r > ext) continue; let h = rawHeight(S, x, z);
     if ((S.wild || r > S.plaza - 1) && h > -3) {
       for (const p of pads) { const d = hyp(x - p.x, z - p.z); if (d < p.r + 3) calm[id] = 1; if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
-      for (const p of paths) { if (out4(p.box, x, z)) continue; let b = 1e9, bi = 0; for (let q = 0; q < p.q.length; q++) { const dx = p.q[q][0] - x, dz = p.q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], d1 = segD(x, z, A[0], A[1], M[0], M[1]), k1 = segK, d2 = segD(x, z, M[0], M[1], B[0], B[1]), k2 = segK, f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], clamp(0.5 + (w - d) * 0.3)); /* a distance, not a mask: its edge stays clean between two samples */ } }
+      for (let m = 0; m < paths.length; m++) { const p = paths[m], b = byPath[m](i, j), bi = at0; if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], d1 = segD(x, z, A[0], A[1], M[0], M[1]), k1 = segK, d2 = segD(x, z, M[0], M[1], B[0], B[1]), k2 = segK, f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], clamp(0.5 + (w - d) * 0.3)); /* a distance, not a mask: its edge stays clean between two samples */ } }
       let wet = false;
-      for (const [px, pz, pr, lv] of S.ponds || []) { const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)), d = hyp(x - px, z - pz); if (d < e + 1.6) soft[id] = 0; if (d < e + 2) calm[id] = 1; if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
-      for (const p of streams) {
-        if (out4(p.box, x, z)) continue;
-        let b = 1e9, bi = 0; const Q = p.q; for (let q = 0; q < Q.length; q++) { const dx = Q[q][0] - x, dz = Q[q][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = q; } } b = Math.sqrt(b); if (b >= p.w + 3) continue; if (b < p.w + 1.4) soft[id] = 0; calm[id] = 1;
+      for (const [px, pz, pr, lv] of ponds) { const d = hyp(x - px, z - pz); if (d > pr * 1.1301 + 3) continue; const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)); if (d < e + 1.6) soft[id] = 0; if (d < e + 2) calm[id] = 1; if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
+      for (let m = 0; m < streams.length; m++) {
+        const p = streams[m], Q = p.q, b = Math.sqrt(byStream[m](i, j)), bi = at0; if (b >= p.w + 3) continue; if (b < p.w + 1.4) soft[id] = 0; calm[id] = 1;
         const a = Math.max(0, bi - 1), c = Math.min(Q.length - 1, bi + 1), d1 = segD(x, z, Q[a][0], Q[a][1], Q[bi][0], Q[bi][1]), k1 = segK, d2 = segD(x, z, Q[bi][0], Q[bi][1], Q[c][0], Q[c][1]), k2 = segK, first = d1 < d2, d = Math.min(d1, d2, b), y0 = p.y[first ? a : bi], y1 = p.y[first ? bi : c], drop = (p.y[a] - p.y[c]) / (hyp(Q[a][0] - Q[c][0], Q[a][1] - Q[c][1]) || 1);
         const yb = lerp(y0, y1, first ? k1 : k2) - p.dig - clamp((drop - 0.4) * 1.1, 0, 2.2); // steep water hangs in front of the rock
         h = lerp(wet ? Math.min(h, yb) : Math.min(yb, Math.max(h, yb - 0.6)), h, smooth(p.w * 1.1, p.w + 2, d)); if (d < p.w + 0.5 && !wet) h = Math.max(h, yb - 0.05);
       }
     }
-    if (raw) raw[id] = h; if (S.canyon) { const d = poly(x, z, S.canyon), u = polyU, w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (S.roof && d < w + 2.4) soft[id] = 0; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } }
+    if (raw) raw[id] = h; if (gorge && !out4(gorge, x, z)) { const d = poly(x, z, S.canyon), u = polyU; if (d < cw + 4.11) { const w = cw + noise2(x * 0.11, z * 0.11) * 1.1, floor = -3.2 + noise2(x * 0.2, z * 0.2) * 0.5; if (S.roof && d < w + 2.4) soft[id] = 0; if (d < w + 3) { const cut = lerp(floor, h, smooth(w - 1.4, w + 1.3, d)); if (cut < h) { if (top && u > S.roof[0] && u < S.roof[1]) top[id] = h; h = cut; } } } }
     if (r > S.R * 1.13 && h > -3) h = lerp(h, -3.2, smooth(S.R * 1.13, S.R * 1.3, r + noise2(x * 0.12, z * 0.12) * 1.5)); // sand banks sink before the end of the mesh
     H[id] = h;
   }
   // the sea has polished everything: two passes of a small blur round every edge, except at the lip of the water and of the caves
-  const T = new Float32Array(H.length); for (let q = 0; q < 2; q++) for (const [A, B, d] of [[H, T, 1], [T, H, N]]) for (let i = 0; i < A.length; i++) { const x = i % N, z = i / N | 0; B[i] = soft[i] && x && z && x < N - 1 && z < N - 1 && hyp(at(x), at(z)) > (S.plaza || -1) ? (A[i - d] + 2 * A[i] + A[i + d]) / 4 : A[i]; }
+  const T = new Float32Array(H.length), worn = new Int32Array(H.length); let n = 0; for (let z = 1; z < N - 1; z++) for (let x = 1; x < N - 1; x++) if (soft[z * N + x] && hyp(at(x), at(z)) > (S.plaza || -1)) worn[n++] = z * N + x;
+  for (let q = 0; q < 2; q++) for (const [A, B, d] of [[H, T, 1], [T, H, N]]) { B.set(A); for (let k = 0; k < n; k++) { const i = worn[k]; B[i] = (A[i - d] + 2 * A[i] + A[i + d]) / 4; } }
   return { S, k, ext, N, cell, H, way, top, raw, calm, paths, streams, pads };
 }
 const bil = (A, G, x, z) => { const u = (x + G.ext) / G.cell, v = (z + G.ext) / G.cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= G.N - 1 || j >= G.N - 1) return -10; const a = u - i, b = v - j, k = j * G.N + i; return (A[k] * (1 - a) + A[k + 1] * a) * (1 - b) + (A[k + G.N] * (1 - a) + A[k + G.N + 1] * a) * b; };
