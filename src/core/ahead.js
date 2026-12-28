@@ -2,6 +2,7 @@
 //   ask(app, root)        as soon as an island, a boat... is made, shown or not: its shaders are asked for, just as it will be drawn (through the lens, in the water, in the shadows). A promise, kept when they are made
 //   settling(app, root)   a work (works.js): asks, sends, waits, then draws each kind of thing under root once where nobody sees it. When it is over, showing root costs no more than any other picture
 //   settling(app)         the same for what the coming picture shows, then that picture itself, behind whatever covers it: the first one the player sees is as fast as the tenth
+//   settling(…, true)     for the very first picture: nothing that it does not show. What stays hidden for now comes later: settling(app, thing) for each thing, lenses(app) for the passes of the lens
 //   settle(app, root)     that work played by itself: a promise
 //   change(app, done)     another level of quality, maybe in the middle of a lesson
 import * as THREE from 'three';
@@ -34,18 +35,18 @@ const as = (o, m, more) => Object.create(o, { material: { value: m }, children: 
 /** all: every thing under root ; kinds: one of each sort for each place, { o, m, to, key }. Lamps are counted on the way */
 function look(app, root, hidden) {
   const all = [], kinds = new Map(), cast = app.env.key.castShadow, add = (o, m, to) => { const key = m.uuid + shape(o) + to; if (!kinds.has(key)) kinds.set(key, { o, m, to, key }); };
-  root[hidden ? 'traverse' : 'traverseVisible'](o => { if (o.isPointLight) track(o); if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return; all.push(o); for (const m of [o.material].flat()) if (m?.isMaterial) { add(o, m, 0); if (cast && o.castShadow && !o.isSprite) add(o, shade(o, m), 2); } });
+  root[hidden ? 'traverse' : 'traverseVisible'](o => { if (o.isPointLight) track(o); if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || !hidden && o.isInstancedMesh && !o.count) return; all.push(o); for (const m of [o.material].flat()) if (m?.isMaterial) { add(o, m, 0); if (cast && o.castShadow && !o.isSprite) add(o, shade(o, m), 2); } });
   return { all, kinds: [...kinds.values()] };
 }
 
 // ---------- the pieces of the work ----------
 /** what the card knows already: shapes that were sent, kinds whose shader was asked for (with the version of their material), kinds that were drawn once */
 let sent = new WeakSet(), asked = new Map(), tried = new Set(), card = null; const again = () => { asked = new Map(); tried = new Set(); };
-/** the shaders of these kinds are asked for: writing them is work for the page. Its value: their materials */
+/** the shaders of these kinds are asked for: writing them is work for the page. lens: those of its passes too (1: only what every picture goes through ; 2: all of them, and the rings on the water). Its value: their materials */
 function* asking(app, kinds, lens) {
   const L = new Set(kinds.map(k => k.m)), P = app.renderer.properties, some = to => kinds.filter(k => (k.to === 2) === (to === 2) && !(asked.get(k.key) === k.m.version && P.get(k.m).programs)); // the lens and the water share theirs. What was asked for before is not asked again
   for (const to of [0, 2]) for (let i = 0, K = some(to); i < K.length;) { if (gone(app)) return L; aimed(app, r => r.compile({ traverse(f) { const end = now() + PIECE; do { const { o, m, key } = K[i++]; f(as(o, m)); asked.set(key, m.version); } while (i < K.length && now() < end); }, traverseVisible() { /* its lamps are counted with those of the scene */ } }, app.camera, app.scene), to); yield; }
-  if (lens && !gone(app)) { for (const m of [...app.post.on && current().post ? app.post.ask() : [], ...app.sea.ask()]) L.add(m); yield; } return L;
+  if (lens && !gone(app)) { for (const m of [...app.post.on && current().post ? app.post.ask(lens === 1) : [], ...lens === 1 ? [] : app.sea.ask()]) L.add(m); yield; } return L;
 }
 /** the first time a shader is used, the engine reads what it holds: a question to the card, short when it has nothing else to do */
 const met = new WeakSet();
@@ -100,22 +101,26 @@ function* trying(app, kinds, lane) {
 }
 /** the coming picture itself: the wide shadow map, the near one, the mirror, then the scene through the whole lens. The next one is made like all the others */
 const nobody = new THREE.OrthographicCamera(0, 1, 1, 0, 0, 1); nobody.position.y = -9e4;
-function* picture(app) {
+function* picture(app, whole) {
   const r = app.renderer, S = r.shadowMap, k = app.env.key.shadow, f = app.env.far.shadow, auto = [S.autoUpdate, k.autoUpdate, k.needsUpdate];
   if (app.env.lights()) for (const near of [false, true]) { if (gone(app)) return; const need = f.needsUpdate; k.autoUpdate = k.needsUpdate = near; if (near) f.needsUpdate = false; S.autoUpdate = true; try { aimed(app, r => r.render(app.scene, nobody)); } finally { [S.autoUpdate, k.autoUpdate, k.needsUpdate] = auto; if (near) f.needsUpdate = need; } yield drained(r); }
-  for (const go of [() => { app.sea.reflect(app.scene, app.camera, app.noMirror, app.world?.far); }, () => { S.autoUpdate = false; app.post.whole = true; app.post.render(0); }]) { if (gone(app)) return; app.lamps.level(); try { go(); } finally { S.autoUpdate = auto[0]; app.post.whole = false; } yield drained(r); }
+  for (const go of [() => { app.sea.reflect(app.scene, app.camera, app.noMirror, app.world?.far); }, () => { S.autoUpdate = false; app.post.whole = whole; app.post.render(0); }]) { if (gone(app)) return; app.lamps.level(); try { go(); } finally { S.autoUpdate = auto[0]; app.post.whole = false; } yield drained(r); }
 }
 
 // ---------- what the others call ----------
 export const ask = (app, root) => gone(app) ? Promise.resolve() : play(asking(app, look(app, root, true).kinds)).then(L => made(app.renderer, L));
 /** the game works out its coming picture, camera, distances, light and all, but does not draw it: what begins to show in it is there already */
 const coming = app => { if (!app.step) return; const was = app.unready; app.unready = () => {}; try { app.step(1 / 60, 0, true); } catch (e) { console.error(e); } app.unready = was; };
-export function* settling(app, root = null) {
+export function* settling(app, root = null, first = false) {
   if (gone(app)) return; const r = app.renderer, all = !root; if (all) { coming(app); yield; } if (card !== r.properties) { card = r.properties; sent = new WeakSet(); again(); } // a card that has forgotten everything
-  const S = look(app, root || app.scene, !all), L = yield* asking(app, S.kinds, all), lane = new Lane(r); yield* sending(app, S.all, lane); yield* pictures(app, L, lane); yield* lane.end();
-  yield made(r, L); if (gone(app)) return; yield* meeting(app, L); maps(app); yield* trying(app, S.kinds, lane); yield* lane.end(); if (all) yield* picture(app);
+  const S = look(app, root || app.scene, !all && !first), L = yield* asking(app, S.kinds, first ? 1 : all ? 2 : 0), lane = new Lane(r); yield* sending(app, S.all, lane); yield* pictures(app, L, lane); yield* lane.end();
+  yield made(r, L); if (gone(app)) return; yield* meeting(app, L); maps(app); yield* trying(app, S.kinds, lane); yield* lane.end(); if (all) yield* picture(app, !first);
 }
-export const settle = (app, root) => play(settling(app, root));
+/** the shaders of what root shows are asked for, and nobody waits for them: the card makes them while other things are being done */
+export function* calling(app, root) { if (!gone(app)) yield* asking(app, look(app, root, false).kinds, 0); }
+/** the passes of the lens that the first picture has not used, and the rings on the water: drawn once where nobody sees them */
+export function* lenses(app) { if (gone(app)) return; const r = app.renderer, L = yield* asking(app, [], 2); yield made(r, L); yield* meeting(app, L); if (gone(app) || !app.post.on || !current().post) return; app.post.try(); yield drained(r); }
+export const settle = (app, root, first) => play(settling(app, root, first));
 /** everything there is, even what is hidden for now */
 export const warm = app => settle(app, app.scene);
 

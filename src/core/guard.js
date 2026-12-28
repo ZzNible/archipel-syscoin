@@ -2,7 +2,7 @@
 import { repaint } from './paint.js';
 import { settle, stop } from './ahead.js';
 import { KEY } from './save.js';
-export { ask, change, settle, settling, warm } from './ahead.js';
+export { ask, calling, change, lenses, settle, settling, warm } from './ahead.js';
 
 /** words that only this file shows */
 export const WORDS = {

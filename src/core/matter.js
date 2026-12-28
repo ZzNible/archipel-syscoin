@@ -41,17 +41,25 @@ const SLOPE = `varying vec2 vUv; uniform highp sampler2DArray tA; uniform float 
   gl_FragColor = vec4(-g/sqrt(1.0 + dot(g, g))*0.5 + 0.5, clamp(mix(uR.x, uR.y, h), 0.03, 1.0), 1.0/(1.0 + s*0.32)); }`;
 
 let size = 0, lean = 0; const slant = n => n >= 512 ? 6 : n >= 384 ? 3 : 1; // how many readings on a surface seen at a slant
-/** the level in use wants finer squares than those that are there. A level that falls in the middle of a lesson paints nothing; robots never look */
-export const lacksMatter = () => !current().blind && size < (current().matter || 512);
-/** the brushes: one for each matter, one for all the slopes */
-export function matterKit(E) { const u = { tA: { value: null }, uL: { value: 0 }, uPx: { value: 1 }, uK: { value: 1 }, uR: { value: new THREE.Vector2() } }, paint = KEYS.map(k => E.brush(PAINT(LAYERS[k]))), slope = E.brush(SLOPE, u), mean = E.brush(`varying vec2 vUv; uniform highp sampler2DArray tA; void main(){ gl_FragColor = textureLod(tA, vec3(0.5, 0.5, floor(vUv.x*${KEYS.length}.0)), 12.0); }`, { tA: u.tA }); return { n: current().matter || 512, u, paint, slope, mean, all: [...paint, slope, mean] }; }
-/** both stacks take the place of the old ones together, once the last layer is finished */
+/** the layers that are painted in the stacks in use; the others are plain there, in their own colour */
+const there = new Set();
+/** some of these layers are not painted yet, or the level in use wants finer squares than those that are there. A level that falls in the middle of a lesson paints nothing; robots never look */
+export const lacksMatter = (keys = KEYS) => !current().blind && (keys.length > 0 && size < (current().matter || 512) || keys.some(k => !there.has(k)));
+/** the brushes for what is lacking: one for each matter, one for all the slopes. Stacks that are fine enough receive the layers they lack; others give way to new ones, where all that they had is painted again */
+export function matterKit(E, keys = KEYS) {
+  const n = current().matter || 512, more = size >= n, L = KEYS.map((k, i) => i).filter(i => more ? !there.has(KEYS[i]) && keys.includes(KEYS[i]) : there.has(KEYS[i]) || keys.includes(KEYS[i])), full = KEYS.every((k, i) => there.has(k) || L.includes(i));
+  const u = { tA: { value: null }, uL: { value: 0 }, uPx: { value: 1 }, uK: { value: 1 }, uR: { value: new THREE.Vector2() } }, paint = L.map(i => E.brush(PAINT(LAYERS[KEYS[i]]))), slope = E.brush(SLOPE, u), mean = full ? E.brush(`varying vec2 vUv; uniform highp sampler2DArray tA; void main(){ gl_FragColor = textureLod(tA, vec3(0.5, 0.5, floor(vUv.x*${KEYS.length}.0)), 12.0); }`, { tA: u.tA }) : null; return { n: more ? size : n, more, L, u, paint, slope, mean, all: [...paint, slope, ...mean ? [mean] : []] };
+}
+/** a layer without a painting: one plain colour, one plain roughness */
+function smooth(r, A, B, i) { const l = LAYERS[KEYS[i]], g = r.getContext(), old = r.getRenderTarget(); r.state.buffers.color.setMask(true); for (const [t, c] of [[A, [...l.far.map(Math.sqrt), 0.5]], [B, [0.5, 0.5, (l.rough[0] + l.rough[1]) / 2, 1]]]) { r.initRenderTarget(t); r.setRenderTarget(t, i); g.clearBufferfv(g.COLOR, 0, c); } r.setRenderTarget(old); }
+/** new stacks take the place of the old ones together, once their last layer is finished */
 export function* paintMatter(E, K) {
-  const { n, u } = K, stack = () => { const t = new THREE.WebGLArrayRenderTarget(n, n, KEYS.length, { depthBuffer: false }); Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: slant(n) }); return t; }, A = stack(), B = stack(), end = KEYS.length - 1; let kept = false;
+  const { n, u, L, more } = K, stack = () => { const t = new THREE.WebGLArrayRenderTarget(n, n, KEYS.length, { depthBuffer: false }); Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: slant(n) }); return t; }, A = more ? matter.uMA.rt : stack(), B = more ? matter.uMB.rt : stack(), end = L.at(-1); let kept = more;
   try {
-    for (let i = 0; i <= end; i++) yield* E.paint(K.paint[i], A, { at: i, last: i === end });
-    u.tA.value = A.texture; u.uPx.value = 1 / n; for (let i = 0; i <= end; i++) { const l = LAYERS[KEYS[i]]; u.uL.value = i; u.uK.value = l.relief / l.tile * n; u.uR.value.set(...l.rough); yield* E.paint(K.slope, B, { at: i, last: i === end, load: 0.2 }); }
-    for (const [v, t] of [[matter.uMA, A], [matter.uMB, B]]) { v.rt?.dispose(); v.rt = t; v.value = t.texture; } kept = true; size = n; lean = slant(n); yield* weigh(E, K.mean);
+    if (!more) for (let i = 0; i < KEYS.length; i++) if (!L.includes(i)) smooth(E.r, A, B, i);
+    for (let j = 0; j < L.length; j++) yield* E.paint(K.paint[j], A, { at: L[j], last: L[j] === end });
+    u.tA.value = A.texture; u.uPx.value = 1 / n; for (const i of L) { const l = LAYERS[KEYS[i]]; u.uL.value = i; u.uK.value = l.relief / l.tile * n; u.uR.value.set(...l.rough); yield* E.paint(K.slope, B, { at: i, last: i === end, load: 0.2 }); }
+    if (!more) { for (const [v, t] of [[matter.uMA, A], [matter.uMB, B]]) { v.rt?.dispose(); v.rt = t; v.value = t.texture; } kept = true; size = n; lean = slant(n); there.clear(); } for (const i of L) there.add(KEYS[i]); if (K.mean) yield* weigh(E, K.mean);
   } finally { for (const m of K.all) m.dispose(); if (!kept) { A.dispose(); B.dispose(); } }
 }
 /** kept when the mean colour of every matter has been read back. Nobody has to wait for it: until then the colours are those of `far` in LAYERS, measured once and nearly the same */
@@ -63,7 +71,7 @@ function* weigh(E, m) {
 /** the only thing a lighter level changes in pictures that are already there: fewer readings on what is seen at a slant */
 export function easeMatter(r) { const k = slant(current().matter || 512); if (!size || lean === k) return; const e = r.extensions.get('EXT_texture_filter_anisotropic'), g = r.getContext(); lean = k; if (e) for (const u of [matter.uMA, matter.uMB]) { const t = r.properties.get(u.value).__webglTexture; if (t) { r.state.bindTexture(g.TEXTURE_2D_ARRAY, t); g.texParameterf(g.TEXTURE_2D_ARRAY, e.TEXTURE_MAX_ANISOTROPY_EXT, k); } } }
 /** paints every matter and every leaf at once, and the page waits: only for a graphics card that has forgotten them (again). Everybody else uses painting() in paint.js */
-export function bakeMatter(renderer, again = false) { if (current().blind || !again && !lacksMatter()) return; const E = new Easel(renderer), K = matterKit(E), L = leafKit(E); E.ask([...K.all, ...L.all]); drain(paintMatter(E, K)); drain(paintLeaves(E, L)); E.free(); }
+export function bakeMatter(renderer, again = false) { if (current().blind || !again && !lacksMatter()) return; if (again) { size = 0; there.clear(); } const E = new Easel(renderer), K = matterKit(E), L = leafKit(E); E.ask([...K.all, ...L.all]); drain(paintMatter(E, K)); drain(paintLeaves(E, L)); E.free(); }
 
 /** names of the layers, and how to read them */
 export const MATTER_GLSL = `

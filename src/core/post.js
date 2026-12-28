@@ -114,10 +114,12 @@ export class Post {
     this.mFinal = this.mat(FINAL(q.fxaa), this.fu); if (q.fxaa) { this.ldr = this.target(w, h, { type: THREE.UnsignedByteType }); this.mFx = this.mat(FXAA, { tC: { value: this.ldr.texture }, uPx: V2(1 / w, 1 / h) }); }
   }
   /** asks for the shaders of its passes before the first picture needs them, and says which materials they belong to. Only the last pass draws on the screen, which has other colours than the pictures in between */
-  ask() {
-    if (!this.all || this.q !== current()) this.build(current()); const r = this.r, old = r.getRenderTarget(), last = this.mats.includes(this.mFx) ? this.mFx : this.mFinal, go = (L, to) => { const s = new THREE.Scene(); for (const m of L) s.add(new THREE.Mesh(this.tri.geometry, m)); r.setRenderTarget(to); return r.compile(s, this.cam); };
-    try { return [...go(this.mats.filter(m => m !== last), this.half), ...go([last], null)]; } finally { r.setRenderTarget(old); }
+  ask(first = false) {
+    if (!this.all || this.q !== current()) this.build(current()); const r = this.r, old = r.getRenderTarget(), last = this.mats.includes(this.mFx) ? this.mFx : this.mFinal, some = this.mats.filter(m => m !== last && !(first && (m === this.mSh || m === this.mDof))) /* the rays of the sun and the soft distance: not in every picture */, go = (L, to) => { const s = new THREE.Scene(); for (const m of L) s.add(new THREE.Mesh(this.tri.geometry, m)); r.setRenderTarget(to); return r.compile(s, this.cam); };
+    try { return [...go(some, this.half), ...go([last], null)]; } finally { r.setRenderTarget(old); }
   }
+  /** both of them are drawn once, in pictures that nobody reads before they are drawn again */
+  try() { const q = this.q, old = this.r.getRenderTarget(); if (!this.all) return; if (q.shafts) { this.mSh.uniforms.tC.value = this.half.texture; this.draw(this.mSh, this.sh[0]); } if (q.dof) this.draw(this.mDof, this.dof); this.r.setRenderTarget(old); }
   draw(m, to) { this.tri.material = m; this.r.setRenderTarget(to); this.r.render(this.tri, this.cam); this.passes++; }
   /** the 3D picture itself, before any lens (tools/nan.mjs looks at it) */
   scenePass() { this.r.setRenderTarget(this.rt); this.r.render(this.scene, this.camera); }
