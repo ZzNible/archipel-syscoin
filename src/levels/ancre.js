@@ -4,6 +4,7 @@ import { THREE } from '../core/kit.js';
 import { drawing } from '../core/stage_base.js';
 import { landmark, crew } from './set_ancre.js';
 import { Anchor, Line, water, Clip, Gleam } from './ancre_parts.js';
+import { welcome, ropes, crate } from './staging.js';
 import { text, where } from './ancre_text.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), go = p => { p.catch(() => {}); }, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -13,19 +14,19 @@ const DRAW = [drawing(2, 2, 2), drawing(0, 0, 0), drawing(6, 2, 6), drawing(4, 4
 const tile = (b, seed, k = 1, { w = 0.255, y = 0.14, z = 0.05 } = {}) => { b.card('btc', seed, k); b.u.uCard.value.set(0, y, z, w * k); };
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, L = ctx.isle.landmark, say = (k, who = 'maren') => ctx.say(k, { who }); S.steps = 3; S.calm(); S.floor = 0.05; crew(ctx); ctx.status('integration'); ctx.messages({ wide: 'low', flat: 'low', port: 'low' });
+  const S = stage(ctx), port = ctx.portrait, L = ctx.isle.landmark, say = (k, who = 'maren') => ctx.say(k, { who }); S.steps = 3; S.calm(); S.floor = 0.05; const { maren } = crew(ctx), corner = S.add(ropes(port ? -1 : 1)); corner.position.set(port ? -0.45 : 5.3, 0.02, port ? 4.6 : 4.4); const chest = port && S.add(crate()); if (chest) chest.visible = false; ctx.status('integration'); ctx.messages({ wide: 'low', flat: 'low', port: 'low' });
   const size = port ? 1 : 1.2, big = port ? 1.53 : 1.5, tall = port ? 0.92 : 0.96, front = 0.9;
 
   /* on a phone held sideways the words take the bottom of the screen: the picture is a little smaller and higher */ const lens = P => { if (!port && innerHeight < 480) { const B = P.box; B.w *= 1.1; B.h *= 1.1; B.at[1] -= 0.32; } return P; };
   // 1. our block carries the drawing of an orange block: the anchor goes to the block that has the same one
-  let P = lens(S.board({ at: [port ? 0.7 : 0, port ? 2.97 : 2.25, 1], tall: 76, wide: 90 })); P.look({ dur: 1.9 });
+  let P = lens(S.board({ at: [port ? 0.7 : 0, port ? 2.97 : 2.25, 1], tall: 76, wide: 90 })); const late = welcome(ctx, S, maren, P);
   const T = S.chain({ kind: 'btc', size, gap: port ? 0.516 : 0.417, at: P([78, 83], [90.5, 74]), first: 1, count: 4, max: 4, pays: 4, numbers: false }), at = i => T.block(i).position, half = size / 2, own = T.blocks.slice();
   const sea = S.add(port ? water(0.74) : water(0.92, T.step * 3)); sea.position.copy(port ? at(1) : at(1).clone().lerp(at(4), 0.5)).setY(0.02); sea.visible = false;
   T.line.k(0); T.blocks.forEach(b => { b.free = true; b.visible = false; });
   const blue = S.block({ size: big, pays: 4, ours: true, seed: 4 }), seat = P([24, 30], [40, 27]); blue.visible = false;
-  await ctx.wait(0.5); go(S.enter(sea, { dur: 0.6 })); await ctx.wait(0.35); ctx.sfx('whoosh', { d: 1.2 });
+  const comes = (async () => { await ctx.wait(Math.max(0.5, late)); go(S.enter(sea, { dur: 0.6 })); await ctx.wait(0.35); ctx.sfx('whoosh', { d: 1.2 });
   go(Promise.all(T.blocks.map((b, i) => { const p = T.place(b.i), deep = port ? 6.4 : 2.9; return ctx.wait(port ? 0 : i * 0.13).then(() => { b.visible = true; return ctx.tween(port ? 1.7 : 1.15, k => { b.position.copy(p).y -= deep * (1 - k); }, 'out'); }).then(() => { b.free = false; }); })).then(() => { ctx.sfx('ring', { pitch: 1 }); return ctx.tween(0.6, k => T.line.k(k)); }));
-  go(ctx.wait(1.0).then(() => { blue.visible = true; ctx.sfx('drop'); return ctx.tween(0.8, k => { blue.position.copy(seat).y += 1.5 * (1 - k); blue.scale.setScalar(0.4 + 0.6 * k); blue.fade(1 - Math.min(1, k * 1.6)); }, 'out'); })); await ctx.wait(1.1); await say('a1');
+  go(ctx.wait(1.0).then(() => { blue.visible = true; ctx.sfx('drop'); return ctx.tween(0.8, k => { blue.position.copy(seat).y += 1.5 * (1 - k); blue.scale.setScalar(0.4 + 0.6 * k); blue.fade(1 - Math.min(1, k * 1.6)); }, 'out'); })); await ctx.wait(1.5); })(); go(comes); await ctx.wait(1.95); await say('a1'); await comes;
 
   // the hammer of the Forge engraves the drawing in our block, then the orange blocks show theirs
   const ham = S.hammer({ size: port ? 0.58 : 0.62 }), top = seat.clone().add(V(0, big / 2, 0)); ham.position.copy(top).y += 0.42; go(S.enter(ham)); ctx.sfx('whoosh', { d: 0.4 });
@@ -38,7 +39,7 @@ async function play(ctx) {
   ctx.sfx('ring', { pitch: 4 }); go(ctx.tween(0.8, k => line.pulse(k)).then(() => { line.pulse(-1); mark.lit(0); return ctx.tween(0.5, k => mark.lit(0.5 * Math.sin(k * Math.PI)), 'lin'); })); own.forEach((b, i) => { if (b !== mark) go(ctx.wait(0.35 + i * 0.07).then(() => ctx.tween(0.5, k => tile(b, DRAW[i], 1 - k)))); }); await ctx.wait(0.75); await say('a3');
 
   // 2. one Sentry looks at the chain with its own node: the block is there, above the old landmark. Vote
-  const X = T.place(4).x; P = port ? S.board({ at: [X + 0.06 * 350 / 76, 2.97, 1], tall: 76 }) : lens(S.board({ at: [0, 2.25, 1], wide: 90 })); P.look({ dur: 1.4 }); const b0 = blue.position.clone(), leash = port ? V(-1.25, 0.12, 0) : V(-1.7, 0.75, 0); let loose = 0; tail = () => blue.position.clone().lerp(A.eye().add(leash), loose);
+  const X = T.place(4).x; if (chest) { chest.position.set(X + 1.42, 0.02, 4.7); chest.visible = true; } P = port ? S.board({ at: [X + 0.06 * 350 / 76, 2.97, 1], tall: 76 }) : lens(S.board({ at: [0, 2.25, 1], wide: 90 })); P.look({ dur: 1.4 }); const b0 = blue.position.clone(), leash = port ? V(-1.25, 0.12, 0) : V(-1.7, 0.75, 0); let loose = 0; tail = () => blue.position.clone().lerp(A.eye().add(leash), loose);
   go(ctx.tween(0.9, k => { blue.position.copy(b0).x -= 1.6 * k; blue.fade(k); loose = k; line.u.uTail.value = 0.95 * k; }, 'io').then(() => { blue.visible = false; })); if (!port) { go(S.leave(sea, { dur: 0.5 })); go(T.shiftTo(P([0, 0], [83, 39]), 1.2)); } let grip = () => bite(mark); ctx.on(() => { if (grip) A.position.copy(grip()); });
   const sentry = new Watch(ctx, S, port ? 1.12 : 1.0), clip = S.add(new Clip(size, port ? 0 : -1)); let held = own[1]; clip.visible = false; ctx.on(() => { if (held) clip.at.copy(held.position); clip.tick(); }); await ctx.wait(port ? 0.6 : 0.9);
   sentry.come(P([84, 35], [70, 88])); await ctx.wait(0.35); clip.open = 1.6; clip.visible = true; go(ctx.tween(0.5, k => { clip.open = 1.6 * (1 - k); clip.scale.setScalar(k); }, 'out').then(() => ctx.sfx('lock'))); await ctx.wait(0.3); sentry.look([mark]); await say(['a4', 'a5']);

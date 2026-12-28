@@ -5,22 +5,24 @@ import { clamp, damp } from '../core/noise.js';
 import { landmark, crew } from './set_genesis.js';
 import { text, where } from './genesis_text.js';
 import { Batch, put, amount, Sheet, Curtain, lie, Lily } from './genesis_parts.js';
+import { welcome, pedestal, pots, rack } from './staging.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {});
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, say = (k, who = 'zelie') => ctx.say(k, { who }); S.steps = 4; S.calm(); crew(ctx);
+  const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, say = (k, who = 'zelie') => ctx.say(k, { who }); S.steps = 4; S.calm(); const { zelie } = crew(ctx), corner = S.add(pots()); corner.position.set(port ? 1.52 : 5.5, 0.02, port ? 3.7 : 3.5);
 
   // 1. next to the chain, a batch waits for three payments
   let P = S.board({ at: [0, 2.9, 1.2], tall: 100, wide: 84 }); const lot = put(S, new Batch({ size: P.m(port ? 112 : 150) })).empty(0), top = P([50, 28], [68, 33]), small = port ? 0.62 : 0.72;
-  const chain = S.chain({ at: P([17, 76], [57, 46]), first: 3000, count: 2, size: P.m(port ? 84 : 112), numbers: false }); lot.scale.setScalar(small); const beside = P([65, 50], [84, 46]); lot.position.copy(beside).add(V(2.6, 0.3, 0)); P.look({ dur: 1.9 }); chain.line.u.uTail.value = 0.75; quiet(chain.show(1)); quiet(ctx.move(lot, beside, 1.5, { ease: 'out' })); await say('g1');
-  quiet(ctx.tween(0.7, k => { for (const b of chain.blocks) b.gone = k; chain.line.k(1 - k); }, 'io').then(() => S.g.remove(chain))); ctx.move(lot, top, 1.1, { scale: 1 });
+  const chain = S.chain({ at: P([17, 76], [57, 46]), first: 3000, count: 2, size: P.m(port ? 84 : 112), numbers: false }); lot.scale.setScalar(small); const beside = P([65, 50], [84, 46]); lot.position.copy(beside).add(V(2.6, 0.3, 0)); chain.line.u.uTail.value = 0.75; chain.blocks.forEach(b => { b.gone = 1; }); chain.line.k(0); let seen = false;
+  const late = welcome(ctx, S, zelie, P), first = ctx.wait(late).then(() => { if (seen) return; seen = true; quiet(chain.show(1)); quiet(ctx.move(lot, beside, 1.5, { ease: 'out' })); }); quiet(first); await say('g1');
+  if (seen) quiet(ctx.tween(0.7, k => { for (const b of chain.blocks) b.gone = Math.max(b.gone, k); chain.line.k(1 - k); }, 'io').then(() => S.g.remove(chain))); else { seen = true; S.g.remove(chain); } ctx.move(lot, top, 1.1, { scale: 1 });
   const pay = [['+50', 50, 20, 53], ['−80', -80, 50, 68], ['+30', 30, 80, 83]].map(([s, v, a, b]) => { const ours = v < 0, p = amount(S.pearl({ ours, r: P.m(port ? (ours ? 35 : 31) : (ours ? 46 : 41)) }), s); p.v = v; p.position.copy(P([a, 76], [b, 82])); return p; });
   pay.forEach((p, i) => { const h = p.position.clone(); p.visible = false; quiet(ctx.wait(0.55 + i * 0.12).then(() => { p.visible = true; ctx.sfx('tick', { pitch: i * 2 }); return ctx.tween(0.7, k => p.position.copy(h).y -= 1.1 * (1 - k), 'out'); })); }); await say('g2');
   await order(ctx, S, lot, pay); await ctx.wait(0.2); ctx.sfx('lock'); await ctx.tween(0.7, k => { lot.seal(k); lot.edge(0.9 * k); lot.lit(0.35 * Math.sin(k * Math.PI)); }, 'io'); await say('g3');
 
   // 2. its data goes into the basin of Core, where everybody can read it
-  const deep = 0.30; P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); const core = S.basin({ r: P.m(port ? 128 : flat ? 134 : 176) }), pool = P([50, 80], [68, flat ? 71 : 80]), wLot = port ? 0.74 : 0.60; core.position.copy(pool).y -= 3; core.visible = false;
+  const deep = 0.30; P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); const core = S.basin({ r: P.m(port ? 128 : flat ? 134 : 176) }), pool = P([50, 80], [68, flat ? 71 : 80]), wLot = port ? 0.74 : 0.60; core.add(pedestal(pool.y - core.h, core.r * 0.36).translateY(-core.h)); core.position.copy(pool).y -= 3; core.visible = false;
   P.look({ dur: 1.5, pitch: deep }); quiet(ctx.tween(1.2, k => lot.edge(0.9 * (1 - k)))); ctx.move(lot, P([50, 13], [68, 11]), 1.2, { scale: wLot }); const data = S.add(new Sheet(S, { w: P.m(port ? 168 : 190), h: P.m(port ? 80 : 90) })).open(0), hang = P([50, 44], [68, flat ? 41 : 43]);
   data.position.copy(hang); quiet(ctx.wait(0.9).then(() => { ctx.sfx('whoosh', { d: 0.5 }); return ctx.tween(0.9, k => data.open(k), 'out'); })); quiet(ctx.wait(1.2).then(() => { core.visible = true; ctx.sfx('dock'); return ctx.tween(1.1, k => core.position.copy(pool).y -= 3 * (1 - k), 'out'); })); await say('g4');
   data.r = P.m(30); const mouth = S.add(new THREE.Object3D()); mouth.position.copy(pool); mouth.r = P.m(port ? 6 : 10); await S.slide(data, { obj: mouth, radius: port ? 120 : 150 }, { key: 'o2', miss: 'e2' }); S.g.remove(mouth); await pour(ctx, core, data); await say('g5');
@@ -33,9 +35,11 @@ async function play(ctx) {
   await pull(ctx, S, web, code); await say('g8');
 
   // 4. machines make the proofs, each for its batch. Ours goes to Core, and the batch is settled
-  P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); P.look({ dur: 1.5, pitch: deep }); const W = port ? [112, 172, 112] : flat ? [140, 200, 140] : [150, 226, 150], yl = flat ? 25 : 28, where_ = [P([15, 25], [49, yl]), P([50, 26], [68, yl + 1]), P([85, 25], [87, yl])], lilies = W.map((w, i) => { const l = S.add(new Lily(S, { size: P.m(w) / 2.3 })); l.position.copy(where_[i]); l.visible = false; return l; });
+  P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); P.look({ dur: 1.5, pitch: deep }); const W = port ? [112, 172, 112] : flat ? [140, 200, 140] : [150, 226, 150], yl = flat ? 25 : 28, where_ = [P([15, 25], [49, yl]), P([50, 26], [68, yl + 1]), P([85, 25], [87, yl])], lilies = W.map((w, i) => { const l = S.add(new Lily(S, { size: P.m(w) / 2.3, dish: true })); l.position.copy(where_[i]); l.visible = false; return l; });
+  const iron = S.add(rack(lilies.map(l => l.position.clone().setY(l.position.y - 0.40 * l.size)), lilies.map(l => l.size * 0.27), { back: port ? 1.9 : 2.9, out: port ? 0.60 : 1.15 })); iron.position.y = -4.6; quiet(ctx.wait(0.15).then(() => ctx.tween(0.95, k => { iron.position.y = -4.6 * (1 - k); }, 'out')));
   await fold(ctx, S, web, lilies[1]);
-  const pool2 = P([50, 81], [68, flat ? 72 : 84]); core.visible = true; core.position.copy(pool2).y -= 3; quiet(ctx.wait(0.5).then(() => ctx.tween(1.1, k => core.position.copy(pool2).y -= 3 * (1 - k), 'out'))); quiet(S.enter([lilies[0], lilies[2]], { gap: 0.14 })); const night = ballet(ctx, lilies); await say('g9');
+  const pool2 = P([50, 81], [68, flat ? 72 : 84]); pool2.y = Math.max(pool2.y, pool.y); // it stands on the same foot as before
+  core.visible = true; core.position.copy(pool2).y -= 3; quiet(ctx.wait(0.5).then(() => ctx.tween(1.1, k => core.position.copy(pool2).y -= 3 * (1 - k), 'out'))); quiet(S.enter([lilies[0], lilies[2]], { gap: 0.14 })); const night = ballet(ctx, lilies); await say('g9');
   await fetch_(ctx, S, lilies, core, night); const spark = lilies[1].proof; await sink(ctx, core, spark);
   lot.fade(0); lot.visible = true; lot.seal(1).edge(1, '#cdbcff'); const sLot = port ? 0.64 : 0.54, rise = P([50, 52], [68, flat ? 44 : 49]), from = core.position.clone(); ctx.sfx('dock'); core.drop(null, 1.2); lot.scale.setScalar(0.01);
   await ctx.tween(1.1, k => { lot.position.lerpVectors(from, rise, k); lot.scale.setScalar(sLot * (0.2 + 0.8 * Math.min(1, k * 1.4))); }, 'out'); ctx.sfx('lock'); await ctx.tween(0.6, k => { lot.u.uEdge.value.set('#cdbcff').lerp(BLUE, k); lot.edge(1 + 0.8 * k); lot.lit(0.3 * Math.sin(k * Math.PI)); }, 'io'); ctx.sfx('star'); night.close(); await say('g10'); await say('g11', 'nova');

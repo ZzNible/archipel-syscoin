@@ -4,23 +4,24 @@ import { THREE } from '../core/kit.js';
 import { landmark, crew } from './set_pali.js';
 import { Case, stand, Padlock, Crystal, Ray, Door, Address, Gate, Stack, Sheet } from './pali_parts.js';
 import { read, push } from './pali_play.js';
+import { welcome, mossy, table, legs } from './staging.js';
 import { text, where } from './pali_text.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), calm = p => p.catch(() => {}), X = V(1, 0, 0), Z = V(0, 0, 1);
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, tree = ctx.isle.landmark; S.steps = 5; S.calm(); crew(ctx); const add = o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, say = k => ctx.say(k, { who: 'hana' });
+  const S = stage(ctx), port = ctx.portrait, tree = ctx.isle.landmark; S.steps = 5; S.calm(); const { hana } = crew(ctx), corner = S.add(mossy()); corner.position.set(port ? 1.60 : 4.8, 0.02, port ? 3.5 : 3.5); const add = o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, say = k => ctx.say(k, { who: 'hana' });
   // one camera for the whole chapter: the things change, the eye rests. sink / rise: a thing leaves or comes from below
   const P = S.board({ at: [0, 2.9, 1.3], tall: 100, wide: 112 }), shot = { dur: 1.9, pitch: 0.09 }, rise = (o, to, { dur = 0.8, by = 1.4, s = 1 } = {}) => { const p = V(...to.toArray()); o.visible = true; return ctx.tween(dur, k => { o.position.copy(p).y -= by * (1 - k); o.scale.setScalar(s * (0.6 + 0.4 * k)); }, 'out'); }, sink = (o, { dur = 0.45, by = 1.8 } = {}) => { const p = o.position.clone(), s = o.scale.x; return ctx.tween(dur, k => { o.position.copy(p).y -= by * k; o.scale.setScalar(Math.max(0.001, s * (1 - k))); }, 'in').then(() => { o.visible = false; o.scale.setScalar(s); }); };
-  P.look(shot);
+  const late = welcome(ctx, S, hana, P, shot);
 
   // 1. the key lives in the case and signs from there: only a line of light goes out
   const pearl = S.pearl({ r: 0.31 }), home = P([50, 9], [87, 34]), box = add(new Case()), at = P([50, 55.5], [60, 48]), lock = add(new Padlock({ seed: 3 })), key = S.key({ size: 0.62 }), art = new THREE.Group(), foot = add(stand()); art.add(...key.children); key.add(art); lock.visible = key.visible = foot.visible = box.visible = false;
-  const lockAt = at.clone().add(V(0, 0.68, 0.30)), keyAt = at.clone().add(V(0, -1.07, 0.30)), up = new THREE.Quaternion().setFromAxisAngle(Z, Math.PI / 2), q1 = new THREE.Quaternion(), turn = a => key.quaternion.copy(up).multiply(q1.setFromAxisAngle(X, a)); turn(0); foot.position.copy(keyAt).add(V(0, -0.555, 0));
+  { const t = table(2.7, 1.35, at.y - 1.985); t.position.set(0, -1.965, 0.42); box.add(t); } const lockAt = at.clone().add(V(0, 0.68, 0.30)), keyAt = at.clone().add(V(0, -1.07, 0.30)), up = new THREE.Quaternion().setFromAxisAngle(Z, Math.PI / 2), q1 = new THREE.Quaternion(), turn = a => key.quaternion.copy(up).multiply(q1.setFromAxisAngle(X, a)); turn(0); foot.position.copy(keyAt).add(V(0, -0.555, 0));
   pearl.position.copy(home).add(V(3.4, 1.0, 1.4)); const opens = (async () => {
-    await ctx.wait(0.35); ctx.sfx('whoosh', { d: 0.6 }); await rise(box, at, { by: 2.2, dur: 0.9 }); ctx.sfx('open'); lock.position.copy(lockAt); key.position.copy(keyAt);
+    await ctx.wait(Math.max(0.35, late)); ctx.sfx('whoosh', { d: 0.6 }); await rise(box, at, { by: 2.2, dur: 0.9 }); ctx.sfx('open'); lock.position.copy(lockAt); key.position.copy(keyAt);
     await ctx.tween(1.0, k => { box.set(k); const q = Math.min(1, Math.max(0, (k - 0.3) / 0.6)); lock.visible = key.visible = foot.visible = q > 0; lock.scale.setScalar(0.5 + 0.5 * q); lock.position.z = lockAt.z - 0.25 * (1 - q); key.scale.setScalar(0.62 * (0.4 + 0.6 * q)); foot.scale.setScalar(0.4 + 0.6 * q); }, 'io'); key.light('#3f8dff', 1.6); ctx.sfx('ring', { pitch: 3 }); calm(ctx.tween(0.9, k => key.light('#3f8dff', 1.6 - 0.7 * k), 'out')); S.label(key, 'l1', { side: 'r', r: 0.16 }); })();
-  await ctx.wait(0.8); calm(pearl.fly(home, { dur: 1.5, arc: 0.4, ease: 'out' })); await Promise.all([ctx.wait(0.7).then(() => say('k1')), opens]);
+  await ctx.wait(0.8); calm(ctx.wait(Math.max(0, late - 0.4)).then(() => pearl.fly(home, { dur: 1.5, arc: 0.4, ease: 'out' }))); await Promise.all([ctx.wait(0.7).then(() => say('k1')), opens]);
   { // the key never crosses the edge of the case: past it, the hand goes on alone
     const inv = new THREE.Quaternion(), d = V(0, 0, 0); let out = false, told = -9; const hold = ctx.on(() => { d.copy(key.position); const x = Math.min(at.x + 1.18, Math.max(at.x - 1.18, d.x)), y = Math.min(at.y + 1.1, Math.max(at.y - 1.2, d.y)); d.set(x - d.x, y - d.y, 0); const far = d.length(); art.position.copy(d).applyQuaternion(inv.copy(key.quaternion).invert()).divideScalar(key.scale.x); if (far > 0.35 && !out) { out = true; if (ctx.time - told > 4) { told = ctx.time; ctx.sfx('drop'); ctx.toast('e1'); } } else if (far < 0.1) out = false; });
     await S.slide(key, lock.hole, { key: 'o1' }); hold(); art.position.set(0, 0, 0); }
@@ -37,7 +38,7 @@ async function play(ctx) {
   await read(ctx, gem, beam, old, true); const told2 = ctx.wait(0.5).then(() => say('k5')); ctx.sfx('open'); await ctx.tween(1.5, k => old.open(k), 'io'); await told2;
 
   // 3. the same address, and a new padlock after each payment
-  const door = add(new Door()), addr = add(new Address('0x7A3F…C41D')), mid = P([50, 43.5], [66, 50]), locked = mid.clone().add(V(0, -0.62, 0.42)), plateAt = mid.clone().add(V(0, 1.14, 0.12)), purse = P([50, 89], [90, 74]); door.visible = addr.visible = false; beam.k(0); calm(ctx.tween(0.4, k => { gem.light(0.8 * (1 - k)); gem.dream(1 - k); old.read(1, 1 - k); old.open(1 - k); }, 'io').then(() => { sink(gem).catch(() => {}); return sink(old); }));
+  const door = add(new Door()), addr = add(new Address('0x7A3F…C41D')), mid = P([50, 43.5], [66, 50]), locked = mid.clone().add(V(0, -0.62, 0.42)), plateAt = mid.clone().add(V(0, 1.14, 0.12)), purse = P([50, 89], [90, 74]); door.visible = addr.visible = false; { const l = legs(door.w, mid.y - door.h / 2); l.position.y = -door.h / 2; door.add(l); } beam.k(0); calm(ctx.tween(0.4, k => { gem.light(0.8 * (1 - k)); gem.dream(1 - k); old.read(1, 1 - k); old.open(1 - k); }, 'io').then(() => { sink(gem).catch(() => {}); return sink(old); }));
   calm(rise(door, mid, { dur: 0.95, by: 2.4 })); calm(ctx.wait(0.25).then(() => { ctx.sfx('whoosh', { d: 0.5 }); const m = newAt.clone().lerp(locked, 0.5).add(V(0, 0.25, 0.7)), c = new THREE.QuadraticBezierCurve3(newAt.clone(), m, locked); return ctx.tween(0.95, k => c.getPoint(k, fresh.position), 'io'); }).then(() => { fresh.visible = old.visible = false; lk.position.copy(locked); lk.visible = true; ctx.sfx('lock'); return ctx.tween(0.6, k => { lk.show(k); lk.warm(Math.sin(k * Math.PI)); }, 'out'); }));
   const seeds = [5, 12, 31, 44], lk = add(new Padlock({ kind: 'print', seed: seeds[0] })); lk.visible = false; pearl.position.copy(P([-30, 95], [120, 90])); pearl.visible = true; pearl.sign(1);
   const talk = say('k6'); await ctx.wait(0.5); calm(rise(addr, plateAt, { dur: 0.7, by: 0.8 }).then(() => { ctx.sfx('charge', { d: 0.5 }); return ctx.tween(0.8, k => addr.ink.go(k), 'io'); }).then(() => { S.label(addr, 'l5', { side: 'b', r: 0.32 }); })); await ctx.wait(0.5); calm(pearl.fly(purse, { dur: 1.1, arc: 0.3, ease: 'out' })); await talk;

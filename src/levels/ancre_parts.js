@@ -1,7 +1,7 @@
 // What only this island needs: an iron anchor on its chain, still water in a rim of granite, the clip of enamel and steel that marks the landmark, and the light a Sentry throws on what it looks at.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { THREE, G, Builder, xf, matFlat } from '../core/kit.js';
-import { patch } from '../core/env.js';
+import { uniforms, patch } from '../core/env.js';
 import { current } from '../core/quality.js';
 import { MINT, once, C, V, Thread, rnd } from '../core/stage_base.js';
 import { anchorBody, stock, linkGeo, oldIron, pool } from './set_ancre.js';
@@ -26,16 +26,18 @@ export class Anchor extends THREE.Group {
 const FORGE = 'float a_ = texture2D(tNoise, vOP.xy*0.9 + vOP.z*0.7).r, b_ = texture2D(tNoise, vOP.yz*1.1 + vOP.x*0.8 + 0.3).r, h_ = clamp((a_*0.6 + b_*0.4 - 0.28)*2.2, 0.0, 1.0); sysN = normalize(sysN + (vec3(a_, b_, texture2D(tNoise, vOP.zx*1.3 + 0.7).r) - 0.5)*0.30); diffuseColor.rgb *= mix(0.46, 1.16, h_); roughnessFactor = mix(0.60, 0.30, h_); metalnessFactor = mix(0.55, 0.92, h_);';
 const steel = () => once('an-steel', () => patch(new THREE.MeshStandardMaterial({ color: '#9ba0a6', metalness: 0.9, roughness: 0.38 }), { rim: 0.10, key: 'an-steel', surf: FORGE }));
 
-/** the chain between our block and the anchor. a() and b() give its two ends ; sag = how loose it is. A thread of blue light runs in the middle of its links */
+/** the chain between our block and the anchor. a() and b() give its two ends ; sag = how loose it is. Only iron: a light runs through it when something is said (pulse) */
 export class Line extends Thread {
   constructor(a, b, width = 0.05) {
     super([[0, 0, 0], [0.5, 0, 0], [1, 0, 0]], { color: '#3f8dff', width: width * 0.62 }); this.a = a; this.b = b; this.sag = 0; this.h = width * 1.75; const n = this.max = 64, L = this.links = new THREE.InstancedMesh(linkGeo(0.1, 0.043, 0.0165), steel(), n); L.castShadow = true; L.frustumCulled = false; L.raycast = () => {}; L.renderOrder = 1; for (let i = 0; i < n; i++) L.setColorAt(i, C('#ffffff')); this.add(L); this.o = new THREE.Object3D(); this.tone = C('#3f8dff');
   }
   color(c) { this.tone?.set(c); return super.color(c); }
+  k(v) { this.on = v; this.visible = v > 0.004; return this; }
   tick() {
+    this.u.uK.value = this.u.uPulse.value >= 0 ? 0.55 * Math.sin(Math.PI * Math.min(1, this.u.uPulse.value)) : 0;
     const p = this.a(), q = this.b(), m = p.clone().lerp(q, 0.5), d = Math.abs(q.x - p.x); m.y -= this.sag * d; this.set([p, m, q]); const L = this.links, o = this.o, u = this.u, len = u.uLen.value, s = this.h / 0.1, n = Math.min(this.max, Math.max(1, Math.round(len / (this.h * 1.55)))), P = this._q || this.pts, Y = this._y ||= new THREE.Vector3(0, 1, 0), t = new THREE.Vector3(), r = this._r ||= new THREE.Quaternion(), c = this._c2 ||= C('#ffffff'), W = this._w ||= C('#ffffff');
     // the links follow the same way as the light: from the anchor back to the block, so that they never slide on their ring
-    const at = (k, v) => { const x = clamp(k) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)); return v.lerpVectors(P[i], P[i + 1], x - i); }; L.count = n; for (let i = 0; i < n; i++) { const k = 1 - (i + 0.5) / n, tail = u.uTail.value > 0 ? clamp(k / u.uTail.value * 1.5) : 1, z = s * tail; at(k, o.position); at(k + 0.4 / n, t); t.sub(at(k - 0.4 / n, new THREE.Vector3())).normalize(); if (!(t.lengthSq() > 0.5)) t.copy(Y); o.quaternion.setFromUnitVectors(Y, t).multiply(r.setFromAxisAngle(Y, (i % 2) * Math.PI / 2 + 0.35)); o.scale.set(z, z * clamp(len / n / (this.h * 1.55), 0.7, 1.4), z); if (z < 0.02) o.scale.setScalar(0.0001); o.updateMatrix(); L.setMatrixAt(i, o.matrix); const g = u.uPulse.value >= 0 ? Math.exp(-(((k - u.uPulse.value) * 7) ** 2)) : 0; L.setColorAt(i, c.copy(W).lerp(this.tone, g * 0.8).multiplyScalar(1 + g * 1.6)); } L.instanceMatrix.needsUpdate = L.instanceColor.needsUpdate = true;
+    const at = (k, v) => { const x = clamp(k) * (P.length - 1), i = Math.min(P.length - 2, Math.floor(x)); return v.lerpVectors(P[i], P[i + 1], x - i); }; L.count = n; for (let i = 0; i < n; i++) { const k = 1 - (i + 0.5) / n, tail = u.uTail.value > 0 ? clamp(k / u.uTail.value * 1.5) : 1, z = s * tail * clamp((this.on ?? 1) * 2.5); at(k, o.position); at(k + 0.4 / n, t); t.sub(at(k - 0.4 / n, new THREE.Vector3())).normalize(); if (!(t.lengthSq() > 0.5)) t.copy(Y); o.quaternion.setFromUnitVectors(Y, t).multiply(r.setFromAxisAngle(Y, (i % 2) * Math.PI / 2 + 0.35)); o.scale.set(z, z * clamp(len / n / (this.h * 1.55), 0.7, 1.4), z); if (z < 0.02) o.scale.setScalar(0.0001); o.updateMatrix(); L.setMatrixAt(i, o.matrix); const g = u.uPulse.value >= 0 ? Math.exp(-(((k - u.uPulse.value) * 7) ** 2)) : 0; L.setColorAt(i, c.copy(W).lerp(this.tone, g * 0.8).multiplyScalar(1 + g * 1.6)); } L.instanceMatrix.needsUpdate = L.instanceColor.needsUpdate = true;
   }
   dispose() { this.links.dispose(); super.dispose(); }
 }
@@ -71,9 +73,10 @@ export class Clip extends THREE.Group {
 // ---------- the light of a lantern on what it looks at: a soft fan that widens and fades ----------
 export class Gleam extends THREE.Mesh {
   constructor(color = '#fff3d2') {
-    const u = { uP: { value: new THREE.Vector3() }, uQ: { value: new THREE.Vector3(1, 0, 0) }, uW: { value: new THREE.Vector2(0.1, 0.5) }, uCol: { value: C(color) }, uK: { value: 0 } };
+    const u = { uTime: uniforms.uTime, tNoise: uniforms.tNoise, uP: { value: new THREE.Vector3() }, uQ: { value: new THREE.Vector3(1, 0, 0) }, uW: { value: new THREE.Vector2(0.1, 0.5) }, uCol: { value: C(color) }, uK: { value: 0 } };
     super(once('an-fan', () => new THREE.PlaneGeometry(1, 1, 1, 1)), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, vertexShader: 'uniform vec3 uP, uQ; uniform vec2 uW; varying vec2 vU; varying float vW; void main(){ vec3 d = uQ - uP, s = normalize(vec3(-d.y, d.x, 0.0)); vU = uv; vW = mix(uW.x, uW.y, uv.x); gl_Position = projectionMatrix*modelViewMatrix*vec4(uP + d*uv.x + s*(uv.y*2.0 - 1.0)*vW, 1.0); vU.y = (uv.y*2.0 - 1.0)*vW; }',
-      fragmentShader: 'uniform vec3 uCol; uniform float uK; varying vec2 vU; varying float vW; void main(){ float y = abs(vU.y/vW), a = smoothstep(1.0, 0.62, y)*(0.55 + 0.45*pow(1.0 - vU.x, 0.8))*smoothstep(0.0, 0.06, vU.x)*uK; if (a < 0.004) discard; gl_FragColor = vec4(uCol*(1.05 + 0.35*(1.0 - y)), a*0.86); }' }));
+      fragmentShader: `uniform vec3 uCol; uniform float uK, uTime; uniform sampler2D tNoise; varying vec2 vU; varying float vW; void main(){ // light in the damp air of a harbour: bright at the glass, thin where it lands, no edge anywhere, slow breaths of mist in it
+        float y = abs(vU.y/vW), m = texture2D(tNoise, vec2(vU.x*0.55 - uTime*0.020, vU.y*0.45 + uTime*0.012)).r, core = exp(-y*y*1.5)*smoothstep(1.0, 0.55, y), a = core*mix(1.0, 0.68, smoothstep(0.0, 0.85, vU.x))*smoothstep(0.0, 0.10, vU.x)*smoothstep(1.02, 0.86, vU.x)*(0.84 + 0.48*m)*uK; if (a < 0.004) discard; gl_FragColor = vec4(uCol*(1.10 + 0.35*core), min(a*1.05, 0.92)); }` }));
     this.u = u; this.frustumCulled = false; this.renderOrder = 1; this.raycast = () => {}; this.k(0);
   }
   aim(p, q, w0, w1) { this.u.uP.value.copy(p); this.u.uQ.value.copy(q); this.u.uW.value.set(w0, w1); return this; } color(c) { this.u.uCol.value.set(c); return this; }
