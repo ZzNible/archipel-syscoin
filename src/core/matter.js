@@ -40,16 +40,18 @@ const SLOPE = `varying vec2 vUv; uniform highp sampler2DArray tA; uniform float 
 
 const brush = (frag, uniforms = {}) => new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: VERT, fragmentShader: frag });
 const kit = () => { const u = { tA: { value: null }, uL: { value: 0 }, uPx: { value: 1 }, uK: { value: 1 }, uR: { value: new THREE.Vector2() } }; return { u, paint: KEYS.map(k => brush(PAINT(LAYERS[k]))), slope: brush(SLOPE, u), leaf: leafBrush() }; };
-let size = 0, ready = null;
+let size = 0, lean = 0, ready = null; const slant = n => n >= 512 ? 6 : n >= 384 ? 3 : 1; // how many readings on a surface seen at a slant
 /** asks the driver to compile the brushes while the rest of the game loads; await it, then bakeMatter() only has to paint */
 export async function prepareMatter(renderer) {
   if (ready || size || current().blind) return; const K = kit(), sc = new THREE.Scene(), geo = new THREE.PlaneGeometry(2, 2), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), rt = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }); for (const m of [...K.paint, K.slope, K.leaf]) { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; sc.add(o); }
   const old = renderer.getRenderTarget(); renderer.setRenderTarget(rt); const wait = renderer.compileAsync(sc, cam); renderer.setRenderTarget(old); try { await Promise.race([wait, new Promise(ok => setTimeout(ok, 9000))]); } catch { /* the painting compiles what is missing */ } ready = K; geo.dispose(); rt.dispose();
 }
-/** paints everything for the quality in use; does nothing when it is already there. again: the graphics card has lost it */
+/** the only thing a lighter level changes in pictures that are already there: fewer readings on what is seen at a slant */
+function ease(r, k) { const e = r.extensions.get('EXT_texture_filter_anisotropic'), g = r.getContext(); lean = k; if (e) for (const u of [matter.uMA, matter.uMB]) { const t = r.properties.get(u.value).__webglTexture; if (t) { r.state.bindTexture(g.TEXTURE_2D_ARRAY, t); g.texParameterf(g.TEXTURE_2D_ARRAY, e.TEXTURE_MAX_ANISOTROPY_EXT, k); } } }
+/** paints everything for the quality in use; does nothing when it is already there, as fine or finer: a level that falls in the middle of a lesson paints nothing. again: the graphics card has lost it */
 export function bakeMatter(renderer, again = false) {
-  const n = current().matter || 512; if (size === n && !again || current().blind) return; size = n; const K = ready || kit(); ready = null;
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear, sh = renderer.shadowMap.autoUpdate, make = () => { const t = new THREE.WebGLArrayRenderTarget(n, n, KEYS.length, { depthBuffer: false }); Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: n >= 512 ? 6 : n >= 384 ? 3 : 1, generateMipmaps: false }); return t; }, A = make(), B = make();
+  const n = current().matter || 512; if (current().blind) return; if (size >= n && !again) { if (lean !== slant(n)) ease(renderer, slant(n)); return; } size = n; lean = slant(n); const K = ready || kit(); ready = null;
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo = new THREE.PlaneGeometry(2, 2), old = renderer.getRenderTarget(), auto = renderer.autoClear, sh = renderer.shadowMap.autoUpdate, make = () => { const t = new THREE.WebGLArrayRenderTarget(n, n, KEYS.length, { depthBuffer: false }); Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: slant(n), generateMipmaps: false }); return t; }, A = make(), B = make();
   renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; const o = new THREE.Mesh(geo), stroke = (rt, i) => { rt.texture.generateMipmaps = i === KEYS.length - 1; renderer.setRenderTarget(rt, i); renderer.render(o, cam); }, u = K.u; o.frustumCulled = false;
   K.paint.forEach((m, i) => { o.material = m; stroke(A, i); m.dispose(); });
   u.tA.value = A.texture; u.uPx.value = 1 / n; o.material = K.slope; KEYS.forEach((k, i) => { const l = LAYERS[k]; u.uL.value = i; u.uK.value = l.relief / l.tile * n; u.uR.value.set(...l.rough); stroke(B, i); }); K.slope.dispose();

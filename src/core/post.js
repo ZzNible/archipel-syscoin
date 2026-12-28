@@ -99,7 +99,7 @@ export class Post {
   pulse(k = 1, point = null) { Object.assign(this.pu, { t: 0, k: clamp(k, 0, 1.5), p: point ? point.clone() : null }); }
   depthOf(p) { return Math.max(0.5, -this._v.copy(p).applyMatrix4(this.camera.matrixWorldInverse).z); }
   // ---------- machinery ----------
-  resize(w, h, pr) { this.w = Math.max(4, Math.round(w * pr)); this.h = Math.max(4, Math.round(h * pr)); this.free(); }
+  resize(w, h, pr) { w = Math.max(4, Math.round(w * pr)); h = Math.max(4, Math.round(h * pr)); if (w === this.w && h === this.h) return; /* phones say it several times */ this.w = w; this.h = h; this.free(); }
   /** the shaders of the previous size are kept until the new ones have drawn once: they share the same programs, so nothing is compiled again */
   free() { for (const t of this.all || []) { t.depthTexture?.dispose(); t.dispose(); } (this.old ||= []).push(...(this.mats || [])); this.all = this.mats = null; }
   sweep() { if (this.old?.length) { for (const m of this.old) m.dispose(); this.old.length = 0; } }

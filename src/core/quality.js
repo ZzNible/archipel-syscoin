@@ -17,3 +17,7 @@ export const Q = {
 const blind = new Map(), small = q => { let b = blind.get(q); if (!b) blind.set(q, b = { ...q, blind: true, cloudTex: 16 }); return b; };
 /** the level in use right now: the lens, the water, the sky and the light all follow it by themselves */
 export const current = () => { const g = globalThis.__game, q = Q[g?.quality] || Q.high; return g?.blind ? small(q) : q; };
+/** a shader whose text depends on the level: frag() writes it for the level in use, now and each time the level changes while the material lives */
+const live = new Set();
+export function follow(m, frag) { const r = new WeakRef(m); live.add(r); m.addEventListener('dispose', () => live.delete(r)); m.userData.follow = () => { const f = frag(); if (m.fragmentShader !== f) { m.fragmentShader = f; m.needsUpdate = true; } }; return m; }
+export function rewrite() { for (const r of live) { const m = r.deref(); if (m) m.userData.follow(); else live.delete(r); } }

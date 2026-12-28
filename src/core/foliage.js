@@ -41,7 +41,7 @@ let size = 0;
 export const leafBrush = () => new THREE.ShaderMaterial({ uniforms: { uCut: { value: 0 }, uPx: { value: 0.01 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: PAINT });
 /** called by bakeMatter() */
 export function bakeLeaves(renderer, again = false, m = leafBrush()) {
-  const n = current().leaf || 256; if (size === n && !again) return m.dispose(); size = n; const t = new THREE.WebGLArrayRenderTarget(n, n, CUTS.length, { depthBuffer: false }), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), old = renderer.getRenderTarget(); o.frustumCulled = false;
+  const n = current().leaf || 256; if (size >= n && !again) return m.dispose(); size = n; const t = new THREE.WebGLArrayRenderTarget(n, n, CUTS.length, { depthBuffer: false }), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), old = renderer.getRenderTarget(); o.frustumCulled = false;
   Object.assign(t.texture, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: n > 200 ? 4 : 1, generateMipmaps: false }); m.uniforms.uPx.value = 2 / n; CUTS.forEach((k, i) => { m.uniforms.uCut.value = i; t.texture.generateMipmaps = i === CUTS.length - 1; renderer.setRenderTarget(t, i); renderer.render(o, cam); });
   renderer.setRenderTarget(old); m.dispose(); o.geometry.dispose(); leaves.uLeaf.rt?.dispose(); leaves.uLeaf.rt = t; leaves.uLeaf.value = t.texture;
 }

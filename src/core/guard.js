@@ -1,7 +1,8 @@
 // What may happen to a page while somebody plays: the graphics card takes its context back, the tab is left, another tab of the game saves, shaders are missing. Nothing here belongs to the game itself.
 import { bake } from './render_bake.js';
 import { bakeMatter } from './matter.js';
-import { current } from './quality.js';
+import { current, rewrite } from './quality.js';
+import { followNow } from './surface.js';
 import { KEY } from './save.js';
 import { THREE } from './kit.js';
 import { Block, Lock } from './stage.js';
@@ -14,10 +15,19 @@ export const WORDS = {
 
 /** a piece of glass or a lock that fades is drawn by a second copy of its shader: these are never seen, they only keep both copies ready */
 let spare = null; const pair = () => { const g = spare = new THREE.Group(), b = new Block(), l = new Lock(); g.add(new Block(), b.fade(0.5), l.set(1).clip(1).fade(0.5)); return g; };
-/** prepares the shaders of everything in the scene, for the picture they will really be drawn into: the lens works on a picture of its own, which needs other shaders than the screen */
-export function warm(app) {
-  const r = app.renderer, P = app.post, q = current(); if (app.noRender || app.lost || r.getContext().isContextLost()) return;
-  const old = r.getRenderTarget(), lens = P.on && q.post; if (lens && (!P.all || P.q !== q)) P.build(q); app.lamps?.level(); if (lens) r.setRenderTarget(P.rt); try { r.compile(app.scene, app.camera); r.compile(spare || pair(), app.camera, app.scene); } finally { r.setRenderTarget(old); }
+/** ask(renderer) with the picture where things will really be drawn: the lens works on a picture of its own, which needs other shaders than the screen */
+const aimed = (app, ask) => { const r = app.renderer, P = app.post, q = current(), old = r.getRenderTarget(), lens = P.on && q.post; if (lens && !P.all) P.build(q); app.lamps?.level(); if (lens) r.setRenderTarget(P.rt); try { return ask(r); } finally { r.setRenderTarget(old); } };
+/** prepares the shaders of everything in the scene */
+export function warm(app) { if (app.noRender || app.lost || app.renderer.getContext().isContextLost()) return; if (app.post.q !== current()) app.post.free(); aimed(app, r => { r.compile(app.scene, app.camera); r.compile(spare || pair(), app.camera, app.scene); }); }
+/** when the graphics card has done all that was asked so far, without stopping the page */
+const drained = g => new Promise(ok => { const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0), look = () => { if (s && !g.isContextLost() && g.clientWaitSync(s, 0, 0) === g.TIMEOUT_EXPIRED) return setTimeout(look, 15); g.deleteSync(s); ok(); }; g.flush(); setTimeout(look, 15); });
+/**
+ * Another level of quality, maybe in the middle of a lesson: nearly every shader changes. The next picture is worked out for the new level but not drawn: the shaders of what it shows are asked for all at once, so that the device makes several at a time while the page still answers;
+ * the last picture stays until they are there (never more than some seconds), then the game goes on where it was. done(): what changes the size of the picture, which would wipe it out
+ */
+let turn = 0; export function change(app, done) {
+  const me = ++turn, r = app.renderer, end = () => { if (me !== turn) return; app.waiting = false; if (app.clock) app.clock = performance.now(); done(); }; app.unready = null; followNow(); rewrite(); if (!app.clock || app.noRender || app.lost || r.getContext().isContextLost()) return end();
+  app.unready = () => { app.unready = null; app.waiting = true; let ask; try { ask = aimed(app, () => r.compileAsync({ traverse: f => app.scene.traverseVisible(f), traverseVisible() { /* its lights are those of the scene */ } }, app.camera, app.scene)); } catch (e) { console.error(e); return end(); } Promise.race([Promise.all([ask, drained(r.getContext())]), new Promise(ok => setTimeout(ok, 6000))]).then(end, end); };
 }
 
 /** a challenge is being played, or counts down */
@@ -30,6 +40,7 @@ export function guard(app, store) {
   dom.addEventListener('webglcontextlost', () => { app.lost = true; app.save(); cover(); });
   dom.addEventListener('webglcontextrestored', () => setTimeout(() => {
     if (r.getContext().isContextLost()) return; // gone again
+    turn++; app.waiting = false; app.unready = null; // a change of level that was still waiting: everything is made again below
     const P = app.post; P.all = P.mats = P.old = app.sea.ripples = null; /* what they held on the card is already gone */
     try { bake(r, true); bakeMatter(r, true); app.env._farAge = 99; app.resize(); app.lost = false; warm(app); } catch (e) { console.error(e); }
     app.lost = false; app.clock = performance.now(); app._ad = null; veil?.remove(); veil = null; if (playing(app)) app.ui.pause();
