@@ -1,0 +1,35 @@
+// Long work in small pieces. What takes long is written as a generator (function*) that says `yield` wherever it can be left for a moment.
+// The pieces are played one after the other and the page answers in between: a finger on a button never waits for the world to be finished.
+//   const W = new Works(); W.add('isle:forge', function* () { ... yield; ... return value; }, 30); await W.need('isle:forge');
+
+/** plays a work to its end, at once */
+export const drain = g => { if (!g || typeof g.next !== 'function') return g; for (;;) { const r = g.next(); if (r.done) return r.value; } };
+/** the page may answer, draw and move here */
+const breath = (() => { const c = typeof MessageChannel === 'function' && new MessageChannel(), L = []; if (c) c.port1.onmessage = () => L.shift()?.(); let n = 0; return () => globalThis.scheduler?.yield && ++n % 8 ? scheduler.yield() : c && n % 8 ? new Promise(ok => { L.push(ok); c.port2.postMessage(0); }) : new Promise(ok => setTimeout(ok, 0)); })();
+
+export class Works {
+  /** now: everything at once, for the robots that test the game. slice: how long the page may wait, in milliseconds */
+  constructor({ now = false, slice = 12 } = {}) { this.now = now; this.slice = slice; this.list = []; this.all = new Map(); this.going = false; this.held = 0; this.log = []; this.tell = null; }
+  /** a new work, after those that are waiting. make: a generator function, or a plain function. weight: how long it takes compared with the others, for the thread of the first screen. Resolves with what it returns; a work that fails says so in the console and gives null: the game goes on without it */
+  add(id, make, weight = 1) { if (this.all.has(id)) return this.all.get(id).done; const w = { id, make, weight, g: null, over: false, ms: 0, top: 0, n: 0 }; w.done = new Promise(ok => { w.ok = ok; }); this.all.set(id, w); this.list.push(w); this.go(); return w.done; }
+  /** these works come next, in this order */
+  first(...ids) { const L = ids.map(i => this.all.get(i)).filter(w => w && !w.over); this.list = [...L, ...this.list.filter(w => !L.includes(w))]; return this; }
+  /** waits for some works, which become the next ones */
+  need(...ids) { this.first(...ids); this.go(); return Promise.all(ids.map(i => this.all.get(i)?.done)); }
+  has(...ids) { return ids.every(i => this.all.get(i)?.over); }
+  get idle() { return !this.list.length; }
+  /** 0..1: how much of these works is done (all of them when none is named) */
+  share(...ids) { let a = 0, b = 0; for (const w of ids.length ? ids.map(i => this.all.get(i)).filter(Boolean) : this.all.values()) { b += w.weight; a += w.over ? w.weight : Math.min(0.9, w.n / 40) * w.weight; } return b ? a / b : 1; }
+  /** somebody plays: nothing more is made until free() */
+  hold() { this.held++; } free() { this.held = Math.max(0, this.held - 1); this.go(); }
+  /** one piece of the first work. Returns false when there is nothing left */
+  piece() {
+    const w = this.list[0]; if (!w) return false; const t0 = performance.now(); let r; try { w.g ??= w.make(); r = w.g && typeof w.g.next === 'function' ? w.g.next() : { done: true, value: w.g }; } catch (e) { console.error(w.id, e); if (typeof window !== 'undefined') window.__lastError ??= String(e?.stack || e); r = { done: true, value: null }; }
+    const ms = performance.now() - t0; w.ms += ms; w.n++; if (ms > w.top) w.top = ms; if (r.done) { w.over = true; this.list.splice(this.list.indexOf(w), 1); this.log.push([w.id, Math.round(w.ms), Math.round(w.top), w.n]); w.ok(r.value); this.tell?.(w); } return true;
+  }
+  async go() {
+    if (this.going) return; this.going = true; await null; /* those who have just added a work may still change the order */
+    while (this.list.length && !this.held) { const end = performance.now() + this.slice; while (!this.held && this.piece() && performance.now() < end); if (!this.now) await breath(); else await null; }
+    this.going = false;
+  }
+}
