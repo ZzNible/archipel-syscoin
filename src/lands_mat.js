@@ -62,7 +62,7 @@ export function iceMat(detail = 1) {
       vec3 through = vec3(0.060, 0.275, 0.50)*uKeyCol; totalEmissiveRadiance += through*(0.030 + 0.16*pow(max(dot(sysV, uKeyDir), 0.0), 3.0) + cave*(0.045 + 0.150*smoothstep(1.0, 8.5, P.y)*(0.45 + 1.1*a.r)))*(0.35 + 0.65*air)*min(sh, 1.0);
       vec3 rr = reflect(sysV, nn); rr.y = abs(rr.y) + 0.03; totalEmissiveRadiance += skyBase(normalize(rr))*fr*(0.55 - 0.40*cave);
       // snow lies on what looks up, and hangs over the edges
-      float sn = smoothstep(0.46, 0.70, sysN.y + (b.g - 0.5)*0.26 + (a.g - 0.5)*0.22 + clamp(1.0 - vM.x + vM.y*0.6, 0.0, 1.0)*0.75 + 0.16*smoothstep(3.0, 9.0, P.y)*(1.0 - cave) - clear*0.9 - cave*0.15)*smoothstep(0.20, 0.85, P.y + (a.g - 0.5)*0.9 + (b.r - 0.5)*0.35);
+      float sn = smoothstep(0.46, 0.70, sysN.y + (b.g - 0.5)*0.40 + (a.g - 0.5)*0.55 + clamp(1.0 - vM.x + vM.y*0.6, 0.0, 1.0)*0.42 + 0.16*smoothstep(3.0, 9.0, P.y)*(1.0 - cave) - clear*0.9 - cave*0.15)*smoothstep(0.20, 0.85, P.y + (a.g - 0.5)*0.9 + (b.r - 0.5)*0.35);
       vec3 sc = vec3(0.74, 0.785, 0.85)*(0.88 + 0.20*tri(P*vec3(0.16, 0.5, 0.34), w).g); c = mix(c, sc, sn); totalEmissiveRadiance *= 1.0 - 0.9*sn; roughnessFactor = mix(0.34 - 0.16*clear, 0.98, sn);
       ${detail ? 'if (near > 0.3 && sn > 0.5) { vec3 g = floor(P*26.0); float s = fract(sin(dot(g, vec3(12.99, 78.23, 37.72)))*43758.5); totalEmissiveRadiance += uKeyCol*step(0.9965, s)*smoothstep(0.6, 1.0, fract(s*91.7 + dot(sysV, vec3(7.0, 5.0, 9.0))))*0.30*near; }' : ''}
       // the foot stands on dark stones
