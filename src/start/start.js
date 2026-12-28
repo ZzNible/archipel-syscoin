@@ -80,7 +80,7 @@ function patience() { const t = W[slow && !alive ? 'slow' : tip], h = `<p>${t}</
 // ---------- doors ----------
 const hooks = []; let bye = null, painted = false, tries = 0;
 function open(id) {
-  if (S.door || bye || kind) return; S.door = id; const T = G.tale;
+  if (S.door || bye || kind) return; S.door = id; S.chosen = performance.now(); const T = G.tale;
   if (id === 'voyage') recite(['dome', 'book', 'pearl'].map((n, i) => [{ fr: T.fr[i], en: T.en[i] }, n, i])); else if (id === 'express' && !act) recite([[G.a1, 'pearl', 2]]); else { mode = 'place'; draw(); one('.lk').classList.add('in'); heard(); } hooks.forEach(f => f(id));
 }
 /** the first picture of a door is asked for as soon as a finger comes near it, and the one of the first door once the code of the game has arrived: the network has nothing else to do */

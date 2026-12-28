@@ -22,8 +22,9 @@ export const Voice = {
   /** the text that leaves, the same everywhere. What it says of the game and of the screen could not point to anybody */
   letter(word = this.mine().word) {
     const A = this.app, T = VOICE[A.lang], V = this.mine(), [w, h] = this._win || [innerWidth, innerHeight], v = document.querySelector('meta[name=version]')?.content, x = A.progress.v2?.express, n = A.order.filter(k => A.progress.stars[k]).length, one = A.lang === 'fr' ? n < 2 : n === 1, said = (k, s) => s && `${T[k].replace(' ?', '\u00a0?')} ${s}`;
+    const S = A.first, seen = performance.getEntriesByName?.('first-contentful-paint')[0]?.startTime, sec = ms => (Math.max(100, ms) / 1000).toLocaleString(A.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), start = S?.took > 0 && seen > 0 && fill(T.start, { a: sec(seen), b: sec(S.took) });
     const told = [said('mark', V.mark && `${up(T.marks[V.mark - 1])}, ${fill(T.rate, { n: V.mark })}`), said('got', V.got && up(T.gots[V.got])), said('stuck', up(Object.keys(T.stucks).filter(k => V.stuck.includes(k)).map(k => T.stucks[k]).join(', '))), said('word', word.trim().replace(/\s*\n\s*/g, '\n'))].filter(Boolean);
-    return [T.head, ...told, '', v ? fill(T.version, { v }) : T.noVersion, fill(T.device, { d: A.touch ? Math.min(w, h) < 600 ? T.phone : T.tablet : T.computer, w, h, q: this.L['q_' + A.quality]?.toLowerCase() }), `${fill(one ? T.isle : T.isles, { n, t: A.order.length })}, ${x?.n > 0 || x?.best > 0 ? T.express : T.noExpress}`].join('\n');
+    return [T.head, ...told, '', v ? fill(T.version, { v }) : T.noVersion, fill(T.device, { d: A.touch ? Math.min(w, h) < 600 ? T.phone : T.tablet : T.computer, w, h, q: this.L['q_' + A.quality]?.toLowerCase() }), `${fill(one ? T.isle : T.isles, { n, t: A.order.length })}, ${x?.n > 0 || x?.best > 0 ? T.express : T.noExpress}`, ...(start ? [start] : [])].join('\n');
   },
   /** from: 'title', 'pause', 'card' or 'express', where the card underneath waits for an answer: the only way out is back to it */
   voice(back = null, from = 'title') {
