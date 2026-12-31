@@ -4,7 +4,7 @@ import { uniforms, patch } from './env.js';
 
 // a = the light that comes out of the glass, b = its deep tone, c = the light on its edges
 export const GLASS = {
-  sys: ['#1c82fa', '#063a9e', '#a9d6ff'], nevm: ['#8f6bfa', '#3c1a9e', '#ddd0ff'], zk: ['#8f6bfa', '#3c1a9e', '#ddd0ff'], btc: ['#ff8f2a', '#a84a04', '#ffdcab'],
+  sys: ['#1c82fa', '#063a9e', '#a9d6ff'], nevm: ['#8f6bfa', '#3c1a9e', '#ddd0ff'], zk: ['#e35bb0', '#5a1147', '#ffd9f0'], btc: ['#ff8f2a', '#a84a04', '#ffdcab'],
   bad: ['#e0283f', '#5c0618', '#ff9d97'], old: ['#aeb9c8', '#6f7c91', '#eef2f8'], clear: ['#dcebff', '#8fb4e8', '#7ba7ea'],
 };
 export const MINT = '#2fd9a8', GOLD = '#ffb72e';

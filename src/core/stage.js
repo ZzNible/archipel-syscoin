@@ -19,6 +19,7 @@ import { Links, Lock, steel, silver, jade, eyesGeo } from './stage_metal.js';
 import { Print, Lanterns, Key, Hammer } from './stage_pieces.js';
 import { Basin } from './stage_basin.js';
 import { PLAY } from './stage_play.js';
+import { Model } from './stage_model.js';
 export { GLASS, MINT, GOLD, Thread, Links, Lock, steel, silver, jade, brickGeo, Print, Lanterns, Key, Hammer, Basin };
 const Y = new THREE.Vector3(0, 1, 0);
 const TIERS = [[-0.25, 0.21], [0.03, 0.24], [0.28, 0.17], [-0.2, -0.07], [0.09, -0.05], [0.27, -0.10], [-0.25, -0.25], [0.02, -0.25], [0.21, -0.27], [-0.08, 0.07]]; // where payments rest on the floor of a block; the second place is ours
@@ -85,7 +86,7 @@ export class Pearl extends THREE.Group {
 export class Chain extends THREE.Group {
   constructor(S, { at = [0, 1.5, 0], axis = 'auto', kind = 'sys', size = 1.5, gap = 0.55, first = 1000, count = 3, max = (axis === 'y' || axis === 'auto' && S.ctx.portrait) ? 4 : 5, pays = 5, base = null, lane = [0, 0, 0], numbers = true } = {}) {
     super(); this.S = S; this.kind = kind; this.numbers = numbers; this.size = size; this.axis = axis === 'auto' ? (S.ctx.portrait ? 'y' : 'x') : axis; this.dir = this.axis === 'y' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0); this.step = size * (1 + gap); this.max = max; this.room = this.axis === 'y' ? max - 1 : 0; this.pays = pays; this.base = base; this.lane = V(lane); this.off = 0; this.go = 0; this.blocks = []; this.locks = []; this.kids = [];
-    this.at = V(at); this.first = base ? base.i + 1 : first; this.next = this.first; this.line = new Links({ size, color: { btc: '#ff9a3c', bad: '#ff4a5e', nevm: '#9b80ff', zk: '#9b80ff' }[kind] || '#4c97ff', cut: () => this.base ? [this.base, ...this.blocks.filter(b => !b.free)] : this.blocks.filter(b => !b.free) }); this.add(this.line); this.shift = 0; this.want = 0;
+    this.at = V(at); this.first = base ? base.i + 1 : first; this.next = this.first; this.line = new Links({ size, color: { btc: '#ff9a3c', bad: '#ff4a5e', nevm: '#9b80ff', zk: '#ff8fd0' }[kind] || '#4c97ff', cut: () => this.base ? [this.base, ...this.blocks.filter(b => !b.free)] : this.blocks.filter(b => !b.free) }); this.add(this.line); this.shift = 0; this.want = 0;
     for (let i = 0; i < count; i++) this._make({}); if (!base) this.shift = this.want = this._goal(); this.settle(); S.ctx.on(dt => this.tick(dt));
   }
   _make(o) { const b = o.isBlock ? o : new Block({ kind: this.kind, size: this.size, pays: this.pays, n: this.numbers ? this.S.num(this.next) : '', ...o }); b.i = this.next++; b.chain = this; b.thread(this.axis); this.blocks.push(b); this.add(b); this.S.cast(b); return b; }
@@ -132,7 +133,7 @@ export class Chain extends THREE.Group {
 
 // ---------- the stage of a chapter ----------
 export class Stage {
-  constructor(ctx) { this.ctx = ctx; this.g = new THREE.Group(); ctx.add(this.g); this.tags = []; this.safe = null; this.floor = 0; this.shades = new Set(); this.under = new THREE.Group(); ctx.app.scene.add(this.under); ctx.on(() => this._shade()); ctx.offs.push(() => { this.g.traverse(o => o !== this.g && o.dispose && (o.isBlock || o.isThread || o.isLock || o.isPrint || o.isLanterns || o.isKey || o.isPearl || o.isHammer || o.isBasin) ? o.dispose() : 0); for (const q of this.shades) q.material.dispose(); this.under.removeFromParent(); }); }
+  constructor(ctx) { this.ctx = ctx; this.g = new THREE.Group(); ctx.add(this.g); this.tags = []; this.safe = null; this.floor = 0; this.shades = new Set(); this.under = new THREE.Group(); ctx.app.scene.add(this.under); ctx.on(() => this._shade()); ctx.offs.push(() => { this.g.traverse(o => o !== this.g && o.dispose && (o.isBlock || o.isThread || o.isLock || o.isPrint || o.isLanterns || o.isKey || o.isPearl || o.isHammer || o.isBasin || o.isModel) ? o.dispose() : 0); for (const q of this.shades) q.material.dispose(); this.under.removeFromParent(); }); }
   /** the light that falls through a block on the ground (S.floor = its height on the stage, null = no ground) */
   cast(b) { for (const q of this.shades) if (q.b === b) return b; const q = new Shade(b); this.shades.add(q); this.under.add(q); return b; }
   _shade() { if (this.floor == null) { this.under.visible = false; return; } this.under.visible = true; const y = this.ctx.stage.localToWorld(new THREE.Vector3(0, this.floor, 0)).y; for (const q of this.shades) if (!q.tick(y)) { q.removeFromParent(); q.material.dispose(); this.shades.delete(q); } }
@@ -150,6 +151,8 @@ export class Stage {
   /** the wide blue bowl of Core: see stage_basin.js */
   basin(o) { const b = this.add(new Basin(o)); this.ctx.on(dt => b.update(dt)); return b; }
   hammer(o) { return this.add(new Hammer(this, o)); }
+  /** the whole of Syscoin on one stand: see stage_model.js */
+  model(o) { return this.add(new Model(this, o)); }
   /** the fingerprint of a block comes off its front, ready to be carried. z = how far in front it stops */
   async peel(b, { seed = 1, size = 0.62, z = 0.5, to, dur = 0.7 } = {}) { const c = this.ctx, k = b.kind === 'clear' ? 'sys' : b.kind, p = this.print({ kind: k, seed, size: size * b.size / 1.5 }), a = b.position.clone().add(new THREE.Vector3(0, 0, b.size * 0.42)), e = to ? V(to) : a.clone().add(new THREE.Vector3(0, 0, z)); p.r = size * 0.5; p.position.copy(a); p.ink(0).glow(1); c.sfx('pick'); await c.tween(dur, (q, t) => { p.position.lerpVectors(a, e, q); p.scale.setScalar(0.35 + 0.65 * Math.min(1, t * 2)); p.ink(clamp(t * 2 - 0.4)); p.glow(1 - 0.8 * t); }, 'out'); return p; }
   /** two labels at most: the oldest leaves. side: r, l, t, b */
