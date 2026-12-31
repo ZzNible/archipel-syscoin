@@ -1,0 +1,11 @@
+// The small games: each one is a page of its own, one light file, without the big game.   node tools/pocket.mjs [name] [--dev]   writes dist/jeux/<name>/index.html
+import * as esbuild from 'esbuild'; import fs from 'node:fs'; import zlib from 'node:zlib';
+const root = new URL('..', import.meta.url).pathname, text = f => fs.readFileSync(root + f, 'utf8');
+export const GAMES = { marque: { entry: 'src/pocket/mark/mark.js', title: 'Imite-moi · Copy Me', about: 'Une perle trace une marque dans le verre, puis la lumière s’éteint. Refais-la de mémoire. A pearl draws a mark in the glass, then the light goes out. Draw it again from memory.' } };
+/** one page. head: what goes in its head (preview cards) */
+export async function pocket(name, { head = '', dev = false } = {}) {
+  const g = GAMES[name], r = await esbuild.build({ entryPoints: [root + g.entry], bundle: true, format: 'iife', target: 'es2021', write: false, minify: !dev, legalComments: 'none', charset: 'utf8', logLevel: 'error', banner: { js: '/* three.js, MIT, (c) three.js authors: https://threejs.org/license */' } });
+  const css = (await esbuild.transform(`@font-face{font-family:'Google Sans Flex Rounded';font-weight:400 700;font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(root + 'assets/fonts/pocket.woff2').toString('base64')}) format('woff2')}` + text('src/pocket/pocket.css'), { loader: 'css', minify: true, target: 'es2021' })).code.trim();
+  return Object.entries({ '<!--TITLE-->': g.title, '<!--ABOUT-->': g.about, '<!--HEAD-->\n': head, '/*CSS*/': css, '<!--CODE-->': `<script>${dev ? 'globalThis.DEV=1;' : ''}${r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>` }).reduce((h, [k, v]) => h.replace(k, () => v), text('src/pocket/page.html'));
+}
+if (process.argv[1]?.endsWith('pocket.mjs')) { const a = process.argv.slice(2), dev = a.includes('--dev'), L = a.filter(x => !x.startsWith('--')); for (const n of L.length ? L : Object.keys(GAMES)) { const h = await pocket(n, { dev }), d = `${root}dist/jeux/${n}/`; fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(d + 'index.html', h); console.log(`built dist/jeux/${n}/index.html`, (h.length / 1024).toFixed(0) + ' KB,', (zlib.gzipSync(h, { level: 9 }).length / 1024).toFixed(0) + ' KB compressed'); } }
