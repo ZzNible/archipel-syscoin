@@ -1,9 +1,12 @@
-// What only this island needs: an iron anchor on its chain, still water in a rim of granite, the clip of enamel and steel that marks the landmark, and the light a Sentry throws on what it looks at.
+// What only this island needs: an iron anchor, the beads of glass of what is still in preparation (a line, a ring), the telescope of the fundraiser, a gift in bitcoin, the light a Sentry throws
+// on what it looks at. For the challenge: the iron chain of the anchor, still water in a rim of granite, the clip of enamel and steel.
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { THREE, G, Builder, xf, matFlat } from '../core/kit.js';
+import { THREE, G, Builder, xf, matFlat, glow } from '../core/kit.js';
 import { uniforms, patch } from '../core/env.js';
 import { current } from '../core/quality.js';
+import { sweep } from '../core/sculpt.js';
 import { MINT, once, C, V, Thread, rnd } from '../core/stage_base.js';
+import { piece, together, turn, forged, tool, plainly } from '../core/stage_craft.js';
 import { anchorBody, stock, linkGeo, oldIron, pool } from './set_ancre.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), fine = () => current().veg >= 1 ? 2 : current().veg >= 0.5 ? 1 : 0;
@@ -81,4 +84,71 @@ export class Gleam extends THREE.Mesh {
   }
   aim(p, q, w0, w1) { this.u.uP.value.copy(p); this.u.uQ.value.copy(q); this.u.uW.value.set(w0, w1); return this; } color(c) { this.u.uCol.value.set(c); return this; }
   k(v) { this.u.uK.value = clamp(v); this.visible = v > 0.004; return this; } dispose() { this.material.dispose(); }
+}
+
+// ---------- what is still in preparation: beads of glass, one after the other, and nothing that holds them yet ----------
+/** the matter of the beads: the colour of each one is its light too */
+const glassy = () => once('an-bead', () => patch(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08 }), { rim: 0.22, key: 'an-bead', surf: 'float up_ = vON.y*0.5 + 0.5; totalEmissiveRadiance += diffuseColor.rgb*mix(0.52, 0.16, up_)*(1.0 + 0.9*uNight); diffuseColor.rgb *= mix(0.72, 1.0, up_);' }));
+class Beads extends THREE.InstancedMesh {
+  constructor(n, r, color) { super(once('an-ball' + fine(), () => new THREE.SphereGeometry(1, [12, 18, 28][fine()], [8, 12, 20][fine()])), glassy(), n); this.r = r; this.max = n; this.tone = C(color); this.flash = C('#ffffff'); this.o = new THREE.Object3D(); this.c = C('#ffffff'); this.castShadow = true; this.frustumCulled = false; this.raycast = () => {}; for (let i = 0; i < n; i++) this.setColorAt(i, this.c); this.run = 0; this.beat = -1; this.glow = 0; }
+  /** bead i at a point: s = its size 0..1, g = how much light goes through it */
+  bead(i, p, s, g = 0) { const o = this.o; o.position.copy(p); o.scale.setScalar(Math.max(1e-4, this.r * s * (1 + 0.45 * g))); o.updateMatrix(); this.setMatrixAt(i, o.matrix); this.setColorAt(i, this.c.copy(this.tone).lerp(this.flash, Math.min(1, g) * 0.55).multiplyScalar(1 + g * 0.9 + this.glow * 0.5)); }
+  drawn(n) { this.count = n; this.instanceMatrix.needsUpdate = this.instanceColor.needsUpdate = true; return this; }
+  /** its colour, and the colour of the light that goes through it */
+  color(c, light = '#ffffff') { this.tone.set(c); this.flash.set(light); return this; }
+  dispose() { super.dispose(); }
+}
+/** a dotted line between two moving points a() and b(): its beads go slowly from a to b. k = how far it reaches, pulse(0..1) = a light on its way from b back to a, sag = how loose it is */
+export class Dots extends Beads {
+  constructor(a, b, { r = 0.046, gap = 0.185, color = '#1f6bff' } = {}) { super(64, r, color); this.a = a; this.b = b; this.gap = gap; this.on = 1; this.sag = 0; this.p = new THREE.Vector3(); }
+  k(v) { this.on = v; this.visible = v > 0.004; return this; } pulse(v) { this.beat = v; return this; }
+  tick(dt) { if (!this.visible) return; this.run = (this.run + dt * 0.42) % 1; const a = this.a(), b = this.b(), L = a.distanceTo(b), n = Math.min(this.max - 1, Math.max(1, Math.round(L / this.gap))); let m = 0; for (let i = 0; i <= n; i++) { const k = (i + this.run - 0.5) / n; if (k < 0 || k > this.on) continue; const e = clamp(k * n * 1.6 + 0.2) * clamp((this.on - k) * n * 1.6 + 0.2), g = this.beat < 0 ? 0 : Math.exp(-(((1 - k - this.beat) * 5.5) ** 2)); this.p.lerpVectors(a, b, k).y -= this.sag * 4 * k * (1 - k) * L; this.bead(m++, this.p, e, g); } this.drawn(m); }
+}
+/** a ring of beads around one block: the landmark. at = the middle of the block, h = its side, k = how much of the ring is there, open = how far it stands off */
+export class Ring extends Beads {
+  constructor(h = 1, { n = 28, r = 0.050, color = '#17b98a' } = {}) { super(n, r, color); this.h = h; this.at = new THREE.Vector3(); this.on = 1; this.open = 0; this.p = new THREE.Vector3(); }
+  k(v) { this.on = v; this.visible = v > 0.004; return this; }
+  tick(dt) { if (!this.visible) return; this.run = (this.run + dt * 0.05) % 1; const n = this.max, a = this.h * (0.565 + this.open * 0.22), c = a * 0.36, s = 2 * (a - c), q = Math.PI * c / 2, L = 4 * (s + q); for (let i = 0; i < n; i++) { let u = ((i / n + this.run) % 1) * L, d = 0; while (u >= s + q) { u -= s + q; d++; } const w = Math.max(0, (u - s) / c), x = Math.min(u, s) - s / 2 + Math.sin(w) * c, y = a - c + Math.cos(w) * c, A = -d * Math.PI / 2, X = Math.cos(A), Y = Math.sin(A), g = this.beat < 0 ? 0 : Math.exp(-((((i / n - this.beat + 1.5) % 1 - 0.5) * 7) ** 2)); this.p.set(this.at.x + x * X - y * Y, this.at.y + x * Y + y * X, this.at.z + this.h * 0.47); this.bead(i, this.p, clamp(this.on * n * 1.02 - i), g); } this.drawn(n); }
+}
+
+// ---------- the telescope of the fundraiser: white enamel, rings of silver, a tripod of ash. It stands in the block where its contract lives ----------
+/** size = its height, its feet are at 0. aim(a) = how high it looks, face(a) = to which side, shine(k) = the light in its lens, blush(k) = something is wrong */
+export class Scope extends THREE.Group {
+  constructor(size = 1) {
+    super(); const q = plainly() ? 0 : 1, n = q ? 44 : 20, lathe = P => turn(P, { r: 0.006, n, bend: q ? 2 : 1 }).rotateZ(-Math.PI / 2), T = (P, m) => piece(lathe(P), m, { s: 0.02 }), paint = (g, c) => { for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); const v = C(c), A = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < A.length; i += 3) v.toArray(A, i); g.setAttribute('color', new THREE.BufferAttribute(A, 3)); return g; }, up = (g, y = 0.172) => g.translate(-0.10, y, 0);
+    const white = once('an-white' + q, () => together(paint(lathe([[0.02, -0.29], [0.112, -0.29], [0.116, -0.27], [0.116, 0.20], [0.10, 0.21]]), '#f7f5f0'), paint(lathe([[0.118, 0.17], [0.148, 0.175], [0.152, 0.19], [0.152, 0.43], [0.146, 0.445], [0.132, 0.445], [0.128, 0.40]]), '#f7f5f0'), paint(up(lathe([[0, -0.14], [0.026, -0.14], [0.030, -0.13], [0.030, 0.12], [0.036, 0.13], [0.036, 0.17], [0.030, 0.17], [0.028, 0.15]])), '#f7f5f0'), paint(lathe([[0.130, 0.400], [0.100, 0.414], [0.055, 0.424], [0, 0.427]]), '#123a78'), paint(up(lathe([[0.029, 0.156], [0, 0.160]])), '#123a78')));
+    const metal = once('an-metal' + q, () => together(T([[0.112, 0.135], [0.134, 0.142], [0.138, 0.155], [0.134, 0.170], [0.116, 0.178]], 'silver'), T([[0.140, 0.395], [0.160, 0.402], [0.163, 0.425], [0.156, 0.452], [0.138, 0.456], [0.130, 0.442]], 'silver'), T([[0.02, -0.325], [0.105, -0.325], [0.124, -0.312], [0.126, -0.275], [0.114, -0.262]], 'silver'), T([[0.02, -0.43], [0.056, -0.43], [0.060, -0.42], [0.060, -0.32]], 'silver'), T([[0, -0.53], [0.040, -0.53], [0.048, -0.515], [0.048, -0.455], [0.038, -0.425]], 'dark'),
+      piece(new THREE.CylinderGeometry(0.024, 0.024, 0.05, 12).rotateX(Math.PI / 2).translate(-0.375, -0.035, 0.06), 'silver'), ...[-0.08, 0.08].map(x => piece(new THREE.BoxGeometry(0.022, 0.075, 0.030).translate(-0.10 + x, 0.135, 0), 'silver'))));
+    const legs = once('an-legs' + q, () => { const L = [piece(turn([[0, -0.17], [0.070, -0.17], [0.078, -0.155], [0.078, -0.125], [0.050, -0.110], [0.040, -0.06], [0.040, -0.02], [0, -0.02]], { r: 0.006, n, bend: q ? 2 : 1 }), 'silver', { s: 0.02 })], u = new THREE.Vector3(0, 1, 0);
+      for (let i = 0; i < 3; i++) { const a = Math.PI / 6 + i * Math.PI * 2 / 3, c = Math.cos(a), s = Math.sin(a), p = new THREE.Vector3(c * 0.045, -0.13, s * 0.045), e = new THREE.Vector3(c * 0.30, -0.60, s * 0.30), l = p.distanceTo(e), M = new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(u, e.clone().sub(p).normalize()), new THREE.Vector3(1, 1, 1)); L.push(piece(forged([[0, 0.034, 0.028, 4], [l * 0.55, 0.032, 0.026, 4], [l * 0.93, 0.024, 0.020, 4]], { n: q ? 16 : 8, steps: 2, dent: 0.001 }), 'wood', { m: M }), piece(new THREE.CylinderGeometry(0.030, 0.020, l * 0.10, q ? 14 : 8).translate(0, l * 0.95, 0), 'steel', { m: M })); }
+      L.push(piece(new THREE.CylinderGeometry(0.105, 0.105, 0.016, q ? 28 : 12).translate(0, -0.37, 0), 'silver')); return together(...L); });
+    const skin = this.skin = patch(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.20, clearcoat: 1, clearcoatRoughness: 0.10, emissive: '#ff3b52', emissiveIntensity: 0 }), { rim: 0.16, key: 'an-enamel', surf: 'totalEmissiveRadiance += diffuseColor.rgb*(0.20 + 0.14*uNight);' });
+    const head = this.head = new THREE.Group(), g = this.body = new THREE.Group(), put = (o, geo, m) => { const e = new THREE.Mesh(geo, m); e.raycast = () => {}; e.receiveShadow = true; o.add(e); }; put(head, white, skin); put(head, metal, tool()); put(g, legs, tool()); const s = this.star = glow('#bcd8ff', 0.9, 0); s.position.set(0.45, 0, 0); head.add(s); g.add(head); g.position.y = 0.606; const o = new THREE.Group(); o.scale.setScalar(size / 1.04); o.add(g); this.add(o); this.size = size; this.aim(0.62).face(-0.35);
+  }
+  aim(a) { this.head.rotation.z = a; return this; } face(a) { this.body.rotation.y = a; return this; }
+  shine(k) { this.star.material.opacity = clamp(k); this.star.visible = k > 0.004; return this; } blush(k) { this.skin.emissiveIntensity = k * 0.85; return this; } dispose() { this.skin.dispose(); this.star.material.dispose(); }
+}
+
+// ---------- a gift in bitcoin: a payment like the others, tied with a ribbon of orange silk ----------
+/** p = a white pearl of the kit. Its ribbon follows its size */
+export function gift(p) {
+  const f = fine(), silk = once('an-silk', () => patch(new THREE.MeshPhysicalMaterial({ color: '#ff7d12', roughness: 0.46, sheen: 1, sheenRoughness: 0.35, sheenColor: C('#ffd9a8'), side: THREE.DoubleSide }), { rim: 0.16, key: 'an-silk', surf: 'totalEmissiveRadiance += diffuseColor.rgb*(0.16 + 0.20*uNight);' }));
+  const geo = once('an-ribbon' + f, () => { const L = [], put = (g, m) => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); if (m) q.applyMatrix4(m); L.push(q); }, n = [28, 44, 72][f], belt = w => new THREE.LatheGeometry([[-w, 1.0], [-w, 1.032], [-w / 2, 1.040], [0, 1.042], [w / 2, 1.040], [w, 1.032], [w, 1.0]].map(([a, r]) => new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)), n);
+    put(belt(0.17), xf(0, 0, 0, 0, 0, Math.PI / 2)); put(belt(0.17)); const s = [6, 8, 10][f], k = [12, 18, 28][f];
+    for (const e of [-1, 1]) { put(sweep([[0, 0, 0], [0.26 * e, 0.30, 0], [0.62 * e, 0.40, 0], [0.80 * e, 0.20, 0], [0.58 * e, 0.02, 0], [0.24 * e, 0.02, 0], [0, 0, 0]], 0.030, { sides: s, steps: k, flat: 6.4 }), xf(0, 1.06, 0.02, 0.18, e * -0.16)); put(sweep([[0, 0, 0], [0.22 * e, -0.02, 0.20], [0.36 * e, -0.20, 0.42], [0.50 * e, -0.44, 0.52]], 0.024, { sides: s, steps: k, flat: 5.6 }), xf(0, 1.05, 0.05)); } put(new THREE.SphereGeometry(0.155, 16, 12).scale(1.05, 0.86, 1.15), xf(0, 1.09, 0.03)); return mergeGeometries(L); });
+  const m = p.bow = new THREE.Mesh(geo, silk); m.scale.setScalar(p.r); m.castShadow = true; m.raycast = () => {}; p.add(m); p.rotation.set(0.20, -0.42, 0); return p;
+}
+
+/**
+ * A real thing inside a block of glass. The glass paints what is in it by itself, and hides whatever stands behind its front: so the thing is laid on the way from its true place to the eye, just in
+ * front of the glass, and as much smaller. The eye sees no difference. o: the thing, b(): the block it is in ; at = its place in a block of side 1 ; r = how far the thing reaches around it ;
+ * foot = [how far under `at` it touches the floor, how wide its shadow is, the colour of this shadow]
+ */
+export class Inside extends THREE.Group {
+  constructor(S, o, b, { at = [0, 0, 0], r = 0.4, foot = null } = {}) {
+    super(); this.S = S; this.o = o; this.b = b; this.spot = V(at); this.r = r; this.k = 1; this.c = new THREE.Vector3(); this.q = new THREE.Vector3(); this.add(o); S.add(this); S.ctx.on(() => this.tick());
+    if (foot) { const m = this.dark = new THREE.Mesh(once('an-foot', () => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { uC: { value: C(foot[2]) } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv*2.0 - 1.0; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying vec2 vU; void main(){ float r = dot(vU, vU), a = 0.62*exp(-r*3.4)*smoothstep(1.0, 0.6, r); if (a < 0.004) discard; gl_FragColor = vec4(uC, a); }' })); m.position.y = 0.004 - foot[0]; m.scale.set(foot[1], 1, foot[1] * 0.8); m.raycast = () => {}; this.add(m); }
+  }
+  tick() { const b = this.b(), S = this.S, c = S.ctx.stage.worldToLocal(this.c.copy(S.ctx.app.camera.position)); let seen = !!b && this.k > 0.004; for (let p = b; p && seen; p = p.parent) if (!p.visible) seen = false; this.visible = seen; if (!seen) return; const s = b.size * b.scale.x, p = S.where(b, this.q); p.addScaledVector(this.spot, s); const D = p.distanceTo(c), f = (D - s * 0.62) / (D + this.r * s) - 0.004, k = this.k * (1 - Math.min(1, b.u.uFade.value * 1.02)); this.position.copy(c).lerp(p, f); this.scale.setScalar(Math.max(1e-4, f * s * k)); this.quaternion.copy(b.quaternion); }
+  dispose() { this.dark?.material.dispose(); this.o.dispose?.(); }
 }
