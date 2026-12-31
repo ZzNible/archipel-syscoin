@@ -9,7 +9,7 @@
 //   await M.send(pearl, 'core');                            a payment flies into the block that is being filled, and stays in it
 //   await M.sink();                                         the stand goes back into the ground
 //
-// Parts: btc (the work), core and nevm (layer 1, twins), sentry (the lock), zk (layer 2), mark (a landmark in Bitcoin), you (the key).
+// Parts: btc (the work), core and nevm (layer 1, twins), node (blue lanterns), sentry (the same lanterns in mint, and the lock), zk (layer 2), mark (a landmark in Bitcoin, dotted), you (the key).
 // Steel chains are links that work today, dotted ones are links in preparation.
 import { THREE, Builder, G, PAL, xf } from './kit.js';
 import { patch } from './env.js';
@@ -43,7 +43,7 @@ function plate(row) { const [w, h] = PLATE, n = NAMES.length, g = G.rbox(w, h, 0
 /** One floor: a row of blocks. Place 0, at the right end, is the block being filled, in clear glass. The same blocks come back again and again: nothing is made while the machine turns */
 class Row extends THREE.Group {
   constructor(M, part) {
-    super(); const F = this.F = FLOORS[part], n = this.n = F.n[M.port ? 0 : 1]; this.M = M; this.part = part; this.step = F.size * (1 + F.gap); this.right = M.R - F.size / 2 - 0.03; this.slide = 0; this.known = 0; this.out = 0; this.list = []; this.made = 0;
+    super(); const F = this.F = FLOORS[part], n = this.n = F.n[M.port ? 0 : 1]; this.M = M; this.part = part; this.step = F.size * (1 + F.gap); this.right = M.R - F.size / 2 - 0.03; this.slide = 0; this.known = 0; this.out = 0; this.list = []; this.made = 0; this.c = 0; this.k = 0;
     for (let i = 0; i <= n; i++) { const b = new Block({ kind: F.kind, size: F.size, pays: 3 + (i * 7 + n) % 3, seed: i * 3.17 + F.y }); b.thread('x'); b.at = i; b.full = i ? 1 : 0; b.hue = 0; this.list.push(b); this.add(b); }
     this.line = new Links({ size: F.size, color: GLASS[F.kind][0], cut: () => this.list }); this.add(this.line); this.size = F.size; this.lay();
   }
@@ -52,21 +52,21 @@ class Row extends THREE.Group {
   block(i) { return this.list.find(b => b.at === i); }
   lay() {
     const n = this.n; this.position.set(0, this.F.y, this.F.z + this.out);
-    for (const b of this.list) { const i = b.at + this.slide; b.position.x = this.right - i * this.step; b.fade(Math.max(clamp(i - n + 1.2), clamp(-i * 1.4)) * 0.999); b.clear(1 - clamp(this.known * (n + 2) - (n - i)) * b.full); }
+    for (const b of this.list) { const i = b.at + this.slide; b.position.x = this.right - i * this.step; b.fade(Math.max(clamp(i - n + 1.2), clamp(-i * 1.4)) * 0.999); if (b.out) b.visible = false; b.clear(1 - clamp(this.known * (n + 2) - (n - i)) * b.full); }
     this.line.set([V(this.right - (n - 0.2) * this.step, 0), V(this.right, 0)]); this.line.u.uTail.value = 0.14; return this;
   }
   /** the block of place 0 is finished: it takes its colour, everything moves one place to the left, and the oldest comes back at the right, empty */
   tick(k) {
-    const b = this.block(0); if (k < 0.4) { b.full = ease(k / 0.4); b.lit(0.55 * Math.sin(Math.min(1, k / 0.4) * Math.PI) * this.known); this.slide = 0; } else { b.full = 1; b.lit(0); this.slide = ease((k - 0.4) / 0.6); }
+    this.k = k; const b = this.block(0); if (k < 0.4) { b.full = ease(k / 0.4); b.lit(0.55 * Math.sin(Math.min(1, k / 0.4) * Math.PI) * this.known); this.slide = 0; } else { b.full = 1; b.lit(0); this.slide = ease((k - 0.4) / 0.6); }
     this.lay();
   }
-  shift() { for (const b of this.list) b.at++; const o = this.list.find(b => b.at > this.n); o.at = 0; o.full = 0; if (o.ours) o.show(o.pays, false); this.slide = 0; this.made++; this.onShift?.(o); this.lay(); }
+  shift() { for (const b of this.list) b.at++; const o = this.list.find(b => b.at > this.n); o.at = 0; o.full = 0; if (o.ours) o.show(o.pays, false); this.slide = 0; this.k = 0; this.made++; this.onShift?.(o); this.lay(); }
 }
 
 export class Model extends THREE.Group {
   constructor(S, { know = [], first = 3000 } = {}) {
-    super(); this.S = S; this.ctx = S.ctx; this.isModel = true; const port = this.port = S.ctx.portrait; this.R = port ? 1.98 : 3.55; this.rows = {}; this.ties = []; this.speed = 0; this.clock = 0; this.plates = {}; this.has = { sentry: 0, you: 0, mark: 0 };
-    this.add(this.frame = stand(this.R * 2, port)); for (const p in FLOORS) this.add(this.rows[p] = new Row(this, p));
+    super(); this.S = S; this.ctx = S.ctx; this.isModel = true; const port = this.port = S.ctx.portrait; this.R = port ? 1.98 : 3.55; this.rows = {}; this.ties = []; this.speed = 0; this.plates = {}; this.has = { node: 0, sentry: 0, you: 0, mark: 0 };
+    this.add(this.stand = stand(this.R * 2, port)); for (const p in FLOORS) this.add(this.rows[p] = new Row(this, p));
     const { btc, core, nevm, zk } = this.rows, num = this.num = first + core.n, L = -this.R + PLATE[0] / 2 + (port ? 0.02 : 0.1); core.list.forEach(b => b.number(S.num(num - b.at))); core.onShift = b => { b.number(S.num(num + core.made)); this._ring(); };
     for (const p in ROW) { const q = this.plates[p] = plate(ROW[p]), F = FLOORS[p]; if (F && p !== 'btc') q.position.set(L, F.y - F.size / 2 - 0.05 - PLATE[1] / 2, F.z + F.size * 0.30 + 0.03); else q.position.set(L, p === 'btc' ? 0.125 : TOP - 0.06 - PLATE[1] / 2, p === 'btc' ? 1.17 : BACK + 1.01); this.add(q); }
     // the chains between the floors. Each one follows its blocks
@@ -74,7 +74,8 @@ export class Model extends THREE.Group {
     this.tie('btc', () => this.edge(btc, 1, 1, -0.10), () => this.edge(core, 1, -1, 0.16), { size: 0.62 });
     this.tie('zk', () => this.edge(zk, port ? 2 : 4, -1), () => this.edge(core, port ? 1 : 2, 1, port ? 0.24 : 0.2), { size: 0.5 });
     this.tie('zk', () => this.edge(zk, port ? 4 : 7, -1), () => this.edge(nevm, port ? 2 : 4, 1, 0), { size: 0.5 });
-    // the Sentries: four lanterns on the columns, around layer 1. Their lock closes on every fifth block of Core
+    this.tie('mark', () => this.edge(core, port ? 1 : 2, -1, -0.2), () => this.edge(btc, port ? 2 : 3, 1, 0.1), { real: 0, gone: () => 1 - this.has.mark });
+    // the nodes, then the Sentries: four lanterns on the columns, around layer 1. Their lock closes on every fifth block of Core
     const x = this.R + SIDE + 0.13, z = BACK + 0.24; this.watch = new Lanterns([[-x, 1.92, z], [x, 1.92, z], [-x, 3.18, z], [x, 3.18, z]], { size: 0.62 }); this.add(this.watch); this.lock = new Lock(core.F.size); this.lock.set(0); this.lock.visible = false;
     // you: a key and a payment, on the top board
     this.key = new Key({ size: 0.72 }); this.key.position.set(port ? 0.05 : -0.2, TOP + 0.42, -0.1); this.add(this.key); this.pearl = new Pearl(S, { r: 0.21 }); this.pearl.position.set(port ? 1.05 : 1.0, TOP + 0.40, -0.1); this.add(this.pearl);
@@ -82,16 +83,19 @@ export class Model extends THREE.Group {
   }
   /** a point on the top (s = 1) or under (s = -1) the block at place i of a floor */
   edge(r, i, s, dx = 0) { return r.place(i).add(V(dx, s * r.F.size * 0.5, 0)); }
-  tie(part, a, b, { size = 0.5, gone = () => 0, dots = false } = {}) { const l = dots ? new Thread([a(), b()], { color: '#2a78ff', width: 0.03, dots: 0.12 }) : new Links({ size, cut: () => [] }); l.a = a; l.b = b; l.part = part; l.gone = gone; this.add(l); this.ties.push(l); return l; }
+  /** a chain between two floors. a, b = its two ends (functions). on 0..1: is it hooked on ? real 0..1: steel, or dots for what is still being prepared */
+  tie(part, a, b, { size = 0.5, gone = () => 0, real = 1 } = {}) { const l = new Links({ size, cut: () => [] }), d = l.dots = new Thread([a(), b()], { color: '#1f5fe6', width: 0.062, dots: 0.20 }); l.a = a; l.b = b; l.part = part; l.gone = gone; l.on = 1; l.real = real; this.add(l, d); this.ties.push(l); return l; }
   known(p) { return this.rows[p] ? this.rows[p].known : this.has[p] || 0; }
   /** colour of a part, 0 (clear glass) to 1 */
-  know(p, k = 1) { if (this.rows[p]) { this.rows[p].known = k; this.rows[p].lay(); } else { this.has[p] = k; if (p === 'sentry') { this.watch.all('mint', k); this._ring(); } } const q = this.plates[p]; if (q) q.rotation.x = Math.PI * (1 - ease(clamp(k * 2.4 - 1.2))); return this; }
+  know(p, k = 1) { if (this.rows[p]) { this.rows[p].known = k; this.rows[p].lay(); } else { this.has[p] = k; if (p === 'node' || p === 'sentry') { const { node, sentry: s } = this.has; if (s > 0.5) this.watch.all('mint', s); else this.watch.all('blue', Math.max(node, s) * (1 - s * 1.6)); this._ring(); } } const q = this.plates[p]; if (q) q.rotation.x = Math.PI * (1 - ease(clamp(k * 2.4 - 1.2))); return this; }
   _ring() { const c = this.rows.core, k = this.has.sentry, b = c.list.find(b => b.at > 0 && (this.num + c.made - b.at) % 5 === 0); if (!k || !b) { this.lock.visible = false; for (const q of c.list) q.mint(0); return; } if (this.lock.parent !== b) b.add(this.lock); this.lock.visible = true; this.lock.set(k); this.lock.clip(k); for (const q of c.list) q.mint(q.at >= b.at ? k : 0); }
-  lay() { for (const l of this.ties) { const k = this.known(l.part); l.set([l.a(), l.b()]); l.k((1 - l.gone()) * (0.22 + 0.78 * k)); } }
+  lay() { for (const l of this.ties) { const p = [l.a(), l.b()], k = (1 - l.gone()) * (0.22 + 0.78 * this.known(l.part)) * l.on; l.set(p); l.k(k * l.real); l.dots.visible = k * (1 - l.real) > 0.01; if (l.dots.visible) { l.dots.set(p); l.dots.u.uK.value = k * (1 - l.real); } } }
   update(dt) {
-    if (this.speed > 0) { const t0 = this.clock; this.clock += dt * this.speed * 0.42; for (const p in this.rows) { const r = this.rows[p], e = r.F.every, a = Math.floor(t0 / e), c = this.clock / e, n = Math.floor(c); if (n > a) r.shift(); const part = p === 'zk' ? 0 : 0.62; r.tick(clamp((c - n - part) / (1 - part))); } }
+    if (this.speed > 0) for (const p in this.rows) { const r = this.rows[p]; r.c += dt * this.speed * 0.42 / r.F.every; if (r.c >= 1) { r.c %= 1; r.shift(); } const part = p === 'zk' ? 0 : 0.62; r.tick(clamp((r.c - part) / (1 - part))); }
     this.lay();
   }
+  /** the machine stops, and what was moving comes to its place */
+  rest(dur = 0.45) { this.speed = 0; return Promise.all(Object.values(this.rows).map(async r => { const k0 = r.k; r.c = 0; if (!k0) return; const on = k0 > 0.4; await this.ctx.tween(dur, k => r.tick(k0 + ((on ? 1 : 0) - k0) * k), 'out'); if (on) r.shift(); r.tick(0); })); }
   run(k = 1) { this.speed = k; return this; }
   /** a floor comes forward (k = 1), the others go back in line. Nothing = all in line */
   pull(part, k = 1, dur = 0.9) { const L = Object.values(this.rows).map(r => [r, r.out, r.part === part ? 0.8 * k : 0]); this.ctx.sfx('whoosh', { d: 0.4 }); return this.ctx.tween(dur, q => { for (const [r, a, b] of L) { r.out = a + (b - a) * q; r.lay(); const p = this.plates[r.part]; if (r.part !== 'btc') p.position.z = r.F.z + r.F.size * 0.30 + 0.03 + r.out; } }, 'io'); }
@@ -102,12 +106,16 @@ export class Model extends THREE.Group {
   /** up through the ground, and back */
   rise(dur = 1.1) { const y = this.ground ??= this.position.y; this.visible = true; this.ctx.sfx('dock'); return this.ctx.tween(dur, k => { this.position.y = y - 7.4 * (1 - k); }, 'out'); }
   sink(dur = 0.8) { const y = this.ground ??= this.position.y; this.ctx.sfx('whoosh', { d: 0.5 }); return this.ctx.tween(dur, k => { this.position.y = y - 7.4 * k; }, 'in').then(() => { this.visible = false; }); }
-  /** the camera: the whole stand, or one floor and what is next to it */
-  look({ on = null, dur = 1.4, yaw = this.port ? -0.22 : -0.28, pitch = 0.12, ...o } = {}) {
-    const p = this.position, s = this.scale.x, y0 = this.ground ?? p.y, F = FLOORS[on], c = F ? [F.y - (on === 'btc' ? -0.7 : 0.35), 4.1] : [3.42, 6.9]; if (on === 'you') { c[0] = 5.4; c[1] = 3.6; }
-    const H = c[1] * s, port = this.port, P = this.S.board({ at: [p.x, y0 + c[0] * s, p.z], tall: port ? Math.min(480 / H, 350 / ((this.R * 2 + 1.0) * s)) : 60, wide: 430 / H }); P.look({ dur, yaw, pitch, soft: 0.8, ...o }); return P;
+  /** a floor lights up for a moment, to show which one is meant */
+  glint(part, dur = 0.9) { const L = part === 'sentry' ? [this.rows.core] : [this.rows[part]].filter(Boolean); return this.ctx.tween(dur, k => { for (const r of L) for (const b of r.list) if (b.at) b.lit(0.55 * Math.exp(-Math.pow(((r.n - b.at) / r.n * 1.2 - k * 1.5 + 0.2) * 4, 2))); }, 'lin'); }
+  /** the picture of the whole stand, or of one floor and what is next to it. Its look() already has the right angle */
+  frame(on = null) {
+    const p = this.position, s = this.scale.x, y0 = this.ground ?? p.y, F = FLOORS[on], c = F ? [F.y + (on === 'btc' ? 0.7 : 0.1), 3.9] : on === 'you' ? [5.4, 3.6] : [this.port ? 2.98 : 3.42, 6.9], H = c[1] * s, port = this.port, P = this.S.board({ at: [p.x, y0 + c[0] * s, p.z], tall: port ? Math.min(480 / H, 350 / ((this.R * 2 + 1.0) * s)) : 60, wide: 430 / H }), look = P.look;
+    P.shot = { yaw: -0.12, pitch: 0.12, soft: 0.5, beside: true, area: () => innerWidth < innerHeight ? {} : innerHeight < 480 ? { x0: 0.47, x1: 0.985, y0: 0.03, y1: 0.985 } : { x0: 0.37, x1: 0.975, y0: 0.06, y1: 0.95 } }; P.look = (o = {}) => look({ dur: 1.4, ...P.shot, ...o });
+    if (!port) { const w = (this.R * 2 + 1.5) * s; P.box.w = F ? w * 0.74 : w; if (F) P.box.at[0] = p.x + (w - P.box.w) / 2; } /* wide: the whole stand, or the end of a row where things happen */ return P;
   }
-  dispose() { for (const p in this.rows) { this.rows[p].list.forEach(b => b.dispose()); this.rows[p].line.dispose(); } this.ties.forEach(l => l.dispose()); this.lock.dispose(); this.watch.dispose(); this.key.dispose(); this.pearl.dispose(); }
+  look({ on, ...o } = {}) { const P = this.frame(on); P.look(o); return P; }
+  dispose() { for (const p in this.rows) { this.rows[p].list.forEach(b => b.dispose()); this.rows[p].line.dispose(); } this.ties.forEach(l => { l.dispose(); l.dots.dispose(); }); this.lock.dispose(); this.watch.dispose(); this.key.dispose(); this.pearl.dispose(); }
 }
 
 /** the stand: a plinth of oak, two columns of brass, a pair of rails for each floor and a board on top with a rest for the key and a cup for the payment */

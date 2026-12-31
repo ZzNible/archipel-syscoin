@@ -1,14 +1,14 @@
-// What the greenhouse adds to the lesson kit: a batch (a long block of violet glass with three places), its data (a sheet of fine lines), the curtain of dots with its real
+// What the greenhouse adds to the lesson kit: a batch (a long block of pink glass with three places), its data (a sheet of fine lines), the curtain of dots with its real
 // error-correcting code, the lotus flowers that make proofs, and the proof itself, a spark in a crystal.
 import { THREE, Builder, glow } from '../core/kit.js';
 import { uniforms, patch } from '../core/env.js';
 import { clamp, damp, noise3 } from '../core/noise.js';
-import { Block, brickGeo } from '../core/stage.js';
+import { Block, brickGeo, steel } from '../core/stage.js';
 import { once, C } from '../core/stage_base.js';
 import { ring, raw } from '../core/masonry.js';
 import { pool } from './set_ancre.js';
 
-const FONT = '"Google Sans Flex Rounded", sans-serif', PALE = '#cdbcff', RED = '#ff3f58';
+const FONT = '"Google Sans Flex Rounded", sans-serif', PALE = '#ffc9ea', RED = '#ff3f58';
 
 // ---------- a batch ----------
 const LEN = 2.8, BAY = 0.655, FLOOR = -0.365;
@@ -31,7 +31,7 @@ export class Batch extends Block {
     const sw = longer(this, LEN / 2 - 0.5); sw('const vec3 L =', 'uniform vec3 uEdge; uniform vec4 uWait; uniform float uNext; const vec3 L ='); sw('vec3(0.16, 0.95, 0.66)*1.12', 'uEdge*1.12');
     // three fine circles, standing where the payments will rest
     sw('  // the thread of the chain goes', `  { float fr_ = step(0.9, n.z), s = (0.02 - o.z)/r.z; vec2 fp = o.xy + r.xy*s; for (int i=0;i<3;i++) { float x_ = i == 0 ? uWait.x : i == 1 ? uWait.y : uWait.z, rr = length(fp - vec2(x_, ${(FLOOR + 0.265).toFixed(3)})), aa = fwidth(rr) + 0.0015, nx = clamp(1.0 - abs(float(i) - uNext), 0.0, 1.0)*step(-0.5, float(i) - uNext), on = uWait.w*step(uNext - 0.5, float(i)); body = mix(body, vec3(1.0), smoothstep(0.262, 0.0, rr)*0.42*nx*on*fr_ + step(rr, 0.25)*0.10*on*fr_); body = mix(body, uB*0.8 + 0.10, smoothstep(aa, -aa, abs(rr - 0.25) - 0.0045)*(0.38 + 0.55*nx)*on*fr_); } }\n  // the thread of the chain goes`);
-    sw('vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185);', `vec2 uv = (vO.xy - vec2(${(LEN / 2 - 0.115 - 0.68).toFixed(3)}, -0.255))/vec2(0.68, 0.51);`); sw('mix(vec3(0.98), vec3(0.09, 0.20, 0.42), uClear)', 'mix(vec3(0.98), vec3(0.16, 0.07, 0.48), smoothstep(0.0, 0.35, uClear))');
+    sw('vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185);', `vec2 uv = (vO.xy - vec2(${(LEN / 2 - 0.115 - 0.68).toFixed(3)}, -0.255))/vec2(0.68, 0.51);`); sw('mix(vec3(0.98), vec3(0.09, 0.20, 0.42), uClear)', 'mix(vec3(0.98), vec3(0.40, 0.05, 0.24), smoothstep(0.0, 0.35, uClear))');
     this.seat = [0, 1, 2].map(i => this.home(i, 0)); this.k = 1; this.lift = 0;
   }
   /** middle of place i on the floor. k 0 = the number has its own room at the right end, 1 = three even places */
@@ -70,6 +70,36 @@ export function amount(p, s) {
   const w = 0.80, g = once('gen-cap', () => new THREE.SphereGeometry(1.012, 32, 24, Math.PI / 2 - w, w * 2, Math.PI / 2 - w, w * 2)), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.scale.setScalar(p.r); p.S.ctx.on(() => { if (p.visible && m.visible) m.lookAt(p.S.ctx.app.camera.position); }); m.raycast = () => {}; m.renderOrder = 1; p.add(m); p.name_ = k => { m.material.opacity = k; m.visible = k > 0.01; }; const d = p.dispose; p.dispose = () => { d?.call(p); m.material.dispose(); t.dispose(); }; return p;
 }
 
+// ---------- a crowd of payments that pours over a block: the first ones fill it, the lid closes, the others bounce off and gather on the ground ----------
+const ROOM = 10;
+export class Crowd extends THREE.Group {
+  /** b = the block ; walls = boxes [x0, x1, y0, y1, z0, z1] on the stage that they bounce on ; n = how many */
+  constructor(S, b, { n = 64, r = 0.088, walls = [], rand = Math.random } = {}) {
+    super(); this.S = S; this.b = b; this.r = r; this.walls = walls; this.rand = rand; this.L = []; this.made = 0; this.n = n; this.at = S.where(b); b.show(0, false); b.pays = ROOM;
+    const m = this.mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 22, 16), patch(new THREE.MeshStandardMaterial({ color: '#efece6', roughness: 0.2 }), { rim: 0.3 }), n); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.raycast = () => {}; m.count = 0; this.add(m); S.ctx.offs.push(() => { m.geometry.dispose(); m.material.dispose(); m.dispose(); });
+    S.ctx.on(dt => this.step(Math.min(dt, 0.05)));
+  }
+  /** lets them out until there are k of them. Returns how many have not found room */
+  to(k) { const q = this.rand; while (this.made < Math.min(k, this.n)) { const i = this.made++, h = this.b.size; this.L.push({ i, p: new THREE.Vector3(this.at.x + (q() - 0.5) * h * 0.5, this.at.y + h * (1.9 + q() * 0.5), this.at.z + (q() - 0.5) * h * 0.4), v: new THREE.Vector3((q() - 0.5) * 0.4, -2.2, 0), in: i < ROOM }); } return Math.max(0, this.made - ROOM); }
+  step(dt) {
+    if (!this.L.length) return; const { b, r, at } = this, h = b.size / 2, N = 3, d = dt / N, o = new THREE.Vector3();
+    for (let s = 0; s < N; s++) for (const q of this.L) {
+      if (q.off || q.calm > 0.5) continue; q.v.y -= 9.8 * d; q.p.addScaledVector(q.v, d);
+      if (q.in) { if (q.p.y < at.y + h + r * 0.4) { q.off = true; this.S.ctx.sfx('tick', { pitch: q.i }); this.S.ctx.tween(0.42, k => b.put(q.i, 0.12 + 0.88 * k), 'lin').catch(() => {}); if (q.i === ROOM - 1) { this.S.ctx.tween(0.3, k => b.open(1 - k), 'in').catch(() => {}); this.S.ctx.sfx('dock'); } } continue; }
+      for (const [x0, x1, y0, y1, z0, z1] of this.walls) { const a = [q.p.x - x0 + r, x1 + r - q.p.x, q.p.y - y0 + r, y1 + r - q.p.y, q.p.z - z0 + r, z1 + r - q.p.z]; if (a.some(v => v <= 0)) continue; let m = 0; for (let i = 1; i < 6; i++) if (a[i] < a[m]) m = i; const ax = 'xyz'[m >> 1], g = m & 1 ? 1 : -1; q.p[ax] += a[m] * g; if (q.v[ax] * g < 0) { q.v[ax] *= -0.42; if (ax === 'y') { const w = this.rand; q.v.x += (w() - 0.5) * 1.5; q.v.z += 0.5 + w() * 1.1; } } }
+      if (q.p.y < r) { q.p.y = r; if (q.v.y < 0) q.v.y *= -0.38; const f = Math.exp(-2.6 * d); q.v.x *= f; q.v.z *= f; }
+      for (const w of this.L) if (w !== q && !w.off && !w.in) { o.subVectors(q.p, w.p); const l = o.length(); if (l < r * 2 && l > 1e-4) { o.multiplyScalar((r * 2 - l) / l * 0.5); q.p.add(o); w.p.sub(o); w.calm = 0; q.v.addScaledVector(o, 5); w.v.addScaledVector(o, -5); } }
+      q.calm = q.p.y < r * 1.2 && q.v.lengthSq() < 0.012 ? (q.calm || 0) + d : 0;
+    }
+    let n = 0; const M = new THREE.Matrix4(); for (const q of this.L) if (!q.off) this.mesh.setMatrixAt(n++, M.makeTranslation(q.p.x, q.p.y, q.p.z)); this.mesh.count = n; this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// ---------- a small forged hook at the end of a chain: it is pulled to the block that will hold it ----------
+export class Hook extends THREE.Group {
+  constructor(r = 0.15) { super(); this.r = r; const m = new THREE.Mesh(once('gen-hook', () => new THREE.TorusGeometry(1, 0.26, 16, 40)), steel({ color: '#d9dde1' })); m.scale.setScalar(r); m.castShadow = true; const pad = new THREE.Mesh(new THREE.SphereGeometry(r * 2.4, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); this.ball = null; this.add(m, pad); }
+}
+
 // ---------- the data of a batch: a light sheet, its lines are the payments written one under the other ----------
 const LINES = /* glsl */`float hash_(float n){ return fract(sin(n*127.1 + 3.7)*43758.5453); }
 float bar_(vec2 p, float a, float b, float h){ float r = h; vec2 q = vec2(max(max(a + r - p.x, p.x - b + r), 0.0), p.y); return length(q) - r; }
@@ -82,7 +112,7 @@ export class Sheet extends THREE.Group {
     this.mat = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { ...uniforms, ...this.u }, vertexShader: `varying vec2 vU; varying float vS; uniform float uTime, uAsp, uK; void main(){ vU = uv; vec3 p = position; p.y = 0.5 - (0.5 - p.y)*uK; float a = position.x*3.6 + uTime*1.15, b = position.y*2.0; p.z += sin(a + b)*0.055; vS = cos(a + b); gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); }`,
       fragmentShader: `varying vec2 vU; varying float vS; uniform float uAsp, uK, uNight, uFade; uniform sampler2D tNoise; ${LINES}
       void main(){ vec2 p = vec2(vU.x, 1.0 - vU.y); p.y *= uK; vec2 q = vec2((p.x - 0.5)*uAsp, p.y - uK*0.5), hs = vec2(uAsp*0.5, uK*0.5) - 0.09; vec2 dq = max(abs(q) - hs, 0.0); float d = length(dq) - 0.09, w = max(fwidth(length(q)), 1e-4); float a = smoothstep(w, -w, d); if (a < 0.01) discard;
-        vec2 u = (p - vec2(0.075, 0.12))/vec2(0.85, 0.76); float ink = u.x > -0.01 && u.x < 1.01 && u.y > 0.0 && u.y < 1.0 ? rows_(u, 5.0, uAsp*0.85/0.76) : 0.0; vec3 c = mix(vec3(0.955, 0.94, 1.0), vec3(1.0), 0.5 + 0.5*vS)*(0.93 + 0.07*vS)*mix(1.0, 0.8, uNight); float fb = texture2D(tNoise, vU*vec2(0.9, 0.5)).a - 0.5, gr = texture2D(tNoise, vU*vec2(5.0, 2.4)).g - 0.5; c *= vec3(0.985, 0.965, 0.93)*(1.0 + fb*0.10 + gr*0.07); c = mix(c, vec3(0.23, 0.09, 0.70)*(1.0 + gr*0.5), ink*(0.90 + gr*0.25)); c = mix(c, vec3(0.62, 0.50, 1.0), smoothstep(-0.020, -0.004, d)*0.35); gl_FragColor = vec4(c, a*(1.0 - uFade));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+        vec2 u = (p - vec2(0.075, 0.12))/vec2(0.85, 0.76); float ink = u.x > -0.01 && u.x < 1.01 && u.y > 0.0 && u.y < 1.0 ? rows_(u, 5.0, uAsp*0.85/0.76) : 0.0; vec3 c = mix(vec3(1.0, 0.945, 0.975), vec3(1.0), 0.5 + 0.5*vS)*(0.93 + 0.07*vS)*mix(1.0, 0.8, uNight); float fb = texture2D(tNoise, vU*vec2(0.9, 0.5)).a - 0.5, gr = texture2D(tNoise, vU*vec2(5.0, 2.4)).g - 0.5; c *= vec3(0.985, 0.965, 0.93)*(1.0 + fb*0.10 + gr*0.07); c = mix(c, vec3(0.62, 0.07, 0.36)*(1.0 + gr*0.5), ink*(0.90 + gr*0.25)); c = mix(c, vec3(1.0, 0.56, 0.82), smoothstep(-0.020, -0.004, d)*0.35); gl_FragColor = vec4(c, a*(1.0 - uFade));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
     this.face = new THREE.Mesh(g, this.mat); this.face.scale.set(w, h, h); this.add(this.face);
   }
   /** unrolls from its upper edge */
@@ -104,7 +134,7 @@ export function lie(rand = Math.random) { const honest = Array.from({ length: 16
  * rows(k): 0 = the first row only, 15 = everything ; the row that is being born slides out of the one above it.
  */
 const cross = () => { const bar = once('gen-bar', () => new THREE.CapsuleGeometry(0.105, 0.72, 6, 14)), w = once('gen-barm', () => new THREE.MeshBasicMaterial({ color: '#ffffff' })), x = new THREE.Group(); for (const a of [-1, 1]) { const q = new THREE.Mesh(bar, w); q.rotation.z = a * Math.PI / 4; q.scale.z = 0.4; q.raycast = () => {}; x.add(q); } return x; };
-const violet = C('#7a55f2'), red = C(RED), mixed = new THREE.Color();
+const violet = C('#d8479f'), red = C(RED), mixed = new THREE.Color();
 export class Curtain extends THREE.Group {
   constructor(S, { pitch = 0.19, r = pitch * 0.335 } = {}) {
     super(); S.ctx.offs.push(() => this.dispose()); this.S = S; this.pitch = pitch; this.rad = r; this.k = 0; this.seen = Array(16).fill(0); this.isCurtain = true; const g = once('gen-dot', () => new THREE.SphereGeometry(1, 24, 16)), m = this.m = patch(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25 }), { rim: 0.12, key: 'gen-dot', surf: 'totalEmissiveRadiance += diffuseColor.rgb*(0.30 + 0.25*uNight);' });
@@ -127,17 +157,17 @@ export class Curtain extends THREE.Group {
   dispose() { this.m.dispose(); this.mesh.dispose(); }
 }
 
-// ---------- the proof: a violet spark in a crystal ----------
+// ---------- the proof: a rose spark in a crystal ----------
 export class Proof extends THREE.Group {
   constructor(S, { size = 0.5 } = {}) {
     super(); S.ctx.offs.push(() => this.dispose()); this.size = size; this.r = size * 0.5; const u = this.u = { uK: { value: 1 }, uBad: { value: 0 } }, gem = once('gen-gem', () => { const P = [[0, -0.62], [0.235, -0.24], [0.285, 0.10], [0.215, 0.30], [0, 0.62]].map(p => new THREE.Vector2(...p)); const g = new THREE.LatheGeometry(P, 6).toNonIndexed(); g.computeVertexNormals(); return g; });
     this.m = new THREE.ShaderMaterial({ transparent: true, uniforms: { ...uniforms, ...u }, vertexShader: 'varying vec3 vN, vW, vO, vC; void main(){ vO = position; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xyz; vC = (inverse(modelMatrix)*vec4(cameraPosition, 1.0)).xyz; gl_Position = projectionMatrix*viewMatrix*w; }', fragmentShader: `varying vec3 vN, vW, vO, vC; uniform vec3 uKeyDir, uKeyCol; uniform float uNight, uK, uTime, uBad;
-      void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition), r = normalize(vO - vC); float nv = clamp(-dot(n, v), 0.0, 1.0), up = n.y*0.5 + 0.5, day = 1.0 - uNight; vec3 c = mix(vec3(0.115, 0.03, 0.52), vec3(0.40, 0.22, 0.98), up*0.8 + 0.2*nv); vec3 rf = reflect(v, n); c += vec3(0.75, 0.68, 1.0)*(pow(1.0 - nv, 2.4)*0.55 + smoothstep(0.35, 0.95, rf.y)*0.20)*mix(0.6, 1.0, day);
-      float s = max(dot(rf, uKeyDir), 0.0); c += (0.3 + 0.7*uKeyCol/max(max(uKeyCol.r, uKeyCol.g), 0.01))*(pow(s, 18.0)*0.35); float g = length(cross(vC - vec3(0.0, 0.06, 0.0), r)), w = 0.94 + 0.06*sin(uTime*3.1); c += (vec3(0.62, 0.40, 1.0)*exp(-g*g*34.0)*0.85 + vec3(1.0, 0.96, 1.0)*exp(-g*g*330.0)*2.2)*w*uK*(1.0 - uBad); { vec3 ln = normalize(cross(dFdx(vO), dFdy(vO))); ln *= -sign(dot(ln, r)); vec3 q = refract(r, ln, 0.64); float an = atan(q.z, q.x)*0.95493 + ln.x*1.7 + ln.y*2.3, f1 = pow(abs(fract(an) - 0.5)*2.0, 3.0), f2 = pow(abs(fract(an*0.5 + vO.y*0.9 + q.y*1.3) - 0.5)*2.0, 5.0); c = c*(0.72 + 0.5*f1) + vec3(0.55, 0.36, 1.0)*(f1*0.16 + f2*0.30)*mix(0.7, 1.0, day); } c = mix(c, vec3(1.0, 0.16, 0.26)*(0.30 + 0.95*dot(c, vec3(0.4, 0.4, 0.2))), uBad); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
-    this.gem = new THREE.Mesh(gem, this.m); this.gem.scale.setScalar(size); this.halo = glow('#9c7bff', size * 2.6, 0.5); this.halo.raycast = () => {}; this.add(this.gem, this.halo); this.on = S.ctx.on((dt, t) => { this.gem.rotation.y += dt * 0.7; this.halo.material.opacity = (0.42 + 0.06 * Math.sin(t * 3.1)) * this.u.uK.value; });
+      void main(){ vec3 n = normalize(vN), v = normalize(vW - cameraPosition), r = normalize(vO - vC); float nv = clamp(-dot(n, v), 0.0, 1.0), up = n.y*0.5 + 0.5, day = 1.0 - uNight; vec3 c = mix(vec3(0.50, 0.03, 0.22), vec3(1.0, 0.34, 0.62), up*0.8 + 0.2*nv); vec3 rf = reflect(v, n); c += vec3(1.0, 0.76, 0.88)*(pow(1.0 - nv, 2.4)*0.55 + smoothstep(0.35, 0.95, rf.y)*0.20)*mix(0.6, 1.0, day);
+      float s = max(dot(rf, uKeyDir), 0.0); c += (0.3 + 0.7*uKeyCol/max(max(uKeyCol.r, uKeyCol.g), 0.01))*(pow(s, 18.0)*0.35); float g = length(cross(vC - vec3(0.0, 0.06, 0.0), r)), w = 0.94 + 0.06*sin(uTime*3.1); c += (vec3(1.0, 0.46, 0.70)*exp(-g*g*34.0)*0.85 + vec3(1.0, 0.96, 1.0)*exp(-g*g*330.0)*2.2)*w*uK*(1.0 - uBad); { vec3 ln = normalize(cross(dFdx(vO), dFdy(vO))); ln *= -sign(dot(ln, r)); vec3 q = refract(r, ln, 0.64); float an = atan(q.z, q.x)*0.95493 + ln.x*1.7 + ln.y*2.3, f1 = pow(abs(fract(an) - 0.5)*2.0, 3.0), f2 = pow(abs(fract(an*0.5 + vO.y*0.9 + q.y*1.3) - 0.5)*2.0, 5.0); c = c*(0.72 + 0.5*f1) + vec3(1.0, 0.44, 0.70)*(f1*0.16 + f2*0.30)*mix(0.7, 1.0, day); } c = mix(c, vec3(1.0, 0.16, 0.26)*(0.30 + 0.95*dot(c, vec3(0.4, 0.4, 0.2))), uBad); gl_FragColor = vec4(c, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+    this.gem = new THREE.Mesh(gem, this.m); this.gem.scale.setScalar(size); this.halo = glow('#ff86bf', size * 2.6, 0.5); this.halo.raycast = () => {}; this.add(this.gem, this.halo); this.on = S.ctx.on((dt, t) => { this.gem.rotation.y += dt * 0.7; this.halo.material.opacity = (0.42 + 0.06 * Math.sin(t * 3.1)) * this.u.uK.value; });
   }
   /** a false one: red, with the same white cross as the false dots */
-  bad(on) { this.u.uBad.value = on ? 1 : 0; this.halo.material.color.set(on ? RED : '#9c7bff'); if (on && !this.x) { this.x = cross(); this.x.scale.setScalar(this.size * 0.36); this.x.position.z = this.size * 0.34; this.add(this.x); } if (this.x) this.x.visible = !!on; return this; }
+  bad(on) { this.u.uBad.value = on ? 1 : 0; this.halo.material.color.set(on ? RED : '#ff86bf'); if (on && !this.x) { this.x = cross(); this.x.scale.setScalar(this.size * 0.36); this.x.position.z = this.size * 0.34; this.add(this.x); } if (this.x) this.x.visible = !!on; return this; }
   dispose() { this.m.dispose(); this.halo.material.dispose(); }
 }
 
@@ -150,9 +180,9 @@ const petal = () => once('gen-petal', () => {
 const petalMat = u => patch(new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.5, side: THREE.DoubleSide }), { rim: 0.10, uni: u, key: 'gen-lotus', extraVert: 'vColor.b = float(gl_InstanceID);', pars: 'uniform float uGlow; vec3 gThin = vec3(0.0);', surf: /* glsl */`
   float u_ = vColor.r*2.0 - 1.0, v_ = vColor.g, id_ = floor(vColor.b + 0.5), h_ = fract(sin(id_*12.9898)*43758.5453), out_ = smoothstep(4.0, 26.0, id_), n_ = texture2D(tNoise, vec2(u_*0.35 + h_, v_*0.22 + h_*3.0)).a - 0.5, c_ = u_*(6.5 + 1.2*sin(v_*3.0)) + n_*0.5, w_ = max(fwidth(c_), 1e-3);
   float vein_ = (1.0 - smoothstep(0.03, 0.17 + w_, abs(fract(c_ + 0.5) - 0.5)))*min(1.0, 0.25/w_)*smoothstep(0.02, 0.20, v_)*(1.0 - 0.6*v_), rib_ = smoothstep(0.10, 0.0, abs(u_))*(1.0 - v_), edge_ = smoothstep(0.80, 1.0, abs(u_)), tip_ = smoothstep(0.42, 1.02, v_ + abs(u_)*0.16 + n_*0.12);
-  vec3 a_ = mix(vec3(0.86, 0.86, 0.66), vec3(0.80, 0.70, 0.93), smoothstep(0.02, 0.28, v_)); a_ = mix(a_, vec3(0.36, 0.17, 0.78), tip_*(0.60 + 0.30*out_)); a_ = mix(a_, vec3(0.50, 0.32, 0.82), (0.10 + 0.22*out_)*smoothstep(0.1, 0.5, v_)); a_ *= 0.92 + 0.16*h_ + 0.12*n_; a_ = mix(a_, a_*vec3(0.66, 0.52, 0.84), vein_*0.38); a_ = mix(a_, vec3(0.46, 0.50, 0.30), rib_*0.22*(1.0 - smoothstep(0.0, 0.5, v_))); a_ *= mix(1.0, 1.20, edge_);
+  vec3 a_ = mix(vec3(0.86, 0.86, 0.66), vec3(0.96, 0.74, 0.86), smoothstep(0.02, 0.28, v_)); a_ = mix(a_, vec3(0.80, 0.14, 0.48), tip_*(0.60 + 0.30*out_)); a_ = mix(a_, vec3(0.86, 0.34, 0.62), (0.10 + 0.22*out_)*smoothstep(0.1, 0.5, v_)); a_ *= 0.92 + 0.16*h_ + 0.12*n_; a_ = mix(a_, a_*vec3(0.66, 0.52, 0.84), vein_*0.38); a_ = mix(a_, vec3(0.46, 0.50, 0.30), rib_*0.22*(1.0 - smoothstep(0.0, 0.5, v_))); a_ *= mix(1.0, 1.20, edge_);
   diffuseColor.rgb = a_; gThin = a_*a_*(1.35 - 0.55*vein_ - 0.45*rib_)*(0.55 + 0.45*v_); float t_ = vein_*0.8 - 0.4*rib_; ${AXES} vec3 r1_ = cross(q1_, sysN), r2_ = cross(sysN, q0_); float dt_ = dot(q0_, r1_); if (abs(dt_) > 1e-12) sysN = normalize(sysN + clamp(sign(dt_)*(dFdx(t_)*r1_ + dFdy(t_)*r2_)/max(abs(dt_), 1e-9)*0.0011, vec3(-0.18), vec3(0.18)));
-  roughnessFactor = 0.46 + 0.14*vein_; totalEmissiveRadiance += a_*(0.03 + 0.30*uNight) + vec3(0.62, 0.40, 1.0)*uGlow*exp(-v_*3.6)*0.42;`,
+  roughnessFactor = 0.46 + 0.14*vein_; totalEmissiveRadiance += a_*(0.03 + 0.30*uNight) + vec3(1.0, 0.46, 0.68)*uGlow*exp(-v_*3.6)*0.42;`,
   extraFrag: 'float th_ = max(-dot(sysN, uKeyDir), 0.0); outgoingLight += gThin*(uKeyCol*(0.40*th_*mix(0.35, 1.0, sysSh) + 0.10*pow(max(dot(sysV, uKeyDir), 0.0), 2.0)) + uFillS*0.16); // the sun comes through a petal' });
 /** the leaf that carries it: round, with its cut, its raised rim, its veins, and the water that will not wet it */
 const leafGeo = () => once('gen-pad', () => { const N = 56, M = 6, P = [], K = [], I = []; for (let i = 0; i <= M; i++) for (let j = 0; j <= N; j++) { const q = i / M, a = Math.PI + 0.10 + j / N * (Math.PI * 2 - 0.20), wob = 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), r = 0.52 * q * wob * (1 - 0.05 * Math.exp(-Math.pow((a - Math.PI) * 6, 2))); P.push(Math.sin(a) * r, -0.030 + 0.050 * Math.pow(q, 5) * (1 + 0.5 * Math.sin(a * 5 + 2)) + 0.012 * q * Math.sin(a * 4), Math.cos(a) * r); K.push(Math.sin(a) * q * 0.5 + 0.5, q, Math.cos(a) * q * 0.5 + 0.5); if (i < M && j < N) { const b = i * (N + 1) + j, c = b + N + 1; I.push(b, c, b + 1, b + 1, c, c + 1); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); return g; });

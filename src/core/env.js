@@ -164,7 +164,7 @@ export class Env {
   update(dt, focus) {
     const u = uniforms, q = current(), isle = this.here(), d = Math.min(dt, 0.1), ease = k => 1 - Math.exp(-d * k);
     if (isle !== this._isle) this.calm(isle ? 'isle' : null); this._melt(d); u.uTime.value += dt; let dirty = Math.abs(this.t - this.target) > 0.0005;
-    const [w1, w2] = this.pose(isle ? isle.stage.rotation.y : null), lift = isle ? 0.56 : 0.33, k = this._posed === undefined ? 1 : ease(1.6); this._posed = 1;
+    const [w1, w2] = this.pose(isle ? isle.stage.rotation.y + (isle.turned || 0) : null), lift = isle ? 0.56 : 0.33, k = this._posed === undefined ? 1 : ease(1.6); this._posed = 1;
     if (Math.abs(w1 + this.turn) > 0.002 || Math.abs(w2 + (this.turn2 || 0)) > 0.002 || Math.abs(lift - this.lift) > 0.002 || Math.abs(this.storm - this.stormTarget) > 0.002) {
       this.turn += (-w1 - this.turn) * k; this.turn2 = (this.turn2 || 0) + (-w2 - (this.turn2 || 0)) * k; this.lift += (lift - this.lift) * k; this.storm += (this.stormTarget - this.storm) * ease(0.9); u.uStorm.value = this.storm; dirty = true;
     }

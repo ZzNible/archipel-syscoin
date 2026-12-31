@@ -69,13 +69,19 @@ export class Ctx {
     };
   }
   get lang() { return this.app.lang; }
+  /** The whole lesson turns round the middle of the plaza, and the light with it: another part of the island comes behind it. Before anything is built; the monument and the camera stay where they are */
+  turn(a) {
+    const rig = this.app.rig, I = this.isle, old = this.stage; old.updateWorldMatrix(true, false); const p = old.localToWorld(rig.pos.clone()), l = old.localToWorld(rig.look.clone());
+    if (old === I.stage) { const g = this.stage = rig.space = new THREE.Group(); I.stage.add(g); g.add(this.root); this.offs.push(() => { I.turned = 0; }); }
+    I.turned = this.stage.rotation.y = a; this.stage.updateWorldMatrix(true, true); rig.pos.copy(this.stage.worldToLocal(p)); rig.look.copy(this.stage.worldToLocal(l)); return this;
+  }
   /** true on phones held upright: lay things out on fewer columns */
   get portrait() { return this.app.camera.aspect < 0.95; }
   /** localised text of this level; {name} placeholders are replaced by vars */
   t(k, vars) { const T = this.level.text, s = (T[this.lang] || T.fr)[k] ?? T.fr[k]; if (s == null) { console.warn('missing text', this.level.id, k); return k; } return typeof s === 'string' && vars ? s.replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? '') : s; }
   _p(fn) { if (this.dead) return Promise.reject(ABORT); return new Promise((res, rej) => { this.rej.add(rej); const ok = v => { this.rej.delete(rej); if (!this.dead) res(v); }; fn(ok, rej); }); }
   abort() { this.dead = true; this._quiet(); this.app.post?.focus?.(null); this.app.rig.leanTo = 0; for (const r of this.rej) r(ABORT); this.dispose(); }
-  dispose() { this.dead = true; this.offs.forEach(f => f()); this.offs = []; this.ups.clear(); this.stage.remove(this.root); this.ui.clearLevel(); this.app.input.items = []; this.app.input.active = null; this.app.input.hover = null; this.app.input.dom.style.cursor = ''; this.app.onPointer = null; this.app.onEmptyDown = null; this.app.audio.setMood(0); for (const o of [this.root, ...this.made]) release(o); this.made.clear(); }
+  dispose() { this.dead = true; this.offs.forEach(f => f()); this.offs = []; this.ups.clear(); this.stage.remove(this.root); if (this.stage !== this.isle.stage) this.stage.removeFromParent(); this.ui.clearLevel(); this.app.input.items = []; this.app.input.active = null; this.app.input.hover = null; this.app.input.dom.style.cursor = ''; this.app.onPointer = null; this.app.onEmptyDown = null; this.app.audio.setMood(0); for (const o of [this.root, ...this.made]) release(o); this.made.clear(); }
   tick(dt) { this.time += dt; for (const f of [...this.ups]) f(dt, this.time); if (!this.dead) this._direct(dt); }
 
   // ----- staging: who is on stage, who speaks, who listens -----
@@ -112,8 +118,8 @@ export class Ctx {
   vanish(obj, dur = 0.35) { const s = obj.scale.x; return this.tween(dur, k => obj.scale.setScalar(Math.max(0.0001, s * (1 - k))), 'in').then(() => { obj.visible = false; }); }
 
   // ----- narration & HUD (keys are looked up in level.text) -----
-  /** dialogue line(s); waits for the player. who: 'nova' or a key of level.cast */
-  async say(keys, { who = 'nova', vars } = {}) { for (const k of [].concat(keys)) await this._p(ok => { const s = this.t(k, vars); this.ui.say(s, this.speaker(who), ok); this._speak(who, s, true); }); }
+  /** dialogue line(s); waits for the player. who: 'nova' or a key of level.cast. A line m3 whose text also has a key m3x offers this longer explanation to whoever wants it */
+  async say(keys, { who = 'nova', vars } = {}) { for (const k of [].concat(keys)) await this._p(ok => { const s = this.t(k, vars), T = this.level.text; this.ui.say(s, this.speaker(who), ok, (T[this.lang] || T.fr)[k + 'x'] && this.t(k + 'x', vars)); this._speak(who, s, true); }); }
   /** same bubble, but does not block; replaced by the next line, removed by hush() */
   narrate(key, { who = 'nova', vars } = {}) { const s = this.t(key, vars); this.ui.say(s, this.speaker(who), null); this._speak(who, s, false); }
   hush() { this.ui.hush(); this._quiet(); }
@@ -127,6 +133,8 @@ export class Ctx {
   meter({ label, max = 1, value = 0, color = PAL.sys, mark = null, fmt = null, bar = true }) { return this.ui.meter({ label: this.t(label), max, value, color, mark, fmt, bar }); }
   /** badge telling whether what is shown is live: 'mainnet' | 'testnet' | 'integration' | 'design' | null */
   status(s) { this.ui.status(s); }
+  /** the floor of the model one is on, for the small tower in the corner: 'btc' | 'core' | 'nevm' | 'l1' | 'zk' | 'you' */
+  floor(p) { this.ui.floor?.(p); return this; }
   mistake(key, vars) { this.mistakes++; this.sfx('bad'); this.cam.shake(0.25); this.act(null, 'worry'); if (key) this.ui.toast(this.t(key, vars), 'bad'); }
   sfx(n, o) { this.audio.play(n, o); if (n === 'star') { this.act(null, 'joy'); this.glee(0.55); } else if (n === 'good') { this.act(null, 'nod'); this.glee(0.22); } else if (n === 'alarm') this.act(null, 'surprise'); }
   /** big buttons at the bottom; resolves with the index of the one pressed. items: text keys or {key, kind} */

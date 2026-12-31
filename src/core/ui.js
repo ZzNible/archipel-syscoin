@@ -6,6 +6,7 @@ import { installArt, icon, medallion } from './ui_art.js';
 import { esc, rich } from './ui_text.js';
 import { uniforms } from './env.js';
 import { Lesson, state } from './ui_lesson.js';
+import { Tower } from './ui_tower.js';
 import { Tags } from './ui_tags.js';
 import { Menus } from './ui_menu.js';
 import { Book } from './ui_book.js';
@@ -33,7 +34,7 @@ export class Interface {
     this.marksEl = document.createElement('div'); this.marksEl.id = 'marks'; this.el.before(this.marksEl);
     this.el.innerHTML = `<div class="bars t"></div><div class="bars b"></div><div id="veil"></div><div id="shade"></div>
       <div id="top" hidden><button class="ic" data-a="menu"></button><button class="ic" data-a="map"></button></div>
-      <button id="stat" hidden></button><div id="goal"><div id="obj" role="status" hidden></div><div id="meters"></div></div><div id="side"></div><div id="arc"></div><div id="acts" class="acts"></div><div id="toast" role="status" aria-live="polite"></div><div id="flyhelp" hidden></div><div id="focus" hidden><i></i>${icon('tap')}</div><div id="stick" hidden><b></b></div><div id="live" class="sr" aria-live="polite"></div>`;
+      <button id="tower" class="tw" hidden></button><button id="stat" hidden></button><div id="goal"><div id="obj" role="status" hidden></div><div id="meters"></div></div><div id="side"></div><div id="arc"></div><div id="acts" class="acts"></div><div id="toast" role="status" aria-live="polite"></div><div id="flyhelp" hidden></div><div id="focus" hidden><i></i>${icon('tap')}</div><div id="stick" hidden><b></b></div><div id="live" class="sr" aria-live="polite"></div>`;
     const $ = s => this.el.querySelector(s); this.$ = $; this.goal = $('#goal'); this.initSettings();
     this.el.addEventListener('click', e => this.click(e)); addEventListener('keydown', e => this.key(e), true);
     addEventListener('pointerdown', e => { if (this.popEl && !e.target.closest?.('#pop,[data-term],[data-state],#stat')) this.popover(null); this.free = e.target.tagName === 'CANVAS' && !this.app.input?.active ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; });
@@ -56,7 +57,7 @@ export class Interface {
     const b = e.target.closest('button'), a = e.target.closest('[data-a]')?.dataset.a; if (b && b.dataset.snd !== '') this.app.audio?.play(b.dataset.snd || 'tap');
     if (a === 'map') this.map(); if (a === 'codex') this.codex(); if (a === 'menu') this.pause(); if (a === 'lang') this.swapLang(); if (a === 'sound') this.app.toggleSound(); if (a === 'log') this.log(); if (a === 'full') this.app.express.full();
     if (this.popEl && !e.target.closest('#pop,#stat,[data-state]')) this.popover(null);
-    if (e.detail && b && b === document.activeElement && b.closest('#top,#side,#acts,#goal,#stat,#arc,#xs')) b.blur(); // after a click, Space and the arrows go back to the boat
+    if (e.detail && b && b === document.activeElement && b.closest('#top,#side,#acts,#goal,#stat,#tower,#arc,#xs')) b.blur(); // after a click, Space and the arrows go back to the boat
   }
   /** runs before the game reads the keyboard; what is used here goes no further */
   key(e) {
@@ -100,7 +101,7 @@ export class Interface {
     const h = this.$('#flyhelp'), A = this.app, more = h.querySelector('.more'); if (h.querySelector('.fh') || !h.textContent) return; const add = more ? more.textContent : ''; more?.remove(); const t = h.textContent, used = A.input?.used, caps = s => used === 'pad' ? esc(s).replace(/\b[ABXY]\b/g, m => cap(m)) : A.touch && used !== 'keys' ? esc(s) : esc(s).replace(KEYS, capOf);
     h.innerHTML = `<span class="fh">${icon(A.touch && used !== 'keys' ? 'drag' : 'helm')}<span>${caps(t)}${add ? `<small>${caps(add)}</small>` : ''}</span></span>`;
   }
-  clearLevel() { this.most = 0; this.$('#count')?.remove(); this.messages(); this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
+  clearLevel() { this.most = 0; this.$('#count')?.remove(); this.messages(); this.hush(); this._seen = null; this.objective(null); this.$('#obj').hidden = true; this.status(null); this.floor(null); this.beside(false); this.$('#meters').innerHTML = ''; this.actions(null); this.side(null); this.closeCard(); this.focusAt(null); for (const t of [...this.tags]) t.remove(); this.cine(false); }
   cine(v) { this.el.classList.toggle('cine', v); }
   /** hides a jump of the camera: dark for an instant, then the picture comes back */
   blink() { const v = this.$('#veil'); if (v.classList.contains('on')) return; v.style.transition = 'none'; v.classList.add('on'); void v.offsetWidth; v.style.transition = ''; requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))); }
@@ -164,4 +165,4 @@ export class Interface {
     }
   }
 }
-for (const part of [Lesson, Tags, Menus, Book, Chart, Play, Defi, Board, Field, Express, Voice]) Object.defineProperties(Interface.prototype, Object.getOwnPropertyDescriptors(part));
+for (const part of [Lesson, Tower, Tags, Menus, Book, Chart, Play, Defi, Board, Field, Express, Voice]) Object.defineProperties(Interface.prototype, Object.getOwnPropertyDescriptors(part));

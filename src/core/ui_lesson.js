@@ -17,13 +17,13 @@ export const state = (s, t, tag = 'span', more = '') => `<${tag} class="st st-${
 
 export const Lesson = {
   // ---------- the caption ----------
-  /** who: { name: 'Ferro, forge master', color }. Without `done` the caption stays until the next one. */
-  say(text, who, done) {
+  /** who: { name: 'Ferro, forge master', color }. Without `done` the caption stays until the next one. more: a longer explanation, for whoever asks for it */
+  say(text, who, done, more) {
     clearTimeout(this._ht); this.el.querySelectorAll('.dlg.out').forEach(o => o.remove()); let d = this.$('#dlg'); const L = this.L, A = this.app, role = roleOf(who), [nm, job = ''] = String(who.name).split(/,\s*(.+)/), words = plain(text);
     if (!d) { d = document.createElement('div'); d.id = 'dlg'; d.className = 'dlg'; d.setAttribute('role', 'group'); d.innerHTML = `<div class="who"></div><button class="lg" data-a="log" data-snd="page">${icon('log')}</button><p></p><button class="go" data-snd="">${icon('next')}</button>`; this.el.append(d); }
     const p = d.querySelector('p'), go = d.querySelector('.go'), W = d.querySelector('.who'); d.classList.toggle('wait', !done); d.classList.toggle('long', words.length > 150); d.classList.toggle('huge', words.length > 230); d.dataset.mood = /!/.test(text) ? 'joy' : /\?/.test(text) ? 'ask' : '';
     if (d.dataset.who !== who.name) { d.dataset.who = who.name; W.innerHTML = `<span class="pt">${portrait(role)}</span><b>${esc(nm)}</b>${job ? `<span>${esc(job)}</span>` : ''}`; d.setAttribute('aria-label', who.name); again(W); }
-    d.querySelector('.lg').setAttribute('aria-label', L.log); go.setAttribute('aria-label', L.next); p.innerHTML = rich(text); again(p); this.$('#live').textContent = `${nm}. ${words}`; this.lines.push({ n: nm, role, c: who.color, t: text }); if (this.lines.length > 60) this.lines.shift();
+    d.querySelector('.lg').setAttribute('aria-label', L.log); go.setAttribute('aria-label', L.next); p.innerHTML = rich(text); again(p); this.deeper(d, more, who); this.$('#live').textContent = `${nm}. ${words}`; this.lines.push({ n: nm, role, c: who.color, t: text }); if (this.lines.length > 60) this.lines.shift();
     // the text is there at once; the voice murmurs a few syllables of it, and the face moves as long as the voice does
     const S = words.split(/\s+/), k = Math.min(1, 2600 / Math.max(1, S.reduce((n, s) => n + 40 + s.length * 14, 0))); let i = 0, on = !this.calm; const end = () => { clearTimeout(this.typer); on = false; d.classList.remove('talk'); }, step = () => { const s = S[i++]; if (!s) return end(); A.audio?.voice?.(role, s); this.typer = later(step, (40 + s.length * 14 + (/[.!?…,:;]$/.test(s) ? 60 : 0)) * k); };
     clearTimeout(this.typer); d.classList.toggle('talk', on); if (on) this.typer = later(step, 120); this.dlg = { done, all: end, typing: () => on, len: words.length, at: performance.now() }; A.audio?.duck?.(true);
@@ -31,6 +31,13 @@ export const Lesson = {
     d.onclick = e => { if (e.target.closest('[data-term],[data-a]')) return; const word = A.touch && !e.target.closest('.go') && this.wordAt(d, e.clientX, e.clientY); if (word) { e.stopPropagation(); return this.popover(word.dataset.term, word); } if (!done || !d.id || !this.dlg || !this.calm && performance.now() - this.dlg.at < 240) return; const f = done; this.dlg = null; A.audio?.play('page'); this.hush(true); f(); };
     if (done && !A.touch && !this.$('#card')) go.focus({ preventScroll: true }); this.measure();
   },
+  /** a small link under the caption opens the longer explanation, in the same panel */
+  deeper(d, more, who) {
+    d.querySelectorAll('.mo,.plus').forEach(e => e.remove()); d.classList.toggle('deep', !!more); d.classList.remove('open'); if (!more) return; const b = document.createElement('button'); b.className = 'mo'; b.dataset.a = 'more'; b.dataset.snd = 'page'; b.setAttribute('aria-expanded', 'false'); b.innerHTML = `${icon('plus')}<span>${this.L.more}</span>`; d.querySelector('p').after(b);
+    b.onclick = e => { e.stopPropagation(); const q = document.createElement('div'); q.className = 'plus'; q.innerHTML = rich(more); b.replaceWith(q); d.classList.add('open'); this.lines.push({ n: String(who.name).split(',')[0], role: roleOf(who), c: who.color, t: more }); this.$('#live').textContent = plain(more); if (this.dlg) this.dlg.at = performance.now(); this.measure(); if (!this.app.touch) d.querySelector('.go').focus({ preventScroll: true }); };
+  },
+  /** on a screen that is wider than high, the words go to the left and leave the whole height to the picture */
+  beside(v = false) { document.body.classList.toggle('beside', !!v); this.measure(); },
   /** a tap on the empty scene also turns the page */
   advance() { const d = this.$('#dlg'); if (d && this.dlg?.done && !this.$('#card') && performance.now() - this.dlg.at >= 260) d.click(); },
   /** a finger that lands just beside a word of the glossary meant the word, not the next page */
@@ -73,7 +80,7 @@ export const Lesson = {
   messages(at = null) { this._msg = at; this.$('#toast').style.top = ''; this.layMessages(); },
   layMessages() { const w = this.$('#toast'), m = this._msg; if (m == null) { w.dataset.at = 'mid'; return; } const a = (typeof m === 'object' ? m[innerWidth < innerHeight * 0.95 ? 'port' : innerHeight < 480 ? 'flat' : 'wide'] : m) ?? 'mid', n = typeof a === 'number'; w.dataset.at = n ? 'mid' : a; w.style.top = n ? `calc(${a}% + var(--st))` : ''; },
   /** the lowest edge of what is written at the top: a message comes right under it, and follows it */
-  brim() { let y = 60; for (const e of [this.goal, this.$('#stat')]) { const r = e.getBoundingClientRect(); if (r.height && !e.hidden && (e === this.goal || innerWidth <= 720)) y = Math.max(y, r.bottom); } this.el.style.setProperty('--gh', y.toFixed(0) + 'px'); return y; },
+  brim() { let y = 60; for (const e of [this.goal, this.$('#stat'), this.$('#tower')]) { const r = e.getBoundingClientRect(); if (r.height && !e.hidden && (e === this.goal || innerWidth <= 720)) y = Math.max(y, r.bottom); } this.el.style.setProperty('--gh', y.toFixed(0) + 'px'); return y; },
   /** takes messages away: all of them, or one kind ('bad', 'good') */
   unsay(kind) { for (const o of [...this.$('#toast').children]) if (!kind || o.classList.contains(kind)) o.remove(); },
   /** one short message at a time. It stays long enough to be read, or for ms milliseconds; what comes back takes it away before */

@@ -19,7 +19,7 @@ export { THREE, rng, surface, KIND };
  * The others are the quiet world around the lesson: pale stone, light oak, sage, porcelain, a little brass.
  */
 export const PAL = {
-  sys: '#2f6bff', sysLight: '#8fb4ff', btc: '#ff9238', btcLight: '#ffc793', nevm: '#8f6bff', nevmLight: '#c9b9ff', zk: '#a184ff', zkLight: '#d6caff',
+  sys: '#2f6bff', sysLight: '#8fb4ff', btc: '#ff9238', btcLight: '#ffc793', nevm: '#8f6bff', nevmLight: '#c9b9ff', zk: '#ea5cb0', zkLight: '#ffc4e6',
   lock: '#4fe3b5', ok: '#4fe3b5', good: '#4fe3b5', bad: '#d8334b', pay: '#ffb72e',
   pali: '#f08fae', paliLight: '#fbd3df', lamp: '#ffdfae', paper: '#fbf6ec', ink: '#0f1c33',
   stone: '#a79b87', stoneL: '#bdb29d', stoneD: '#857a6a', wood: '#8f6b46', woodD: '#694c33', sand: '#cdb990', grass: '#6c8040', grassD: '#546c33',

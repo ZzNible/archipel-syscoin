@@ -8,7 +8,7 @@ const GAP = 9, EDGE = 10, REACH = 0.56, SIDE = { left: [-1, 0], right: [1, 0], u
 /** what is placed first and stays when there are too many: a verdict, then a title, then a name, then a number */
 const RANK = { bad: 3, good: 3, big: 2 }, rank = cls => { const c = String(cls).split(' '); return c.includes('ghost') ? -1 : Math.max(c.includes('num') ? 0 : 1, ...c.map(k => RANK[k] || 0)); };
 /** what a label never covers */
-const WALLS = '.ic,.chip,#obj .pill,#obj .pips,#stat,.meter,#dlg,#acts .btn,#toast>div,#timer,#score,#count,#pop', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const WALLS = '.ic,.chip,#obj .pill,#obj .pips,#stat,#tower,.meter,#dlg,#acts .btn,#toast>div,#timer,#score,#count,#pop', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const at = new THREE.Vector3(), up = new THREE.Vector3();
 /** is this point under the box, or almost? */
 const holds = (B, x, y) => x > B.l - 7 && x < B.r + 7 && y > B.t - 7 && y < B.b + 7;
