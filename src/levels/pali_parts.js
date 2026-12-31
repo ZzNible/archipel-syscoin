@@ -272,3 +272,53 @@ export class Page extends THREE.Group {
   mouth() { return V3(this.w * 0.17, -0.12, 0.1); }
   dispose() { this.map.dispose(); this.m.dispose(); }
 }
+
+// ---------- the software that pays for somebody: a wind-up automaton, as the old workshops made them. It holds out a tray on each hand ----------
+const enamel = () => mat('enamel', { color: '#e8e2d6', roughness: 0.26 }, { surf: 'float a_ = texture2D(tNoise, vOP.xy*0.9 + vOP.z).r, b_ = texture2D(tNoise, vOP.yz*7.0 + vOP.x*5.0).g; diffuseColor.rgb *= 0.93 + 0.10*a_ - 0.10*smoothstep(0.74, 0.84, b_); totalEmissiveRadiance += diffuseColor.rgb*0.10;', extraFrag: GLOSS(0.6) });
+const visor = () => mat('visor', { color: '#10141c', roughness: 0.12 }, { extraFrag: GLOSS(1.0) });
+const cog = (r, n, d) => { const s = new THREE.Shape(), q = TAU / n; for (let i = 0; i < n; i++) for (const [a, k] of [[0.04, 0.80], [0.16, 1], [0.44, 1], [0.56, 0.80]]) { const t = (i + a) * q; s[i || a > 0.05 ? 'lineTo' : 'moveTo'](Math.cos(t) * r * k, Math.sin(t) * r * k); } s.closePath(); for (let i = 0; i < 4; i++) { const h = new THREE.Path(), t = i * TAU / 4 + 0.4; h.absarc(Math.cos(t) * r * 0.46, Math.sin(t) * r * 0.46, r * 0.17, 0, TAU); s.holes.push(h); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 10 }); };
+export class Porter extends THREE.Group {
+  /** w = from the middle to each tray, h = height of the trays, z = how far they are in front of its body */
+  constructor({ w = 0.84, h = 0.836, z = 0.20 } = {}) {
+    super(); const n = low() ? 28 : 60, d = h - 0.82; this.w = w; this.size = 1.7; const tube = P => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map(p => V3(...p)), false, 'centripetal'), 28, 0.030, 12), sp = (r, x, y, z) => at(new THREE.SphereGeometry(r, 22, 16), x, y, z), band = (r, y, k = 0.012) => new THREE.TorusGeometry(r, k, 10, n).rotateX(Math.PI / 2).translate(0, y, 0);
+    const g = once('pl-bot' + w + h + z, () => ({
+      dark: join([soft([[0, 0.10], [0.285, 0.10], [0.285, 0.17], [0.235, 0.32], [0.212, 0.62], [0.243, 0.90 + d], [0.232, 1.02 + d], [0.12, 1.085 + d], [0, 1.085 + d]], 0.045, n), ...[-1, 1].map(e => at(soft([[0, -0.045], [0.40, -0.045], [0.470, -0.022], [0.470, 0.020], [0.445, 0.020], [0.438, 0], [0, 0]], 0.009, n), e * w, h, z))]),
+      wood: soft([[0, 0], [0.345, 0], [0.345, 0.065], [0.300, 0.105], [0, 0.105]], 0.020, n),
+      gold: join([band(0.2365, 0.32), band(0.246, 0.90 + d), band(0.290, 0.135, 0.009), soft([[0, 1.07 + d], [0.085, 1.07 + d], [0.085, 1.10 + d], [0.055, 1.115 + d], [0.055, 1.17 + d], [0.090, 1.185 + d], [0, 1.185 + d]], 0.008, 32), at(new THREE.TorusGeometry(0.112, 0.016, 12, 44), 0, 0.66, 0.222), ...[-1, 1].flatMap(e => [sp(0.064, e * 0.238, 0.955 + d, 0.02), sp(0.046, e * 0.47, 0.80 + d, 0.09), at(new THREE.TorusGeometry(0.461, 0.0095, 8, n).rotateX(Math.PI / 2), e * w, h + 0.019, z), at(soft([[0, -0.115], [0.036, -0.115], [0.050, -0.09], [0.130, -0.045], [0, -0.045]], 0.010, 32), e * w, h, z)])]),
+      arm: join([-1, 1].map(e => tube([[e * 0.24, 0.955 + d, 0.02], [e * 0.36, 0.89 + d, 0.05], [e * 0.47, 0.80 + d, 0.09], [e * 0.62, 0.715 + d, 0.14], [e * (w - 0.10), 0.700 + d, z - 0.02], [e * w, 0.728 + d, z]]))), hole: at(new THREE.CylinderGeometry(0.108, 0.108, 0.05, 36).rotateX(Math.PI / 2), 0, 0.66, 0.192) }));
+    this.add(mesh(g.dark, lacquer(), { receive: true }), mesh(g.wood, rosewood(), { receive: true }), mesh(g.gold, brass()), mesh(g.arm, steel()), mesh(g.hole, visor(), { cast: false }));
+    this.cogs = [[0.066, 11, -0.028, 0.014, 1], [0.046, 8, 0.052, -0.040, -11 / 8]].map(([r, c, x, y, v]) => { const m = mesh(once('pl-cog' + c, () => cog(r, c, 0.010)), brass(), { cast: false }); m.position.set(x, 0.66 + y, 0.218); m.v = v; this.add(m); return m; });
+    const H = this.head = new THREE.Group(); H.position.set(0, 1.185 + d, 0.02); this.add(H); const O = once('pl-botO', () => outline(0.54, 0.38, 0.15)), F = once('pl-botF', () => outline(0.415, 0.215, 0.10));
+    H.add(mesh(once('pl-botH', () => at(plate(O, [[0.20, -0.20], [0.03, -0.20, 0.05], [0, -0.13, 0.05], [0, 0.13, 0.05], [0.03, 0.20, 0.05], [0.20, 0.20]]), 0, 0.20, 0)), enamel(), { receive: true }), mesh(once('pl-botV', () => at(plate(F, [[0.05, 0.19], [0, 0.19], [0, 0.206, 0.006], [0.014, 0.214, 0.006], [0.10, 0.216]]), 0, 0.205, 0)), visor(), { cast: false }), mesh(once('pl-botR', () => join([wire(F, -0.006, 0.202, 0.0095, 0.205), ...[-1, 1].map(e => at(soft([[0, 0], [0.070, 0], [0.062, 0.030], [0.030, 0.045], [0, 0.045]], 0.008, 32).rotateZ(-e * Math.PI / 2), e * 0.262, 0.20, 0))])), brass()));
+    this.eyes = new THREE.Group(); this.eyes.position.set(0, 0.205, 0.219); H.add(this.eyes); this.em = new THREE.MeshBasicMaterial({ color: '#bfe9ff' }); for (const e of [-1, 1]) { const q = new THREE.Mesh(once('pl-eye', () => { const s = new THREE.Shape(); s.absellipse(0, 0, 0.031, 0.042, 0, TAU); return new THREE.ShapeGeometry(s, 24); }), this.em); q.position.x = e * 0.088; this.eyes.add(q); }
+    const K = this.wind = new THREE.Group(); K.position.y = 0.385; H.add(K); K.add(mesh(once('pl-wind', () => join([new THREE.CylinderGeometry(0.016, 0.022, 0.10, 14).translate(0, 0.05, 0), ...[-1, 1].map(e => at(new THREE.TorusGeometry(0.060, 0.0165, 10, 32).scale(1.12, 0.92, 1), e * 0.070, 0.135, 0))])), brass()));
+    this.to = [0, 0]; this.now = [0, 0]; this.busy = 1; this.no = 0; this.next = 2;
+  }
+  /** it turns its head towards a place of the stage, or straight ahead */
+  gaze(p) { if (!p) { this.to = [0, 0]; return this; } const y = this.position.y + this.head.position.y + 0.2, dx = p.x - this.position.x, dy = p.y - y, dz = Math.max(0.6, p.z - this.position.z + 1.1); this.to = [clamp(Math.atan2(dx, dz), -0.75, 0.75), clamp(-Math.atan2(dy, Math.hypot(dx, dz)), -0.50, 0.42)]; return this; }
+  update(dt, t) {
+    const a = Math.min(1, dt * 7), N = this.now; for (const i of [0, 1]) N[i] += (this.to[i] - N[i]) * a; this.head.rotation.set(N[1] * 0.75, N[0] * 0.8 + 0.30 * this.no * Math.sin(t * 16), 0.02 * Math.sin(t * 1.3)); this.eyes.position.x = 0.045 * N[0] / 0.75; this.eyes.position.y = 0.205 - 0.050 * N[1];
+    this.wind.rotation.y += dt * 2.6 * this.busy; for (const c of this.cogs) c.rotation.z += dt * 1.5 * c.v * this.busy; if (t > this.next + 0.14) this.next = t + 2.2 + 1.7 * Math.abs(Math.sin(t * 7.7)); this.eyes.scale.y = t > this.next ? 0.12 : 1;
+  }
+  /** its eyes: calm, or red when it has been fooled */
+  mood(c) { this.em.color.set(c); return this; }
+  dispose() { this.em.dispose(); }
+}
+
+// ---------- to sign: a brush of bamboo, and the stone where one rubs the ink ----------
+/** the tip of its hair is at the origin, its handle goes up */
+export function brush() {
+  const b = new Builder(44), q = low() ? 12 : 22, t = Object.assign(new THREE.Color(), { pure: true }), hair = raw('#2a2630'), ink = raw('#1f55c9'), dry = raw('#c9ab6b'), old = raw('#7f6a3a'), L = (P, c, k) => b.add(new THREE.LatheGeometry(P.map(p => new THREE.Vector2(...p)), q), c, null, k);
+  L([[0, 0], [0.007, 0.018], [0.021, 0.055], [0.034, 0.105], [0.037, 0.150], [0.030, 0.205]], (x, y, z) => t.copy(ink).lerp(hair, clamp((y - 0.05) * 14 + noise3(x * 40, y * 6, z * 40) * 0.5)), 'cloth'); L([[0.030, 0.190], [0.0365, 0.195], [0.0365, 0.245], [0.030, 0.250]], raw('#a07c47'), 'brass');
+  L([[0.027, 0.245], [0.0285, 0.26], [0.026, 0.50], [0.0275, 0.525], [0.0300, 0.533], [0.0275, 0.541], [0.026, 0.56], [0.0255, 0.86], [0.0275, 0.880], [0.0300, 0.888], [0.0275, 0.896], [0.026, 0.92], [0.0265, 1.02], [0.018, 1.03], [0, 1.03]], (x, y, z) => t.copy(dry).lerp(old, clamp(0.18 + noise3(x * 30, y * 3, z * 30) * 0.6) * 0.7), 'wood'); const g = b.build(); g.traverse(o => { o.castShadow = true; }); return g;
+}
+/** a slab of black slate, hollowed on one side, where a little blue ink shines */
+export function inkstone() {
+  const g = new THREE.Group(), O = once('pl-inkO', () => outline(0.62, 0.40, 0.06)), o = once('pl-inko', () => outline(0.50, 0.28, 0.12, 0.05)), body = mesh(once('pl-ink', () => join([plate(O, [[0.20, -0.055], [0, -0.055, 0.012], [0, 0.055, 0.012], [0.052, 0.055, 0.006], [0.060, 0.030]], { front: false }), plate(o, [[0, 0.050], [0.02, 0.026, 0.02], [0.12, 0.020]], { back: false })]).rotateX(-Math.PI / 2)), darkStone(), { receive: true });
+  const wet = mesh(once('pl-wet', () => new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(0.115, 1, 0.095)), mat('wet', { color: '#12327e', roughness: 0.08 }, { extraFrag: GLOSS(1.0) }), { cast: false }); wet.position.set(0.10, 0.030, 0); g.add(body, wet); return g;
+}
+/** petals of the cherry tree that fell on a slab of w by d metres, more of them along its edges. Its top is at y = 0 */
+export function petals(w, d, n = 16, seed = 1) {
+  const g = once('pl-petal', () => { const s = new THREE.Shape(); s.moveTo(0, -0.034); s.bezierCurveTo(0.040, -0.020, 0.036, 0.026, 0.010, 0.036); s.lineTo(0, 0.026); s.lineTo(-0.010, 0.036); s.bezierCurveTo(-0.036, 0.026, -0.040, -0.020, 0, -0.034); const q = new THREE.ShapeGeometry(s, 8), p = q.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 7 * (p.getX(i) ** 2 + 0.6 * p.getY(i) ** 2)); q.rotateX(-Math.PI / 2); q.computeVertexNormals(); return q; });
+  const m = new THREE.InstancedMesh(g, mat('petal', { color: '#ffffff', roughness: 0.7, side: THREE.DoubleSide }, { surf: 'totalEmissiveRadiance += diffuseColor.rgb*0.16;' }), n), D = new THREE.Object3D(), r = i => { const v = Math.sin(i * 91.7 + seed * 37.3) * 43758.5453; return v - Math.floor(v); }, A = ['#f6c6d3', '#efb2c4', '#fbdde4'].map(c => C(c)); for (let i = 0; i < n; i++) { const e = r(i) < 0.5 ? -1 : 1, k = 1 - 0.42 * r(i + 40) ** 1.4; D.position.set(e * k * w * 0.47, 0.004, (r(i + 80) - 0.5) * d * 0.86); D.rotation.set((r(i + 5) - 0.5) * 0.5, r(i + 9) * TAU, (r(i + 13) - 0.5) * 0.5); D.scale.setScalar(0.85 + 0.6 * r(i + 21)); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.setColorAt(i, A[i % 3]); } m.castShadow = true; m.receiveShadow = true; m.raycast = () => {}; return m;
+}
