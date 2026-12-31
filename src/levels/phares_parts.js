@@ -34,7 +34,7 @@ export class Crowd extends THREE.Group {
 // ---------- a ray: one thin line with a white heart, and a breath of light around it ----------
 export class Ray extends THREE.Group {
   constructor(a, b, { width = 0.05 } = {}) { super(); this.line = new Thread([a, b], { color: '#05bf88', core: '#96ffe0', width, seg: 24 }); this.air = new Thread([a, b], { color: '#1fdda6', core: '#58f0c4', width: width * 9, seg: 24, soft: 5 }); this.add(this.air, this.line); this.k(0).go(0); }
-  go(k) { this.line.go(k); this.air.go(k); return this; } k(v) { this.line.k(v); this.air.k(v * 0.55); this.visible = v > 0.004; return this; } pulse(k) { this.line.pulse(k); return this; }
+  go(k) { this.line.go(k); this.air.go(k); return this; } set(a, b) { this.line.set([a, b]); this.air.set([a, b]); return this; } k(v) { this.line.k(v); this.air.k(v * 0.55); this.visible = v > 0.004; return this; } pulse(k) { this.line.pulse(k); return this; }
   dispose() { this.line.dispose(); this.air.dispose(); }
 }
 
