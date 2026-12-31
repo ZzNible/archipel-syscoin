@@ -2,17 +2,17 @@
 //   #m=<stroke>             somebody's mark: three tries
 //   #r=<stroke>.<stroke>    their answer: your mark, and what they made of it
 import { Group, Vector3 } from 'three';
-import { Stage, calm, clamp, damp, ease, mix, out, spring } from '../base.js';
+import { open, calm, clamp, damp, ease, mix, out, spring } from '../base.js';
 import { Glass, Ink } from '../glass.js';
 import { Chains, EYE, shoes } from '../chain.js';
 import { buzz, sound } from '../sound.js';
-import { Ui, store } from '../ui.js';
-import { H, W, compare, daily, even, long, pack, today, unpack } from './marks.js';
+import { Ui, plain, store, streak } from '../ui.js';
+import { H, W, compare, daily, even, long, pack, today, unpack, SHAPES, dress, random } from './marks.js';
 import { text } from './text.js';
-import { card, give } from '../share.js';
+import { card, give, picture, ready, write as writeOn } from '../share.js';
 
 const SW = 3, SH = 3.6, SD = 0.8, CX = 1.12, PASS = 95;
-const canvas = document.getElementById('view'), S = new Stage(canvas), ui = new Ui(text), chains = new Chains(S.U); S.scene.add(chains); ui.door = '../../'; ui.other = '../touche/';
+const canvas = document.getElementById('view'), S = open(canvas), ui = new Ui(text), chains = new Chains(S.U); S.scene.add(chains); ui.door = '../../'; ui.other = '../touche/';
 const slabs = new Set(), _v = new Vector3();
 
 /** what a hand leaves behind it: thick where it goes slowly, thin where it runs */
@@ -107,7 +107,7 @@ async function wall() {
   const { kept, d, sum, best } = mine, six = new Slab(), all = mine.all = [...kept, six], cols = innerWidth > innerHeight ? 3 : 2, row = i => Math.floor(i / cols), from = i => 13 + row(i) * 1.6; six.keep = true; cur = null; ui.show({ num: '', line: '' }); ui.row([]); ui.root.classList.add('p-end'); S.hour(0.92); shape = () => { const r = room(); return { ...wallShape(cols), ...r, bottom: r.bottom + (r.left > 16 ? 0 : 14), top: r.left > 16 ? r.top : 46 }; }; const A = { ...S.want }, B = shape(); place(all, cols);
   all.forEach((s, i) => { s.rings(); s.off = false; s.fine = false; s.held = true; s.y.x = from(i); s.y.v = 0; s.tip = null; s.want = i < 5 ? [0.92, 0.42, 0, 0] : [1, 0, 0, 0]; }); const t0 = all.map((s, i) => 0.1 + row(i) * 0.09 + (i % cols) * 0.06); digits(six, String(sum)); sound.whoosh(0.8); let rang = 0;
   await over_(1.35, k => { for (const n of ['w', 'h', 'top', 'bottom', 'left', 'right', 'sky']) S.want[n] = mix(A[n], B[n], ease(k * 1.4)); S.fit(); const t = k * 1.35; all.forEach((s, i) => { const q = clamp((t - t0[i]) / 0.72); s.y.x = from(i) * (1 - q) ** 3 - Math.sin(q * Math.PI * 2.2) * 0.10 * (1 - q); if (q > 0.55 && !(rang & 1 << i)) { rang |= 1 << i; sound.chain(0.35); s.nod.v -= 0.35; s.yaw.v += (i % 2 ? -1 : 1) * 0.5; } }); });
-  sound.good(); buzz([10, 40, 10]); ui.show({ num: '', line: title(sum), more: () => `${ui.t('done', { n: sum })} · ${best > sum ? ui.t('best', { n: best }) : ui.t('day', { d })}<br>${ui.t('truth')}`, acts: [['dare', () => go(invent), 1], ['share', poster], ['replay', () => go(run)]] });
+  const days = streak('pocket.mark.row', d); sound.good(); buzz([10, 40, 10]); ui.show({ num: '', line: title(sum), more: () => `${ui.t('done', { n: sum })} · ${best > sum ? ui.t('best', { n: best }) : ui.t('day', { d })}${days > 1 ? ` · ${ui.t('streak', { n: days })}` : ''}<br>${ui.t('truth')}`, acts: [['dare', () => go(invent), 1], ['share', poster], ['replay', () => go(run)]] }); await wait(0.5); mine.ready = ready(S, shot());
 }
 const title = n => ['t480', 't450', 't400', 't300', 't0'].find(k => n >= +k.slice(1));
 /** numbers written with light, in one stroke each */
@@ -118,7 +118,7 @@ function digits(slab, s, y = 0.18) { const w = 0.62, gap = 0.20, h = 1.12, L = s
 /** the address of this page, as it is sent to people */
 const base = () => document.querySelector('link[rel=canonical]')?.href || location.href.split(/[?#]/)[0];
 async function invent() {
-  ui.root.classList.remove('p-end'); S.hour(0.5);   if (location.hash) history.replaceState(null, '', location.pathname + location.search); sweep(); cur = null; shape = near; S.frame(near()); ui.row([]); ui.show({ num: '', line: 'invent', more: 'never' }); const s = await change(); for (;;) {
+  ui.root.classList.remove('p-end'); S.hour(0.5);   if (location.hash) plain(); sweep(); cur = null; shape = near; S.frame(near()); ui.row([]); ui.show({ num: '', line: 'invent', more: 'never' }); const s = await change(); for (;;) {
     clean(s); ui.show({ num: '', line: 'invent', more: 'never' }); const P = await draw(s, { ch: 0, w: 0.032 }), code = pack(P), M = unpack(code); if (!M) continue; await wait(0.35); s.want[0] = 0; await wait(0.3); s.ink.clear(); await write(s, M); s.tip = null; sound.good(); let again; const next = new Promise(ok => { again = ok; });
     ui.show({ num: '', line: 'yours', acts: [['send', () => give(ui, { text: ui.t('msg_dare'), url: `${base()}#m=${code}` }), 1], ['redo', () => again()]] }); const id = over; await next; alive(id); }
 }
@@ -128,14 +128,15 @@ async function dared(code) {
   await wait(0.9); ui.show({ num: pct(best.n), line: best.n >= PASS ? 'got' : ['best3', { n: best.n }], acts: [['reply', () => give(ui, { text: ui.t('msg_reply', { n: best.n }), url: `${base()}#r=${code}.${pack(best.P)}` }), 1], ['mine', () => go(invent)]] });
 }
 async function answered(code) {
-  ui.root.classList.remove('p-end'); S.hour(0.6);   const [a, b] = code.split('.'), M = unpack(a), P = unpack(b); if (!M || !P) { ui.toast('bad'); return run(); } sweep(); cur = null; shape = near; S.frame(near()); ui.row([]); ui.show({ num: '', line: 'answer2' }); const s = await change(); await write(s, M); s.tip = null; s.want[0] = 0.5; await wait(0.2); await write(s, P, { ch: 1, w: 0.026 }); s.tip = null; await wait(0.2); const r = await judge(s, M, P); await wait(0.8); ui.show({ num: pct(r.n), line: ['answer', { n: r.n }], acts: [['other', () => go(invent), 1], ['five', () => { history.replaceState(null, '', location.pathname + location.search); go(run); }]] });
+  ui.root.classList.remove('p-end'); S.hour(0.6);   const [a, b] = code.split('.'), M = unpack(a), P = unpack(b); if (!M || !P) { ui.toast('bad'); return run(); } sweep(); cur = null; shape = near; S.frame(near()); ui.row([]); ui.show({ num: '', line: 'answer2' }); const s = await change(); await write(s, M); s.tip = null; s.want[0] = 0.5; await wait(0.2); await write(s, P, { ch: 1, w: 0.026 }); s.tip = null; await wait(0.2); const r = await judge(s, M, P); await wait(0.8); ui.show({ num: pct(r.n), line: ['answer', { n: r.n }], acts: [['other', () => go(invent), 1], ['five', () => { plain(); go(run); }]] });
 }
-const poster = () => { const { all, d, L, sum } = mine, was = all.map(s => [s.at.clone(), s.over]), lay = () => { for (const s of all) s.g.position.set(s.at.x, s.at.y, s.at.z); const R = []; for (const s of all) s.ways(R); chains.lay(R, S.t); }; place(all, 2); lay(); const back = () => { all.forEach((s, i) => { s.at.copy(was[i][0]); s.over = was[i][1]; }); lay(); };
-  return card(S, ui, { title: ui.t('_title'), big: `${ui.t(title(sum))} · ${sum}`, small: ui.t('dayof', { d }), file: `${ui.lang === 'fr' ? 'imite-moi' : 'copy-me'}-${d}`, text: ui.t('msg_day', { d, l: L.join(' · '), n: sum }), url: base(), shape: () => ({ ...wallShape(2), h: GY * 2 + SH + 0.5 }), after: back }); };
+const shot = () => { const { all, d, L, sum } = mine, was = all.map(s => [s.at.clone(), s.over]), lay = () => { for (const s of all) s.g.position.set(s.at.x, s.at.y, s.at.z); const R = []; for (const s of all) s.ways(R); chains.lay(R, S.t); }; const back = () => { all.forEach((s, i) => { s.at.copy(was[i][0]); s.over = was[i][1]; }); lay(); };
+  return { title: ui.t('_title'), big: `${ui.t(title(sum))} · ${sum}`, small: ui.t('dayof', { d }), file: `${ui.lang === 'fr' ? 'imite-moi' : 'copy-me'}-${d}`, text: ui.t('msg_day', { d, l: L.join(' · '), n: sum }), url: base(), shape: () => ({ ...wallShape(2), h: GY * 2 + SH + 0.5 }), before: () => { place(all, 2); lay(); }, after: back }; };
+const poster = () => { const o = shot(); return card(S, ui, { ...o, ready: mine.ready }); };
 const route = () => { const h = location.hash, m = /[#&]m=([\w-]+)/.exec(h), r = /[#&]r=([\w-]+\.[\w-]+)/.exec(h); go(m ? () => dared(m[1]) : r ? () => answered(r[1]) : /#new/.test(h) ? invent : run); };
 addEventListener('hashchange', route);
 
 // the light is on as soon as the shaders are ready
 const first = new Slab(); first.y.x = 0; first.held = true; first.step(0.016, 0); const R0 = []; first.ways(R0); chains.lay(R0, 0);
-const begin = () => { S.step(0.016); first.dispose(); canvas.classList.add('on'); document.querySelector('.p-wait')?.classList.add('off'); S.start(); route(); globalThis.__p = { S, ui, go, get cur() { return cur; }, get pen() { return pen; }, get mine() { return mine; }, last: () => last, slabs, write, daily, today, compare, pack, unpack, invent, run, poster, sound }; globalThis.READY = 1; };
+const begin = () => { S.step(0.016); first.dispose(); canvas.classList.add('on'); document.querySelector('.p-wait')?.classList.add('off'); S.start(); route(); if (globalThis.DEV || globalThis.TEST) globalThis.__p = { S, ui, go, picture, words: writeOn, Slab, shape: (n, k) => dress(SHAPES[n](random(k)), random(k + 1), { lean: 0.1 }), get cur() { return cur; }, get pen() { return pen; }, get mine() { return mine; }, last: () => last, slabs, write, daily, today, compare, pack, unpack, invent, run, poster, sound }; globalThis.READY = 1; };
 S.gl.compileAsync ? S.gl.compileAsync(S.scene, S.cam).then(begin, begin) : begin();

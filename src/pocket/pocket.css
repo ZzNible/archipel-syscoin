@@ -46,3 +46,4 @@ h1{font-size:19px;font-weight:650;letter-spacing:.005em;line-height:1.2}
 .p-film .p-line:before{content:'';display:inline-block;width:10px;height:10px;border-radius:5px;background:#ff3b4a;margin-right:8px;animation:p-rec 1s infinite alternate}
 @keyframes p-rec{to{opacity:.35}}
 .p-other{display:block;margin-top:16px;color:#0f49d8;font-weight:600;font-size:16px}
+.p-wait p{font-size:19px;text-align:center;padding:24px;line-height:1.5}

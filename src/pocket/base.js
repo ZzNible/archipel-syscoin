@@ -14,6 +14,8 @@ export const damp = (a, b, speed, dt) => a + (b - a) * (1 - Math.exp(-speed * dt
 export const spring = (s, to, stiff, drag, dt) => { for (let n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; n--;) { s.v += (stiff * (to - s.x) - drag * s.v) * h; s.x += s.v * h; } return s.x; };
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** the stage, or a few words when this browser cannot draw in 3D */
+export const open = canvas => { try { return new Stage(canvas); } catch (e) { const w = document.querySelector('.p-wait'), fr = /^fr/i.test(navigator.language || ''); if (w) w.innerHTML = `<p>${fr ? 'Ce navigateur ne peut pas afficher la 3D.<br>Essaie avec un autre.' : 'This browser cannot draw in 3D.<br>Please try another one.'}</p>`; throw e; } };
 export class Stage {
   constructor(canvas) {
     const gl = this.gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); gl.debug.checkShaderErrors = !!globalThis.DEV; gl.setClearColor(new Color('#0b1a3c'), 1); gl.info.autoReset = false;
@@ -22,7 +24,7 @@ export class Stage {
     this.U = { uEnv: { value: this.env.texture }, uHour, uTime: { value: 0 }, uDim: { value: 0 }, uGlowP: { value: new Vector3() }, uGlowK: { value: 0 } };
     this.B = { uTime: this.U.uTime, uDim: this.U.uDim, uHour, uGlow: { value: new Vector4(0, 0, 0.5, 0) }, uGlowC: { value: new Color(1, 0.5, 0.14) }, uRatio: { value: 1 } };
     this.scene.add(backdrop(this.B), lanterns({ uTime: this.U.uTime, uDim: this.U.uDim, uHour }));
-    this.subs = new Set(); this.t = 0; this.yaw = 0; this.tilt = 0; this.want = { w: 4, h: 5, top: 80, bottom: 200, sky: 0.7 }; this.cap = Math.min(devicePixelRatio || 1, 2.5); this.dpr = this.cap; this.cost = 0; this.count = 0; this.size();
+    this.subs = new Set(); this.t = 0; this.yaw = 0; this.tilt = 0; this.want = { w: 4, h: 5, top: 80, bottom: 200, sky: 0.7 }; this.cap = Math.min(devicePixelRatio || 1, 2.4); let was = 0; try { was = +localStorage.getItem('pocket.dpr'); } catch { /* private window */ } this.dpr = was ? Math.min(this.cap, Math.max(1, was)) : this.cap; /* what this device could follow last time */ this.cost = 0; this.count = 0; this.size();
     addEventListener('resize', () => this.size()); this.tick = this.tick.bind(this); this.lean = { x: 0, y: 0 };
     // the picture leans a little with the phone, or with the mouse
     addEventListener('deviceorientation', e => { if (e.gamma == null) return; const a = screen.orientation?.angle || 0, g = a === 90 ? e.beta : a === 270 || a === -90 ? -e.beta : e.gamma; this.zero = this.zero == null ? g : this.zero + (g - this.zero) * 0.01; this.lean.x = clamp((g - this.zero) / 22, -1, 1); });
@@ -45,7 +47,7 @@ export class Stage {
   tick(now) {
     if (this.manual) return; requestAnimationFrame(this.tick); if (document.hidden) { this.last = now; return; } const ms = now - this.last, dt = Math.min(ms / 1000, 0.05); this.last = now; if (ms <= 0) return; this.step(dt);
     // a phone that cannot follow gets fewer points, never fewer pictures
-    if (ms < 200) { this.cost += ms; if (++this.count === 45) { const a = this.cost / 45; this.cost = this.count = 0; if (a > 24 && this.dpr > 1 && !globalThis.DEV) { this.dpr = Math.max(1, this.dpr * (a > 40 ? 0.7 : 0.84)); this.size(); } } }
+    if (ms < 200) { this.cost += ms; if (++this.count === 30) { const a = this.cost / 30; this.cost = this.count = 0; if (a > 24 && this.dpr > 1 && !globalThis.DEV) { this.dpr = Math.max(1, this.dpr * (a > 40 ? 0.7 : 0.84)); try { localStorage.setItem('pocket.dpr', this.dpr.toFixed(2)); } catch { /* same */ } this.size(); } } }
   }
   step(dt) { this.t += dt; this.U.uTime.value = this.t; this.kick = damp(this.kick || 0, 0, 6, dt); this.night(dt); for (const f of [...this.subs]) f(dt, this.t); if (!calm) { this.yaw = damp(this.yaw, this.lean.x * 0.055 + Math.sin(this.t * 0.31) * 0.012, 3, dt); this.tilt = damp(this.tilt, Math.sin(this.t * 0.23) * 0.05, 3, dt); } this.aim(); this.draw(); }
   draw() { if (this.blind) return; this.gl.info.reset(); this.before?.(); this.gl.render(this.scene, this.cam); this.after?.(); }

@@ -38,5 +38,7 @@ class Sound {
   whoosh(k = 1) { if (!this.ok) return; this.hiss(320, 0.9, 0.085 * k, 0.5, 0, 'bandpass', 0.3, 1900); }
 }
 export const sound = new Sound();
+// a phone lets a page sing only once a finger has been lifted, or a button pressed
+for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, () => sound.wake(), { passive: true });
 /** a very short shake, on the phones that can */
 export const buzz = ms => { try { navigator.vibrate?.(ms); } catch { /* refused */ } };
