@@ -8,7 +8,7 @@ import { workerText } from './worker_text.mjs';
 const root = new URL('..', import.meta.url).pathname, watch = process.argv.includes('--watch'), FONT = 'assets/fonts/google-sans-flex-rounded.woff2';
 const text = f => fs.readFileSync(root + f, 'utf8'), data = (f, type) => `data:${type};base64,${fs.readFileSync(root + f).toString('base64')}`, webp = n => data(`assets/start/${n}.webp`, 'image/webp'), safe = js => js.replace(/<\/script/gi, '<\\/script');
 /** the first two files dress the first screen, the others the game */
-const EARLY = ['base', 'start'], GAME = ['lesson', 'menus', 'play'], css = list => list.map(n => text(`src/css/${n}.css`)).join('\n'), slim = async s => (await esbuild.transform(s, { loader: 'css', minify: true, target: 'es2021' })).code.trim();
+const EARLY = ['base', 'start'], GAME = ['lesson', 'menus', 'plan', 'play'], css = list => list.map(n => text(`src/css/${n}.css`)).join('\n'), slim = async s => (await esbuild.transform(s, { loader: 'css', minify: true, target: 'es2021' })).code.trim();
 const face = src => `@font-face{font-family:'Google Sans Flex Rounded';font-weight:300 900;font-display:swap;src:url(${src}) format('woff2')}`;
 
 /** what the first screen says and draws as the game does, taken from the files of the game, so that there is only one place to change it */
