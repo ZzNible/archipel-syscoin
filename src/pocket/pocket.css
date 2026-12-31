@@ -40,3 +40,9 @@ h1{font-size:19px;font-weight:650;letter-spacing:.005em;line-height:1.2}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .p-end h1{opacity:0}
 .p-end .p-low{justify-content:flex-start}
+.p-film :is(.p-top,.p-num,.p-more,.p-acts,.p-side){opacity:0;pointer-events:none}
+.p-film .p-low{position:absolute;inset:14px auto auto 18px;display:block;min-height:0;text-align:left}
+.p-film .p-line{font-size:15px;margin:0}
+.p-film .p-line:before{content:'';display:inline-block;width:10px;height:10px;border-radius:5px;background:#ff3b4a;margin-right:8px;animation:p-rec 1s infinite alternate}
+@keyframes p-rec{to{opacity:.35}}
+.p-other{display:block;margin-top:16px;color:#0f49d8;font-weight:600;font-size:16px}

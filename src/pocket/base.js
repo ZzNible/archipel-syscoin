@@ -39,7 +39,7 @@ export class Stage {
     const { w, h, top, bottom, sky, left = 16, right = 16 } = this.want, W = this.w, H = this.h, c = this.cam, f = H / 2 / Math.tan(c.fov * Math.PI / 360), s = Math.min((W - left - right) / w, (H - top - bottom) / h), D = this.dist = f / s, cy = top + (H - top - bottom) / 2, cx = left + (W - left - right) / 2, sh = (sky - 0.5) * H, sx = cx - W / 2;
     this.scale = s; this.low = (cy - sky * H) * D / f; c.aspect = W / H; c.updateProjectionMatrix(); const e = c.projectionMatrix.elements; e[8] = -2 * sx / W; e[9] = 2 * sh / H; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); this.B.uRatio.value = W / H; this.aim();
   }
-  aim() { const a = this.yaw, c = this.cam; c.position.set(Math.sin(a) * this.dist, this.low + this.tilt, Math.cos(a) * this.dist); c.rotation.set(0, a, 0); c.updateMatrixWorld(); }
+  aim() { const a = this.yaw, c = this.cam; const j = calm ? 0 : (this.kick || 0) ** 2 * this.dist * 0.0032; c.position.set(Math.sin(a) * this.dist + j * Math.sin(this.t * 61), this.low + this.tilt + j * Math.sin(this.t * 73 + 1), Math.cos(a) * this.dist); c.rotation.set(0, a, 0); c.updateMatrixWorld(); }
   look(x, y) { const o = this.cam.position.clone(), d = new Vector3(x / this.w * 2 - 1, 1 - y / this.h * 2, 0.5).unproject(this.cam).sub(o).normalize(); return { o, d }; }
   where(v) { const p = _v.copy(v).project(this.cam); return [(p.x + 1) / 2 * this.w, (1 - p.y) / 2 * this.h]; }
   tick(now) {
@@ -47,8 +47,8 @@ export class Stage {
     // a phone that cannot follow gets fewer points, never fewer pictures
     if (ms < 200) { this.cost += ms; if (++this.count === 45) { const a = this.cost / 45; this.cost = this.count = 0; if (a > 24 && this.dpr > 1 && !globalThis.DEV) { this.dpr = Math.max(1, this.dpr * (a > 40 ? 0.7 : 0.84)); this.size(); } } }
   }
-  step(dt) { this.t += dt; this.U.uTime.value = this.t; this.night(dt); for (const f of [...this.subs]) f(dt, this.t); if (!calm) { this.yaw = damp(this.yaw, this.lean.x * 0.055 + Math.sin(this.t * 0.31) * 0.012, 3, dt); this.tilt = damp(this.tilt, Math.sin(this.t * 0.23) * 0.05, 3, dt); } this.aim(); this.draw(); }
-  draw() { if (this.blind) return; this.gl.info.reset(); this.before?.(); this.gl.render(this.scene, this.cam); }
+  step(dt) { this.t += dt; this.U.uTime.value = this.t; this.kick = damp(this.kick || 0, 0, 6, dt); this.night(dt); for (const f of [...this.subs]) f(dt, this.t); if (!calm) { this.yaw = damp(this.yaw, this.lean.x * 0.055 + Math.sin(this.t * 0.31) * 0.012, 3, dt); this.tilt = damp(this.tilt, Math.sin(this.t * 0.23) * 0.05, 3, dt); } this.aim(); this.draw(); }
+  draw() { if (this.blind) return; this.gl.info.reset(); this.before?.(); this.gl.render(this.scene, this.cam); this.after?.(); }
   touch(h) {
     const el = this.gl.domElement; let id = null; const t = e => e.timeStamp || performance.now();
     el.addEventListener('pointerdown', e => { if (id !== null || e.button) return; if (h.down?.(e.clientX, e.clientY, t(e)) === false) return; id = e.pointerId; try { el.setPointerCapture(id); } catch { /* the finger is already gone */ } e.preventDefault(); });

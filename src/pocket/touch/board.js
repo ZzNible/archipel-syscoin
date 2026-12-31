@@ -3,7 +3,7 @@
 //   2. The lock: the block in the green ring, and all those before it, never break.
 //   3. The shards: a block that breaks throws its glass around. A small block of another chain that is hit breaks; a large one cracks, and breaks at the second blow.
 // Only + - * / and the square root, in fixed steps (60 a second): the same touch gives the same result on every machine, so a link can play it again.
-const { sqrt, floor, min, max } = Math;
+const { floor, min, max } = Math;
 export const GAP = 1.24, HOP = 13, GROW = 20, STAY = 24, SHRINK = 20, LIFE = GROW + STAY + SHRINK, PULL = 0.00042; // PULL: how fast what is no longer held goes down
 export const random = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const sway = x => { x -= floor(x); const y = x < 0.5 ? 4 * x - 1 : 3 - 4 * x; return y * (1.5 - 0.5 * y * y); }; // from -1 to 1 and back, without a sine
@@ -12,10 +12,13 @@ export const LEVELS = [{ c: 3, n: 4, big: 0.0, r: 1.20 }, { c: 4, n: 4, big: 0.1
 /** how large a board is: all its chains, with the room they need to sway */
 export const size = o => ({ w: (o.c - 1) * o.d + 2.5, h: (o.n + 2) * GAP + 1.5 });
 export function board(seed, o) {
-  const R = random(seed), C = [], L = [], d = 1.34, { w: W, h: H } = size({ ...o, d }); for (let c = 0; c < o.c; c++) {
+  const R = random(seed), C = [], L = [], d = 1.34, H = size({ ...o, d }).h; let W = 0; for (let c = 0; c < o.c; c++) {
     const n = o.n + floor(R() * 3), lock = 1 + (n > 5 && R() < 0.5 ? 1 : 0), room = H - 1.5 - (n - 1) * GAP; C.push({ n, lock, x: 1.25 + c * d + (R() - 0.5) * 0.5, y: 0.8 + R() * max(0, min(2.4, room)), dx: (R() - 0.5) * 0.10, a: 0.45 + R() * 0.75, p: R(), v: 1 / (230 + R() * 220), lag: 0.025 + R() * 0.045, from: L.length });
     for (let i = 0; i < n; i++) { const big = i >= lock && R() < o.big; L.push({ c, i, safe: i < lock, big, s: big ? 0.54 : 0.42, id: L.length }); }
-  } return { seed, r: o.r, w: W, h: H, C, L, free: L.filter(b => !b.safe).length };
+  }
+  // the picture is as wide as the chains sway, never less
+  let lo = 99, hi = 0; for (const b of L) { const c = C[b.c], x = c.x + c.dx * b.i, a = c.a * (0.22 + b.i / 7) + b.s; lo = min(lo, x - a); hi = max(hi, x + a); } for (const c of C) c.x += 0.35 - lo; W = hi - lo + 0.7;
+  return { seed, r: o.r, w: W, h: H, C, L, free: L.filter(b => !b.safe).length };
 }
 /** where a block is at step t. held: the step at which what held it went away, or -1 */
 export const at = (D, b, t, held = -1) => { const c = D.C[b.c], k = b.i / 7, d = held >= 0 && t > held ? t - held : 0; return [c.x + c.dx * b.i + c.a * (0.22 + k) * sway(c.p + t * c.v - b.i * c.lag), c.y + b.i * GAP + 0.5 * PULL * d * d]; };

@@ -12,7 +12,7 @@ import { text } from './text.js';
 import { card, give } from '../share.js';
 
 const SW = 3, SH = 3.6, SD = 0.8, CX = 1.12, PASS = 95;
-const canvas = document.getElementById('view'), S = new Stage(canvas), ui = new Ui(text), chains = new Chains(S.U); S.scene.add(chains); ui.door = '../../';
+const canvas = document.getElementById('view'), S = new Stage(canvas), ui = new Ui(text), chains = new Chains(S.U); S.scene.add(chains); ui.door = '../../'; ui.other = '../touche/';
 const slabs = new Set(), _v = new Vector3();
 
 /** what a hand leaves behind it: thick where it goes slowly, thin where it runs */

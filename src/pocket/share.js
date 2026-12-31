@@ -15,8 +15,23 @@ export function picture(S, { w = 1080, h = 1350, shape, words, top = 170, bottom
 }
 const F = "'Google Sans Flex Rounded', system-ui, sans-serif";
 export const write = (x, s, y, size, { weight = 600, color = '#fff', at = 540, align = 'center' } = {}) => { x.font = `${weight} ${size}px ${F}`; x.textAlign = align; x.textBaseline = 'alphabetic'; x.fillStyle = color; x.shadowColor = '#030a1eaa'; x.shadowBlur = size * 0.5; x.fillText(s, at, y); x.shadowBlur = 0; };
-export async function card(S, ui, { title, big, small, file, text, url, shape, after }) {
-  const c = picture(S, { shape, words: x => { const g = x.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, '#040a1ef2'); g.addColorStop(0.55, '#040a1ec8'); g.addColorStop(1, '#040a1e00'); x.fillStyle = g; x.fillRect(0, 0, 1080, 200); write(x, title, 104, 62, { weight: 700 }); write(x, big, 1224, 66, { weight: 700 }); write(x, small, 1284, 32, { weight: 500, color: '#ffffffd9' }); write(x, url.replace(/^https?:\/\//, '').replace(/\/$/, ''), 1330, 25, { weight: 500, color: '#ffffffa8' }); } }); after?.(); globalThis.__card = globalThis.DEV ? c : null;
+const draw = (S, { title, big, small, url, shape, sky }) => picture(S, { shape, sky, words: x => { const g = x.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, '#040a1ef2'); g.addColorStop(0.55, '#040a1ec8'); g.addColorStop(1, '#040a1e00'); x.fillStyle = g; x.fillRect(0, 0, 1080, 200); write(x, title, 104, 62, { weight: 700 }); write(x, big, 1224, big.length > 26 ? 54 : 66, { weight: 700 }); write(x, small, 1284, 32, { weight: 500, color: '#ffffffd9' }); write(x, url.replace(/^https?:\/\//, '').replace(/\/$/, ''), 1330, 25, { weight: 500, color: '#ffffffa8' }); } });
+/** o: { title, big, small, file, text, url, shape }, or { canvas } when the picture was taken earlier */
+export async function card(S, ui, o) {
+  const { file, text, url } = o, c = o.canvas || draw(S, o); o.after?.(); globalThis.__card = globalThis.DEV ? c : null;
   const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.92)), f = new File([blob], file + '.jpg', { type: 'image/jpeg' }); if (phone && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], text: `${text} ${url}` }); return c; } catch (e) { if (e?.name === 'AbortError') return c; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ui.toast('saved'); return c;
 }
+card.draw = draw;
+
+/** which kind of film this browser can make, or null */
+export const filmKind = () => { const M = globalThis.MediaRecorder; if (!M || !HTMLCanvasElement.prototype.captureStream) return null; return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(k => M.isTypeSupported(k)) || null; };
+/** films what the screen shows, upright, 720 x 1280, with a few words on it and the sound of the game. words(x, t) is called at each picture. stop() gives the file */
+export function camera(S, sound, words, W = 720, H = 1280) {
+  const kind = filmKind(); if (!kind) return null; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { alpha: false }), st = c.captureStream(30), ear = sound?.tap?.(); for (const t of ear?.stream.getAudioTracks() || []) st.addTrack(t);
+  const r = new MediaRecorder(st, { mimeType: kind, videoBitsPerSecond: 7e6 }), L = [], t0 = S.t; r.ondataavailable = e => { if (e.data.size) L.push(e.data); };
+  const paint = () => { const g = S.gl.domElement, k = Math.max(W / g.width, H / g.height); x.drawImage(g, (W - g.width * k) / 2, (H - g.height * k) / 2, g.width * k, g.height * k); words?.(x, S.t - t0, W, H); }; S.after = paint; paint(); r.start(500);
+  return { stop: () => new Promise(ok => { S.after = null; r.onstop = () => { ear?.off(); for (const t of st.getTracks()) t.stop(); const type = kind.split(';')[0]; ok(new Blob(L, { type })); }; r.stop(); }) };
+}
+/** hands a file over: the share sheet on a phone, a download elsewhere */
+export async function send(ui, blob, name, text) { const f = new File([blob], `${name}.${/mp4/.test(blob.type) ? 'mp4' : /webm/.test(blob.type) ? 'webm' : 'jpg'}`, { type: blob.type }); if (phone && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], text }); return; } catch (e) { if (e?.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ui.toast('kept'); }

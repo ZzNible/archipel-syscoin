@@ -1,7 +1,9 @@
 // The small games: each one is a page of its own, one light file, without the big game.   node tools/pocket.mjs [name] [--dev]   writes dist/jeux/<name>/index.html
 import * as esbuild from 'esbuild'; import fs from 'node:fs'; import zlib from 'node:zlib';
 const root = new URL('..', import.meta.url).pathname, text = f => fs.readFileSync(root + f, 'utf8');
-export const GAMES = { marque: { entry: 'src/pocket/mark/mark.js', title: 'Imite-moi · Copy Me', about: 'Une perle trace une marque dans le verre, puis la lumière s’éteint. Refais-la de mémoire. A pearl draws a mark in the glass, then the light goes out. Draw it again from memory.' } };
+export const GAMES = {
+  marque: { entry: 'src/pocket/mark/mark.js', title: 'Imite-moi · Copy Me', share: 'Une perle dessine une marque. Refais-la de mémoire, d’un seul trait. A pearl draws a mark. Draw it again from memory, in one stroke. FR / EN.', about: 'Une perle trace une marque dans le verre, puis la lumière s’éteint. Refais-la de mémoire. A pearl draws a mark in the glass, then the light goes out. Draw it again from memory.' },
+  touche: { entry: 'src/pocket/touch/touch.js', title: 'Une seule touche · One Touch', share: 'Des chaînes de blocs de verre, un seul doigt, une seule touche. Combien en feras-tu tomber ? Chains of glass blocks, one finger, one touch. How many can you bring down? FR / EN.', about: 'Des blocs de verre se balancent au bout de leurs chaînes. Une seule touche, et tout tombe en cascade. Blocks of glass sway at the end of their chains. One touch, and it all comes down in a wave.' } };
 /** one page. head: what goes in its head (preview cards) */
 export async function pocket(name, { head = '', dev = false } = {}) {
   const g = GAMES[name], r = await esbuild.build({ entryPoints: [root + g.entry], bundle: true, format: 'iife', target: 'es2021', write: false, minify: !dev, legalComments: 'none', charset: 'utf8', logLevel: 'error', banner: { js: '/* three.js, MIT, (c) three.js authors: https://threejs.org/license */' } });

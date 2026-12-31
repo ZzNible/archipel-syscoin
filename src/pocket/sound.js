@@ -14,6 +14,8 @@ class Sound {
     const n = Math.floor(c.sampleRate * 1.7), b = c.createBuffer(2, n, c.sampleRate); for (let j = 0; j < 2; j++) { const d = b.getChannelData(j); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += (Math.random() * 2 - 1 - l) * (0.75 - 0.6 * t); d[i] = l * (1 - t) ** 2.6; } } const v = c.createConvolver(); v.buffer = b; const w = this.wet = c.createGain(); w.gain.value = 0.42; w.connect(v).connect(o);
     const m = Math.floor(c.sampleRate * 1.5), z = this.noise = c.createBuffer(1, m, c.sampleRate), d = z.getChannelData(0); for (let i = 0; i < m; i++) d[i] = Math.random() * 2 - 1;
   }
+  /** the sound, for a film */
+  tap() { if (!this.c) return null; const d = this.c.createMediaStreamDestination(); this.out.connect(d); return { stream: d.stream, off: () => this.out.disconnect(d) }; }
   get now() { return this.c.currentTime; }
   get ok() { return this.on && this.c && this.c.state === 'running'; }
   /** one pure sound that is struck and dies */
@@ -26,6 +28,9 @@ class Sound {
   }
   chain(k = 1) { if (!this.ok) return; const n = Math.round(5 + 9 * k); for (let i = 0; i < n; i++) { const at = Math.random() ** 1.5 * 0.42 * (0.5 + k), f = 1900 + Math.random() * 3600; this.ping(f, 0.020 * k * (0.4 + Math.random()), 0.05 + Math.random() * 0.12, at, 'triangle', 0.5); this.hiss(f * 1.3, 6, 0.030 * k * Math.random(), 0.03, at); } }
   thud(k = 1) { if (!this.ok) return; this.ping(118, 0.34 * k, 0.22, 0, 'sine', 0.25, 0.55); this.hiss(900, 0.8, 0.10 * k, 0.07); }
+  /** glass that breaks: a dry blow, then the splinters, each with its own small note */
+  smash(k = 1) { if (!this.ok) return; const t = this.now; if (t - (this._s || 0) < 0.03) k *= 0.5; this._s = t; this.hiss(2600, 0.7, 0.16 * k, 0.16, 0, 'highpass', 0.35); this.hiss(700, 0.8, 0.09 * k, 0.06); for (let i = Math.round(5 * k + 2); i--;) this.ping(2300 + Math.random() * 5200, 0.018 * k * (0.4 + Math.random()), 0.06 + Math.random() * 0.22, 0.02 + Math.random() ** 1.6 * 0.34, 'sine', 0.8); }
+  crack(k = 1) { if (!this.ok) return; for (let i = 0; i < 4; i++) this.hiss(3200 + Math.random() * 2600, 3, 0.10 * k, 0.02, i * 0.017 + Math.random() * 0.01, 'bandpass', 0.4); this.ping(1900, 0.03 * k, 0.18, 0, 'triangle', 0.6); }
   tick(i = 0) { if (!this.ok) return; this.ping(880 + i * 26, 0.020, 0.05, 0, 'triangle', 0.25); }
   good() { if (!this.ok) return; [5, 7, 9, 12].forEach((n, i) => this.bell(n, 0.8, i * 0.075)); }
   bad() { if (!this.ok) return; this.ping(174, 0.12, 0.5, 0, 'triangle', 0.4, 0.86); this.ping(207, 0.07, 0.4, 0.02, 'sine', 0.4, 0.86); }
