@@ -26,7 +26,7 @@ h1{font-size:19px;font-weight:650;letter-spacing:.005em;line-height:1.2}
 .p-ic svg{width:23px;height:23px}
 :is(.p-b,.p-ic):focus-visible{outline:3px solid #ffc25c;outline-offset:2px}
 @media(hover:hover){.p-ic:hover{background:#ffffff1c}.p-b:hover{background:#ffffff38}.p-main:hover{background:#eaf1ff}}
-.p-toast{position:absolute;left:50%;bottom:calc(var(--low,220px) + 26px);transform:translateX(-50%);background:#fff;color:#0c1d44;font-weight:600;border-radius:22px;padding:11px 20px;box-shadow:0 10px 34px #02081a66;white-space:nowrap}
+.p-toast{position:absolute;left:50%;bottom:calc(var(--low,220px) + 26px);transform:translateX(-50%);background:#fff;color:#0c1d44;font-weight:600;border-radius:22px;padding:11px 20px;box-shadow:0 10px 34px #02081a66;width:max-content;max-width:calc(100vw - 48px);text-align:center;line-height:1.35}
 .p-card{position:fixed;inset:0;background:#030a1eb0;display:grid;place-items:center;padding:20px;z-index:5}
 .p-in{position:relative;background:#fff;color:#12213f;border-radius:28px;padding:30px 26px 26px;max-width:440px;max-height:calc(100% - 20px);overflow:auto;box-shadow:0 30px 90px #02081a99}
 .p-in h2{font-size:22px;line-height:1.25;font-weight:650;margin:0 34px 12px 0}
@@ -47,3 +47,7 @@ h1{font-size:19px;font-weight:650;letter-spacing:.005em;line-height:1.2}
 @keyframes p-rec{to{opacity:.35}}
 .p-other{display:block;margin-top:16px;color:#0f49d8;font-weight:600;font-size:16px}
 .p-wait p{font-size:19px;text-align:center;padding:24px;line-height:1.5}
+.p-show{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#030a1ee0}
+.p-show :is(img,video){max-width:min(100%,560px);max-height:calc(100% - 150px);min-height:0;border-radius:18px;box-shadow:0 20px 70px #000a;display:block}
+.p-show p{font-size:15px;color:#ffffffc7;text-align:center}
+.p-show .p-acts{margin-top:2px}

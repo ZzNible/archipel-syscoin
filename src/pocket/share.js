@@ -2,8 +2,12 @@
 //   give(ui, { text, url })                    a link
 //   card(S, ui, { title, big, small, ... })    the scene as it stands, 1080 x 1350, with a few words, as a picture to send or to keep
 import { WebGLRenderTarget } from 'three';
+import { meta } from './ui.js';
 const phone = matchMedia('(pointer: coarse)').matches;
+/** a copy shown before the game is online: its links lead nowhere yet, and its frame lets nothing out. It shows what the other person would get */
+const preview = !!meta('preview');
 export async function give(ui, { text, url }) {
+  if (preview) { ui.toast('early'); setTimeout(() => { location.hash = url.split('#')[1] || ''; }, 2600); return true; }
   if (phone && navigator.share) { try { await navigator.share({ text, url }); return true; } catch (e) { if (e?.name === 'AbortError') return false; } }
   try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { const a = document.createElement('textarea'); a.value = `${text} ${url}`; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); try { document.execCommand('copy'); } catch { /* nothing more to try */ } a.remove(); } ui.toast('copied'); return true;
 }
@@ -21,6 +25,7 @@ export const ready = (S, o) => { o.before?.(); const canvas = draw(S, o); o.afte
 /** o: { title, big, small, file, text, url, shape }, or { ready } when the picture was taken earlier */
 export async function card(S, ui, o) {
   const { file, text, url } = o, r = o.ready || ready(S, o), c = r.canvas; if (globalThis.DEV) globalThis.__card = c;
+  if (preview) { const i = new Image(); i.src = c.toDataURL('image/jpeg', 0.92); i.alt = o.big || ''; ui.show_(i, 'early2', [['back', shut => shut(), 1]]); return c; }
   const blob = await r.blob, f = new File([blob], file + '.jpg', { type: 'image/jpeg' }); if (phone && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], text: `${text} ${url}` }); return c; } catch (e) { if (e?.name === 'AbortError') return c; } }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ui.toast('saved'); return c;
 }
@@ -34,5 +39,7 @@ export function camera(S, sound, words, W = 720, H = 1280) {
   const paint = () => { const g = S.gl.domElement, k = Math.max(W / g.width, H / g.height); x.drawImage(g, (W - g.width * k) / 2, (H - g.height * k) / 2, g.width * k, g.height * k); words?.(x, S.t - t0, W, H); }; S.after = paint; paint(); r.start(500);
   return { stop: () => new Promise(ok => { S.after = null; r.onstop = () => { ear?.off(); for (const t of st.getTracks()) t.stop(); const type = kind.split(';')[0]; ok(new Blob(L, { type })); }; r.stop(); }) };
 }
+/** shows the film that has just been made, and offers to send it */
+export const screen = (ui, blob, name, text, back) => { const v = document.createElement('video'); v.src = URL.createObjectURL(blob); v.loop = v.playsInline = true; ui.show_(v, preview ? 'early2' : '', [...(preview ? [] : [['sendfilm', () => send(ui, blob, name, text), 1]]), ['back', shut => { shut(); URL.revokeObjectURL(v.src); back(); }, preview]]); v.play().catch(() => { v.muted = true; v.play().catch(() => { v.controls = true; }); }); };
 /** hands a file over: the share sheet on a phone, a download elsewhere */
 export async function send(ui, blob, name, text) { const f = new File([blob], `${name}.${/mp4/.test(blob.type) ? 'mp4' : /webm/.test(blob.type) ? 'webm' : 'jpg'}`, { type: blob.type }); if (phone && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], text }); return; } catch (e) { if (e?.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ui.toast('kept'); }

@@ -3,7 +3,7 @@
 import { Vector3 } from 'three';
 import { open, calm, clamp, damp, ease, mix, out, spring } from '../base.js';
 import { Chains } from '../chain.js';
-import { camera, card, filmKind, give, picture, ready, send, write } from '../share.js';
+import { camera, card, filmKind, give, picture, ready, screen, write } from '../share.js';
 import { buzz, sound } from '../sound.js';
 import { Ui, plain, store, streak } from '../ui.js';
 import { GAP, GROW, LEVELS, LIFE, SHRINK, STAY, at, best, daily, pack, play, unpack } from './board.js';
@@ -90,7 +90,7 @@ async function film() {
   const cut = () => { const w = Math.min(innerWidth, innerHeight * 9 / 16), h = w * 16 / 9; return { w: D.w, h: D.h, left: (innerWidth - w) / 2 + w * 0.04, right: (innerWidth - w) / 2 + w * 0.04, top: (innerHeight - h) / 2 + h * 0.115, bottom: (innerHeight - h) / 2 + h * 0.15, sky: 0.80 }; }; toFrame(cut, 0.01); ui.root.classList.add('p-film'); ui.line.hidden = false; ui.line.textContent = ui.t('rolling'); await wait(0.1);
   let c = 0; const name = ui.t('_title'), day_ = ui.t('dayof', { d: day }), cam = camera(S, sound, (x, s, w, h) => { const g = x.createLinearGradient(0, 0, 0, 190); g.addColorStop(0, '#040a1ed8'); g.addColorStop(1, '#040a1e00'); x.fillStyle = g; x.fillRect(0, 0, w, 190); write(x, name, 92, 50, { weight: 700, at: w / 2 }); write(x, `${c}`, h - 92, 104, { weight: 700, at: w / 2 - 34, align: 'right' }); write(x, `/ ${D.free}`, h - 92, 44, { weight: 600, at: w / 2 - 14, align: 'left', color: '#ffffffd0' }); write(x, day_, h - 38, 25, { weight: 500, at: w / 2, color: '#ffffffc0' }); });
   try { await until(() => B.clock >= t); B.onbreak = q => { c = q; }; B.fire(k, t); const R = B.run; await until(() => B.clock > R.end + 95); mine.film = await cam.stop(); } finally { S.after = null; ui.root.classList.remove('p-film'); }
-  ui.show({ num: '', line: 'cut', acts: [['sendfilm', () => send(ui, mine.film, `${ui.lang === 'fr' ? 'une-seule-touche' : 'one-touch'}-${day}`, `${ui.t('msg_day', { d: day, l: L.map(v => v[0]).join(' · '), n, m })} ${base()}`), 1], ['back', () => go(() => finish(true))]] }); if (globalThis.DEV) globalThis.__film = mine.film;
+  ui.show({ num: '', line: '' }); screen(ui, mine.film, `${ui.lang === 'fr' ? 'une-seule-touche' : 'one-touch'}-${day}`, `${ui.t('msg_day', { d: day, l: L.map(v => v[0]).join(' · '), n, m })} ${base()}`, () => go(() => finish(true))); if (globalThis.DEV) globalThis.__film = mine.film;
 }
 /** the moment when most of the glass is in the air */
 const wave = R => { const A = R.log.filter(e => e[2] === 'break').map(e => e[0]); let b = A[0], m = 0; for (const t of A) { const c = A.filter(x => x <= t && x > t - 34).length; if (c >= m) { m = c; b = t; } } return b + 5; };
