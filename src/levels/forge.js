@@ -1,48 +1,41 @@
-// Chapter 1. How a payment gets into the chain: it is signed, put in a block, and a huge computation hooks the block on. The same computation can serve Bitcoin and Syscoin.
+// Chapter 1. The base of everything: a payment is signed, it goes into a block, a computation hooks the block to a chain that everybody keeps. This row is called Core, and the miners of Bitcoin can do its computation too.
 import { stage } from '../core/stage.js';
 import { THREE } from '../core/kit.js';
+import { clamp } from '../core/noise.js';
 import { landmark, crew } from './set_forge.js';
-import { meet } from './meet.js';
 import { text, where } from './forge_text.js';
+import { again, anvil, bump, Copies, dye, io, out, seg, tale } from './forge_parts.js';
+import { welcome } from './staging.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Z = V(0, 0, 1);
+const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Z = V(0, 0, 1), quiet = p => p.catch(() => {});
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, kiln = ctx.isle.landmark, say = (k, who = 'ferro') => ctx.say(k, { who }); S.steps = 4; S.calm(); ctx.messages({ port: 'low' }); const { ferro } = crew(ctx, { ferro: port ? [-6.4, 0, -1.6, 0.75] : [-5.95, 0, -1.7, 0.7] }); await meet(ctx, S, ferro);
+  const S = stage(ctx), port = ctx.portrait, kiln = ctx.isle.landmark, say = k => ctx.say(k, { who: 'ferro' }); S.steps = 5; S.calm(); ctx.turn(0.6); const { ferro } = crew(ctx, { ferro: port ? [-6.4, 0, -1.6, 0.75] : [-5.95, 0, -1.7, 0.7] }), corner = S.add(anvil()); corner.position.set(port ? 2.9 : 6.2, 0.02, port ? 2.7 : 2.4); corner.rotation.y = -0.5;
 
-  // 1. the key signs the pearl
-  let P = S.board({ at: [0, 2.7, 2], tall: 155, wide: 220 }); const pearl = S.pearl({ r: 0.31 }), home = P([50, 27], [60, 50]), key = S.key({ size: port ? 0.84 : 0.66 }), q0 = new THREE.Quaternion().setFromAxisAngle(Z, port ? Math.PI / 2 : 0), q1 = new THREE.Quaternion(), turn = a => key.quaternion.copy(q0).multiply(q1.setFromAxisAngle(X, a));
-  const at = P([50, 77], [38, 50]); key.visible = false; pearl.position.copy(home).add(V(3.4, 0.4, 2.2)); P.look({ dur: 1.7, pitch: port ? -0.035 : 0.06, yaw: port ? -0.05 : 0 }); await pearl.fly(home, { dur: 1.7, arc: 0.5, ease: 'out' });
-  key.visible = true; ctx.tween(0.9, k => { key.position.copy(at).y -= 1.5 * (1 - k); turn((k - 1) * Math.PI * 0.5); }, 'out').catch(() => {}); await say('f1');
-  await S.slide(key, pearl, { key: 'o1', miss: 'e1' }); turn(0); const touch = home.clone().addScaledVector(port ? V(0, -1, 0) : V(-1, 0, 0), 0.31 + (port ? 0.41 : 0.32)); await ctx.move(key, touch, 0.22, { ease: 'out' });
-  await ctx.tween(0.34, k => turn(k * Math.PI / 2), 'io'); ctx.sfx('ring', { pitch: 5 }); await ctx.tween(1.15, k => { pearl.sign(k); pearl.halo.material.opacity = 0.28 + 0.4 * Math.sin(k * Math.PI); }, 'io');
-  const away = touch.clone(); await ctx.tween(0.55, k => { key.position.copy(away).y -= 2.6 * k; turn(Math.PI / 2 * (1 - k)); }, 'in'); key.visible = false; await say('f2');
+  // 1. the whole machine, still in clear glass. One row slides forward: a book that computers all over the world copy
+  const M = S.model({ know: [] }), { core, btc } = M.rows; for (const r of Object.values(M.rows)) r.list.forEach(dye); M.ties.find(l => l.part === 'btc').on = 0; M.run(0.6); let P = M.frame(); welcome(ctx, S, ferro, P, P.shot); let stop = climb(ctx, M); await say('m1'); stop();
+  ctx.floor('core'); quiet(M.rest()); quiet(M.pull('core')); quiet(M.glint('core', 1.3)); P.look({ dur: 1.4 }); const w = port ? 1.02 : 1.5, far = S.add(new Copies([-1.5, -0.5, 0.5, 1.5].map(x => [x * w, 0.02, 2.35]), { clear: 1 })), from = () => V(core.place(2).x, core.F.y, core.F.z + core.out);
+  let T = tale(ctx, 3.0, t => { far.stand(seg(t, 0.2, 1.0)); for (let j = 0; j < 4; j++) { const k = seg(t, 0.95 + j * 0.24, 1.95 + j * 0.24); far.copy(j, k, from(), core.F.size); far.lamps.set(j, 'blue', seg(t, 1.88 + j * 0.24, 2.10 + j * 0.24)); } }, [0, 1, 2, 3].flatMap(j => [[0.95 + j * 0.24, () => ctx.sfx('whoosh', { d: 0.25 })], [1.9 + j * 0.24, () => ctx.sfx('ring', { pitch: j * 2 })]])); await say('m3'); await T.hurry();
 
-  // 2. the pearl goes into a block, with other payments
-  P = S.board({ at: [0, 2.7, 1.2], tall: 104, wide: 124 }); P.look({ dur: 1.3, pitch: port ? 0.07 : 0.12, yaw: port ? -0.12 : 0 }); const b = S.block({ kind: 'clear', n: S.num(2998), pays: 0 }); b.position.copy(P([50, 40], [62, 56])); b.open(1); pearl.fly(P([50, 86], [40, 60]), { dur: 1.2, arc: 0 }).catch(() => {}); b.visible = false; await ctx.wait(0.35); await S.enter(b);
-  b.pays = 4; for (const [j, i] of [0, 2, 3].entries()) ctx.wait(j * 0.13).then(() => ctx.tween(0.5, k => b.put(i, k), 'lin')).then(() => ctx.sfx('tick', { pitch: j })).catch(() => {}); await say('f3');
-  await S.slide(pearl, b, { key: 'o2', miss: 'e2' }); await ctx.tween(0.42, k => b.open(1 - k), 'in'); ctx.sfx('tick', { pitch: 5 }); await ctx.tween(0.7, k => { b.tint('sys', k); b.clear(1 - k); b.lit(0.3 * Math.sin(k * Math.PI)); }, 'io'); await say('f4', 'nova');
-
-  // 3. one strike hooks it on
-  P = S.board({ at: [0, port ? 4.1 : 2.7, 0.6], tall: 72, wide: 92 }); const up = port ? V(0, 0.62, 0) : V(0.4, 0.5, 0), rest = P([50, 59], [75, 66]), A = S.chain({ at: [0, 0, 0], first: port ? 2997 : 2996, count: port ? 1 : 2 }), air = rest.clone().add(up); A.at.copy(rest).addScaledVector(A.dir, -A.step); A.settle(); A.show(1).catch(() => {});
-  P.look({ dur: 1.4, pitch: port ? 0.09 : 0.12, yaw: port ? -0.14 : 0 }); await ctx.move(b, air, 1.1); await say(['f5']); const ham = S.hammer({ size: port ? 0.8 : 0.95 }); ham.position.copy(P([46, 12], [75, 14])); ctx.sfx('whoosh', { d: 0.4 }); S.enter(ham).catch(() => {}); await say('f6'); A.wait(1);
-  await S.strike(b, { key: 'o3', miss: 'e3', r: 1.32, onMiss: () => ham.strike(b.position.clone().add(V(0, 0.75, 0)), null, { soft: true }).catch(() => {}) });
-  await blow(ctx, kiln, ham, b, () => { S.undial().catch(() => {}); return A.hook(b, { slide: false }); }); S.leave(ham).catch(() => {}); await say('f7');
-
-  // 4. Bitcoin computes too: the fingerprint of our next block goes into its block, and one strike serves both chains
-  P = S.board({ at: [0, 3.1, 0.6], tall: 63, wide: 78 }); A.ahead(port ? 2 : 3); A.shiftTo(P([26, 68], [75, 75]), 1.2).catch(() => {}); P.look({ dur: 1.3, pitch: port ? 0.09 : 0.12, yaw: port ? -0.12 : 0 });
-  const B = S.chain({ kind: 'btc', size: 1.86, gap: 0.4, at: [0, 0, 0], first: 1, count: port ? 1 : 2, numbers: false }); B.at.copy(P([74, 69], [75, 28])); if (!port) B.at.addScaledVector(B.dir, -B.step); B.settle(); await ctx.wait(0.4); await B.show(0.9); S.label(A.blocks.at(-1), 'l1', { side: 'b' }); S.label(B.blocks.at(-1), 'l2', { side: port ? 'b' : 't' }); await say('f8');
-  const lift = V(0, 0.42, 0), next = S.block({ n: S.num(2999), pays: 5, seed: 7 }), theirs = S.block({ kind: 'btc', size: 1.86, pays: 5, seed: 3 }); next.position.copy(A.place(A.next)).add(lift); theirs.position.copy(B.place(B.next)).add(lift); S.enter([next, theirs], { gap: 0.14 }).catch(() => {}); A.wait(1); B.wait(1); await say('f9');
-  const print = await S.peel(next, { seed: 7, size: port ? 1.16 : 1.2, to: P([26, 8], [92, 70], 0.4) }); await S.slide(print, theirs, { key: 'o4', no: [[next, 'e4'], [A.blocks.at(-1), 'e4']], miss: 'e4' });
-  const from = print.position.clone(), s = print.scale.x; await ctx.tween(0.4, k => { print.position.lerpVectors(from, theirs.slot(), k); print.scale.setScalar(s * (1 - 0.55 * k)); theirs.card('sys', 7, Math.max(0, k * 2 - 1)); }, 'io'); print.visible = false; ctx.sfx('good');
-  const high = S.hammer({ size: 0.9 }); high.rotation.y = Math.PI; high.position.copy(theirs.position).add(V(0.1, 4.6, 0)); await ctx.tween(0.5, k => high.position.copy(theirs.position).add(V(0.1, 4.6 - (port ? 2.5 : 2.3) * k, 0)), 'out'); await ctx.wait(0.25);
-  await blow(ctx, kiln, high, theirs, () => Promise.all([A.hook(next, { slide: false }), B.hook(theirs, { slide: false, sound: 'ring' })])); S.leave(high).catch(() => {}); await say('f10'); S.unlabel();
+  // 2. one payment comes down from the top board, then the key that signs it
+  const pearl = S.pearl({ r: 0.31 }), key = S.key({ size: 0.84 }), q0 = new THREE.Quaternion().setFromAxisAngle(Z, Math.PI / 2), q1 = new THREE.Quaternion(), turn = a => key.quaternion.copy(q0).multiply(q1.setFromAxisAngle(X, a)); key.position.copy(S.where(M.key)); key.scale.setScalar(0.72); pearl.position.copy(S.where(M.pearl)); pearl.scale.setScalar(M.pearl.r / pearl.r); M.pearl.visible = M.key.visible = false;
+  P = S.board({ at: [0, 2.9, 1.14], tall: 155, beside: true }); const home = P([50, 27]), at = P([50, 77]); P.look({ dur: 1.7, pitch: 0.06 }); quiet(ctx.wait(0.3).then(() => M.sink(0.95))); quiet(ctx.wait(0.1).then(() => ctx.tween(0.8, k => { far.position.y = -1.4 * k; }, 'in')).then(() => { S.g.remove(far); far.lamps.dispose(); }));
+  T = glide(ctx, pearl, [V(0.9, 5.6, 2.4), home], 1.5, 1); quiet(T.end.then(() => { ctx.sfx('star'); S.label(pearl, '', { text: '80 SYS', side: 'r' }); })); await say('f1'); await T.hurry();
+  T = glide(ctx, key, [V(-1.9, 4.3, 2.3), at], 1.4, 0.84, k => key.quaternion.slerpQuaternions(ID, q0, io(seg(k, 0.35, 1)))); ctx.sfx('whoosh', { d: 0.6 }); quiet(T.end.then(() => ctx.sfx('ring', { pitch: 9 }))); await say('f1b'); await T.hurry(); turn(0);
+  await S.slide(key, pearl, { key: 'o1', miss: 'e1' }); turn(0); const touch = home.clone().addScaledVector(V(0, -1, 0), 0.31 + 0.41); await ctx.move(key, touch, 0.22, { ease: 'out' });
+  await ctx.tween(0.34, k => turn(k * Math.PI / 2), 'io'); ctx.sfx('ring', { pitch: 5 }); await ctx.tween(1.0, k => { pearl.sign(k); pearl.halo.material.opacity = 0.28 + 0.4 * bump(k); }, 'io'); ctx.sfx('star'); ctx.glee?.(0.3);
+  T = tale(ctx, 1.5, t => { const u = io(seg(t, 0.1, 1.1)); key.position.copy(touch).add(V(-1.5 * bump(u) * 0.8, -0.5 * bump(seg(t, 0, 0.5)) + 5.0 * u * u, 1.0 * bump(u))); turn(Math.PI / 2 * (1 - seg(t, 0, 0.5))); pearl.ball.rotation.y += 0.09 * bump(seg(t, 0.1, 1.5)); pearl.halo.material.opacity = 0.28 + 0.22 * bump(seg(t, 0.2, 1.5)); }, [[0.1, () => ctx.sfx('whoosh', { d: 0.6 })]]); quiet(T.end.then(() => { key.visible = false; })); await say('f2'); await T.hurry(); S.unlabel();
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 1, why: 'why' }); return {};
 }
 
-/** the hammer falls on a block: a flash in the glass, a short shake, the fire answers, then the block drops */
-async function blow(ctx, kiln, ham, b, then) {
-  let done; ham.rest = null; const top = b.position.clone().add(V(0, b.body.scale.x / 2, 0)); await ham.strike(top, () => { ctx.sfx('hammer'); ctx.cam.shake(0.3); b.lit(1); kiln.blow?.(1); ctx.glee?.(0.3); done = then(); }, { back: false }); await done;
+const ID = new THREE.Quaternion();
+/** a thing leaves its place and comes along a soft curve. way: the bend, then the end ; size: its scale when it is there */
+function glide(ctx, o, [mid, end], dur, size, more) { const a = o.position.clone(), s = o.scale.x, C = new THREE.QuadraticBezierCurve3(a, mid, end); return tale(ctx, dur, t => { const k = t / dur, e = io(k); C.getPoint(e, o.position); o.scale.setScalar(s + (size - s) * e); more?.(k); }); }
+
+/** the light goes up the model, from the base to the key and the payment on the top board: that is you */
+function climb(ctx, M) {
+  const L = Object.values(M.rows), H = M.pearl.halo.material, h = H.opacity; let said = -1; return again(ctx, 6.4, 3.4, (t, n) => { L.forEach((r, i) => { const u = t - i * 0.42; for (const b of r.list) if (b.at) b.lit(0.62 * Math.exp(-Math.pow(((r.n - b.at) / r.n * 1.2 - u * 1.5 + 0.2) * 3.4, 2))); if (u > 0.05 && n * 5 + i > said) { said = n * 5 + i; ctx.sfx('ring', { pitch: [0, 4, 7, 12][i] }); } });
+    const k = bump(seg(t, 1.9, 3.4)); H.opacity = h + 0.55 * k; M.key.m.emissiveIntensity = 0.9 + 1.6 * k; if (t > 1.95 && n * 5 + 4 > said) { said = n * 5 + 4; ctx.sfx('star'); } }, { delay: 2.7 });
 }
 
-export const level = { id: 'forge', steps: 4, cast: { ferro: { fr: 'Ferro, maître de forge', en: 'Ferro, forge master', color: '#b4552d' } }, where, text, landmark, play };
+export const level = { id: 'forge', steps: 5, cast: { ferro: { fr: 'Ferro, maître de forge', en: 'Ferro, forge master', color: '#b4552d' } }, where, text, landmark, play };
