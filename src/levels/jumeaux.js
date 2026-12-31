@@ -1,74 +1,154 @@
-// Chapter 4. Two halves, one chain: Core pays with coins, NEVM pays with a number, and each blue block goes with exactly one violet block.
-import { stage } from '../core/stage.js';
+// Chapter 4. Core pays with coins, NEVM carries accounts and contracts. Each blue block has one violet twin: the two halves always move together, and both are layer 1.
+import { stage, Links, Lock } from '../core/stage.js';
 import { THREE } from '../core/kit.js';
+import { clamp } from '../core/noise.js';
 import { drawing } from '../core/stage_base.js';
 import { landmark, crew } from './set_jumeaux.js';
-import { Coin, Account, shackle } from './jumeaux_parts.js';
-import { pour, pile } from './jumeaux_play.js';
-import { meet } from './meet.js';
+import { Coin, Account, Contract, Scope, Pairs, shackle, yard, rails } from './jumeaux_parts.js';
+import { amount, Crowd } from './genesis_parts.js';
+import { pour, hang, unhook } from './jumeaux_play.js';
+import { welcome, pedestal } from './staging.js';
 import { text, where } from './jumeaux_text.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), calm = p => p.catch(() => {});
+const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {});
+/** the picture of every scene, and the number of the block that keeps our payment */
+const TALL = { at: [0, 2.9, 1.2], beside: true }, OURS = 3005;
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, towers = ctx.isle.landmark; S.steps = 4; S.calm(); const { ida: Ida, noe: Noe } = crew(ctx, { ida: [-5.75, 0, -1.0, 0.7], noe: [-4.05, 0, -3.2, 0.55] }); const add = o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; };
-  const ida = k => ctx.say(k, { who: 'ida' }), noe = k => ctx.say(k, { who: 'noe' });
-  // the same camera for the first three pictures ; on a wide screen the lesson is to the right of the eye, so each thing turns a little towards it
-  const shot = { dur: 1.4, pitch: 0.13 }, low1 = { dur: 1.4, pitch: port ? 0.045 : 0.13 }, view = () => S.board({ at: [0, 2.8, 1.3], tall: 100, wide: 112 }), face = (o, x = o.position.x) => { o.rotation.y = port ? 0 : -Math.atan(x / 12.2); return o; };
-
-  await meet(ctx, S, Ida, { yaw: port ? 0.3 : 0.4 });
-  // 1. on Core, money is made of coins: they are spent whole, new ones are made
-  let P = view(); towers.light?.(0, 1); towers.light?.(1, 0.12); const pearl = S.pearl({ r: 0.31 }).sign(1), home = P([50, 34], [68, 32]);
-  pearl.position.copy(home).add(V(-3.2, 1.4, 1.6)); S.board({ at: port ? [0, 3.35, 1.3] : [0, 2.95, 1.3], tall: 150, wide: 120 }).look({ dur: 1.7, pitch: port ? 0.02 : 0.1 }); await pearl.fly(home, { dur: 1.6, arc: 0.4, ease: 'out' }); await ida('j1');
-  const coins = [['50', 0.48, [28, 17], [47, 30]], ['40', 0.42, [72, 17], [89, 30]]].map(([n, r, a, b]) => { const c = add(new Coin(n, r)); c.value = +n; c.home = P(a, b); c.visible = false; return c; }), sway = ctx.on((dt, t) => coins.forEach((c, i) => { c.disc.rotation.y = 0.16 * Math.sin(t * 1.1 + i * 2) + (c.spin || 0); c.disc.rotation.x = -0.08; }));
-  const B = S.basin({ r: port ? 1.2 : 1.22, fill: 0.86, digits: 1.5 }), low = P([50, 74], [68, 76]); B.visible = false; B.glass.castShadow = false; face(B, low.x);
-  P.look({ ...shot, dur: 1.3 }); const back = (async () => { // time goes backwards: the pearl opens into the two coins it was made of
-    ctx.sfx('whoosh', { d: 0.5 }); await ctx.tween(0.42, k => { pearl.ball.scale.set(0.31 * (1 + 0.55 * k), 0.31 * (1 - 0.42 * k), 0.31); pearl.halo.material.opacity = 0.28 + 0.5 * k; }, 'io');
-    await Promise.all(coins.map((c, i) => { c.visible = true; const m = home.clone().lerp(c.home, 0.5).add(V(0, 0.5, 0.2)), q = new THREE.QuadraticBezierCurve3(home, m, c.home); return ctx.tween(0.95, k => { q.getPoint(k, c.position); c.scale.setScalar(0.2 + 0.8 * Math.min(1, k * 1.3)); c.spin = (1 - k) * Math.PI * (i ? -2 : 2); }, 'out'); }).concat(ctx.tween(0.34, k => { pearl.scale.setScalar(Math.max(0.001, 1 - k)); }, 'in').then(() => { pearl.visible = false; }))); ctx.sfx('ring', { pitch: 2 });
-    B.visible = true; ctx.sfx('open'); await ctx.tween(0.9, k => { B.position.copy(low).y -= 1.9 * (1 - k); B.glow(0.35 * k); }, 'out'); B.num('0'); })();
-  await Promise.all([ida('j2'), back]);
-  await pour(S, coins, B, { key: 'o1', wait: 'e1' }); sway();
-  // the light turns, and our payment is born out of it, with the change and a crumb
-  ctx.sfx('charge', { d: 0.9 }); await ctx.tween(0.75, k => { B.swirl(k); B.glow(0.45 + 0.55 * k); }, 'io'); const mouth = B.position.clone().add(V(0, 0.05, 0)), top = P([50, 27], [68, 26]); pearl.position.copy(mouth); pearl.ball.scale.setScalar(0.31); pearl.visible = true; B.num(''); B.drop(mouth, 1); ctx.sfx('star');
-  calm(ctx.tween(0.5, k => pearl.scale.setScalar(Math.max(0.001, k)), 'back')); await ctx.tween(0.95, k => { pearl.position.lerpVectors(mouth, top, k); B.glow(1 - 0.5 * k); }, 'out'); calm(ctx.tween(1.4, k => B.swirl(1 - k), 'io'));
-  const change = add(new Coin(ctx.lang === 'fr' ? '9,99' : '9.99', 0.34)), crumb = add(new Coin('', 0.115)), cAt = P([80, 34], [88, 34]), fAt = P([20, 34], [48, 34]); crumb.disc.scale.z = 0.17; crumb.visible = false; const out = async (o, to, dur, spin) => { o.position.copy(mouth); o.visible = true; B.drop(mouth, 0.6); const m = mouth.clone().lerp(to, 0.5).setY(Math.max(mouth.y, to.y) + 0.25), q = new THREE.QuadraticBezierCurve3(mouth, m, to); await ctx.tween(dur, (k, t) => { q.getPoint(k, o.position); o.scale.setScalar(Math.min(1, 0.15 + t * 2)); if (spin) o.disc.rotation.y = (1 - k) * Math.PI * 2; }, 'out'); };
-  await out(change, cAt, 0.75, true); ctx.sfx('ring', { pitch: 4 }); S.label(change, 'l1', { side: 'b' }); const life = ctx.on((dt, t) => { change.disc.rotation.y = 0.16 * Math.sin(t * 1.1); crumb.disc.rotation.y = 0.5 * Math.sin(t * 1.6); });
-  const told = ida('j3'); await out(crumb, fAt, 0.7); ctx.sfx('tick', { pitch: 6 }); S.label(crumb, 'l2', { side: 'b' }); await told; S.unlabel();
-
-  // 2. on NEVM, money is a number in an account
-  P = view(); towers.light?.(0, 0.12); towers.light?.(1, 1); const away = B.position.clone(); calm(ctx.tween(0.6, k => { B.position.copy(away).y -= 2.6 * k; B.glow(0.5 * (1 - k)); }, 'in').then(() => { B.visible = false; life(); })); S.leave([change, crumb]);
-  await meet(ctx, S, Noe, { yaw: port ? 0.2 : 0.3, dur: 1.1, hold: 0.35 });
-  const mine = add(new Account(S, 100)), hers = add(new Account(S, 0)); const big = port ? 1 : 1.24; mine.position.copy(P([25, 41], [55, 50])); hers.position.copy(P([75, 41], [87, 50])); for (const a of [mine, hers]) face(a).scale.setScalar(big); mine.visible = hers.visible = false; const rest = mine.spot(); P.look(low1); const wire = S.thread([[0, 0, 0], [1, 0, 0]], { color: '#9b80ff', width: 0.05 }), hang = () => { const y = mine.position.y + mine.dish.y * big, z = mine.position.z, w = mine.w * big * 0.5 - 0.02; wire.set([[mine.position.x + w, y, z], [hers.position.x - w, y, z]]); }; hang(); wire.k(0);
-  const said = noe('j4'); await ctx.wait(0.3); const rise = o => { const y = o.position.y; o.visible = true; ctx.sfx('tick', { pitch: o === mine ? 2 : 4 }); return ctx.tween(0.7, k => { o.position.y = y - 1.1 * (1 - k); o.scale.setScalar(big * (0.7 + 0.3 * k)); o.lit(1 - k); }, 'out'); };
-  pearl.halo.material.depthTest = false; const p1 = rise(mine); calm(pearl.fly(rest, { dur: 1.1, arc: 0.2 })); calm(ctx.tween(1.1, k => { pearl.ball.scale.setScalar(0.31 - (0.31 - 0.24 * big) * k); mine.gold(k * k); })); await ctx.wait(0.16); await Promise.all([p1, rise(hers)]); S.label(mine, 'l3', { side: 'b', r: mine.size * big / 2 }); S.label(hers, 'l4', { side: 'b', r: hers.size * big / 2 }); ctx.tween(0.6, k => { wire.k(1); wire.go(k); }, 'out').catch(() => {}); await said; await noe('j5');
-  await S.pick([mine, hers], { key: 'o2', ok: 0, no: 'e2', delay: 1.6 });
-  const y0 = mine.position.y, from = pearl.position.clone(), to = hers.spot(); await ctx.tween(0.2, (k, t) => { mine.position.y = y0 - 0.09 * Math.sin(t * Math.PI); mine.lit(Math.sin(t * Math.PI)); }, 'lin'); ctx.sfx('whoosh', { d: 0.8 }); let last = 0; wire.pulse(0);
-  await ctx.tween(1.7, k => { const u = Math.min(1, k * 1.06); pearl.position.lerpVectors(from, to, u); pearl.position.z = from.z + 0.30 * Math.min(1, Math.sin(u * Math.PI) * 2.2); pearl.ball.rotation.z = -u * 5; const n = Math.floor(8 * k); mine.set(100 - 80 * k).gold(1 - u); hers.set(80 * k).gold(u); wire.pulse(u); if (n > last) { last = n; ctx.sfx('tick', { pitch: n }); } }, 'io');
-  mine.set(20); hers.set(80); wire.pulse(-1); ctx.sfx('good'); await ctx.tween(0.5, k => hers.lit(Math.sin(k * Math.PI)), 'lin'); await noe('j6'); S.unlabel();
-
-  // 3. each blue block carries the fingerprint of one violet block
-  P = view(); towers.light?.(0, 1); const size = 1.3, small = port ? 0.72 : 0.8, code = drawing(0, 3, 6), fakes = [drawing(0, 3, 2), drawing(0, 7, 6)], stamp = (b, q, w = 0.23, y = 0.14) => { b.card('nevm', q); b.u.uCard.value.set(0, y, -0.10, w); b.print = q; b.tile = w; return b; };
-  calm(ctx.tween(0.45, k => { for (const o of [mine, hers]) { o.scale.setScalar(big * (1 - 0.35 * k)); o.position.y = y0 - 1.6 * k; o.lit(0); } wire.k(1 - k); }, 'in').then(() => { mine.visible = hers.visible = false; })); const blue = S.block({ kind: 'sys', size, pays: 4, seed: 4 }), bAt = P([50, 23], [49, 46]); face(blue, bAt.x); stamp(blue, code); blue.u.uCard.value.w = 0; P.look(low1);
-  blue.put(1, 0); blue.visible = false; const hold = bAt.clone().add(V(0, 1.45, 0.2)); calm(ctx.tween(0.9, k => pearl.ball.scale.setScalar(0.24 * big - (0.24 * big - 0.195) * k))); const jump = pearl.fly(hold, { dur: 1.0, arc: 0.2 }); await ctx.wait(0.35); blue.visible = true; await Promise.all([jump, ctx.tween(0.8, k => { blue.position.copy(bAt).y += 2.2 * (1 - k); blue.fade(1 - k); }, 'out')]);
-  await pearl.into(blue, { dur: 0.3 }); blue.pays = 4; const talk = ida('j7'); await ctx.tween(0.45, k => { blue.u.uCard.value.w = blue.tile * k; blue.lit(0.4 * (1 - k)); }, 'back'); ctx.sfx('ring', { pitch: 3 });
-  const order = [code, ...fakes].map(q => [Math.random(), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]), three = order.map((q, i) => { const b = stamp(S.block({ kind: 'nevm', size, pays: 0 }), q, 0.39, 0); b.scale.setScalar(small); b.position.copy(P([[17, 50, 83][i], 77], [[66, 80, 94][i], 46])); face(b); b.home = b.position.clone(); b.r = size * small / 2; b.visible = false; return b; }), good = order.indexOf(code);
-  await Promise.all(three.map(async (b, i) => { await ctx.wait(i * 0.12); b.visible = true; ctx.sfx('tick', { pitch: i + 1 }); await ctx.tween(0.55, k => { b.position.copy(b.home).y -= 1.2 * (1 - k); b.fade(1 - k); }, 'out'); })); await talk;
-  await S.pick(three, { key: 'o3', ok: good, no: 'e3', onNo: i => { const b = three[i], ink = b.u.uCardC.value, v = ink.clone(), r = new THREE.Color('#e0283f'); calm(ctx.tween(1.1, (k, t) => ink.copy(v).lerp(r, Math.min(1, Math.sin(t * Math.PI) * 2.2)), 'lin')); } }); const twin = three[good];
-  await twins(ctx, S, blue, twin, three.filter(b => b !== twin), P, port); await noe('j8');
-
-  // 4. twins go up together, and step back together
-  await pile(ctx, S, blue, twin, { say: ida, key: 'o4', miss: 'e4', last: () => noe('j10') });
+  const S = stage(ctx), port = ctx.portrait, towers = ctx.isle.landmark; S.steps = 5; S.calm(); ctx.turn(port ? 0.6 : 0.15);
+  const { ida: Ida, noe: Noe } = crew(ctx, { ida: port ? [-6.2, 0, -0.9, 0.75] : [-6.7, 0, -0.5, 0.7], noe: port ? [-4.4, 0, -2.6, 0.6] : [-5.3, 0, -1.7, 0.55] }), corner = S.add(yard()); corner.position.set(port ? -5.1 : 4.7, 0.02, port ? -0.3 : -3.1); corner.rotation.y = port ? 0.3 : -0.5;
+  const A = { ctx, S, port, Ida, Noe, ida: k => ctx.say(k, { who: 'ida' }), noe: k => ctx.say(k, { who: 'noe' }), add: o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, lamps: (a, b) => { towers.light?.(0, a); towers.light?.(1, b); } };
+  A.M = S.model({ know: ['btc', 'core', 'sentry'], first: OURS - 1 - (port ? 4 : 6) });
+  await arrive(A); await coins(A); await contract(A); await twins(A); await together(A); await whole(A);
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 1, why: 'why' }); return {};
 }
 
-/** the right violet block comes next to the blue one; its drawing covers the drawing of the blue one: they are the same */
-async function twins(ctx, S, blue, twin, others, P, port) {
-  calm(ctx.tween(0.5, k => others.forEach(b => b.fade(k)), 'io')); ctx.sfx('good'); const gap = 0.27, half = (blue.size + gap) / 2, mid = P([50, 44], [70, 48]), a0 = blue.position.clone(), b0 = twin.position.clone(), s0 = twin.scale.x, a1 = mid.clone().add(V(-half, 0, 0)), b1 = mid.clone().add(V(half, 0, 0)), way = new THREE.QuadraticBezierCurve3(b0, b1.clone().lerp(b0, 0.4).add(V(port ? 0.5 : 0, 0, 0.5)), b1), w0 = twin.tile, ry = [blue, twin].map(b => b.rotation.y), y1 = port ? 0 : -Math.atan(mid.x / 12.2);
-  await ctx.tween(1.0, k => { blue.position.lerpVectors(a0, a1, k); way.getPoint(k, twin.position); twin.scale.setScalar(s0 + (1 - s0) * k); twin.lit(0.35 * Math.sin(k * Math.PI)); const c = twin.u.uCard.value; c.w = w0 + (blue.tile - w0) * k; c.y = 0.14 * k; [blue, twin].forEach((b, i) => { b.rotation.y = ry[i] + (y1 - ry[i]) * k; }); }, 'io');
-  const eye = ctx.stage.worldToLocal(ctx.app.camera.position.clone()), before = b => { const p = V(0, 0.14 * b.size, 0.05 * b.size).applyAxisAngle(V(0, 1, 0), y1).add(b.position), k = 0.57 * b.size / p.distanceTo(eye); return [p.lerp(eye, k), k]; }, [pa] = before(twin), [pb, near] = before(blue), print = S.print({ kind: 'nevm', seed: twin.print, size: blue.size * blue.tile * 1.96 * (1 - near) }), // in front of a tile for the eye of the player: the two drawings fall exactly on each other
-     m = pa.clone().lerp(pb, 0.5).add(V(0, 0.45, 0.3)), q = new THREE.QuadraticBezierCurve3(pa, m, pb); print.position.copy(pa); print.rotation.y = y1; ctx.sfx('pick');
-  await ctx.tween(0.25, k => print.scale.setScalar(Math.max(0.01, k)), 'back'); await ctx.tween(0.65, k => q.getPoint(k, print.position), 'io'); ctx.sfx('perfect'); ctx.cam.shake(0.08); await ctx.tween(0.6, k => { print.glow(Math.sin(k * Math.PI)); const s = 1 + 0.10 * Math.sin(k * Math.PI); print.scale.setScalar(s); blue.lit(0.6 * (1 - k)); twin.lit(0.6 * (1 - k)); }, 'out');
-  const link = S.link = S.add(shackle(blue, twin)); link.go(0); calm(ctx.tween(0.4, k => link.go(k), 'out')); await ctx.tween(0.3, k => print.scale.setScalar(Math.max(0.01, 1 - k)), 'in'); print.visible = false;
+/** one more pair of blocks while nobody looks: Core and NEVM move in the same step */
+const advance = M => { for (const r of [M.rows.core, M.rows.nevm]) { r.tick(1); r.shift(); r.tick(0); } };
+/** the thing leaves its place on the stand, or comes back to it */
+const away = b => { b.out = 1; b.visible = false; }, back = b => { b.out = 0; b.visible = true; };
+
+// 1. where we are: Core works, and above it a row in clear glass has as many blocks
+async function arrive(A) {
+  const { ctx, S, M, Ida, ida } = A, { core, nevm } = M.rows, P = M.frame(); A.lamps(1, 0.12); ctx.floor('core'); const wait = welcome(ctx, S, Ida, P, P.shot), told = ida('m1');
+  // payments drop into the block that is being filled, it takes its colour, and the two rows move on in the same step
+  A.ready = (async () => {
+    const b = core.block(0), to = S.where(b), h = core.F.size; b.show(0, false); await ctx.wait(wait + 0.5); quiet(ctx.tween(0.35, k => b.open(k), 'out'));
+    await Promise.all([0, 1, 2, 3].map(async i => { const p = S.pearl({ ours: false, r: 0.105 }); p.position.copy(to).add(V(1.7 + 0.3 * (i % 2), 0.5 + 0.35 * i, 1.5)); p.visible = false; await ctx.wait(i * 0.18); p.visible = true; await p.fly(to.clone().add(V(0, h * 0.72, 0)), { dur: 0.6, arc: 0.45 }); p.visible = false; ctx.sfx('tick', { pitch: i * 2 }); await ctx.tween(0.38, k => b.put(i, k), 'lin'); }));
+    b.pays = 4; await ctx.tween(0.2, k => b.open(1 - k), 'in'); await ctx.tween(1.0, k => { core.tick(k); nevm.tick(k); }, 'lin'); core.shift(); nevm.shift(); ctx.sfx('lock');
+  })(); quiet(A.ready); await told;
+  let on = true; M.look({ on: 'nevm', dur: 1.5 }); quiet(ctx.wait(0.7).then(() => M.glint('nevm', 1.3)).then(() => ctx.wait(0.5)).then(() => { if (on) { M.look({ on: 'core', dur: 1.5 }); return ctx.wait(0.7).then(() => M.glint('core')); } })); await ida('m2'); on = false;
 }
 
-export const level = { id: 'jumeaux', steps: 4, cast: { ida: { fr: 'Ida, qui veille sur Core', en: 'Ida, keeper of Core', color: '#2a55c8' }, noe: { fr: 'Noé, qui veille sur NEVM', en: 'Noé, keeper of NEVM', color: '#7a49e0' } }, where, text, landmark, play };
+// 2. on Core, money is made of coins: they are spent whole, new ones are made
+async function coins(A) {
+  const { ctx, S, M, ida, add } = A, { core } = M.rows, told = ida('j1'); await A.ready; const seed = core.block(0), P = S.board(TALL), size = P.m(92), top = P([50, 19]);
+  const list = [['50', 0.48, 24, 3], ['40', 0.42, 76, 1]].map(([n, r, x, i]) => { const c = add(new Coin(n, r)); c.value = +n; c.from = core.block(i); c.home = P([x, 48]); c.visible = false; return c; }), sway = ctx.on((dt, t) => list.forEach((c, i) => { c.disc.rotation.y = 0.16 * Math.sin(t * 1.1 + i * 2) + (c.spin || 0); c.disc.rotation.x = -0.08; }));
+  const B = S.basin({ r: 1.2, fill: 0.86, digits: 1.5 }), low = P([50, 76]), foot = S.add(pedestal(low.y - 0.504, 0.47)); B.visible = foot.visible = false; B.glass.castShadow = false; const raise = k => { B.position.copy(low).y -= 2.2 * (1 - k); foot.position.copy(B.position).y -= 0.50; };
+  M.look({ on: 'core', dur: 1.2 }); const big = S.block({ kind: 'sys', size, n: S.num(OURS), pays: 3, clear: true, seed: 5 }); big.visible = false;
+  // the two coins rest in older blocks, where they were received. They come out, and the block that is being filled comes with them
+  await Promise.all(list.map(async (c, i) => { const a = S.where(c.from); await ctx.wait(0.25 + i * 0.3); c.visible = true; ctx.sfx('ring', { pitch: i * 4 }); quiet(ctx.tween(0.7, k => c.from.lit(0.7 * Math.sin(k * Math.PI)), 'lin')); await ctx.tween(0.55, k => { c.position.copy(a).add(V(0, 0, 0.1 + 0.75 * k)); c.scale.setScalar(0.12 + 0.34 * k); c.spin = (1 - k) * -Math.PI; }, 'out'); }));
+  big.position.copy(S.where(seed)); big.scale.setScalar(core.F.size / size); big.visible = true; away(seed); P.look({ dur: 1.7 }); quiet(ctx.wait(0.25).then(() => M.sink(0.95))); quiet(ctx.wait(0.75).then(() => { B.visible = foot.visible = true; ctx.sfx('open'); return ctx.tween(0.95, k => { raise(k); B.glow(0.35 * k); }, 'out'); }).then(() => B.num('0')));
+  await Promise.all([ctx.move(big, top, 1.4, { scale: 1 }).then(() => ctx.tween(0.35, k => big.open(k), 'out')), ...list.map((c, i) => { const a = c.position.clone(), m = a.clone().lerp(c.home, 0.5).add(V(0, 0.4, 0.5)), q = new THREE.QuadraticBezierCurve3(a, m, c.home); return ctx.tween(1.35, k => { q.getPoint(k, c.position); c.scale.setScalar(0.46 + 0.54 * k); c.spin = (i ? -1 : 1) * Math.PI * 2 * k; }, 'io').then(() => { c.spin = 0; }); })]); await told;
+  await pour(S, list, B, { key: 'o1', wait: 'e1' }); sway();
+  // the light turns, and our payment is born out of it, with the change and a crumb
+  const pearl = amount(S.pearl({ r: 0.31 }), '80'), mouth = B.position.clone().add(V(0, 0.05, 0)), at = P([50, 47]); pearl.visible = false; ctx.sfx('charge', { d: 0.9 }); await ctx.tween(0.75, k => { B.swirl(k); B.glow(0.45 + 0.55 * k); }, 'io'); pearl.position.copy(mouth); pearl.visible = true; B.num(''); B.drop(mouth, 1); ctx.sfx('star');
+  quiet(ctx.tween(0.5, k => pearl.scale.setScalar(Math.max(0.001, k)), 'back')); await ctx.tween(0.9, k => { pearl.position.lerpVectors(mouth, at, k); B.glow(1 - 0.5 * k); }, 'out'); quiet(ctx.tween(1.4, k => B.swirl(1 - k), 'io'));
+  const change = add(new Coin(ctx.lang === 'fr' ? '9,99' : '9.99', 0.34)), crumb = add(new Coin('', 0.115)); crumb.disc.scale.z = 0.17; crumb.visible = false; const out = async (o, to, dur, spin) => { o.position.copy(mouth); o.visible = true; B.drop(mouth, 0.6); const m = mouth.clone().lerp(to, 0.5).setY(Math.max(mouth.y, to.y) + 0.25), q = new THREE.QuadraticBezierCurve3(mouth, m, to); await ctx.tween(dur, (k, t) => { q.getPoint(k, o.position); o.scale.setScalar(Math.min(1, 0.15 + t * 2)); if (spin) o.disc.rotation.y = (1 - k) * Math.PI * 2; }, 'out'); };
+  const said = ida('j3'); await out(change, P([82, 50]), 0.7, true); ctx.sfx('ring', { pitch: 4 }); S.label(change, 'l1', { side: 'b' }); const life = ctx.on((dt, t) => { change.disc.rotation.y = 0.16 * Math.sin(t * 1.1); crumb.disc.rotation.y = 0.5 * Math.sin(t * 1.6); }); await out(crumb, P([18, 50]), 0.65); ctx.sfx('tick', { pitch: 6 }); S.label(crumb, 'l2', { side: 'b' }); await said;
+  // the payment and its fee go into the block of Core, which closes
+  S.unlabel(); quiet(pearl.into(big, { dur: 0.45 }).then(async () => { crumb.visible = false; await ctx.tween(0.25, k => big.open(1 - k), 'in'); ctx.sfx('lock'); await ctx.tween(0.4, k => { big.clear(1 - k); big.lit(0.5 * Math.sin(k * Math.PI)); }, 'io'); })); { const a = crumb.position.clone(), z = big.position.clone().add(V(0, size * 0.6, 0)); quiet(ctx.wait(0.15).then(() => ctx.tween(0.45, k => crumb.position.lerpVectors(a, z, k).add(V(0, 0.5 * Math.sin(k * Math.PI), 0.2)), 'io'))); }
+  await ctx.wait(0.55); A.leave = () => { life(); quiet(S.leave([change])); quiet(ctx.tween(0.75, k => { raise(1 - 1.1 * k); B.glow(0.5 * (1 - k)); big.position.copy(top).y += 2.6 * k; }, 'in').then(() => { B.visible = foot.visible = big.visible = false; back(seed); seed.show(5, true); advance(M); })); };
+}
+
+// 3. on NEVM, a program keeps the money of a purchase, and money is a number in an account
+async function contract(A) {
+  const { ctx, S, port, M, Noe, noe, add } = A, { nevm } = M.rows; let P = S.board(TALL); A.lamps(0.12, 1); A.leave?.(); let wait = 0.5; if (port) wait = 0.7 + welcome(ctx, S, Noe, P, {}, { yaw: 0.2, go: 1.05, stay: 0.45 }); else { P.look({ dur: 1.2 }); quiet(ctx.wait(0.3).then(() => Noe.emote?.('wave'))); }
+  const scope = add(new Scope(1.4)), Q = add(new Contract(S, 320)), rest = P([50, 66]); scope.position.copy(P([50, 40])); scope.visible = false; Q.position.copy(rest); Q.scale.setScalar(1.25); Q.visible = false;
+  // four friends have paid, one place is empty
+  const said = noe('n1'), R = 0.163, friends = [0, 1, 2, 3].map(i => { const p = S.pearl({ ours: false, r: R * 1.25 }); p.visible = false; return p; }), gap = S.thread([...Array(25).keys()].map(i => { const a = i / 24 * Math.PI * 2; return Q.spot(4).add(V(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.05)); }), { color: '#8b6ff0', width: 0.045, dots: 0.11, tail: 0, head: 0 }); gap.k(0);
+  const come = (async () => {
+    await ctx.wait(Math.max(0, wait - 0.1)); quiet(S.enter(scope, { dur: 0.7 })); ctx.sfx('open'); await ctx.wait(0.55); const tip = S.add(new THREE.Object3D()); tip.position.copy(P([68, 7])); tip.r = 0.1; S.label(tip, null, { text: '400 SYS', side: 'r', cls: 'num' });
+    await Promise.all(friends.map(async (p, i) => { const to = Q.spot(i), s = i < 2 ? -1 : 1; await ctx.wait((port ? 0.5 : 0) + i * 0.2); p.visible = true; p.position.copy(to).add(V(s * 2.4, 0.5, 0.6)); await p.fly(to, { dur: 0.8, arc: 0.5, ease: 'out' }); ctx.sfx('tick', { pitch: i * 2 }); })); await ctx.tween(0.4, k => gap.k(k), 'out');
+  })(); quiet(come); await said;
+  // the contract comes up behind them and takes them in its dishes
+  const told = noe('n2'); await come; S.unlabel(); Q.visible = true; Q.run(3.2); ctx.sfx('dock'); await ctx.tween(0.85, k => { Q.position.copy(rest).y -= 1.9 * (1 - k); Q.lit(0.5 * (1 - k)); }, 'out'); for (const p of friends) Q.attach(p); quiet(ctx.tween(0.4, k => gap.k(1 - k))); quiet(ctx.wait(1.2).then(() => Q.run(1))); await told;
+  // it lives in the row above Core
+  const tell = noe('n3'), i = port ? 1 : 2, host = nevm.block(i), from = Q.position.clone(); ctx.floor('nevm'); quiet(S.leave(scope)); quiet(M.rise(1.0)); M.look({ on: 'nevm', dur: 1.7 }); await ctx.wait(0.25); const dock = S.where(host).setY(nevm.F.y).add(V(0, 0, nevm.F.size / 2 + 0.10)); await ctx.tween(1.2, k => { Q.position.lerpVectors(from, dock, k); Q.scale.setScalar(1.25 - 0.89 * k); }, 'io'); ctx.sfx('lock'); quiet(M.glint('nevm', 1.2)); await tell;
+
+  // 4. the number of an account, a contract that has 320
+  const mine = add(new Account(S, 100)), pay = S.pearl({ r: 0.206 }), seat = P([19.5, 64]), told2 = noe('j4'); P = S.board(TALL); mine.scale.setScalar(0.86); mine.visible = pay.visible = false; P.look({ dur: 1.6 }); quiet(ctx.wait(0.2).then(() => M.sink(0.9))); quiet(ctx.move(Q, P([67, 64]), 1.3, { scale: 0.92 })); scope.scale.setScalar(1.3 / 1.4); scope.position.copy(P([67, 42.5]));
+  const set = (async () => { await ctx.wait(0.7); quiet(S.enter(scope, { dur: 0.6 })); mine.visible = pay.visible = true; ctx.sfx('tick', { pitch: 3 }); await ctx.tween(0.75, k => { mine.position.copy(seat).y -= 1.6 * (1 - k); mine.lit(0.6 * (1 - k)); mine.gold(k); pay.position.copy(mine.spot()); }, 'out'); S.label(mine, 'l3', { side: 'b', r: mine.size * 0.43 }); S.label(Q, 'l4', { side: 'b', r: Q.size * 0.46 }); })(); quiet(set); await told2; await set;
+  await S.pick([mine, Q], { key: 'o2', ok: 0, no: 'e2', delay: 1.6 });
+  const y0 = seat.y, a = pay.position.clone(), z = Q.spot(4), m = a.clone().lerp(z, 0.5).setY(a.y + 2.1).setZ(a.z + 0.5), way = new THREE.QuadraticBezierCurve3(a, m, z); ctx.sfx('whoosh', { d: 0.7 }); quiet(ctx.tween(0.3, (k, t) => { mine.position.y = y0 - 0.08 * Math.sin(t * Math.PI); }, 'lin'));
+  let n = 0; const roll = (o, u, v, dur) => ctx.tween(dur, k => { o.set(u + (v - u) * k); const q = Math.floor(k * 6); if (q > n) { n = q; ctx.sfx('tick', { pitch: q }); } }, 'io'); quiet(roll(mine, 100, 20, 0.9)); await ctx.tween(1.05, k => { way.getPoint(k, pay.position); pay.scale.setScalar(1 - (1 - R * 0.92 / 0.206) * k); mine.gold(1 - k); Q.gold(k * k); }, 'io');
+  Q.attach(pay); n = 0; ctx.sfx('dock'); await roll(Q, 320, 400, 0.55); Q.lit(0.7); quiet(ctx.tween(0.8, k => Q.lit(0.7 * (1 - k)), 'out')); ctx.sfx('great'); S.unlabel();
+  // the rule plays by itself: all of it goes to the telescope, which becomes real from its foot to its glass
+  const last = noe('j5'); Q.run(4.5); await ctx.wait(0.35); const foot = scope.position.clone(), H = 1.34 * 1.3; let done = 0;
+  await Promise.all([...friends, pay].map(async (p, i) => { await ctx.wait(0.30 * i); S.g.attach(p); const g = p.ours ? 1 : 0, b = foot.clone().add(V(i % 2 ? 0.14 : -0.14, H * (0.1 + 0.18 * i), 0.55)); if (g) quiet(ctx.tween(0.4, k => Q.gold(1 - k))); await p.fly(b, { dur: 0.7, arc: 0.35 }); const s = p.scale.x; ctx.sfx('ring', { pitch: [0, 2, 4, 7, 12][i] }); quiet(ctx.tween(0.3, k => p.scale.setScalar(Math.max(0.001, s * (1 - k))), 'in').then(() => { p.visible = false; })); const u = i / 5; quiet(ctx.tween(0.45, k => { done = Math.max(done, u + k / 5); scope.real(done); Q.set(Math.round((400 - 400 * done) / 80 * 4) * 20); }, 'io')); }));
+  await ctx.wait(0.45); Q.set(0); Q.run(0.6); ctx.sfx('star'); await last; A.Q = Q; A.leave = () => { S.unlabel(); quiet(S.leave([mine, Q], { gap: 0.05 })); const a = scope.position.clone(), s = scope.scale.x; ctx.sfx('whoosh', { d: 0.5 }); quiet(ctx.tween(0.8, k => { scope.position.copy(a).add(V(2.6 * k * k, 3.4 * k, -3 * k)); scope.scale.setScalar(Math.max(0.001, s * (1 - k * 0.8))); scope.rotation.z = -0.35 * k; }, 'in').then(() => { scope.visible = false; })); };
+}
+
+// 5. each blue block carries the fingerprint of one violet block
+async function twins(A) {
+  const { ctx, S, M, ida, noe } = A, { core, nevm } = M.rows, told = ida('j7'); A.lamps(1, 1); A.leave?.(); if (core.block(1).n !== S.num(OURS)) { advance(M); } nevm.block(1).show(4, true); quiet(M.rise(1.0)); M.look({ on: 'nevm', dur: 1.5 });
+  const ready = (async () => {
+    // the pair on the stand: the tie between the two lights up
+    await ctx.wait(0.95); const tie = M.ties.filter(l => l.part === 'nevm')[1], a = core.block(1), v = [1, 2, 3].map(i => nevm.block(i)); ctx.sfx('ring', { pitch: 5 }); await ctx.tween(0.65, k => { tie.pulse(k); a.lit(0.6 * Math.sin(k * Math.PI)); v[0].lit(0.6 * Math.sin(k * Math.PI)); }, 'lin'); tie.pulse(-1);
+    // they come forward, and three violet ones are mixed
+    const P = A.P = S.board(TALL), size = P.m(118), s = 96 / 118, code = drawing(0, 3, 6), draws = [code, drawing(0, 3, 2), drawing(0, 7, 6)], order = [[1, 0, 2], [2, 1, 0], [1, 2, 0]][Math.floor(Math.random() * 3)]; P.look({ dur: 1.6 }); quiet(ctx.wait(0.35).then(() => M.sink(0.9)));
+    const blue = A.blue = S.block({ kind: 'sys', size, pays: 5, ours: true, seed: 5, n: S.num(OURS) }), three = [0, 1, 2].map(i => { const b = S.block({ kind: 'nevm', size, pays: 0, seed: 40 + i }); b.at_ = order[i]; stamp(b, draws[i], 0.39, 0); b.u.uCard.value.w = 0; b.r = size * s / 2; return b; }); stamp(blue, code); blue.u.uCard.value.w = 0; A.twin = three[0]; A.three = [0, 1, 2].map(p => three.find(b => b.at_ === p));
+    const fly = (b, seed, to, scale, wait, dur) => { const p = S.where(seed), f = core.F.size / size, q = new THREE.QuadraticBezierCurve3(p, p.clone().lerp(to, 0.5).add(V(0, 0.2, 1.1)), to); b.position.copy(p); b.scale.setScalar(f); away(seed); return ctx.wait(wait).then(() => ctx.tween(dur, k => { q.getPoint(k, b.position); b.scale.setScalar(f + (scale - f) * k); }, 'io')); };
+    await Promise.all([fly(blue, a, P([50, 76]), 1, 0, 1.15), ...three.map((b, i) => { b.clear(1); quiet(ctx.wait(0.1).then(() => ctx.tween(0.7, k => b.clear(1 - k), 'io'))); return fly(b, v[i], P([[17, 50, 83][b.at_], 29]), s, 0.05 + i * 0.08, 1.1).then(() => ctx.sfx('tick', { pitch: i * 2 })); })]);
+    ctx.sfx('ring', { pitch: 3 }); quiet(ctx.tween(0.2, k => { blue.u.uNumK.value = 1 - k; }, 'lin')); await ctx.tween(0.4, k => { blue.u.uCard.value.w = blue.tile * k; for (const b of three) b.u.uCard.value.w = b.tile * k; }, 'back'); [a, ...v].forEach(back);
+  })(); quiet(ready); await told; await ready;
+  const { three, twin, blue } = A, good = three.indexOf(twin); await S.pick(three, { key: 'o3', ok: good, no: 'e3', onNo: i => { const b = three[i], ink = b.u.uCardC.value, v = ink.clone(), r = new THREE.Color('#e0283f'); quiet(ctx.tween(1.1, (k, t) => ink.copy(v).lerp(r, Math.min(1, Math.sin(t * Math.PI) * 2.2)), 'lin')); } });
+  await match(A, three.filter(b => b !== twin));
+
+  // one round of work and one lock for both: the block of Bitcoin under them is struck, its light runs up through the blue one into the violet one
+  const P = A.P, said = noe('j8'), work = A.work = S.block({ kind: 'btc', size: P.m(80), pays: 4, seed: 9 }), root = A.root = S.add(new Links({ size: blue.size * 0.8, color: '#ffb066', cut: () => [work, blue] })), low = P([50, 91]), seat = k => { work.position.copy(low).y -= 0.9 * (1 - k); work.fade(1 - k); root.set([work.position, blue.position]); root.k(k); }; seat(0);
+  quiet((async () => {
+    await ctx.tween(0.55, seat, 'out'); ctx.sfx('charge', { d: 0.4 }); await ctx.tween(0.42, k => work.lit(0.45 * k), 'in'); ctx.sfx('hammer'); ctx.cam.shake(0.22); ctx.burst(work.position.clone().add(V(0, 0, work.size / 2)), '#ffb066', 26, { speed: 2.4, size: 0.2, life: 0.7, up: 1.2 }); quiet(ctx.tween(0.8, k => work.lit(1 - k), 'out')); await ctx.tween(0.32, k => root.pulse(k), 'lin'); root.pulse(-1); ctx.sfx('good');
+    quiet(ctx.tween(0.7, k => blue.lit(1 - k), 'out')); await ctx.wait(0.08); quiet(ctx.tween(0.35, k => A.link.pulse(k), 'lin').then(() => A.link.pulse(-1))); await ctx.wait(0.24); await ctx.tween(0.8, k => twin.lit(1 - k), 'out');
+    const L = A.ring = new Lock(blue.size); blue.add(L); L.set(0); ctx.sfx('charge', { d: 0.5 }); await ctx.tween(0.7, k => L.set(k), 'io'); ctx.sfx('lock'); quiet(ctx.tween(0.35, k => L.clip(k), 'back')); await ctx.tween(0.45, k => blue.mint(k), 'io'); quiet(ctx.tween(0.4, k => A.link.pulse(k), 'lin').then(() => A.link.pulse(-1))); await ctx.tween(0.55, k => twin.mint(k), 'io');
+  })()); await said;
+}
+/** a tile with a drawing stands in a block: w = its width, y = its height, in parts of the block */
+const stamp = (b, q, w = 0.23, y = 0.14) => { b.card(b.kind, q); b.u.uCard.value.set(0, y, -0.10, w); b.u.uCardC.value.set('#6b46e5'); b.print = q; b.tile = w; return b; };
+/** the right violet block comes above the blue one; its drawing covers the drawing of the blue one: they are the same */
+async function match(A, others) {
+  const { ctx, S, P, blue, twin } = A; quiet(ctx.tween(0.45, k => others.forEach(b => b.fade(k)), 'io')); ctx.sfx('good'); const a0 = blue.position.clone(), b0 = twin.position.clone(), s0 = twin.scale.x, a1 = P([50, 62]), b1 = P([50, 30.4]), w0 = twin.tile, way = new THREE.QuadraticBezierCurve3(b0, b1.clone().lerp(b0, 0.5).add(V(0, 0, 0.5)), b1);
+  await ctx.tween(0.95, k => { blue.position.lerpVectors(a0, a1, k); way.getPoint(k, twin.position); twin.scale.setScalar(s0 + (1 - s0) * k); twin.lit(0.35 * Math.sin(k * Math.PI)); const c = twin.u.uCard.value; c.w = w0 + (blue.tile - w0) * k; c.y = 0.14 * k; }, 'io');
+  const eye = ctx.stage.worldToLocal(ctx.app.camera.position.clone()), before = b => { const p = V(0, 0.14 * b.size, 0.05 * b.size).add(b.position), k = 0.57 * b.size / p.distanceTo(eye); return [p.lerp(eye, k), k]; }, [pa] = before(twin), [pb, near] = before(blue), print = S.print({ kind: 'nevm', seed: twin.print, size: blue.size * blue.tile * 1.96 * (1 - near) }), // in front of a tile for the eye of the player: the two drawings fall exactly on each other
+    q = new THREE.QuadraticBezierCurve3(pa, pa.clone().lerp(pb, 0.5).add(V(0.35, 0, 0.35)), pb); print.position.copy(pa); ctx.sfx('pick');
+  await ctx.tween(0.25, k => print.scale.setScalar(Math.max(0.01, k)), 'back'); await ctx.tween(0.7, k => q.getPoint(k, print.position), 'io'); ctx.sfx('perfect'); ctx.cam.shake(0.08); await ctx.tween(0.6, k => { print.glow(Math.sin(k * Math.PI)); const s = 1 + 0.10 * Math.sin(k * Math.PI); print.scale.setScalar(s); blue.lit(0.6 * (1 - k)); twin.lit(0.6 * (1 - k)); }, 'out');
+  const link = A.link = S.add(shackle(blue, twin)); link.go(0); quiet(ctx.tween(0.4, k => link.go(k), 'out')); quiet(ctx.tween(0.35, k => { for (let i = 0; i < 4; i++) twin.put(i, clamp(k * 1.6 - i * 0.15)); }, 'lin')); await ctx.tween(0.3, k => print.scale.setScalar(Math.max(0.01, 1 - k)), 'in'); print.visible = false; twin.show(4, true); twin.lit(0); ctx.sfx('lock');
+}
+
+// 6. the chain grows by pairs, and steps back by pairs
+async function together(A) {
+  const { ctx, S, ida, noe, blue, twin } = A, P = S.board(TALL), size = P.m(84), gap = P.m(24), at = P([16, 70]), chain = A.chain = S.add(new Pairs(S, { size, gap, step: P.m(119), at, left: 0 })), mid = blue.position.clone().lerp(twin.position, 0.5), grow = blue.size / size;
+  const bench = S.add(rails({ x0: P([-3, 0]).x, x1: P([103, 0]).x, y: at.y + chain.half(0) - size / 2, z: at.z, w: size * 0.30 })); bench.position.y = -3; const told = ida('j9'); A.link.removeFromParent(); A.link.dispose(); const first = chain.pair(OURS, {}, blue, twin); first.free = true; blue.number(S.num(OURS)); blue.u.uNumK.value = 0; const w0 = [blue.u.uCard.value.w, twin.u.uCard.value.w];
+  const set = (async () => { quiet(ctx.tween(0.45, k => { A.root.k(1 - k); A.work.fade(k); A.work.position.y -= 0.03 * k; }, 'in').then(() => { A.work.visible = false; })); quiet(ctx.tween(1.0, k => { bench.position.y = -3 * (1 - k); }, 'out')); await ctx.tween(1.15, k => { first.position.lerpVectors(mid, at, k); first.scale.setScalar(grow + (1 - grow) * k); [blue, twin].forEach((b, i) => { b.u.uCard.value.w = w0[i] * clamp(1 - k * 2); }); blue.u.uNumK.value = clamp(k * 2 - 1); }, 'io'); chain.take(first); ctx.sfx('dock'); })(); quiet(set); await told; await set;
+  await hang(ctx, S, chain, { key: 'o4', miss: 'e4', make: i => chain.pair(OURS + 1 + i), high: P.m(216), reach: P.m(78) }); chain.goal = 0; chain.pairs.forEach((p, i) => quiet(ctx.wait(0.25 + i * 0.13).then(() => { ctx.sfx('tick', { pitch: i * 2 }); return ctx.tween(0.5, k => { p.a.lit(0.7 * Math.sin(k * Math.PI)); p.b.lit(0.7 * Math.sin(k * Math.PI)); }, 'lin'); })));
+  await noe('j10'); const { gone } = await unhook(ctx, S, chain, { key: 'o5', no: 'e5' }); quiet(gone);
+  await ctx.wait(0.5); const said = ida('j11'); await gone; await ctx.wait(0.35); const next = chain.pair(OURS + 2, { seed: 88 }), to = chain.place(2), a = to.clone().add(V(1.3, 0.25, 0.5)); next.free = true; ctx.sfx('whoosh', { d: 0.4 }); await ctx.tween(0.75, k => { next.position.lerpVectors(a, to, k); chain.fade(next, 1 - k); }, 'out'); chain.take(next); ctx.sfx('lock'); quiet(ctx.tween(0.45, k => { next.a.lit(0.6 * (1 - k)); next.b.lit(0.6 * (1 - k)); }, 'out')); quiet(ctx.tween(0.9, k => chain.lines.forEach(l => l.pulse(k)), 'lin').then(() => chain.lines.forEach(l => l.pulse(-1)))); await said; A.bench = bench;
+}
+
+// 7. back to the model: the pairs come home, the row above takes its colour, and layer 1 is whole
+async function whole(A) {
+  const { ctx, S, port, M, ida, noe, chain, bench } = A, { core, nevm } = M.rows; advance(M); advance(M); const home = [3, 2, 1].map(i => [core.block(i), nevm.block(i)]); core.block(3).show(5, true); nevm.block(3).show(4, true); home.flat().forEach(away);
+  const told = ida('m3'); ctx.floor('l1'); quiet(M.rise(1.1)); M.look({ on: 'nevm', dur: 1.6 }); quiet(ctx.tween(0.7, k => { bench.position.y = -3.4 * k; }, 'in').then(() => { bench.visible = false; })); quiet(ctx.tween(0.5, k => chain.lines.forEach(l => l.k(1 - k)), 'in'));
+  const land = chain.pairs.slice(-3).map((p, i) => { p.free = true; S.g.attach(p.a); S.g.attach(p.b); p.link.visible = false; return Promise.all([p.a, p.b].map(async (b, j) => { const to = home[i][j], r = j ? nevm : core, a = b.position.clone(), s = b.scale.x, e = r.F.size / b.size; await ctx.wait(0.35 + i * 0.25); await ctx.tween(1.1, k => { const z = S.where(to); if (M.position.y < 0) z.y -= M.position.y; b.position.lerpVectors(a, z, k).add(V(0, 0, 0.6 * Math.sin(k * Math.PI))); b.scale.setScalar(s + (e - s) * k); }, 'io'); b.visible = false; back(to); r.lay(); if (!j) ctx.sfx('tick', { pitch: i * 2 }); })); });
+  await ctx.wait(1.15); quiet(M.pull('nevm')); await Promise.all([M.learn('nevm', 1.7), ...land]); ctx.sfx('great'); ctx.glee?.(0.5); await told; quiet(M.pull(null));
+  // each lantern looks at it in turn: at once for a coin, slowly for a program
+  const check = async gap => { for (const j of [0, 2, 3, 1]) { const m = M.watch.halos[j].material, o = 0.34; ctx.sfx('tick', { pitch: j * 2 }); quiet(ctx.tween(0.7, (k, t) => { m.opacity = o + 0.6 * Math.sin(t * Math.PI); }, 'lin')); await ctx.wait(gap); } };
+  // two halves, two trades: coins below, programs above
+  const coin = A.add(new Coin('50', 0.40)), Q = A.Q || A.add(new Contract(S, 0)), i = port ? 1 : 2, front = (r, y) => S.where(r.block(i)).add(V(0, y, r.F.size / 2 + 0.12)); coin.scale.setScalar(0.66); Q.scale.setScalar(0.36); coin.visible = Q.visible = false;
+  const why = noe('m3b'); quiet((async () => { await ctx.wait(0.9); coin.position.copy(front(core, -0.14)); quiet(S.enter(coin)); ctx.sfx('ring', { pitch: 2 }); await ctx.wait(0.35); quiet(M.glint('core')); await check(0.07); await ctx.wait(0.9); Q.position.copy(front(nevm, -0.05)); Q.run(4); quiet(S.enter(Q)); ctx.sfx('dock'); await ctx.wait(0.4); quiet(M.glint('nevm')); await check(0.38); })()); await why; quiet(S.leave([coin, Q]));
+  // and if everybody comes at the same time?
+  const full = nevm.block(0), crowd = S.add(new Crowd(S, full, { walls: [[-9, M.R, 3.10, 4.03, -0.73, 0.13], [-9, M.R, 1.90, 2.81, -0.09, 0.77], [-9, M.R, 0.25, 1.27, -0.17, 0.85], [-M.R - 0.6, M.R + 0.6, 0, 0.30, -1.6, 1.10]] })), ask = noe('m4'); M.look({ dur: 1.7 }); quiet(ctx.tween(0.4, k => full.open(k), 'out').then(() => ctx.tween(4.5, k => crowd.to(Math.ceil(k * crowd.n)), 'lin')));
+  quiet(ctx.wait(1.2).then(() => check(0.35)).then(() => ctx.wait(0.5)).then(() => M.glint('zk'))); await ask;
+}
+
+export const level = { id: 'jumeaux', steps: 5, cast: { ida: { fr: 'Ida, qui veille sur Core', en: 'Ida, keeper of Core', color: '#2a55c8' }, noe: { fr: 'Noé, qui veille sur NEVM', en: 'Noé, keeper of NEVM', color: '#7a49e0' } }, where, text, landmark, play };
