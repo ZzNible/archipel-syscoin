@@ -111,7 +111,7 @@ export class Model extends THREE.Group {
   /** the picture of the whole stand, or of one floor and what is next to it. Its look() already has the right angle */
   frame(on = null) {
     const p = this.position, s = this.scale.x, y0 = this.ground ?? p.y, F = FLOORS[on], c = F ? [F.y + (on === 'btc' ? 0.7 : 0.1), 3.9] : on === 'you' ? [5.4, 3.6] : [this.port ? 2.98 : 3.42, 6.9], H = c[1] * s, port = this.port, P = this.S.board({ at: [p.x, y0 + c[0] * s, p.z], tall: port ? Math.min(480 / H, 350 / ((this.R * 2 + 1.0) * s)) : 60, wide: 430 / H }), look = P.look;
-    P.shot = { yaw: -0.12, pitch: 0.12, soft: 0.5, beside: true, area: () => innerWidth < innerHeight ? {} : innerHeight < 480 ? { x0: 0.47, x1: 0.985, y0: 0.03, y1: 0.985 } : { x0: 0.37, x1: 0.975, y0: 0.06, y1: 0.95 } }; P.look = (o = {}) => look({ dur: 1.4, ...P.shot, ...o });
+    P.shot = { yaw: -0.12, pitch: 0.12, soft: 0.5, beside: true, area: () => this.S.free() }; P.look = (o = {}) => look({ dur: 1.4, ...P.shot, ...o });
     if (!port) { const w = (this.R * 2 + 1.5) * s; P.box.w = F ? w * 0.74 : w; if (F) P.box.at[0] = p.x + (w - P.box.w) / 2; } /* wide: the whole stand, or the end of a row where things happen */ return P;
   }
   look({ on, ...o } = {}) { const P = this.frame(on); P.look(o); return P; }

@@ -179,8 +179,11 @@ export class Stage {
    * A picture composed like on the storyboard: places in % of the free area of the screen (x to the right, y down), one pair for a phone held upright, one for a wide screen.
    *   const P = S.board({ at: [0, 2.8, 1], tall: 104, wide: 92 });    pixels for one metre: free area 350 x 480 on a phone, 1180 x 430 on a computer
    *   block.position.copy(P([50, 34], [50, 44])); P.look({ dur: 1.2 }); P.m(96) = the length of 96 px of this picture
+   * With beside: true, one picture serves every screen, the one of the phone held upright (350 x 480): on a screen wider than high the words go to the left and the picture takes the whole height on their right.
    */
-  board({ at = [0, 2.8, 0], tall = 100, wide = 84 } = {}) { const port = this.ctx.portrait, px = port ? tall : wide, W = port ? 350 : 1180, H = port ? 480 : 430, c = V(at), f = (a, b = a, z = 0) => { const [x, y] = port ? a : b; return new THREE.Vector3(c.x + (x / 100 - 0.5) * W / px, c.y + (0.5 - y / 100) * H / px, c.z + z); }; f.m = n => n / px; f.box = { at: c.toArray(), w: W / px, h: H / px }; f.look = (o = {}) => this.frame([f.box], { big: 9, pitch: 0.12, ...o }); return f; }
+  board({ at = [0, 2.8, 0], tall = 100, wide = 84, beside = false } = {}) { const port = this.ctx.portrait || beside, px = port ? tall : wide, W = port ? 350 : 1180, H = port ? 480 : 430, c = V(at), f = (a, b = a, z = 0) => { const [x, y] = port ? a : b; return new THREE.Vector3(c.x + (x / 100 - 0.5) * W / px, c.y + (0.5 - y / 100) * H / px, c.z + z); }; f.m = n => n / px; f.box = { at: c.toArray(), w: W / px, h: H / px }; f.look = (o = {}) => this.frame([f.box], { big: 9, pitch: 0.12, ...(beside && { beside: true, area: () => this.free() }), ...o }); return f; }
+  /** the part of the screen that belongs to the picture when the words stand beside it. A screen higher than wide keeps its words at the bottom */
+  free() { return this.ctx.portrait ? {} : innerHeight < 480 ? { x0: 0.47, x1: 0.985, y0: 0.03, y1: 0.985 } : { x0: 0.37, x1: 0.975, y0: 0.055, y1: 0.925 }; }
   /** the scenery melts into the light around the lesson. k 0..1, r0 = metres that stay clear around the middle of the stage */
   calm(k = 0.1, { r0, r1, dur = 1.2 } = {}) { const E = this.ctx.env; E.calm?.({ k, ...(r0 != null && { r0 }), ...(r1 != null && { r1 }) }, dur); return this; }
   /** several things arrive one after the other */

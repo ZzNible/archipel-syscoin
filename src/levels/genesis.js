@@ -10,54 +10,60 @@ import { welcome, pots, rack } from './staging.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {});
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, say = (k, who = 'zelie') => ctx.say(k, { who }); S.steps = 7; S.calm(); ctx.turn(0.3); const { zelie } = crew(ctx), corner = S.add(pots()); corner.position.set(port ? 2.7 : 6.2, 0.02, port ? 2.6 : 2.4);
+  const S = stage(ctx), port = ctx.portrait, say = (k, who = 'zelie') => ctx.say(k, { who }); S.steps = 7; S.calm(); ctx.turn(0.3); const { zelie } = crew(ctx), corner = S.add(pots()); corner.position.set(port ? 2.7 : 6.2, 0.02, port ? 2.6 : 2.4);
 
   // 1. where we are: four parts of the model are known, and the block of layer 1 is soon full
   const M = S.model({ know: ['btc', 'core', 'nevm', 'sentry'] }), { zk, nevm, core, btc } = M.rows, ties = M.ties.filter(l => l.part === 'zk'); for (const l of ties) l.on = 0; M.run(0.6); let P = M.frame(); welcome(ctx, S, zelie, P, P.shot); await say('m1');
   ctx.floor('l1'); quiet(M.glint('btc').then(() => Promise.all([M.glint('core'), M.glint('nevm')]))); await say('m2'); quiet(M.rest()); P = M.look({ on: 'nevm', dur: 1.6 }); await say('m3');
   await M.rest(); const full = nevm.block(0), crowd = S.add(new Crowd(S, full, { walls: [[-9, M.R, 3.10, 4.03, -0.73, 0.13], [-9, M.R, 1.90, 2.81, -0.09, 0.77], [-9, M.R, 0.25, 1.27, -0.17, 0.85], [-M.R - 0.6, M.R + 0.6, 0, 0.30, -1.6, 1.10]] })); await ctx.tween(0.4, k => full.open(k), 'out');
   const spot = S.add(new THREE.Object3D()), many = k => ctx.t('l1', { n: S.num(Math.round(k)) }); spot.position.copy(S.where(full)).y += 0.75; let line = null; await S.press(full, { key: 'o1', time: 2.6, back: 0, onTick(k) { const w = crowd.to(Math.ceil(k * crowd.n)); if (w > 0) { line ||= S.label(spot, 'l1', { text: many(0), side: 't', cls: 'num' }); line.set(many(3 + Math.pow((k - 0.16) / 0.84, 2.2) * 4180)); } } });
-  ctx.sfx('dock'); ctx.cam.shake(0.12); await say(['m4', 'm5']);
+  ctx.sfx('dock'); ctx.cam.shake(0.12); await say('m4');
 
   // 2. one more floor
-  S.unlabel(); P = M.look({ dur: 1.5 }); await say('m6'); await S.pick([zk, nevm, core, btc], { key: 'o2', ok: 0, no: 'e1', tol: 44 }); quiet(M.pull('zk')); quiet(ctx.wait(0.35).then(() => M.look({ on: 'zk', dur: 1.5 }))); await M.learn('zk'); ctx.floor('zk'); ctx.glee?.(0.4); await say('m7'); await climb(ctx, S, M); await say('m8');
+  S.unlabel(); P = M.look({ dur: 1.5 }); quiet(swell(ctx, full, [nevm, core])); quiet(ctx.wait(2.2).then(() => M.glint('zk'))); await say('m5'); await S.pick([zk, nevm, core, btc], { key: 'o2', ok: 0, no: 'e1', tol: 44 }); quiet(M.pull('zk')); quiet(ctx.wait(0.35).then(() => M.look({ on: 'zk', dur: 1.5 }))); await M.learn('zk'); ctx.floor('zk'); ctx.glee?.(0.4); await say('m7'); await climb(ctx, S, M); await say('m8');
 
   // 3. into one of its blocks: a batch waits for three payments
-  const seed = zk.block(port ? 2 : 4), from = S.where(seed); P = S.board({ at: [0, 2.9, 1.2], tall: 100, wide: 84 }); const lot = put(S, new Batch({ size: P.m(port ? 112 : 150) })).empty(0), top = P([50, 28], [68, 33]); lot.position.copy(from); lot.scale.setScalar(zk.F.size / lot.size); seed.visible = false; seed.out = 1;
+  const seed = zk.block(port ? 2 : 4), from = S.where(seed); P = S.board({ at: [0, 2.9, 1.2], beside: true }); const lot = put(S, new Batch({ size: P.m(112) })).empty(0), top = P([50, 28]); lot.position.copy(from); lot.scale.setScalar(zk.F.size / lot.size); seed.visible = false; seed.out = 1;
   P.look({ dur: 1.7 }); quiet(ctx.move(lot, top, 1.4, { scale: 1 })); quiet(ctx.wait(0.25).then(() => { crowd.visible = false; return M.sink(0.95); })); await say('g1');
-  const pay = [['+50', 50, 20, 53], ['−80', -80, 50, 68], ['+30', 30, 80, 83]].map(([s, v, a, b]) => { const ours = v < 0, p = amount(S.pearl({ ours, r: P.m(port ? (ours ? 35 : 31) : (ours ? 46 : 41)) }), s); p.v = v; p.position.copy(P([a, 76], [b, 82])); return p; });
+  const pay = [['+50', 50, 20], ['−80', -80, 50], ['+30', 30, 80]].map(([s, v, a]) => { const ours = v < 0, p = amount(S.pearl({ ours, r: P.m(ours ? 35 : 31) }), s); p.v = v; p.position.copy(P([a, 76])); return p; });
   pay.forEach((p, i) => { const h = p.position.clone(); p.visible = false; quiet(ctx.wait(0.1 + i * 0.12).then(() => { p.visible = true; ctx.sfx('tick', { pitch: i * 2 }); return ctx.tween(0.7, k => p.position.copy(h).y -= 1.1 * (1 - k), 'out'); })); }); await say('g2');
   await order(ctx, S, lot, pay); await ctx.wait(0.2); ctx.sfx('lock'); await ctx.tween(0.7, k => { lot.seal(k); lot.edge(0.9 * k); lot.lit(0.35 * Math.sin(k * Math.PI)); }, 'io'); await say('g3');
 
   // 4. its data goes down into a block of Core, and the nodes take a copy
-  P = S.board({ at: [0, 2.36, 1.0], tall: 100, wide: 84 }); const low = 3.6, A = S.chain({ at: P([82, 67], [90, flat ? 62 : 66]), axis: 'x', first: 3005, count: port ? 3 : 4, size: P.m(port ? 90 : flat ? 104 : 118), gap: 0.40 }), tip = A.tip, nodes = [8, 29, 50, 71, 92], N = S.lanterns(nodes.map(x => P([x, 99], [47 + x * 0.44, 99]).setY(0.02).toArray()), { size: port ? 0.60 : 0.72 }), wLot = port ? 0.70 : 0.56;
+  P = S.board({ at: [0, 2.36, 1.0], beside: true }); const low = 3.6, A = S.chain({ at: P([82, 67]), axis: 'x', first: 3005, count: 3, size: P.m(90), gap: 0.40 }), tip = A.tip, nodes = [8, 29, 50, 71, 92], N = S.lanterns(nodes.map(x => P([x, 99]).setY(0.02).toArray()), { size: 0.60 }), wLot = 0.70;
   const stand = dy => { A.at.y = A.at0 + dy; N.position.y = dy; }; A.at0 = A.at.y; stand(-low); A.line.u.uTail.value = 0.2; quiet(ctx.wait(0.8).then(() => ctx.floor('core')));
-  P.look({ dur: 1.5, pitch: 0.16 }); quiet(ctx.tween(1.2, k => lot.edge(0.9 * (1 - k)))); ctx.move(lot, P([50, 10], [68, 9]), 1.2, { scale: wLot }); await say('g4'); quiet(ctx.tween(1.2, k => stand(-low * (1 - k)), 'out')); ctx.sfx('dock');
-  const data = S.add(new Sheet(S, { w: P.m(port ? 168 : 190), h: P.m(port ? 80 : 90) })).open(0); data.position.copy(P([50, 37], [68, flat ? 34 : 35])); data.r = P.m(30); quiet(ctx.wait(0.7).then(() => { ctx.sfx('whoosh', { d: 0.5 }); return ctx.tween(0.9, k => data.open(k), 'out'); })); await say('g5');
-  await S.slide(data, { obj: tip, radius: port ? 110 : 140 }, { key: 'o4', no: A.blocks.slice(0, -1).map(b => [b, 'e3']), miss: 'e3' }); await store(ctx, S, data, tip, N, P.m(port ? 46 : 54)); await say('g6');
+  P.look({ dur: 1.5, pitch: 0.16 }); quiet(ctx.tween(1.2, k => lot.edge(0.9 * (1 - k)))); ctx.move(lot, P([50, 10]), 1.2, { scale: wLot }); await say('g4'); quiet(ctx.tween(1.2, k => stand(-low * (1 - k)), 'out')); ctx.sfx('dock');
+  const data = S.add(new Sheet(S, { w: P.m(168), h: P.m(80) })).open(0); data.position.copy(P([50, 37])); data.r = P.m(30); quiet(ctx.wait(0.7).then(() => { ctx.sfx('whoosh', { d: 0.5 }); return ctx.tween(0.9, k => data.open(k), 'out'); })); await say('g5');
+  await S.slide(data, { obj: tip, radius: port ? 110 : 130 }, { key: 'o4', no: A.blocks.slice(0, -1).map(b => [b, 'e3']), miss: 'e3' }); await store(ctx, S, data, tip, N, P.m(46)); await say('g6');
 
   // 5. a lie hides in sixteen steps: once the computation is stretched, it shows almost everywhere
-  P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); const web = S.add(new Curtain(S, { pitch: P.m(port ? 20.4 : 24) })), code = lie(), row = P([50, 13], [68, 7]); web.position.copy(row); web.caseK.value = 0;
-  P.look({ dur: 1.5 }); ctx.floor('zk'); const l0 = lot.position.clone(); quiet(ctx.tween(0.8, k => stand(-low * k), 'in').then(() => { A.visible = N.visible = false; })); quiet(ctx.move(lot, P([50, 30], [68, 32]), 1.2, { scale: 1 })); await say(['g7', 'g8']); void l0; const l1 = lot.position.clone();
+  P = S.board({ at: [0, 2.9, 1.0], beside: true }); const web = S.add(new Curtain(S, { pitch: P.m(20.4) })), code = lie(), row = P([50, 13]); web.position.copy(row); web.caseK.value = 0;
+  P.look({ dur: 1.5 }); ctx.floor('zk'); quiet(ctx.tween(0.8, k => stand(-low * k), 'in').then(() => { A.visible = N.visible = false; })); quiet(ctx.move(lot, P([50, 30]), 1.2, { scale: 1 })); await say('g7'); const l1 = lot.position.clone();
   await ctx.tween(0.9, k => { lot.position.lerpVectors(l1, row, k); lot.scale.setScalar(1 - 0.35 * k); lot.fade(clamp(k * 1.7)); web.caseK.value = clamp(k * 2 - 1); web.shell.scale.x = 0.7 + 0.3 * k; }, 'io'); lot.visible = false;
   for (let i = 0; i < 16; i++) quiet(ctx.wait(i * 0.045).then(() => { ctx.sfx('tick', { pitch: i }); return ctx.tween(0.35, k => { web.seen[i] = k; web.draw(); }, 'back'); })); await say('g9');
   await pull(ctx, S, web, code); await say(['g10', 'g11']);
 
   // 6. machines make the proofs, each for its batch. Ours goes to Core, NEVM writes the result, the Sentries lock
-  P = S.board({ at: [0, 2.9, 1.0], tall: 100, wide: 84 }); P.look({ dur: 1.5, pitch: 0.26 }); const W = port ? [112, 172, 112] : flat ? [140, 200, 140] : [150, 226, 150], yl = flat ? 25 : 28, where_ = [P([15, 25], [49, yl]), P([50, 26], [68, yl + 1]), P([85, 25], [87, yl])], lilies = W.map((w, i) => { const l = S.add(new Lily(S, { size: P.m(w) / 2.3, dish: true })); l.position.copy(where_[i]); l.visible = false; return l; });
-  const iron = S.add(rack(lilies.map(l => l.position.clone().setY(l.position.y - 0.40 * l.size)), lilies.map(l => l.size * 0.27), { back: port ? 1.9 : 2.9, out: port ? 0.60 : 1.15 })); iron.position.y = -4.6; quiet(ctx.wait(0.15).then(() => ctx.tween(0.95, k => { iron.position.y = -4.6 * (1 - k); }, 'out')));
+  P = S.board({ at: [0, 2.9, 1.0], beside: true }); P.look({ dur: 1.5, pitch: 0.26 }); const W = [112, 172, 112], where_ = [P([15, 25]), P([50, 26]), P([85, 25])], lilies = W.map((w, i) => { const l = S.add(new Lily(S, { size: P.m(w) / 2.3, dish: true })); l.position.copy(where_[i]); l.visible = false; return l; });
+  const iron = S.add(rack(lilies.map(l => l.position.clone().setY(l.position.y - 0.40 * l.size)), lilies.map(l => l.size * 0.27), { back: 1.9, out: 0.60 })); iron.position.y = -4.6; quiet(ctx.wait(0.15).then(() => ctx.tween(0.95, k => { iron.position.y = -4.6 * (1 - k); }, 'out')));
   await fold(ctx, S, web, lilies[1]);
-  A.visible = true; A.at.copy(P([72, 84], [82, flat ? 80 : 84])); A.at0 = A.at.y; stand(-low); quiet(ctx.wait(0.5).then(() => ctx.tween(1.1, k => stand(-low * (1 - k)), 'out'))); quiet(S.enter([lilies[0], lilies[2]], { gap: 0.14 })); const night = ballet(ctx, lilies); await say('g12');
+  A.visible = true; A.at.copy(P([72, 84])); A.at0 = A.at.y; stand(-low); quiet(ctx.wait(0.5).then(() => ctx.tween(1.1, k => stand(-low * (1 - k)), 'out'))); quiet(S.enter([lilies[0], lilies[2]], { gap: 0.14 })); const night = ballet(ctx, lilies); await say('g12');
   await fetch_(ctx, S, lilies, tip, night); ctx.floor('l1'); await sink(ctx, tip, lilies[1].proof); night.close();
   quiet(S.leave(lilies, { gap: 0.04 })); quiet(ctx.tween(0.8, k => { iron.position.y = -5.4 * k; }, 'in').then(() => { iron.visible = false; }));
   const b = tip.position, h = A.size, twin = S.block({ kind: 'nevm', size: h, pays: 4, seed: 6 }); twin.position.copy(b).add(V(0, h * 1.42, 0)); quiet(S.enter(twin)); const pin = S.add(new Links({ size: h * 0.62, cut: () => [] })).set([V(b.x, b.y + h / 2, b.z), V(b.x, b.y + h * 0.92, b.z)]);
-  lot.fade(0); lot.visible = true; lot.seal(1).edge(1, '#ffc9ea'); lot.position.copy(b).add(V(port ? -h * 0.55 : 0, h * 2.9, 0)); lot.scale.setScalar(port ? 0.64 : 0.56); quiet(S.enter(lot)); P = S.board({ at: [0, 2.6, 1.0], tall: 100, wide: 84 }); P.look({ dur: 1.4, pitch: 0.12 }); const rope = S.add(new Links({ size: h * 0.62, cut: () => [] })).set([V(b.x, b.y + h * 1.92, b.z), V(b.x, b.y + h * 2.62, b.z)]); rope.k(0); quiet(ctx.wait(0.7).then(async () => { ctx.sfx('ring', { pitch: 7 }); await ctx.tween(0.5, k => rope.k(k), 'out'); ctx.sfx('lock'); await ctx.tween(0.8, k => { twin.lit(0.5 * Math.sin(k * Math.PI)); }, 'lin'); })); await say('g13'); quiet(A.lock(tip).then(() => ctx.sfx('star'))); await say('g13b');
+  lot.fade(0); lot.visible = true; lot.seal(1).edge(1, '#ffc9ea'); lot.position.copy(b).add(V(-h * 0.55, h * 2.9, 0)); lot.scale.setScalar(0.64); quiet(S.enter(lot)); P = S.board({ at: [0, 2.6, 1.0], beside: true }); P.look({ dur: 1.4, pitch: 0.12 }); const rope = S.add(new Links({ size: h * 0.62, cut: () => [] })).set([V(b.x, b.y + h * 1.92, b.z), V(b.x, b.y + h * 2.62, b.z)]); rope.k(0); quiet(ctx.wait(0.7).then(async () => { ctx.sfx('ring', { pitch: 7 }); await ctx.tween(0.5, k => rope.k(k), 'out'); ctx.sfx('lock'); await ctx.tween(0.8, k => { twin.lit(0.5 * Math.sin(k * Math.PI)); }, 'lin'); })); await say('g13'); quiet(A.lock(tip).then(() => ctx.sfx('star'))); await say('g13b');
 
   // 7. back to the model: without its two chains, the new floor would hang in the air
   P = M.frame(); P.look({ dur: 1.7 }); ctx.floor('zk'); seed.out = 0; seed.visible = true; quiet(M.pull(null, 1, 0.1)); const l2 = lot.position.clone(), s2 = lot.scale.x; quiet(ctx.tween(0.8, k => { stand(-low * k); twin.position.y = b.y + h * 1.42; pin.position.y = rope.position.y = -low * k; }, 'in').then(() => { A.visible = N.visible = pin.visible = rope.visible = twin.visible = false; }));
   const home = S.where(seed).setY(zk.F.y); quiet(ctx.wait(0.35).then(() => M.rise(1.1))); await ctx.tween(1.35, k => { lot.position.lerpVectors(l2, home, k); lot.scale.setScalar(s2 + (zk.F.size / lot.size - s2) * k); }, 'io'); lot.visible = false; ctx.sfx('lock'); await say('g14');
   await tieUp(ctx, S, M, ties, [core.block(port ? 1 : 2), nevm.block(port ? 2 : 4)]); M.run(1); ctx.sfx('great'); ctx.glee?.(0.5); await say('g15'); S.unlabel(); quiet(ctx.tween(1.2, k => { for (const l of ties) l.real = 1 - k; }, 'io')); await say('g16', 'nova');
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 0, why: 'why' }); return {};
+}
+
+/** a giant block? It swells until everything around it shakes, then goes back to its size */
+async function swell(ctx, b, rows) {
+  const y = b.position.y; ctx.sfx('charge', { d: 0.6 }); await ctx.tween(0.8, k => { b.scale.setScalar(1 + 0.42 * k); b.position.y = y + 0.21 * k * b.size; }, 'back'); ctx.cam.shake(0.10); await ctx.tween(0.6, (k, t) => { for (const r of rows) r.position.x = Math.sin(t * 40) * 0.012 * (1 - t); }, 'lin');
+  await ctx.wait(0.25); await ctx.tween(0.45, k => { b.scale.setScalar(1.42 - 0.42 * k); b.position.y = y + 0.21 * (1 - k) * b.size; }, 'io'); ctx.sfx('dock');
 }
 
 /** the payment of the player goes up: it stays held in a block of NEVM, and is counted in a block of zkSYS */
