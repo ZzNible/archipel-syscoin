@@ -1,9 +1,12 @@
-// What the forks add to the lesson kit: an old precise balance, a shallow bowl, and the outline of a block that somebody still has to make.
-import { THREE, Builder, xf, pure } from '../core/kit.js';
-import { uniforms } from '../core/env.js';
+// What the forks add to the lesson kit: an old precise balance, a shallow bowl, a node with its own copy of the chain, the outline of a block that somebody still has to make, and an old signpost.
+import { THREE, G, Builder, xf, pure } from '../core/kit.js';
+import { uniforms, patch } from '../core/env.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { Block } from '../core/stage.js';
+import { Block, Lanterns } from '../core/stage.js';
 import { once } from '../core/stage_base.js';
+import { pearlGeo } from '../core/stage_glass.js';
+import { sweep } from '../core/sculpt.js';
+import { noise3, clamp } from '../core/noise.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 const GOLD = pure('#b48c4b'), WORN = pure('#7d6236'), STEEL = pure('#34465f'), IRON = pure('#6d7680'), OAK = pure('#7b5231'), OAKL = pure('#946741');
@@ -49,9 +52,11 @@ export class Balance extends THREE.Group {
   /** a = angle of the beam, positive when the right side goes down */
   set(a) { this.a = a; this.beam.rotation.z = -a; for (const p of this.pans) p.position.set(p.side * this.arm * Math.cos(a), this.high - p.side * this.arm * Math.sin(a), 0); return this; }
   /** the top of a plate (0 left, 1 right), in the space of the parent of the balance */
-  plate(i, out = V(0, 0, 0)) { return out.copy(this.pans[i].position).setY(this.pans[i].position.y + 0.165).multiplyScalar(this.scale.x).add(this.position); }
+  plate(i, out = V(0, 0, 0)) { const s = i ? 1 : -1; return out.set(s * this.arm * Math.cos(this.a), this.high - s * this.arm * Math.sin(this.a) + 0.165, 0).multiplyScalar(this.scale.x).add(this.position); }
   /** the pin jumps out like a cork */
   async pop() { const p = this.pin, a = p.position.clone(); await this.ctx.tween(0.75, (k, t) => { p.position.set(a.x - 0.35 * t, a.y + 3.4 * t - 2.6 * t * t, a.z + 1.9 * t); p.rotation.z = 2.6 * t; p.scale.setScalar(Math.max(0.001, 1 - Math.max(0, t - 0.55) / 0.45)); }, 'lin'); p.visible = false; }
+  /** the foot comes up and the beam opens, from its axis to its two pans: the way back of melt() */
+  async grow(dur = 0.8, { pin = true } = {}) { this.visible = true; for (const o of [this.foot, this.beam, ...this.pans]) o.scale.setScalar(1); this.set(this.a); const p = this.pin, y = this.high + 0.66; p.visible = false; await this.ctx.tween(dur, (k, t) => { const u = clamp(t * 1.9), f = 1 - (1 - u) ** 3, v = clamp(t * 1.5 - 0.42), b = Math.max(0.001, 1 - (1 - v) ** 3), h = Math.max(0.001, Math.min(1, v * 3)); this.foot.scale.set(Math.max(0.001, f), Math.max(0.001, f), Math.max(0.001, f)); this.beam.scale.set(b, h, h); this.pans.forEach(q => { q.scale.setScalar(b); q.position.x = q.side * this.arm * b; }); }, 'lin'); if (!pin) return void this.set(this.a); p.visible = true; await this.ctx.tween(0.28, k => { p.position.y = y + 0.9 * (1 - k); p.scale.setScalar(Math.max(0.01, k)); }, 'in'); this.set(this.a); }
   /** the beam draws back to its axis and the foot follows */
   async melt(dur = 0.6) { await this.ctx.tween(dur, k => { const s = Math.max(0.001, 1 - k); this.beam.scale.set(s, Math.max(0.001, 1 - k * k), Math.max(0.001, 1 - k * k)); this.pans.forEach(p => p.scale.setScalar(s)); this.foot.scale.set(1 - k * 0.999, s, 1 - k * 0.999); }, 'io'); this.visible = false; }
   dispose() { this.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }
@@ -76,4 +81,48 @@ export class Shell extends THREE.Group {
   show(k) { this.m.uniforms.uK.value = k; return this; }
   fill(k) { this.k = Math.min(1, k); const s = this.glass.size, y = Math.max(0.001, this.k), b = this.glass.body; this.glass.visible = this.k > 0.004; b.scale.set(s, s * y, s); b.position.y = -s / 2 * (1 - y); return this; }
   dispose() { this.m.dispose(); this.glass.dispose(); }
+}
+
+// ---------- a node ----------
+/** a small cube of the same glass, for the copy that a node keeps: too small on the screen for the real thing */
+const chip = () => once('fk-chip', () => patch(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.10, metalness: 0 }), { rim: 0.30, key: 'chip', extraFrag: `{ float up_ = clamp(vON.y*0.5 + 0.5, 0.0, 1.0), e_ = max(abs(vON.x), max(abs(vON.y), abs(vON.z))); outgoingLight = outgoingLight*0.80 + diffuseColor.rgb*(0.16 + 0.26*up_) + vec3(0.30)*smoothstep(0.93, 0.78, e_); }`, local: true })), ease = k => k * k * (3 - 2 * k), M4 = new THREE.Matrix4(), HUE = new THREE.Color();
+/**
+ * A node: a blue lantern, and above it its own copy of the chain, a short row of small cubes of glass. Its origin is the middle of its glass; its scale is its height in metres.
+ *   n.light(0.6)               its flame
+ *   await n.keep([b1, b2])     copies these blocks: one small cube for each, that leaves the block and takes its place in the row
+ *   n.flash(j, k)              cube j of the copy lights up ; n.drop(k) = the copy fades away
+ */
+export class Node extends Lanterns {
+  constructor(ctx, { size = 0.8 } = {}) {
+    super([[0, -0.42, 0]], { size: 1 }); this.ctx = ctx; this.isNode = true; this.r = 0.36; this.scale.setScalar(size); this.list = []; this.high = 0.80; this.k0 = 1;
+    const c = this.chips = new THREE.InstancedMesh(once('fk-chipg', () => G.rbox(1, 1, 1, 0.13, 2)), chip(), 4); c.frustumCulled = false; c.castShadow = true; c.raycast = () => {}; for (let i = 0; i < 4; i++) { c.setMatrixAt(i, M4.makeScale(0, 0, 0)); c.setColorAt(i, HUE.set('#fff')); }
+    const rod = this.rod = new THREE.Mesh(once('fk-rod', () => new THREE.CylinderGeometry(0.014, 0.014, 1, 8).rotateZ(Math.PI / 2)), once('fk-rodm', () => patch(new THREE.MeshStandardMaterial({ color: '#8f979c', roughness: 0.35, metalness: 0.9 }), { rim: 0.1 }))); rod.position.y = this.high; rod.visible = false; rod.raycast = () => {}; this.add(c, rod); this.light(0); ctx.on(() => this.lay());
+  }
+  light(k) { this.flame = k; return this.set(0, 'blue', k); }
+  /** blocks: from the oldest to the newest. dur = one cube, gap = between two */
+  async keep(blocks, { dur = 0.6, gap = 0.10, sound = true } = {}) {
+    const L = blocks.map(b => ({ b, w: 0.205 * Math.pow(b.body.scale.x / 0.86, 1.25), c: b.u.uA.value.clone().multiplyScalar(1 / b.u.uDense.value ** 0.35), k: 0, lit: 0 })), all = L.reduce((s, q) => s + q.w, 0) + (L.length - 1) * 0.075; let x = -all / 2; for (const q of L) { q.x = x + q.w / 2; x += q.w + 0.075; } this.list = L; this.wide = all; this.k0 = 1;
+    await Promise.all(L.map((q, j) => this.ctx.wait(j * gap).then(() => this.ctx.tween(dur, k => { q.k = k; }, 'io')).then(() => { if (sound) this.ctx.sfx('tick', { pitch: j * 2 }); return this.ctx.tween(0.3, k => { q.lit = 1 - k; }, 'out'); })));
+  }
+  flash(j, k) { if (this.list[j]) this.list[j].lit = k; return this; }
+  drop(k) { this.k0 = 1 - k; return this; }
+  lay() {
+    const c = this.chips, a = this._a ||= V(0, 0, 0), h = this._h ||= V(0, 0, 0); let full = 0;
+    for (let j = 0; j < 4; j++) { const q = this.list[j]; if (!q || q.k <= 0.002 || this.k0 < 0.01) { c.setMatrixAt(j, M4.makeScale(0, 0, 0)); continue; } const k = q.k; full += k; h.set(q.x, this.high, 0); let s = q.w * this.k0; if (k < 1) { this.worldToLocal(q.b.getWorldPosition(a)); a.z += 0.35 / this.scale.x * Math.min(1, k * 6); h.lerpVectors(a, h, k); h.y += Math.sin(Math.PI * k) * 0.28; s = 0.5 / this.scale.x * (q.b.body.scale.x) * (1 - ease(Math.min(1, k * 1.25))) * Math.min(1, k * 9) + q.w * ease(Math.min(1, k * 1.25)); } c.setMatrixAt(j, M4.makeScale(s, s, s).setPosition(h)); c.setColorAt(j, HUE.copy(q.c).multiplyScalar(1 + q.lit * 1.5)); }
+    c.instanceMatrix.needsUpdate = c.instanceColor.needsUpdate = true; const n = this.list.length; this.rod.visible = n > 1 && full > n - 0.4 && this.k0 > 0.5; if (this.rod.visible) this.rod.scale.x = Math.max(0.01, this.wide - 0.1);
+  }
+  dispose() { super.dispose(); this.chips.dispose(); }
+}
+
+/** the payment that a cheater wants back, out of its block: the same pearl, in red */
+export const foul = (S, r = 0.16) => { const m = new THREE.Mesh(pearlGeo(), once('fk-foul', () => patch(new THREE.MeshStandardMaterial({ color: '#c4122a', emissive: '#7a0414', emissiveIntensity: 0.55, roughness: 0.16, metalness: 0 }), { rim: 0.45 }))); m.scale.setScalar(r); m.r = r; m.castShadow = true; return S.add(m); };
+
+/** An old signpost where two ways part: the arm on the left is long and thin, the one on the right is short and thick. It stands at the edge of the picture, between a few stones */
+export function signpost() {
+  const b = new Builder(27), t = Object.assign(new THREE.Color(), { pure: true }), raw = h => Object.assign(new THREE.Color(h), { pure: true }), grey = raw('#8a7b66'), dark = raw('#5a4632'), moss = raw('#66703a'), old = (X, Y, Z) => { const n = noise3(X * 1.7, Y * 0.9, Z * 1.7), m = noise3(X * 9, Y * 3, Z * 9); return t.copy(grey).lerp(dark, clamp(0.42 + n * 0.5 + m * 0.35)).lerp(moss, clamp((0.55 - Y + n * 0.3) * 1.6) * 0.5); };
+  b.add(sweep([[0, -0.1, 0], [0.012, 0.8, 0.01], [-0.014, 1.6, 0], [0, 2.42, 0.01]], [0.098, 0.082, 0.074, 0.066], { sides: 12, steps: 22, lobes: [5, 0.05] }), old, null, 'wood'); b.add(new THREE.ConeGeometry(0.088, 0.10, 12).translate(0, 2.46, 0.01), dark, null, 'wood');
+  const arm = (l, h, th, y, s, tilt, yaw) => { const S = new THREE.Shape(); S.moveTo(-0.16, -h / 2); S.lineTo(l - h * 0.55, -h / 2 * 0.96); S.lineTo(l, 0.01); S.lineTo(l - h * 0.55, h / 2 * 0.98); S.lineTo(-0.16, h / 2); S.lineTo(-0.13, 0.02); S.closePath(); const g = new THREE.ExtrudeGeometry(S, { depth: th, bevelEnabled: true, bevelSize: 0.010, bevelThickness: 0.010, bevelSegments: 2, steps: 1 }).translate(0, 0, 0.075); if (s < 0) { g.scale(-1, 1, 1); const p = g.attributes.position.array, q = g.attributes.normal.array; for (let i = 0; i < p.length; i += 9) for (let j = 0; j < 3; j++) { let v = p[i + 3 + j]; p[i + 3 + j] = p[i + 6 + j]; p[i + 6 + j] = v; v = q[i + 3 + j]; q[i + 3 + j] = q[i + 6 + j]; q[i + 6 + j] = v; } }
+    b.add(g, old, xf(0, y, 0, 0, yaw, tilt), 'wood'); for (const e of [-0.045, 0.045]) b.add(new THREE.CylinderGeometry(0.014, 0.017, 0.022, 10).rotateX(Math.PI / 2), '#4a423b', xf(e, y + e * 0.8, 0.075 + th + 0.018), 'iron'); };
+  arm(1.10, 0.20, 0.030, 2.10, -1, 0.05, 0.12); arm(0.74, 0.29, 0.062, 1.70, 1, 0.04, -0.10);
+  for (const [x, z, r, k] of [[0.20, 0.12, 0.17, 1], [-0.17, 0.16, 0.13, 4], [0.05, -0.20, 0.19, 7], [-0.22, -0.10, 0.10, 9]]) { const g = new THREE.SphereGeometry(r, 18, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), e = 1 + 0.22 * noise3(X * 6 + k, Y * 6, Z * 6); p.setXYZ(i, X * e * 1.15, Y * e * 0.72, Z * e); } g.computeVertexNormals(); b.add(g, (X, Y, Z) => t.set('#837f76').lerp(moss, clamp(noise3(X * 7, Y * 7, Z * 7) * 0.9 + 0.12)), xf(x, r * 0.35, z), 'stone'); } return b.build();
 }
