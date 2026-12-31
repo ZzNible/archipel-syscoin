@@ -12,7 +12,7 @@ export const text = {
     b1: 'Un phare, c’est 400 **Sentries**, des machines de garde. Trois phares sur quatre **verrouillent** un bloc.',
     o2: 'Garde le doigt appuyé pour réunir trois phares', more: 'Pas encore trois phares. Garde le doigt appuyé.',
     b2: 'Verrouillé, et les blocs d’avant aussi : paiement **définitif** ! En vrai, 20 minutes en moyenne.',
-    c1: 'Un tricheur envoie des chaînes **sans notre paiement**. Aide notre **nœud**, l’ordinateur qui vérifie !', node: 'Notre nœud',
+    c1: 'Quelqu’un triche et envoie des chaînes **sans notre paiement**. Aide notre **nœud**, l’ordinateur qui vérifie !', node: 'Notre nœud',
     o3: 'Tranche les chaînes rouges', alone: 'Elle est passée, et s’est brisée sur le verrou.',
     c2: 'D’habitude, un nœud suit la chaîne qui a demandé le plus de calcul. Celle-ci en a plus que la nôtre… **Ne touche à rien.**', hands: 'Pas besoin de toi : le nœud s’en charge.', refused: 'Refusée, sans toi !',
     c3: 'Un nœud regarde le **verrou** avant le calcul. Sans notre bloc, aucune chaîne ne passe, même énorme.',

@@ -87,7 +87,7 @@ export const CODEX = {
   },
   reorg: {
     cat: 'core', isle: 'fourches', status: 'mainnet', src: DOC + 'architecture/core#live-chainlocks',
-    fr: { t: 'Réorganisation', d: 'Le moment où ton nœud quitte sa branche pour une autre, plus lourde. Un paiement de la branche abandonnée retourne en salle d’attente, s’il est encore valable.', x: 'Si la branche gagnante a déjà dépensé le même argent, le paiement est perdu. Un tricheur peut donc reprendre son argent ou écarter ton paiement, mais jamais prendre ton argent : il faudrait ta clé. NEVM recule avec Core, un bloc à la fois, en partant du haut.' },
+    fr: { t: 'Réorganisation', d: 'Le moment où ton nœud quitte sa branche pour une autre, plus lourde. Un paiement de la branche abandonnée retourne en salle d’attente, s’il est encore valable.', x: 'Si la branche gagnante a déjà dépensé le même argent, le paiement est perdu. Quelqu’un qui triche peut donc reprendre son argent ou écarter ton paiement, mais jamais prendre ton argent : il faudrait ta clé. NEVM recule avec Core, un bloc à la fois, en partant du haut.' },
     en: { t: 'Reorganization', d: 'The moment your node leaves its branch for a heavier one. A payment from the abandoned branch goes back to the waiting room, if it’s still valid.', x: 'If the winning branch has already spent the same money, the payment is lost. So a cheater can take back their own money or push your payment out, but never take yours: that would take your key. NEVM steps back with Core, one block at a time, from the top.' },
   },
 
@@ -257,7 +257,7 @@ export const CODEX = {
   },
   eoa: {
     cat: 'pali', isle: 'pali', status: 'mainnet', src: DOC + 'intro/status#released-networks-and-public-records',
-    fr: { t: 'Compte ordinaire (EOA)', d: 'Un compte de NEVM commandé par une seule clé, toujours la même. Dès son premier paiement, sa clé publique devient visible pour toujours.', x: 'C’est la serrure qui a déjà signé, celle que le cristal ouvre. En vrai, seul un ordinateur quantique bien plus puissant que ceux d’aujourd’hui pourrait s’y attaquer. Le [[frame|compte Frame]] se prépare pour ce jour-là.' },
+    fr: { t: 'Compte ordinaire (EOA)', d: 'Un compte de NEVM commandé par une seule clé, toujours la même. Dès son premier paiement, sa clé publique devient visible pour toujours.', x: 'C’est le cadenas qui a déjà signé, celui que le cristal ouvre. En vrai, seul un ordinateur quantique bien plus puissant que ceux d’aujourd’hui pourrait s’y attaquer. Le [[frame|compte Frame]] se prépare pour ce jour-là.' },
     en: { t: 'Ordinary account (EOA)', d: 'An NEVM account run by a single key, always the same one. From its first payment on, its public key is visible for good.', x: 'It’s the padlock that has already signed, the one the crystal opens. In real life, only a quantum computer far more powerful than today’s could attack it. The [[frame|Frame account]] is being prepared for that day.' },
   },
   shor: {
@@ -267,12 +267,12 @@ export const CODEX = {
   },
   frame: {
     cat: 'pali', isle: 'pali', status: 'integration', src: DOC + 'architecture/zksys#wallets-and-post-quantum-account-authorization',
-    fr: { t: 'Compte Frame', d: 'En intégration : un compte dont la serrure change à chaque paiement autorisé, alors que l’adresse reste la même. Une clé déjà montrée n’ouvre donc plus rien.', x: 'C’est un compte neuf, avec sa propre adresse : il faudra y envoyer tes fonds. La serrure change même si le paiement échoue ensuite. Il est en intégration sur zkSYS et prévu pour NEVM. Pali ne le propose pas encore au public.' },
+    fr: { t: 'Compte Frame', d: 'En intégration : un compte dont le cadenas change à chaque paiement autorisé, alors que l’adresse reste la même. Une clé déjà montrée n’ouvre donc plus rien.', x: 'C’est un compte neuf, avec sa propre adresse : il faudra y envoyer tes fonds. Le cadenas change même si le paiement échoue ensuite. Il est en intégration sur zkSYS et prévu pour NEVM. Pali ne le propose pas encore au public.' },
     en: { t: 'Frame account', d: 'In integration: an account whose padlock changes with every authorized payment, while the address stays the same. So a key that was shown no longer opens anything.', x: 'It’s a new account, with its own address: you’ll have to send your funds there. The padlock changes even if the payment then fails. It’s in integration on zkSYS and planned for NEVM. Pali doesn’t offer it to the public yet.' },
   },
   shrincs: {
     cat: 'pali', isle: 'pali', status: 'integration', src: DOC + 'architecture/post-quantum#signature-sizes-and-verification-time',
-    fr: { t: 'SHRINCS', d: 'En intégration : une signature faite d’[[hash|empreintes]], hors de portée de la méthode quantique connue. Elle est prévue pour le compte Frame et pour le verrou de demain.', x: 'Sous sa forme compacte, elle pèse au moins 548 octets. Sous sa forme de secours, elle en pèse 5 777. SHRINCS est encore un brouillon, et son analyse continue. Changer de serrure à chaque paiement est une protection de plus.' },
+    fr: { t: 'SHRINCS', d: 'En intégration : une signature faite d’[[hash|empreintes]], hors de portée de la méthode quantique connue. Elle est prévue pour le compte Frame et pour le verrou de demain.', x: 'Sous sa forme compacte, elle pèse au moins 548 octets. Sous sa forme de secours, elle en pèse 5 777. SHRINCS est encore un brouillon, et son analyse continue. Changer de cadenas à chaque paiement est une protection de plus.' },
     en: { t: 'SHRINCS', d: 'In integration: a signature made of [[hash|fingerprints]], out of reach of the known quantum method. It’s planned for the Frame account and for tomorrow’s lock.', x: 'In compact form, it starts at 548 bytes. In backup form, it takes 5,777 bytes. SHRINCS is still a draft, and its analysis continues. Changing the padlock with every payment is one more protection.' },
   },
   journal: {
