@@ -14,7 +14,7 @@ export async function read(ctx, gem, beam, lock, gives) {
  * Both requests are pushed towards the gate, in any order. One is let go near the gate: it stands on the step, then goes forward.
  * Too tall, it knocks against the glass and comes back grey ; low enough, it goes through and the gate turns mint.
  */
-export async function push(ctx, S, gate, list, { key, port }) {
+export async function push(ctx, S, gate, list, { key }) {
   S.goal(key, 'drag'); const step = gate.position.clone().add(V(0, 0, 1.0)), spot = S.add(new THREE.Object3D()); spot.position.copy(step).y += 0.45; spot.r = 0.4; const was = ctx.onKey, H = []; let left = 2, won = 0, busy = false, at = -1, show = null, end;
   const help = () => { show?.off(); const s = list.find(q => !q.done); if (!s) return; show = S.show('slide', [() => S.where(s).add(V(0, s.size / 2, 0.45)), () => spot.position.clone().add(V(0, 0, 0.45))], { delay: 1.4, trim: [s.size / 2 + 0.12, 0.55] }); };
   const next = () => { const i = list.findIndex(q => !q.done), h = H[i]; ctx.hint = i < 0 ? null : { drag: h, to: h.targets[0], do: () => auto(i) }; };
@@ -30,7 +30,7 @@ export async function push(ctx, S, gate, list, { key, port }) {
     busy = false; if (--left) { help(); next(); } else end();
   };
   await ctx._p(done => {
-    end = done; list.forEach((s, i) => { s.home = s.position.clone(); const T = [{ obj: spot, radius: port ? 120 : 130 }], h = ctx.drag(s, { targets: T, lift: 0, tol: 60, onStart: () => { at = -1; show?.rest(true); }, onDrop: t => { show?.rest(false); if (!t || busy) return false; attempt(i); return true; } }); H.push(h); });
+    end = done; list.forEach((s, i) => { s.home = s.position.clone(); const T = [{ obj: spot, radius: 1.18 * S.px(step) }], h = ctx.drag(s, { targets: T, lift: 0, tol: 60, onStart: () => { at = -1; show?.rest(true); }, onDrop: t => { show?.rest(false); if (!t || busy) return false; attempt(i); return true; } }); H.push(h); });
     ctx.onKey = k => { if (ctx.ui.dlg || document.querySelector('#card')) return false; const free = [0, 1].filter(i => !list[i].done); if (k === 'ArrowLeft' || k === 'ArrowRight') { if (busy || !free.length) return true; at = free.length > 1 ? (at < 0 ? (k === 'ArrowLeft' ? 0 : 1) : 1 - at) : free[0]; ctx.sfx('tick', { pitch: at }); return true; } if (k !== ' ' && k !== 'Enter' && k !== 'ArrowUp') return false; auto(at >= 0 && !list[at].done ? at : free[0]); return true; };
     help(); next();
   });
