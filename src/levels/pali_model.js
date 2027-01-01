@@ -1,4 +1,4 @@
-// What happens on the model itself, in the garden: Pali on the top board opens three doors, three labels wait on a line, and each one is carried down to the row that suits it.
+// What happens on the model itself, in the garden: Pali on the top board is tied to three rows, three labels wait on a line, and each one is carried down to the row that suits it.
 import { THREE } from '../core/kit.js';
 import { clamp, damp } from '../core/noise.js';
 import { Gate } from './pali_parts.js';
@@ -15,11 +15,11 @@ export function slice(S, M, y0, y1) {
 /** a row comes a little forward, its plate with it, like a drawer */
 export function forward(M, p, v) { const r = M.rows[p], F = r.F; if (r.out === v) return; r.out = v; r.lay(); M.plates[p].position.z = F.z + F.size * 0.30 + 0.03 + v; }
 
-/** Pali opens three doors: a line of light goes down to each row, which comes forward and lights up. Resolves when the three are open; .off() lets the light go out */
-export async function doors(ctx, S, M, from) {
-  const L = ROWS.map((p, i) => { const q = M.plates[p].position, a = from.clone().add(V((i - 1) * 0.10, 0, 0)), x = q.x + (1 - i) * 0.24 + 0.10, z = q.z + 0.55, t = S.thread([a, V(a.x * 0.6 + x * 0.4, a.y - 0.35, a.z + 0.75), V(x, a.y - 1.3, z), V(x, q.y + 0.16, z - 0.30)], { color: '#ffffff', width: 0.046, tail: 0.10 }).go(0); return t; });
+/** Pali is tied to three rows: a line of light goes straight down to each of them, between two blocks and beside the plates, and the row comes forward and lights up. Resolves when the three are reached, with the way to let the lines go */
+export async function ways(ctx, S, M, from) {
+  const L = ROWS.map((p, i) => { const r = M.rows[p], edge = M.plates[p].position.x + 0.62 - M.position.x, mid = n => r.right - (n + 0.5) * r.step; let n = Math.round((r.right - from.x + M.position.x) / r.step - 0.5); while (n > 0 && mid(n) < edge) n--; const x = M.position.x + mid(n) + (i - 1) * 0.09, y = M.position.y + r.F.y, z = M.position.z + r.F.z + 0.34; return S.thread([from, V(from.x + (x - from.x) * 0.45, from.y - 0.10, from.z + 0.75), V(x, y + (from.y - y) * 0.45, 1.15), V(x, y + 0.02, z + 0.15)], { color: '#ffffff', width: 0.046, tail: 0.10 }).go(0); });
   for (const [i, p] of ROWS.entries()) { quiet(ctx.tween(0.40, k => L[i].go(k), 'io').then(() => { ctx.sfx('ring', { pitch: [7, 4, 0][i] }); quiet(M.glint(p, 0.9)); return ctx.tween(0.45, k => forward(M, p, 0.34 * k), 'back'); })); await ctx.wait(0.34); }
-  await ctx.wait(0.5); quiet(ctx.tween(0.9, k => L.forEach(t => t.from(k * 1.02)), 'io').then(() => L.forEach(t => t.k(0))));
+  await ctx.wait(0.5); return () => quiet(ctx.tween(0.7, k => L.forEach(t => t.from(k * 1.02)), 'io').then(() => L.forEach(t => t.k(0))));
 }
 
 /**
