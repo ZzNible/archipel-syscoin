@@ -46,7 +46,7 @@ export class Tour {
   // ---------- the three ways ----------
   /** mode: 'part' (at = a part, or 'all'), 'pay' or 'if' (the list of the scripts) */
   go(mode, at = null, { dur = 1.4 } = {}) {
-    this.stop(); const { panel: P, m, c } = this; this.mem = { mode, at }; if (mode === 'part') { at = this.mem.at ||= 'all'; P.part(at); m.light(at === 'all' ? [] : at); if (at !== 'all') { this.seen.add(at); m.hail(at); if (dur) c.sfx('ring', { pitch: 2 * (6 - PARTS.indexOf(at)) }); } m.look(at, { dur }); }
+    this.stop(); const { panel: P, m, c } = this; this.mem = { mode, at }; if (mode === 'part') { at = this.mem.at ||= 'all'; P.part(at); m.light(at === 'all' ? [] : at); if (at !== 'all') { this.seen.add(at); m.hail(at); if (dur) c.sfx('ring', { pitch: 2 * (6 - PARTS.indexOf(at)) }); } m.look(at, { dur }); if (at === 'all') m.call(dur ? 6 : 9); else m.tell(at, w => P.lit(w)); }
     else { P.list(mode, this.seen); m.light(); m.look('all', { dur }); }
   }
   /** previous and next part, round the whole machine */
@@ -68,8 +68,8 @@ export class Tour {
 
   // ---------- a payment, an experiment ----------
   async run(id) {
-    this.stop(); const { c, m, panel: P } = this, mode = this.mem.mode, j = this.job = new Job(this, id); P.play(mode); this.named(id, SCRIPTS[id].st);
-    try { await m.rest(); m.hold = true; await SCRIPTS[id](j); this.seen.add(id); } catch (e) { if (e === ABORT) return; console.error(e); window.__lastError = String(e?.stack || e); }
+    this.stop(); const { c, m, panel: P } = this, mode = this.mem.mode; m.light(); const j = this.job = new Job(this, id); P.play(mode); this.named(id, SCRIPTS[id].st);
+    try { await m.rest(); m.hold = true; m.shut = 1; m.ring(); await SCRIPTS[id](j); this.seen.add(id); } catch (e) { if (e === ABORT) return; console.error(e); window.__lastError = String(e?.stack || e); }
     if (this.job === j && this.c === c) { this.go(mode); P.focus(`[data-run=${id}]`); }
   }
   /** the name of what is being played, at the top, and where it stands today */

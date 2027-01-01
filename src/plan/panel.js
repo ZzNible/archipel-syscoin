@@ -25,8 +25,10 @@ export class Panel {
   /** what is said about a part, or about the whole machine */
   part(p) {
     const P = this.P, all = p === 'all'; Object.assign(this.el.dataset, { at: p, on: 'part' }); this.title(P.plan); this.bar('part'); this.$('.tf').hidden = false; this.$('[data-t=prev]').hidden = all; this.more(all ? 'share' : 'about', all ? 'share' : 'plus', all && (this.app.embed || !this.ui.address()));
-    this.$('.td').innerHTML = all ? `<header><h3>${P.all_n}</h3></header><p class="do">${rich(P.all_d)}</p>${legend(P)}` : about(this.ui, p, !this.app.embed); this.turn();
+    this.$('.td').innerHTML = all ? `<header><h3>${P.all_n}</h3></header><p class="do">${rich(P.all_d)}</p>${legend(P)}` : about(this.ui, p, !this.app.embed); if (!all) this.$('dl').insertAdjacentHTML('afterend', `<dl class="sh">${['g', 'v'].map(w => `<div data-w="${w}"><dt>${w === 'g' ? P.gets : P.gives}</dt><dd>${esc(P[`${p}_${w}s`])}</dd></div>`).join('')}</dl>`); this.turn();
   }
+  /** the machine shows what this part gets (g) or gives (v): the line that says it lights up. null = none */
+  lit(way) { for (const d of this.el.querySelectorAll('[data-w]')) d.classList.toggle('on', d.dataset.w === way); }
   /** the small link at the foot of the panel: everything about this part, or the address of the plan (when this page has one) */
   more(t, i, off) { const b = this.$('.mo'); b.dataset.t = t; b.dataset.snd = t === 'about' ? 'page' : ''; b.hidden = !!off; b.innerHTML = `${icon(i)}<span>${this.P[t]}</span>`; }
   /** the share sheet of a phone, or the clipboard: the link says that it has been copied */
