@@ -47,7 +47,7 @@ h1{font-size:19px;font-weight:650;letter-spacing:.005em;line-height:1.2}
 @keyframes p-rec{to{opacity:.35}}
 .p-other{display:block;margin-top:16px;color:#0f49d8;font-weight:600;font-size:16px}
 .p-wait p{font-size:19px;text-align:center;padding:24px;line-height:1.5}
-.p-show{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#030a1ee0}
+.p-show{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#050d26f5}
 .p-show :is(img,video){max-width:min(100%,560px);max-height:calc(100% - 150px);min-height:0;border-radius:18px;box-shadow:0 20px 70px #000a;display:block}
 .p-show p{font-size:15px;color:#ffffffc7;text-align:center}
 .p-show .p-acts{margin-top:2px}
