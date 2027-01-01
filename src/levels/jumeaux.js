@@ -71,7 +71,7 @@ async function coins(A) {
 
 // 3. on NEVM, a program keeps the money of a purchase, and money is a number in an account
 async function contract(A) {
-  const { ctx, S, port, M, Noe, noe, add } = A, { nevm } = M.rows; let P = S.board(TALL); A.lamps(0.12, 1); A.leave?.(); const pair = { position: Noe.position.clone().lerp(A.Ida.position, 0.40), emote: e => Noe.emote?.(e) }, wait = 0.7 + welcome(ctx, S, port ? Noe : pair, P, { beside: true }, { yaw: port ? 0.2 : -0.45, go: 1.05, stay: 0.45 }); // on a wide screen Ida stands in the picture too: whole, next to him
+  const { ctx, S, port, M, Noe, noe, add } = A, { nevm } = M.rows; let P = S.board(TALL); A.lamps(0.12, 1); A.leave?.(); const pair = { position: Noe.position.clone().lerp(A.Ida.position, 0.10), emote: e => Noe.emote?.(e) }, wait = 0.7 + welcome(ctx, S, port ? Noe : pair, P, { beside: true }, { yaw: port ? 0.2 : -0.45, go: 1.05, stay: 0.45 }); // on a wide screen Ida stands in the picture too: whole, next to him. His face stays out from under the words
   const scope = add(new Scope(1.4)), Q = add(new Contract(S, 320)), rest = P([50, 66]); scope.position.copy(P([50, 40])); scope.visible = false; Q.position.copy(rest); Q.scale.setScalar(1.25); Q.visible = false;
   // four friends have paid, one place is empty
   const said = noe('n1'), R = 0.163, friends = [0, 1, 2, 3].map(i => { const p = S.pearl({ ours: false, r: R * 1.25 }); p.visible = false; return p; }), gap = S.thread([...Array(25).keys()].map(i => { const a = i / 24 * Math.PI * 2; return Q.spot(4).add(V(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.05)); }), { color: '#8b6ff0', width: 0.045, dots: 0.11, tail: 0, head: 0 }); gap.k(0);

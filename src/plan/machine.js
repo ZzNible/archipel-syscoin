@@ -58,7 +58,8 @@ export class Machine {
     const c = this.c = this.home = S.ctx, port = this.port = c.portrait, M = this.M = S.model({ know: ['btc', 'core', 'nevm', 'sentry', 'zk', 'you', 'mark'], first: port ? 3002 : 3000 }); this.S = S; this.room = room; this.R = M.R; this.now = {}; this.want = {}; for (const p of PARTS) this.now[p] = this.want[p] = 1; this.glow = {}; this.veil = {}; this.waves = []; this.awake = 1;
     // what is still being prepared is dotted: everything between zkSYS and layer 1, and the landmark
     for (const l of M.ties) { if (l.part === 'zk') l.real = 0; l.way = [l.a, l.b, l.real]; if (!l.real) { l.dots.u.uNight = { value: 0 }; l.dots.u.uW.value = port ? 0.088 : 0.078; } } /* real dots of blue, even at the end of the day */
-    for (const b of M.rows.core.list) b.u.uCard.value.set(0.09, -0.02, -0.16, 0); // a print stands beside the number of the block, not on it
+    // a print takes the place of the number of the block, as on the islands: one never covers the other
+    for (const b of M.rows.core.list) { const card = b.card; b.u.uCard.value.set(0, 0.08, -0.10, 0); b.card = (kind, seed, k = 1) => { card.call(b, kind, seed, k); b.u.uNumK.value = b.n ? 1 - clamp(k * 1.6) : 0; return b; }; }
     this.names = {}; for (const p in M.plates) { this.names[p] = M.plates[p].pale(); } M.pearl.halo.material.opacity = 0.44;
     // the lock: one block out of `every`, the newest whose turn has come. hold = it stays where it is
     this.every = port ? 3 : 5; this.last = this.prev = this.no(1); this.hold = false; this.shut = 1; M._ring = () => this.ring(); this.ring();
