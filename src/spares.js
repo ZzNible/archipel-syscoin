@@ -20,7 +20,7 @@ import { Crowd, Ray, Eyelet, Lead, Rain, Seal, wave } from './levels/phares_part
 import { Coin, Account, Place, bolt } from './levels/jumeaux_parts.js';
 import { Batch, Sheet as Account2, Curtain, Lily } from './levels/genesis_parts.js';
 import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
-import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet } from './levels/pali_parts.js';
+import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet, Label, strung, Missing, Cryostat, Page, Porter, brush, inkstone, petals } from './levels/pali_parts.js';
 import { Slot, Knot, Halo } from './levels/observatoire_parts.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), never = () => new Promise(() => {});
@@ -52,7 +52,7 @@ const PARTS = {
   account: [() => new Coin('1'), () => new Account(S, 1), () => new Place(1, 0.3), () => bolt(new Block(), 1)],
   batch: [() => new Batch({ n: '1' }), () => new Account2(S), () => new Curtain(S), () => new Lily(S)],
   anchor: [() => new Anchor(), () => new Line(V(), V(1, 0, 0)), () => water(1), () => new Clip(), () => new Gleam()],
-  door: [() => new Case(), stand, () => new Padlock(), () => new Crystal(), () => new Beam(1, 1), () => new Door(), () => new Address('1'), () => new Gate(S), () => new Stack(20), () => new Sheet(['1', '2'])],
+  door: [() => new Case(), stand, () => new Padlock(), () => new Crystal(), () => new Beam(1, 1), () => new Door(), () => new Address('1'), () => new Gate(S), () => new Stack(20), () => new Sheet(['1', '2']), () => new Label('1'), () => strung(1, 1), () => new Missing(new Key(), new Pearl(S)), () => new Cryostat(), () => new Page(), () => new Porter(), brush, inkstone, () => petals(1, 1, 3)],
   sky: [() => new Slot(1), () => new Knot(), () => new Halo()],
   ferro: [who('ferro')], vega: [who('vega')], orso: [who('orso')], noe: [who('noe')], ida: [who('ida')], zelie: [who('zelie')], maren: [who('maren')], hana: [who('hana')], astra: [who('astra')],
 };
