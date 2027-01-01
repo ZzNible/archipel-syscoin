@@ -76,7 +76,7 @@ export const text = {
     q1: 'Une preuve montre que le calcul est juste',
     q2: 'Ses blocs sont plus petits',
     q3: 'Zélie a l’air honnête',
-    why: 'On n’a pas à croire zkSYS sur parole. Une preuve se vérifie, et chacun peut relire les données.',
+    why: 'C’est l’idée : ne pas croire zkSYS sur parole. Une preuve se vérifie, et chacun peut relire les données.',
   },
   en: {
     _name: 'The Genesis Greenhouse',

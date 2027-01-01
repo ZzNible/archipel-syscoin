@@ -15,7 +15,7 @@ export const text = {
     m2: 'Alors certains nœuds font plus que garder leur copie : ils montent la garde. Ce sont les **Sentry Nodes**.',
 
     p1: 'Chaque Sentry met 100 000 SYS de côté. Inventer mille faux Sentries pour tricher coûterait donc très cher.',
-    p1x: 'Sans cette réserve, une seule personne pourrait inventer mille faux Sentries. Elle poserait alors les verrous à sa guise. La réserve reste à son propriétaire, mais elle ne doit pas bouger. En échange, les Sentries sont payés, chacun à son tour.',
+    p1x: 'Sans cette réserve, une seule personne pourrait inventer des milliers de faux Sentries. Elle poserait alors les verrous à sa guise. La réserve reste à son propriétaire, mais elle ne doit pas bouger. En échange, les Sentries sont payés, chacun à son tour.',
     p2: 'Les Sentries ne fabriquent pas les blocs : ils les signent. Un phare réunit 400 Sentries.',
     p2x: 'En vrai, un phare est un groupe de 400 Sentries, qu’on appelle un [[quorum|quorum]]. C’est le protocole qui le compose, pas une personne. Chacun signe avec sa propre clé, comme toi pour un paiement. Sa signature veut dire : pour moi, ce bloc est le bon.',
     o1: 'Appuie longtemps sur le phare',
@@ -74,7 +74,7 @@ export const text = {
     m2: 'So some nodes do more than keep a copy: they stand guard. They’re called **Sentry Nodes**.',
 
     p1: 'Each Sentry sets aside 100,000 SYS. So creating a thousand fake ones to cheat would be very expensive.',
-    p1x: 'Without that reserve, one person could invent a thousand fake Sentries and set the locks at will. The money still belongs to its owner, but it has to stay where it is. In return, the Sentries take turns getting paid.',
+    p1x: 'Without that reserve, one person could invent thousands of fake Sentries and set the locks at will. The money still belongs to its owner, but it has to stay where it is. In return, the Sentries take turns getting paid.',
     p2: 'Sentries don’t make the blocks, they sign them. Each lighthouse stands for a group of 400 Sentries.',
     p2x: 'In reality, a lighthouse is a group of 400 Sentries, called a [[quorum|quorum]]. The protocol picks its members, not a person. Each one signs with its own key, the way you sign a payment. Its signature means: to me, this is the right block.',
     o1: 'Press and hold the lighthouse',
