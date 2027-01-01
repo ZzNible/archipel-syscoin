@@ -49,10 +49,10 @@ export async function erased(S, P, W, { big = false, why, aside = () => {} }) {
 /** The heavier branch comes back and tries to hook on before our pearl: the lock holds, the branch turns grey and falls. Nothing has moved. foot = where its hook bites: under the block before ours */
 export async function refused(S, P, W, foot) {
   const c = S.ctx, R = heavier(S, P, null, [36, 62, 88], 76, 76), at = R.list[0].home.clone().sub(foot), x = at.x - R.size * 0.70, lead = new Lead([[0, 0, 0], [0.03, at.y * 0.40, 0], [x * 0.18, at.y * 0.86, 0], [x, at.y, 0]], 0.17), home = R.list.map(b => b.home.clone()), lay = R.lay.bind(R), d = V(0, 0, 0), low = V(0.30, -1.9, 0), near = V(0.06, -0.46, 0.1), off = V(0.45, -0.55, 0.3);
-  R.lay = () => { lay(); R.tail.k(0); }; R.add(lead); const move = (k, on = 1) => { R.list.forEach((b, j) => { b.position.copy(home[j]).add(d); b.gone = 1 - k; b.on = k * on; }); lead.position.copy(foot).add(d); lead.k(k * on); };
+  R.lay = () => { lay(); R.tail.k(0); }; R.add(lead); const move = k => { R.list.forEach((b, j) => { b.position.copy(home[j]).add(d); b.gone = 1 - k; b.on = k; }); lead.position.copy(foot).add(d); lead.k(k); };
   d.copy(low); move(0); await c.wait(0.45); c.sfx('thunder', { vol: 0.6 }); await c.tween(1.0, k => { d.lerpVectors(low, near, k); move(Math.min(1, k * 1.5)); }, 'out'); await c.wait(0.4);
   await c.tween(0.5, k => { d.lerpVectors(near, off, 0).lerp(V(0, 0, 0), k); move(1); }, 'in'); c.sfx('lock'); c.cam.shake(0.25); go(wave(c, S.g, foot.clone().add(V(0, 0, 0.3)), 0.35, 2.6)); W.list.filter(b => b.gone < 0.5).forEach((b, j) => go(c.wait(j * 0.05).then(() => c.tween(0.8, k => b.lit(0.75 * (1 - k)), 'out'))));
-  await c.tween(0.42, k => { d.copy(off).multiplyScalar(k); move(1, 1 - 0.7 * k); }, 'out'); await c.tween(1.2, (_, t) => { d.copy(off).y -= 2.2 * t * t; move(1 - seg(t, 0.35, 1), 0.3 * (1 - t)); R.list.forEach(b => b.tint('old', Math.min(1, t * 1.6) * 0.999)); }, 'lin'); lead.dispose(); R.free();
+  await c.tween(0.42, k => { d.copy(off).multiplyScalar(k); move(1); }, 'out'); const red = lead.m.color.clone(), grey = new THREE.Color('#9a98a4'); await c.tween(1.2, (_, t) => { const q = Math.min(1, t * 1.6); d.copy(off).y -= 2.2 * t * t; move(1 - seg(t, 0.35, 1)); lead.m.color.lerpColors(red, grey, q); lead.m.emissiveIntensity = 0.22 * (1 - q); R.list.forEach(b => b.tint('old', q * 0.999)); }, 'lin'); lead.dispose(); R.free();
 }
 
 /** an open lock that waits for its turn. l.awake 0..1: the light already runs inside its enamel */
