@@ -28,8 +28,8 @@ export const text = {
     m8: 'Pour payer là-haut, tu laisses tes SYS au vestiaire, sur NEVM. Tu montes avec un ticket du même montant.',
     m8x: 'C’est comme ton manteau : il reste en bas, et le ticket montre qu’il est à toi. Pour redescendre, tu rends le ticket. Dès que la couche 1 a noté ton retrait, tu récupères tes SYS. Un ticket ne sert qu’une fois. Aujourd’hui, seuls des SYS d’essai font ce trajet.',
 
-    g1: 'Entrons. Les paiements descendent par **lots** : un seul trajet, dont tout le monde partage le prix.',
-    g2: 'Joue au **séquenceur** : il met les paiements en ordre. Ton ticket vaut 50, un ami t’envoie 30, et tu paies 80.',
+    g1: 'Entrons. Les paiements descendent par **lots** : groupés, ils partagent le prix du trajet.',
+    g2: 'Joue au **séquenceur** : il met les paiements en ordre. Ton ticket vaut 50, on t’envoie 30, et tu paies 80.',
     g2x: 'Le séquenceur range les paiements et calcule le résultat, rien de plus. S’il inventait un résultat, cela se verrait : la suite montre comment. Mais il peut faire attendre un paiement. Qui peut le forcer ou le remplacer ? Cela dépend des règles de chaque chaîne.',
     o3: 'Glisse les perles dans le lot, sans passer sous 0',
     e2: 'Il n’y a pas encore 80 sur le compte. Il faut recevoir avant de payer.',
@@ -94,7 +94,7 @@ export const text = {
     m2: 'At the very bottom, Bitcoin, a separate chain. Above it, Core and NEVM: **layer 1**, the base of Syscoin.',
     m2x: 'You’ll see the words “layer 1” and “layer 2,” or L1 and L2, everywhere. Layer 1 is the base, which keeps the book. A layer 2 sits on top. It does most of the computing, then asks the base to check it and keep the record.',
     m3: 'On layer 1, every node redoes every computation. It’s very safe, but room is limited.',
-    m3x: 'Picture a thousand people who each add up every receipt in a store. Nobody can cheat. But it goes no faster than one person doing it alone.',
+    m3x: 'Picture a thousand people who each count the money in the same cash register. Nobody can cheat. But it goes no faster than one person counting alone.',
     o1: 'Press and hold to fill the block',
     l1: 'Waiting: {n}',
     m4: 'Full! The next block takes two and a half minutes to arrive, on average. And the line keeps growing.',
@@ -106,7 +106,7 @@ export const text = {
     m8: 'To pay up there, leave your SYS in a coat check, on NEVM. You go up with a ticket for that amount.',
     m8x: 'It’s like your coat: it stays downstairs, and the ticket shows it’s yours. To come back down, you hand in the ticket. Once layer 1 has recorded your withdrawal, you get your SYS back. A ticket only works once. Today, only test SYS make this trip.',
 
-    g1: 'Let’s step in. Payments travel down in **batches**: a single trip, and everyone shares the cost.',
+    g1: 'Let’s step in. Payments travel down in **batches**: grouped together, they share the cost of the trip.',
     g2: 'You play the **sequencer**: it puts payments in order. Your ticket is worth 50, a friend sends 30, and you pay 80.',
     g2x: 'The sequencer puts payments in order and computes the result, nothing more. If it made up a result, it would show: you’ll soon see how. But it can keep a payment waiting. Who can force it or replace it? That depends on each chain’s rules.',
     o3: 'Slide the pearls in without going below 0',
