@@ -6,13 +6,13 @@ export const text = {
     _question: 'Quand la chaîne se sépare en deux, qui a raison ?',
     _answer: 'La branche qui a coûté le plus de travail gagne, même plus courte.',
 
-    _points: ['Chaque nœud garde sa copie et vérifie tout lui-même.', 'Tous suivent la même règle, et arrivent à la même réponse.', 'Chaque bloc ajouté après le paiement le protège un peu plus, sans garantie.'],
+    _points: ['Chaque nœud garde sa copie et vérifie les blocs lui-même.', 'Tous suivent la même règle, et arrivent à la même réponse.', 'Chaque bloc ajouté après le paiement le protège un peu plus, sans garantie.'],
     _next: 'Alors, qui peut rendre un paiement définitif ?',
     _w1: 'Chaque nœud Syscoin applique cette règle aujourd’hui.',
 
     m1: 'Moi, c’est Orso. La rangée bleue tourne. Mais qui la garde ? Beaucoup de monde, un peu partout.',
-    m2: 'Un **nœud**, c’est un ordinateur qui garde sa copie du livre et vérifie tout lui-même. En voici quatre.',
-    m2x: 'N’importe qui peut en faire tourner un. Un nœud ne croit personne sur parole : il vérifie lui-même les signatures et les blocs. Si un bloc ne respecte pas les règles, il le refuse, même si tous ses voisins l’acceptent.',
+    m2: 'Un **nœud**, c’est un ordinateur qui garde sa copie du livre. Il vérifie les blocs lui-même. En voici quatre.',
+    m2x: 'N’importe qui peut en faire tourner un. Un nœud n’attend l’avis de personne : il vérifie lui-même chaque nouveau bloc, signatures comprises. Si un bloc ne respecte pas les règles, il le refuse, même si tous ses voisins l’acceptent.',
 
     r1: 'Parfois, deux mineurs gagnent la course en même temps. La chaîne se sépare alors en deux **branches**.',
     r2: 'Chaque branche grandit. À gauche, avec notre perle, quatre blocs légers. À droite, trois blocs lourds.',
@@ -54,13 +54,13 @@ export const text = {
     _question: 'When the chain splits in two, which side is right?',
     _answer: 'The branch that took the most work wins, even when it’s shorter.',
 
-    _points: ['Every node keeps its own copy and checks everything itself.', 'They all follow the same rule, and reach the same answer.', 'Every block added after a payment protects it a little more, with no guarantee.'],
+    _points: ['Every node keeps its own copy and checks the blocks itself.', 'They all follow the same rule, and reach the same answer.', 'Every block added after a payment protects it a little more, with no guarantee.'],
     _next: 'So who can make a payment final?',
     _w1: 'Every Syscoin node follows this rule today.',
 
     m1: 'I’m Orso. The blue row is running. But who keeps the book? A lot of people, all over the world.',
-    m2: 'A **node** is a computer that keeps its own copy of the book. It checks everything itself. Here are four.',
-    m2x: 'Anyone can run one. A node trusts nobody: it checks signatures and blocks itself. If a block breaks the rules, the node refuses it, even if all its neighbors accept it.',
+    m2: 'A **node** is a computer that keeps its own copy of the book. It checks the blocks itself. Here are four.',
+    m2x: 'Anyone can run one. A node doesn’t wait for anyone’s opinion: it checks every new block itself, signatures included. If a block breaks the rules, the node refuses it, even if all its neighbors accept it.',
 
     r1: 'Sometimes two miners win the race at the same time. The chain then splits into two **branches**.',
     r2: 'Each branch grows. On the left, with our pearl, four light blocks. On the right, three heavy ones.',
