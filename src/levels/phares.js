@@ -4,8 +4,8 @@ import { Lock } from '../core/stage_metal.js';
 import { THREE, glow } from '../core/kit.js';
 import { landmark, crew } from './set_phares.js';
 import { Crowd, Ray, Eyelet, Rain, Seal, Lead, places, wave } from './phares_parts.js';
-import { act, Chest, CHEST, Mini, Machine, Copy } from './phares_props.js';
-import { welcome, crate } from './staging.js';
+import { act, keeper, Chest, CHEST, Mini, Machine, Copy } from './phares_props.js';
+import { welcome } from './staging.js';
 import { text, where } from './phares_text.js';
 
 /** a lock is seen from a little below, so that it always reads as a ring */
@@ -13,12 +13,12 @@ const TILT = 0.40;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), NEED = 240, quiet = p => p?.catch?.(() => {});
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, low = ctx.app.quality === 'low', say = (k, who = 'vega') => ctx.say(k, { who }), L = ctx.isle.landmark; S.steps = 5; S.calm(); ctx.turn(-0.68); L.take(); L.towers.forEach(t => { t.want = 1; }); ctx.offs.push(() => L.reset()); /* the four great lighthouses of the island stay, dark: each one takes the light of its small brother in the lesson */ const { vega } = crew(ctx, { vega: [-6.2, 0, -0.9, 0.75] }), corner = S.add(crate()); corner.position.set(port ? 1.42 : 6.2, 0.02, port ? 3.3 : 2.4);
+  const S = stage(ctx), port = ctx.portrait, low = ctx.app.quality === 'low', say = (k, who = 'vega') => ctx.say(k, { who }), L = ctx.isle.landmark; S.steps = 5; S.calm(); ctx.turn(-0.68); L.take(); L.towers.forEach(t => { t.want = 1; }); ctx.offs.push(() => L.reset()); /* the four great lighthouses of the island stay, dark: each one takes the light of its small brother in the lesson */ const { vega } = crew(ctx, { vega: [-6.2, 0, -0.9, 0.75] }), corner = S.add(keeper()); corner.position.set(port ? 1.42 : 2.5, 0.02, port ? 3.3 : innerHeight < 480 ? 1.0 : 1.9);
 
   // 1. on the model: a payment that can still be erased, and the four lanterns that already keep a copy
   const M = S.model({ know: ['btc', 'core', 'node'] }), { core } = M.rows, W = M.watch, last = port ? 3 : 5; core.block(last).show(4, true); let P = M.frame(); welcome(ctx, S, vega, P, P.shot); ctx.floor('core');
   const risk = act(ctx, async a => { await a.wait(ctx.app.reduced ? 0.8 : 2.7); while (!a.over) { await shiver(a, core, 1, last); await a.wait(0.9); } }); await say('m1');
-  quiet(risk.end()); const guard = act(ctx, async a => { await a.wait(0.25); for (const [n, i] of [2, 0, 1, 3].entries()) { quiet(swell(a, W, i, n)); await a.wait(0.22); } }); await say('m2'); quiet(guard.end());
+  quiet(risk.end()); const post = port ? [2, -1, 1, 0] : [5, -1, 3, 1], ways = W.spots.map((o, i) => round(M, o.position.clone(), post[i])), guard = act(ctx, async a => { await a.wait(0.2); await Promise.all([1, 3, 2, 0].map(async (i, n) => { await a.wait(n * 0.17); a.sfx('whoosh', { d: 0.25 }); await walk(a, W, i, ways[i], 0, 1, 0.95); await swell(a, W, i, n); })); while (!a.over) { await a.wait(1.1); for (const i of [0, 2, 3, 1]) { quiet(swell(a, W, i, 0, 0.16)); await a.wait(0.2); } await a.wait(0.9); } }); await say('m2'); await guard.end();
 
   // 2. one of them comes down: its reserve goes into a chest, and only then does its light turn mint. Those that have no reserve fall over
   const spot = W.spots[1], one = S.lanterns([[0, 0, 0]], { size: 1, light: 'blue' }), from = S.where(spot), k0 = spot.scale.x; one.position.copy(from); one.scale.setScalar(k0); spot.scale.setScalar(1e-3); W.place(); P = S.board({ at: [0, 2.36, 1.0], beside: true }); S.board({ at: [0, port ? 2.0 : 2.2, 1.0], beside: true }).look({ dur: 1.7, pitch: 0.24 }); /* a little lower: this bubble is the longest one */
@@ -26,7 +26,7 @@ async function play(ctx) {
   const reserve = act(ctx, a => save(a, ctx, S, { one, box, fake, foot, lidY, from, k0 })); await say('p1'); await reserve.end();
 
   // 3. a new block arrives, all by itself. At the foot of a lighthouse, 400 Sentries: they sign it one after the other, and 240 are enough to light the lamp
-  P.look({ dur: 1.5, pitch: 0.30 }); const T = [[7.4, 27, -0.6], [9.2, 7.5, 0.3, true], [8.4, 92.5, 0.3], [7.0, 73, -0.6]].map(([h, x, z, lime], i) => S.add(new Mini(ctx, h, lime, P([x, 99]).setY(0).setZ(z), { mate: L.towers[i] }))), list = places(0.55, 1.08), crowd = S.add(new Crowd(list, { size: 0.13, low }));
+  P.look({ dur: 1.5, pitch: 0.30 }); const T = [[7.4, port ? 27 : 31, -0.6], [9.2, 7.5, 0.3, true], [8.4, port ? 92.5 : 105, 0.3], [7.0, port ? 73 : 89, -0.6]].map(([h, x, z, lime], i) => S.add(new Mini(ctx, h, lime, P([x, 99]).setY(0).setZ(z), { mate: L.towers[i] }))), list = places(0.55, 1.08), crowd = S.add(new Crowd(list, { size: 0.13, low }));
   const A = S.chain({ at: P([84, 91]), axis: 'y', size: 0.70, gap: 0.405, first: 3001, count: 4, max: 5 }), b1 = A.block(3001); b1.show(5, true); A.blocks.forEach(b => { b.gone = 1; }); A.settle(); A.line.k(0); crowd.position.copy(T[0].position); crowd.up.fill(0); crowd.place(); ctx.offs.push(() => crowd.dispose());
   const meeting = act(ctx, a => gather(a, S, { box, fake, one, crowd, list, T, A })); await say('p2'); await meeting.end();
   const b5 = A.block(3005), K = A.ring(b5), arc = thirds(K), rays = [], top = S.add(new THREE.Object3D()); K.rotation.x = -TILT; top.position.copy(T[0].eye); let n = 1; const count = S.label(top, 'l1', { side: 'r', r: 0.40, vars: { n } });
@@ -70,8 +70,10 @@ async function play(ctx) {
     await scan(a, mac, mid, 0.96); fake2.k(0); fake2.tint('#e0596c').scale.setScalar(1); fake2.visible = true; a.sfx('whoosh', { d: 0.6 }); await a.tween(0.95, (k, t) => { fake2.jolt = k; fake2.k(0.92 * k, t, 1.0); }, 'sine'); a.sfx('charge', { d: 0.5 }); await a.tween(0.55, (_, t) => { fake2.jolt = 1 + 1.6 * t; fake2.k(0.92 - 0.05 * t, 1 + t); }, 'lin'); a.sfx('burst'); quiet(a.tween(0.5, k => seal.flash(0.8 * Math.sin(Math.PI * k)), 'lin')); fake2.jolt = 0; fake2.fall = 2.35; quiet(a.tween(0.5, k => fake2.tint(mix('#e0596c', '#8f97a4', k), 0.14 * (1 - k)))); await a.tween(1.05, (_, t) => { fake2.drop = t; fake2.k(0.87, 0); }, 'lin'); fake2.visible = false; }); await ctx.wait(0.45); await say('p12'); await proof.end();
 
   // 8. back on the model: the four lanterns are Sentries now, their lock is on the row of Core, and a push stops on it. The row above is still in clear glass
-  S.unlabel(); E.stormTarget = 0; ctx.app.post.dry = false; const s1 = seal.position.clone(); P = M.frame(); P.look({ dur: 1.9 }); spot.scale.setScalar(k0); W.place(); core.block(last).show(4, false); M.num = 3011 - core.made; core.list.forEach(b => b.number(S.num(M.num + core.made - b.at)));
-  const home = act(ctx, async a => { quiet(hang(a, false, 0.7)); S.g.remove(under); quiet(a.tween(0.45, k => { seal.position.copy(s1).y += 0.4 * k; seal.scale.setScalar(Math.max(1e-3, 1 - k)); }, 'in').then(() => { seal.visible = false; })); await a.wait(0.5); M.ctx = a.of(S).ctx; await M.rise(1.0); L.towers.forEach(t => t.set(1)); await M.learn('sentry'); M.ctx = ctx; await a.wait(0.25); while (!a.over) { await push(a, M); await a.wait(1.2); } }); await say('m3'); await home.end();
+  S.unlabel(); E.stormTarget = 0; ctx.app.post.dry = false; const s1 = seal.position.clone(); P = M.frame(); P.look({ dur: 1.9 }); spot.scale.setScalar(k0); ways.forEach((w, i) => w.getPoint(1, W.spots[i].position)); W.place(); core.block(last).show(4, false); M.num = 3011 - core.made; core.list.forEach(b => b.number(S.num(M.num + core.made - b.at)));
+  const home = act(ctx, async a => { quiet(hang(a, false, 0.7)); S.g.remove(under); quiet(a.tween(0.45, k => { seal.position.copy(s1).y += 0.4 * k; seal.scale.setScalar(Math.max(1e-3, 1 - k)); }, 'in').then(() => { seal.visible = false; })); await a.wait(0.3); M.ctx = a.of(S).ctx; quiet(M.rise(0.95).then(() => { M.ctx = ctx; })); await a.wait(0.6);
+    await Promise.all([1, 3, 2, 0].map(async (i, n) => { await a.wait(n * 0.13); a.sfx('lamp', { pitch: n }); L.towers[n].set(1); await a.tween(0.4, k => { W.set(i, mix('#4b95ff', MINT, k)); W.halos[i].material.opacity = 0.34 + 0.6 * Math.sin(Math.PI * k); }, 'io'); })); await a.wait(0.1); a.sfx('whoosh', { d: 0.5 }); await Promise.all([0, 2, 3, 1].map((i, n) => a.wait(n * 0.07).then(() => walk(a, W, i, ways[i], 1, 0, 0.75))));
+    a.sfx('charge', { d: 0.5 }); await a.tween(0.55, k => { M.has.sentry = k; M._ring(); }, 'io'); M.know('sentry', 1); a.sfx('lock'); ctx.cam.shake(0.08); await a.wait(0.2); while (!a.over) { await push(a, M); await a.wait(1.2); } }); await say('m3'); await home.end();
   quiet(M.pull('nevm', 0.8)); const next = act(ctx, async a => { await a.wait(0.3); while (!a.over) { a.sfx('tick', { pitch: 5 }); await glimmer(a, M.rows.nevm); await a.wait(0.5); } }); await say('m4'); quiet(next.end()); quiet(M.pull('nevm', 0)); await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 0, why: 'why' }); return {};
 }
 
@@ -80,7 +82,13 @@ async function shiver(a, row, i0, i1, k = 1) {
   const L = []; for (let i = i0; i <= i1; i++) L.push(row.block(i)); await a.tween(1.9, (_, t) => L.forEach((b, j) => { const q = Math.sin(Math.PI * clamp(t * 1.55 - j * 0.13)) * k; b.position.y = 0.17 * q * b.size; b.rotation.z = 0.05 * q * (j % 2 ? 1 : -1); b.tint('bad', 0.62 * q); b.fade(0.62 * q); }), 'lin'); L.forEach(b => { b.position.y = b.rotation.z = 0; b.tint('bad', 0); b.fade(0); });
 }
 /** a lantern of the stand answers: it swells, and its light opens */
-function swell(a, W, i, n) { const o = W.spots[i], s = o.scale.x, h = W.halos[i].material; a.sfx('lamp', { pitch: n }); return a.tween(0.95, (_, t) => { const q = Math.sin(Math.PI * t); o.scale.setScalar(s * (1 + 0.42 * q)); W.place(); h.opacity = 0.34 + 0.66 * q; }, 'lin'); }
+function swell(a, W, i, n, much = 0.42) { const o = W.spots[i], s = o.scale.x, h = W.halos[i].material; if (much > 0.3) a.sfx('lamp', { pitch: n }); return a.tween(0.95, (_, t) => { const q = Math.sin(Math.PI * t); o.scale.setScalar(s * (1 + much * q)); W.place(); h.opacity = 0.34 + 0.66 * q; }, 'lin'); }
+/** the way of a lantern of the stand from its hook to the place where it stands on guard: beside the stand, then in front of the chain of Core, on the left of block j (-1 = at the right end) */
+function round(M, hook, j) {
+  const { core } = M.rows, s = Math.sign(hook.x), z = core.F.z + core.size / 2, x = j < 0 ? core.place(0).x + core.size / 2 + 0.2 : core.place(j).x - core.step / 2, y = core.F.y - core.size / 2 + 0.01; return new THREE.CatmullRomCurve3([hook, V(s * (M.R + 1.2), y + 0.10, z - 0.2), V(x + s * 0.28, y + 0.08, z + 0.42), V(x, y, z - 0.06)]);
+}
+/** lantern i walks along its way, k0 -> k1 */
+const walk = (a, W, i, way, k0, k1, dur) => a.tween(dur, k => { way.getPoint(k0 + (k1 - k0) * k, W.spots[i].position); W.place(); }, 'io');
 /** the reserve: white pearls are poured into the chest, the lid falls, the lantern stands on it and turns mint. Around it, those that put nothing aside flicker, go out and fall */
 async function save(a, ctx, S, { one, box, fake, foot, lidY, from, k0 }) {
   const up = foot.clone().setY(lidY + 1.05), big = 1.55, c = V(from.x * 0.6, 3.4, 2.6), way = new THREE.QuadraticBezierCurve3(from, c, up); quiet(a.tween(1.25, k => { way.getPoint(k, one.position); one.scale.setScalar(k0 + (big - k0) * k); }, 'io'));
@@ -108,19 +116,19 @@ function limber(c, A) { const g = { f: () => 0 }, was = A.place; A.place = (i, o
 /** three heavy red blocks, their chain, and an open hook at its end: the hook is the origin. k(0..1): how much of it is there */
 function branch(c, S) {
   const R = S.chain({ kind: 'bad', axis: 'y', size: 0.70, gap: 0.42, first: 0, count: 3, max: 4, numbers: false, at: [1.22, 0.60, 0] }), lead = new Lead([[0, 0, 0], [0.45, -0.02, 0], [1.04, 0.05, 0], [1.22, 0.60, 0]], 0.12, { size: R.size, cut: () => [R.blocks[0]] }); R.add(lead); c.offs.push(() => lead.dispose()); R.blocks.forEach(b => b.heavy(1)); R.r = 0.2;
-  const [tail, , head] = R.blocks; c.on(() => { if (R.parent) { R.line.set([tail.position, head.position]); R.line.u.uTail.value = 0; } }); const k = v => { R.blocks.forEach(b => { b.gone = 1 - v; }); R.line.k(v); lead.k(v); }; k(0); R.settle(); return { R, lead, k };
+  const [tail, , head] = R.blocks, sway = limber(c, R); let lean = 0, v = 0, x = null; c.on(dt => { if (!R.parent) return; R.line.set([tail.position, head.position]); R.line.u.uTail.value = 0; if (dt > 0) { const go = x === null ? 0 : (R.position.x - x) / dt, q = Math.min(dt, 1 / 30); x = R.visible ? R.position.x : null; v += ((clamp(-0.12 * go, -0.30, 0.30) - lean) * 95 - v * 8.5) * q; lean += v * q; } }); sway.f = i => lean * clamp(i / 2, 0, 2) ** 1.3; /* it is heavy: what is pulled by the foot stays behind, then swings */ const k = v => { R.blocks.forEach(b => { b.gone = 1 - v; }); R.line.k(v); lead.k(v); }; k(0); R.settle(); return { R, lead, k };
 }
 /** the hook bites and pulls: the foot of the chain leans, the lock holds. Then the light comes down from the lock, and the branch is thrown out, goes grey and falls */
 async function refuse(ctx, S, { A, K, R, bad, eye, bend, off }) {
-  const p0 = R.position.clone(); let q = 0, on = true; bend.f = i => 0.20 * q * clamp((3005 - i) / 4) ** 1.4; await ctx.tween(0.12, k => R.position.lerpVectors(p0, eye.position, k), 'in'); ctx.sfx('drop'); ctx.cam.shake(0.10); const stuck = ctx.on(() => { if (on) R.position.copy(eye.position); });
+  const p0 = R.position.clone(), bite = V(0.17, 0, 0.02), held = V(0, 0, 0), { arc } = bad.lead; let q = 0, on = true; bend.f = i => 0.20 * q * clamp((3005 - i) / 4) ** 1.4; await ctx.tween(0.16, k => { R.position.lerpVectors(p0, held.copy(eye.position).add(bite), k); arc.rotation.x = 1.15 * k; }, 'in'); /* it turns, goes through the ring and holds it */ ctx.sfx('drop'); ctx.cam.shake(0.10); const stuck = ctx.on(() => { if (on) R.position.copy(eye.position).add(bite); });
   ctx.sfx('charge', { d: 0.6 }); await ctx.tween(0.62, (k, t) => { q = k; R.lane.x = 0.02 * Math.sin(t * 60) * k; R.rotation.z = -0.05 * k; K.m.emissiveIntensity = 0.42 + 2.2 * k; K.ring.scale.setScalar(K.R * (1 + 0.012 * Math.sin(t * 70) * k)); }, 'out');
   for (const [j, b] of [...A.blocks].reverse().entries()) quiet(ctx.wait(j * 0.035).then(() => ctx.tween(0.75, k => b.lit(0.9 * (1 - k)), 'out'))); quiet(ctx.tween(0.7, k => { K.m.emissiveIntensity = 0.42 + 2.2 * (1 - k); }, 'out')); wave(ctx, S.g, K.getWorldPosition(V(0, 0, 0)).sub(S.g.getWorldPosition(V(0, 0, 0))), 0.5, 1.2); await ctx.wait(0.15);
   on = false; stuck(); off(); K.ring.scale.setScalar(K.R); ctx.sfx('lock'); ctx.sfx('burst'); ctx.cam.shake(0.32); if (!ctx.app.reduced) try { navigator.vibrate?.(45); } catch { /* not allowed */ } wave(ctx, S.g, eye.position, 0.25, 1.9); quiet(ctx.tween(1.3, (_, t) => { q = Math.exp(-3.6 * t) * Math.cos(t * 13) * (1 - t); }, 'lin'));
-  const p1 = R.position.clone(); await ctx.tween(0.42, k => { R.position.copy(p1).add(V(0.72 * k, 0.55 * k, 0)); R.rotation.z = -0.05 - 0.16 * k; }, 'out'); const p2 = R.position.clone(); quiet(ctx.tween(0.95, (k, t) => { R.position.copy(p2).add(V(0.30 * t, -2.0 * t * t, 0)); R.rotation.z = -0.21 - 0.32 * t; bad.lead.k(1 - k); }, 'lin')); await R.abandon({ dur: 0.95 }); R.visible = false;
+  const p1 = R.position.clone(); await ctx.tween(0.42, k => { R.position.copy(p1).add(V(0.72 * k, 0.55 * k, 0)); R.rotation.z = -0.05 - 0.16 * k; arc.rotation.x = 1.15 * (1 - k); }, 'out'); const p2 = R.position.clone(); quiet(ctx.tween(0.95, (k, t) => { R.position.copy(p2).add(V(0.30 * t, -2.0 * t * t, 0)); R.rotation.z = -0.21 - 0.32 * t; bad.lead.k(1 - k); }, 'lin')); await R.abandon({ dur: 0.95 }); R.visible = false;
 }
 /** each node looks at the lock before anything else: a thin blue light goes from its lantern to the lock */
 async function consult(a, S, { N, see, K, b }) {
-  const s = N.size; N.visible = true; await a.tween(0.5, (_, t) => { N.spots.forEach((o, i) => { const u = clamp(t * 1.5 - i * 0.22) - 1; o.scale.setScalar(s * Math.max(1e-3, 1 + 2.4 * u * u * u + 1.4 * u * u)); }); N.place(); }, 'lin'); await a.wait(0.25);
+  const s = N.size; await a.wait(0.4); N.visible = true; await a.tween(0.5, (_, t) => { N.spots.forEach((o, i) => { const u = clamp(t * 1.5 - i * 0.22) - 1; o.scale.setScalar(s * Math.max(1e-3, 1 + 2.4 * u * u * u + 1.4 * u * u)); }); N.place(); }, 'lin'); await a.wait(0.25);
   await Promise.all(see.map(async (l, i) => { const p = N.at(i), q = b.position.clone().add(V(b.size * 0.80, 0.02 - 0.05 * i, 0.12)), m = p.clone().lerp(q, 0.5).add(V(0.10, 0.22, 0.2)); l.set([p, m, q]); await a.wait(i * 0.34); a.sfx('tick', { pitch: 3 + i * 2 }); await a.tween(0.55, k => l.go(k), 'io'); a.sfx('ring', { pitch: i }); await a.tween(0.5, k => { K.m.emissiveIntensity = 0.42 + 1.2 * Math.sin(Math.PI * k); b.lit(0.35 * Math.sin(Math.PI * k)); }, 'lin'); }));
 }
 /** blocks without a lock: one after the other they turn pale and red, then come back. Nothing holds them but work */

@@ -18,6 +18,7 @@ import { Trace } from './express/cut.js';
 import { warm as glass } from './express/shatter.js';
 import { Balance, Bowl, Shell } from './levels/fourches_parts.js';
 import { Crowd, Ray, Eyelet, Lead, Rain, Seal, wave } from './levels/phares_parts.js';
+import { Chest, Machine, Copy, carving } from './levels/phares_props.js';
 import { Coin, Account, Contract, Scope, Place, bolt } from './levels/jumeaux_parts.js';
 import { Batch, Sheet as Account2, Curtain, Lily } from './levels/genesis_parts.js';
 import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
@@ -49,7 +50,7 @@ const PARTS = {
   lanterns: [() => new Lanterns([[0, 0, 0]], { light: 'mint' })], basin: [() => new Basin(), () => new Basin().fade(0.5)],
   ring: [() => by(g => ring(still, g, V(), 0.3, 1))], wave: [() => by(g => wave(still, g, V(), 0.3, 1))],
   shaft: [() => new Shaft(V(), V(1, 0, 0))], broken: [() => by(g => glass(still, g))], trace: [() => new Trace()], rain: [() => new Rain()],
-  hook: [() => new Eyelet(), () => new Lead([[0, 0, 0], [1, 0, 0]])], ray: [() => new Ray(V(), V(1, 0, 0))], crowd: [() => new Crowd([[0, 0, 0, 0, 0]])], seal: [() => new Seal()],
+  hook: [() => new Eyelet(), () => new Lead([[0, 0, 0], [1, 0, 0]])], ray: [() => new Ray(V(), V(1, 0, 0))], crowd: [() => new Crowd([[0, 0, 0, 0, 0]])], seal: [() => new Seal()], chest: [function* () { yield* carving('chest', 'lid', 'heap'); return new Chest(); }], machine: [function* () { yield* carving('machine'); return new Machine(); }, () => new Copy()],
   scales: [() => new Balance(still), () => new Bowl(), () => new Shell(1)],
   account: [() => new Coin('1'), () => new Account(S, 1), () => new Contract(S, 1), () => new Scope().real(0.5), () => new Place(1, 0.3), () => bolt(new Block(), 1)],
   batch: [() => new Batch({ n: '1' }), () => new Account2(S), () => new Curtain(S), () => new Lily(S)],
@@ -62,7 +63,7 @@ const PARTS = {
 const LISTS = {
   sea: 'flash',
   express: 'pearl block chain print hammer dial hand ring', guard: 'vega block pearl chain shaft lock wave broken lanterns rain hook trace hand',
-  forge: 'ferro pearl key block chain hammer dial hand print', fourches: 'orso pearl block chain scales lanterns hand', phares: 'vega pearl block chain hammer lanterns crowd ray hook lock seal wave rain hand', jumeaux: 'ida noe pearl basin account block chain print hand',
+  forge: 'ferro pearl key block chain hammer dial hand print', fourches: 'orso pearl block chain scales lanterns hand', phares: 'vega pearl block chain hammer lanterns crowd chest ray hook lock seal machine wave rain hand', jumeaux: 'ida noe pearl basin account block chain print hand',
   genesis: 'zelie pearl basin block chain batch hand', ancre: 'maren block chain hammer lanterns anchor hand', pali: 'hana pearl key door print hand', observatoire: 'astra block pearl chain hammer key hook lock ray wave lanterns sky hand',
 };
 /** the lesson of the Forks: a node with its copy, the payment of a cheater, and two hammers that fall together */
