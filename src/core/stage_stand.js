@@ -44,28 +44,28 @@ export function stand(W, port, { TOP, BACK, SIDE, lamps, arm, floors }) {
 }
 
 // ---------- the plates ----------
-const CELL = [768, 198], FRAME = 0.0165; // pixels of one plate in the picture of the letters ; width of the brass around the enamel, in metres
+const FRAME = 0.0165, cell = ([w, h]) => [Math.round(198 * w / h / 16) * 16, 198]; // width of the brass around the enamel, in metres ; pixels of one plate in the picture of the letters
 /** the letters of all plates, one under the other: white where the white enamel is. The colour of a plate comes with its form */
-const letters = names => once('md-ink', () => {
-  const c = document.createElement('canvas'), [W, H] = CELL, x = c.getContext('2d'), f = (w, p) => `${w} ${p}px "Google Sans Flex Rounded", sans-serif`; c.width = W; c.height = H * names.length; x.fillRect(0, 0, W, c.height); x.textBaseline = 'middle';
+const letters = (names, size, key) => once('md-ink' + key, () => {
+  const c = document.createElement('canvas'), [W, H] = cell(size), x = c.getContext('2d'), f = (w, p) => `${w} ${p}px "Google Sans Flex Rounded", sans-serif`; c.width = W; c.height = H * names.length; x.fillRect(0, 0, W, c.height); x.textBaseline = 'middle';
   names.forEach(([s, l], i) => { const y = i * H + H / 2; x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = f(680, 122); const w = x.measureText(s).width; if (!l) return x.fillText(s, W / 2, y + 7); x.font = f(700, 74); const lw = x.measureText(l).width + 50, a = (W - w - lw - 34) / 2; x.beginPath(); x.roundRect(a, y - 50, lw, 100, 22); x.fill(); x.fillStyle = '#000'; x.fillText(l, a + lw / 2, y + 4); x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = f(680, 122); x.fillText(s, a + lw + 34, y + 7); });
   const t = new THREE.CanvasTexture(c); t.format = THREE.RedFormat; t.anisotropy = 8; return t;
 });
-const ENAMEL = ([w, h]) => /* glsl */`
-  vec2 p = vOP.xy, h = vec2(${(w / 2).toFixed(4)}, ${(h / 2).toFixed(4)}), Q = abs(p) - h + 0.020, c = p - vec2(sign(p.x)*(h.x - 0.060), 0.0), pw = fwidth(p); float px = max(pw.x, pw.y) + 1e-5, see = min(1.0, 0.016/px), d = length(max(Q, 0.0)) + min(max(Q.x, Q.y), 0.0) - 0.020, r = length(c), side = vON.z < 0.0 ? -1.0 : 1.0, front = smoothstep(0.55, 0.75, abs(vON.z));
+const ENAMEL = /* glsl */`
+  vec2 p = vOP.xy, h = uPlate.xy, Q = abs(p) - h + 0.020, c = p - vec2(sign(p.x)*(h.x - 0.060), 0.0), pw = fwidth(p); float px = max(pw.x, pw.y) + 1e-5, see = min(1.0, 0.016/px), d = length(max(Q, 0.0)) + min(max(Q.x, Q.y), 0.0) - 0.020, r = length(c), side = vON.z < 0.0 ? -1.0 : 1.0, front = smoothstep(0.55, 0.75, abs(vON.z));
   vec2 g = min(Q.x, Q.y) > 0.0 ? normalize(Q)*sign(p) : Q.x > Q.y ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y)); // the way out of the plate
   float fr = mix(1.0, smoothstep(px*-0.5, px*0.5, d + ${FRAME}), front), sc = smoothstep(px*0.5, px*-0.5, r - 0.0165)*front, m = max(fr, sc), cu = smoothstep(-0.055, -${FRAME}, d)*(1.0 - m), a_ = texture2D(tNoise, p*0.8 + vColor.rg).r, b_ = texture2D(tNoise, p*vec2(2.1, 2.7) + vColor.gb*3.0).b;
   // white enamel sharpened at every size, and the shade it throws: it stands a little above the colour
-  vec2 tx = fwidth(vMapUv)*vec2(${CELL[0]}.0, ${CELL[1] * 6}.0); float gain = clamp(2.2/max(max(tx.x, tx.y), 0.25), 1.25, 5.0), k = clamp((texture2D(map, vMapUv, -0.8).r - 0.5)*gain + 0.5, 0.0, 1.0)*(1.0 - m), k2 = texture2D(map, vMapUv + vec2(-0.0042, 0.0026), -0.5).r;
+  vec2 tx = fwidth(vMapUv)*uPlate.zw; float gain = clamp(2.2/max(max(tx.x, tx.y), 0.25), 1.25, 5.0), k = clamp((texture2D(map, vMapUv, -0.8).r - 0.5)*gain + 0.5, 0.0, 1.0)*(1.0 - m), k2 = texture2D(map, vMapUv + vec2(-0.0042, 0.0026), -0.5).r;
   float x = clamp((d + ${FRAME / 2})/${FRAME / 2}, -1.0, 1.0); if (front > 0.5) sysN = normalize(mat3(modelMatrix)*vec3(g*(fr*x*0.95 + cu*0.50)*see + c/0.0165*sc*0.75*see + (a_ - 0.5)*0.05*(1.0 - m), side));
   vec3 en = vColor.rgb*(0.80 + 0.36*a_)*(1.0 - 0.45*cu); en = mix(en, en*en*0.6, 0.55*k2*(1.0 - k)*see); en = mix(en, vec3(0.90, 0.885, 0.845)*(0.95 + 0.08*b_), k);
   float line = d + ${FRAME} + 0.0022, joint = exp(-line*line/max(8e-6, px*px*0.5))*min(1.0, 0.006/px)*front, chip = smoothstep(0.63, 0.69, b_ + 0.16*cu)*see*(1.0 - k); en *= (1.0 - 0.65*joint)*(1.0 - 0.5*exp(-max(r - 0.0165, 0.0)*170.0)*front); en = mix(en, vec3(0.030, 0.024, 0.022), chip*0.8);
   vec3 br = vec3(0.80, 0.555, 0.225)*(0.66 + 0.55*a_)*(1.0 - 0.45*x*x*fr*front); br *= 1.0 - 0.75*sc*smoothstep(0.0022 + px*0.5, 0.0022 - px*0.5, abs(dot(c, vec2(0.80, 0.60*sign(p.x)))))*see;
   diffuseColor.rgb = mix(en, br*roomOf(reflect(sysV, sysN)), m); roughnessFactor = mix(0.16 + 0.10*a_ + 0.4*chip, 0.26 + 0.16*a_, m); metalnessFactor = m;`;
-const enamel = (names, size) => once('md-plate', () => patch(new THREE.MeshStandardMaterial({ map: letters(names), vertexColors: true, roughness: 0.2, metalness: 0 }), { rim: 0.03, key: 'plate', pars: `uniform mat4 modelMatrix;\n${ROOM_GLSL}`, surf: ENAMEL(size) }));
-/** a plate of enamel. names = [word, badge, colour] of every plate ; front = the name of this row, back = the question mark (row 0) */
-export function plate(row, names, size) {
+const enamel = (names, size, key, pale) => { const [W, H] = cell(size), make = () => patch(new THREE.MeshStandardMaterial({ map: letters(names, size, key), vertexColors: true, roughness: 0.2, metalness: 0, transparent: pale }), { rim: 0.03, key: 'plate', uni: { uPlate: { value: new THREE.Vector4(size[0] / 2, size[1] / 2, W, H * names.length) } }, pars: `uniform mat4 modelMatrix; uniform vec4 uPlate;\n${ROOM_GLSL}`, surf: ENAMEL }); return pale ? make() : once('md-plate' + key, make); };
+/** a plate of enamel. names = [word, badge, colour] of every plate ; front = the name of this row, back = the question mark (row 0) ; key = which family of names. m.pale() gives it a matter of its own, that can fade */
+export function plate(row, names, size, key = '') {
   const [w, h] = size, n = names.length, g = G.rbox(w, h, 0.045, 0.02, 2), p = g.attributes.position, q = g.attributes.normal, uv = new Float32Array(p.count * 2), col = new Float32Array(p.count * 3), hue = [0, row].map(r => C(names[r][2]));
   for (let i = 0; i < p.count; i++) { const back = q.getZ(i) < 0, u = clamp(p.getX(i) / w + 0.5, 0.004, 0.996), v = clamp(p.getY(i) / h + 0.5, 0.01, 0.99), r = back ? 0 : row; uv[i * 2] = u; uv[i * 2 + 1] = 1 - (r + (back ? v : 1 - v)) / n; hue[back ? 0 : 1].toArray(col, i * 3); }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const m = new THREE.Mesh(g, enamel(names, size)); m.castShadow = true; m.raycast = () => {}; m.rotation.x = Math.PI; return m;
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); const m = new THREE.Mesh(g, enamel(names, size, key, false)); m.pale = () => { m.material = enamel(names, size, key, true); return m; }; m.castShadow = true; m.raycast = () => {}; m.rotation.x = Math.PI; return m;
 }

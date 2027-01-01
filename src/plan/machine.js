@@ -12,6 +12,7 @@ import { THREE, Builder, G, PAL, xf, pure } from '../core/kit.js';
 import { patch } from '../core/env.js';
 import { clamp, damp } from '../core/noise.js';
 import { once, V } from '../core/stage_base.js';
+import { plate } from '../core/stage_stand.js';
 import { Trade } from './trade.js';
 
 /** the parts in the order of the visit: from the player down to layer 1, those who look after it, then the neighbor */
@@ -43,12 +44,9 @@ export function computer(side, arm) {
 }
 
 // ---------- the names beside the rows, in the enamel of the other plates ----------
-/** enamel that can grow pale: a name steps back with its part */
-const enamel = map => patch(new THREE.MeshStandardMaterial({ map, roughness: 0.24, metalness: 0, transparent: true }), { rim: 0.05 });
-const signs = lang => once('pl-signs' + lang, () => { const W = 420, H = 124, L = [['Sentries', '#0a7d60'], [lang === 'fr' ? 'Nœuds' : 'Nodes', '#33507d']], c = document.createElement('canvas'); c.width = W; c.height = H * 2; const x = c.getContext('2d'); x.textBaseline = 'middle'; x.textAlign = 'center';
-  L.forEach(([s, col], i) => { x.fillStyle = col; x.fillRect(0, i * H, W, H); x.strokeStyle = '#ffffff66'; x.lineWidth = 3; x.beginPath(); x.roundRect(10, i * H + 10, W - 20, H - 20, 13); x.stroke(); x.fillStyle = '#fff'; x.font = '660 74px "Google Sans Flex Rounded", sans-serif'; x.fillText(s, W / 2, i * H + H / 2 + 5); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
-export function sign(lang, row, w = 0.94, h = 0.277) { const g = G.rbox(w, h, 0.045, 0.02, 2), p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = clamp(p.getX(i) / w + 0.5, 0.004, 0.996); uv[i * 2 + 1] = 1 - (row + 1 - clamp(p.getY(i) / h + 0.5, 0.01, 0.99)) / 2; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.deleteAttribute('color'); const m = new THREE.Mesh(g, enamel(signs(lang))); m.castShadow = true; m.raycast = () => {}; return m; }
+/** they can grow pale: a name steps back with its part */
+const SIGNS = lang => [['', '', '#33507d'], ['Sentries', '', '#0a7d60'], [lang === 'fr' ? 'Nœuds' : 'Nodes', '', '#33507d']];
+export const sign = (lang, row) => { const m = plate(row + 1, SIGNS(lang), [0.94, 0.277], 'pl' + lang).pale(); m.rotation.x = 0; return m; };
 
 /** whoever opens the plan without touching anything: the light climbs, part after part, seconds after it has begun */
 const CLIMB = [['btc', 0], ['core', 0.34], ['node', 0.5], ['nevm', 0.68], ['sentry', 0.84], ['zk', 1.02], ['you', 1.36]], _o = new THREE.Vector3(), _p = new THREE.Vector3();
@@ -61,7 +59,7 @@ export class Machine {
     // what is still being prepared is dotted: everything between zkSYS and layer 1, and the landmark
     for (const l of M.ties) { if (l.part === 'zk') l.real = 0; l.way = [l.a, l.b, l.real]; if (!l.real) { l.dots.u.uNight = { value: 0 }; l.dots.u.uW.value = port ? 0.088 : 0.078; } } /* real dots of blue, even at the end of the day */
     for (const b of M.rows.core.list) b.u.uCard.value.set(0.09, -0.02, -0.16, 0); // a print stands beside the number of the block, not on it
-    this.names = {}; for (const p in M.plates) { const q = M.plates[p]; q.material = enamel(q.material.map); this.names[p] = q; } M.pearl.halo.material.opacity = 0.44;
+    this.names = {}; for (const p in M.plates) { this.names[p] = M.plates[p].pale(); } M.pearl.halo.material.opacity = 0.44;
     // the lock: one block out of `every`, the newest whose turn has come. hold = it stays where it is
     this.every = port ? 3 : 5; this.last = this.prev = this.no(1); this.hold = false; this.shut = 1; M._ring = () => this.ring(); this.ring();
     // rows that can grow pale

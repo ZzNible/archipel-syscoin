@@ -127,6 +127,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;margin:0 2
 @media(max-width:720px){
 /* on a phone it folds to its ring once it has been read, and the gauges leave it room */
 #stat:not(.fresh,.st-mainnet,.st-timeless){padding:0;width:28px;height:28px;margin-left:9px;justify-content:center;animation:in var(--glide)}#stat:not(.fresh,.st-mainnet,.st-timeless):before{width:9px;height:9px}#stat:not(.fresh,.st-mainnet,.st-timeless) span{display:none}#stat.fresh~#goal:not(.low) .pips.many{opacity:0}#stat.fresh:not([hidden])~#goal:not(.low) #meters,#stat:not([hidden])~#goal:not(.low):has(.meter~.meter) #meters{margin-top:20px}
+#goal.snug{left:calc(63px + var(--sl));right:calc(63px + var(--sr))}.snug .pill{gap:7px;padding:6px 13px 6px 6px}.snug .gi{width:27px;height:27px}.snug .gi .i{width:18px;height:18px}.snug .ot{font-size:calc(14px*var(--ts));letter-spacing:-.012em}
 #goal.low{top:calc(68px + var(--st));left:12px;right:12px}#stat:has(~#goal.low){left:calc(68px + var(--sl));top:calc(23px + var(--st))}#goal.low .pill{max-width:100%}
 #goal:not(.low)~#side [data-side=hint] span{top:calc(100% + 8px);right:0;transform:translateY(-6px)}#goal:not(.low)~#side [data-side=hint]:is(.ask,.nudge,:focus-visible) span{transform:none}
 .fg{width:46px;padding:0}.fg span{display:none}#toast[data-at=side]{left:12px;right:12px;top:auto;bottom:calc(18px + var(--ah,0px) + var(--sb));width:auto;justify-items:center}.meter{min-width:0;flex:1 1 150px;padding:8px 13px 10px}.meter.nobar{flex:0 1 auto}#meters{width:calc(100vw - 24px)}

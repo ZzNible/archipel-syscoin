@@ -87,7 +87,7 @@ export const text = {
     l6: 'Checked: BTCC',
 
     a7: 'Uh-oh, Bitcoin splits in two, just like at the Forks. Will the new block last?',
-    o3: 'Vote: advance the landmark, or keep the old one?',
+    o3: 'Vote: advance, or keep the old landmark?',
     l3: 'Advance',
     l4: 'Keep',
     e3: 'Too soon: that block could still be abandoned. Better keep the old landmark.',
