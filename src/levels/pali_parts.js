@@ -212,12 +212,14 @@ export class Sheet extends THREE.Group {
 }
 
 // ---------- a label, as on a parcel: thick paper, two corners cut, an eyelet and its twine. It is tied to a payment, and says what this payment is for ----------
-/** words on two, three or four lines, as narrow as possible */
-const narrow = s => { const W = s.split(' '), n = W.length; let best = [s], low = 1e9; const go = (i, L) => { if (i === n) { const c = Math.max(...L.map(l => l.length)) + L.length * 1.2; if (c < low) { low = c; best = L; } return; } if (L.length < 4) for (let j = i + 1; j <= n; j++) go(j, [...L, W.slice(i, j).join(' ')]); }; go(0, []); return best; };
+/** width of some words, for letters of 1 */
+let pen = null; const wide = s => { pen ||= document.createElement('canvas').getContext('2d'); pen.font = `640 100px ${FONT}`; return pen.measureText(s).width / 100; };
+/** words on three lines at most, all in the same size: the largest letters first, then lines of about the same length, and no short word alone on its line */
+const layout = (s, room, type) => { const W = s.split(' '), n = W.length; let best = null, low = Infinity; const go = (i, L) => { if (i === n) { const w = L.map(wide), m = Math.max(...w), z = Math.min(type, room / m), c = 200 * (1 - z / type) + 0.5 * w.reduce((a, v) => a + (m - v) ** 2, 0) + 8 * L.filter(l => l.length < 6 && !l.includes(' ')).length; if (c < low) { low = c; best = { lines: L, type: z }; } return; } if (L.length < 3) for (let j = i + 1; j <= n; j++) go(j, [...L, W.slice(i, j).join(' ')]); }; go(0, []); return best; };
 const LBW = 1.44, LBH = 1.06, HOLE = LBH / 2 - 0.135, KNOT = LBH / 2 + 0.36;
 export class Label extends Sheet {
   constructor(text) {
-    super(narrow(text), { w: LBW, h: LBH, type: 0.198, lead: 0.240, left: 0.07, spot: 0, rule: false, cut: 0.25, mid: 0.625, tint: '#e6c896' });
+    const q = layout(text, LBW - 0.14, 0.198); super(q.lines, { w: LBW, h: LBH, type: q.type, lead: 0.240, left: 0.07, spot: 0, rule: false, cut: 0.25, mid: 0.625, tint: '#e6c896' });
     /** the place of the payment, right above the paper, and the height of the line above the middle of the label */
     this.drop = V3(0, LBH / 2 + 0.150, 0.075); this.hang = KNOT + 0.05;
     this.add(mesh(once('pl-eyelet', () => at(new THREE.TorusGeometry(0.052, 0.0135, 10, 32), 0, HOLE, 0.006)), brass()), mesh(once('pl-cap', () => join([at(soft([[0, 0], [0.050, 0], [0.056, 0.030], [0.030, 0.042], [0, 0.042]], 0.006, 24), 0, KNOT - 0.075, 0.075), at(new THREE.TorusGeometry(0.020, 0.0055, 8, 20), 0, KNOT - 0.018, 0.075)])), brass()),
