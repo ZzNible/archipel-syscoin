@@ -16,8 +16,8 @@ export const text = {
 
     f1: 'Suivons un paiement : cette perle dorée, 80 SYS. Le SYS, c’est la monnaie de Syscoin.',
     f1b: 'Voici ta **clé** : personne d’autre ne l’a, et c’est elle qui signe.',
-    o1: 'Glisse ta clé sur la perle',
-    e1: 'Encore un peu : la clé doit toucher la perle.',
+    o1: 'Passe ta clé sur la perle pour signer',
+    e1: 'Suis les points jusqu’à l’autre bord de la perle.',
     f2: 'Signé. Tout le monde peut vérifier que ce paiement vient de toi.',
     f2x: 'Une signature à la main se recopie. Celle-ci est un calcul, fait avec ta clé et ce paiement précis. Collée sur un autre paiement, elle ne vaut rien. Et elle ne montre jamais ta clé.',
     f3: 'Les paiements s’écrivent par paquets : le tien, avec ceux des autres. Un paquet, c’est un **bloc**.',
@@ -47,7 +47,7 @@ export const text = {
     e5: 'Les mineurs de Bitcoin vont faire le calcul. Glisse l’empreinte dans leur bloc orange, tout en bas.',
     m7: 'Le calcul des mineurs couvre tout le bloc orange, donc notre empreinte aussi. C’est le **minage fusionné**, ou [[auxpow|AuxPoW]].',
     m7x: 'Le mineur ne fait pas un calcul de plus. Il écrit l’empreinte de Syscoin dans son bloc, puis il cherche son nombre. Ensuite, chaque réseau vérifie ce nombre de son côté, avec sa propre règle. Bitcoin ne surveille pas Syscoin et ne valide pas ses blocs.',
-    m8: 'Core a sa couleur, et la base tourne. Chaque île ajoutera un morceau, jusqu’à la machine entière.',
+    m8: 'Core a sa couleur. Tout ce qui est au-dessus s’appuie sur lui. Chaque île ajoutera un morceau.',
 
     q: 'Notre paiement est miné. Que faudrait-il faire pour l’effacer ?',
     q1: 'Le demander gentiment à Syscoin',
@@ -71,8 +71,8 @@ export const text = {
 
     f1: 'Let’s follow one payment: this golden pearl, 80 SYS. SYS is Syscoin’s own currency.',
     f1b: 'Here’s your **key**: only you have it, and it does the signing.',
-    o1: 'Slide your key onto the pearl',
-    e1: 'Bring the key all the way to the pearl. It will do the rest.',
+    o1: 'Sweep your key across the pearl to sign',
+    e1: 'Follow the dots all the way to the other side of the pearl.',
     f2: 'Signed. Anyone can check that this payment comes from you.',
     f2x: 'A handwritten signature can be copied. This one is a calculation made with your key and this exact payment. Pasted onto another payment, it’s worthless. And it never shows your key.',
     f3: 'Payments are written in bundles: yours, along with other people’s. A bundle is called a **block**.',
@@ -102,7 +102,7 @@ export const text = {
     e5: 'Bitcoin’s miners are about to do the computing. Slide the fingerprint into their orange block, at the bottom.',
     m7: 'Their computation covers the whole orange block, so our fingerprint too. That’s **merged mining**, or [[auxpow|AuxPoW]].',
     m7x: 'The miner does no extra computing. The Syscoin fingerprint goes into the block first, then the search for a number begins. After that, each network checks the number on its own, with its own rule. Bitcoin doesn’t watch over Syscoin or validate its blocks.',
-    m8: 'Core has its color, and the base is running. Each island will add a part, until the machine is whole.',
+    m8: 'Core has its color. Everything above rests on it. Each island will add a part.',
 
     q: 'Our payment has been mined. What would it take to erase it?',
     q1: 'Asking Syscoin nicely',
