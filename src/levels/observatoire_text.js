@@ -41,7 +41,7 @@ export const text = {
     e8: 'La branche plus lourde est passée quand même. Revenons juste avant.',
     v8: 'Cher ne veut pas dire impossible. On attend le verrou.',
 
-    o6: 'Garde le doigt appuyé jusqu’au troisième phare',
+    o6: 'Appuie longtemps, jusqu’au troisième phare',
     e9: 'Pas encore. Il faut trois phares sur quatre.',
     v9: 'Verrouillé : notre paiement, et tous les blocs d’avant.',
     v10: 'La branche plus lourde arrive… Refusée. Un verrou passe avant le travail.',

@@ -17,7 +17,7 @@ export const text = {
     m2x: 'Couche 1 et couche 2, ou L1 et L2 : ces mots reviennent partout. La couche 1 est la base, qui garde le livre. Une couche 2 se pose dessus. Elle fait le gros des calculs, puis demande à la base de vérifier et de garder la trace.',
     m3: 'Sur la couche 1, chaque nœud refait chaque calcul. C’est très sûr, mais la place est comptée.',
     m3x: 'Imagine mille personnes qui recomptent chacune la caisse d’un magasin. Impossible de tricher. Mais ça ne va pas plus vite que si une seule personne comptait.',
-    o1: 'Garde le doigt appuyé pour remplir le bloc',
+    o1: 'Appuie longtemps pour remplir le bloc',
     l1: 'En attente : {n}',
     m4: 'Plein ! Le prochain bloc met deux minutes et demie à arriver, en moyenne. Et la file s’allonge.',
     m5: 'Des blocs géants ? Presque plus personne ne pourrait tout vérifier. Il y a mieux : ajouter un étage.',
