@@ -6,16 +6,16 @@ import { Yard, Pour, FLOOR as H } from './jumeaux_yard.js';
 
 const text = {
   fr: {
-    _title: 'Deux tours, un geste', _rule: 'Empile les blocs [[syscoin|Core]] et [[nevm|NEVM]], deux par deux.', _how: 'Clique ou appuie sur Espace quand la paire est **au-dessus des tours**. Une paire devient transparente ? **Flèche bas** pour la retirer.', _how_touch: 'Touche l’écran quand la paire est **au-dessus des tours**. Une paire devient transparente ? **Glisse vers le bas** pour la retirer.',
+    _title: 'Deux tours, un geste', _rule: 'Empile les blocs [[core|Core]] et [[nevm|NEVM]], deux par deux.', _how: 'Clique ou appuie sur Espace quand la paire est **au-dessus des tours**. Une paire devient transparente ? **Flèche bas** pour la retirer.', _how_touch: 'Touche l’écran quand la paire est **au-dessus des tours**. Une paire devient transparente ? **Glisse vers le bas** pour la retirer.',
     _learn: 'Chaque bloc Core va avec un seul bloc NEVM : les deux tours montent et reculent ensemble, même pendant une [[reorg|réorganisation]].',
     slip: 'Trop décalés : un bloc Core ne va jamais sans son jumeau.', stale: 'Retire d’abord les paires transparentes : une autre branche les remplace.', keep: 'Cette paire est sur la bonne branche : on la garde.', dark: 'NEVM n’a pas encore répondu « connected » : Core attend.',
     less: 'Pas assez versé : le paiement n’est pas complet.', more: 'Trop versé : le reste devait te revenir.', pay: 'Payer {n}', cue: 'Payer {n} : touche au repère', last: 'Parfait : points ×2', reo: 'Réorganisation', branch: 'Nouvelle branche', lock: 'Verrou', conn: '« connected »',
   },
   en: {
-    _title: 'Two towers, one tap', _rule: 'Stack [[syscoin|Core]] and [[nevm|NEVM]] blocks, two by two.', _how: 'Click or press Space when the pair is **above the towers**. A pair turns see-through? **Down arrow** takes it off.', _how_touch: 'Tap when the pair is **above the towers**. A pair turns see-through? **Swipe down** to take it off.',
+    _title: 'Two towers, one tap', _rule: 'Stack [[core|Core]] and [[nevm|NEVM]] blocks, two by two.', _how: 'Click or press Space when the pair is **above the towers**. A pair turns see-through? **Down arrow** takes it off.', _how_touch: 'Tap when the pair is **above the towers**. A pair turns see-through? **Swipe down** to take it off.',
     _learn: 'Each Core block goes with exactly one NEVM block: both towers rise and step back together, even in a [[reorg|reorganization]].',
-    slip: 'Too far off: a Core block never goes without its twin.', stale: 'Take off the see-through pairs first: another branch replaces them.', keep: 'This pair is on the right branch: keep it.', dark: 'NEVM has not answered “connected” yet: Core waits.',
-    less: 'Not enough poured: the payment is not complete.', more: 'Too much poured: the rest was your change.', pay: 'Pay {n}', cue: 'Pay {n}: tap at the mark', last: 'Perfect: points ×2', reo: 'Reorganization', branch: 'New branch', lock: 'Lock', conn: '“connected”',
+    slip: 'Too far off: a Core block never goes without its twin.', stale: 'Take off the see-through pairs first: another branch replaces them.', keep: 'This pair is on the right branch: keep it.', dark: 'NEVM hasn’t answered “connected” yet: Core waits.',
+    less: 'Not enough poured: the payment isn’t complete.', more: 'Too much poured: the rest was your change.', pay: 'Pay {n}', cue: 'Pay {n}: tap at the mark', last: 'Perfect: points ×2', reo: 'Reorganization', branch: 'New branch', lock: 'Lock', conn: '“connected”',
   },
 };
 
