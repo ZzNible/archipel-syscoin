@@ -21,6 +21,7 @@ import { Batch, Sheet as Account2, Curtain, Lily } from './levels/genesis_parts.
 import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
 import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet } from './levels/pali_parts.js';
 import { Slot, Knot, Halo } from './levels/observatoire_parts.js';
+import { anvil, Counter, dye, Miner, Prize } from './levels/forge_parts.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), never = () => new Promise(() => {});
 /** a lesson where nothing ever happens, for the things that live with the time of a lesson */
@@ -62,6 +63,8 @@ const LISTS = {
   forge: 'ferro pearl key block chain hammer dial hand print', fourches: 'orso pearl block chain scales lanterns hand', phares: 'vega pearl block chain hammer lanterns crowd ray hook lock seal wave rain hand', jumeaux: 'ida noe pearl basin account block chain print hand',
   genesis: 'zelie pearl basin block chain batch hand', ancre: 'maren block chain hammer lanterns anchor hand', pali: 'hana pearl key door print hand', observatoire: 'astra block pearl chain hammer key hook lock ray wave lanterns sky hand',
 };
+/** the lesson of the Forge: blocks where one payment can turn red, the machines of the miners and their numbers, a coin of SYS, what stands at the edge of the plaza */
+PARTS.miners = [() => dye(new Block({ kind: 'clear' }).thread('x')), () => dye(new Block()).fade(0.5), () => new Miner(), () => new Counter('0000'), () => new Prize(), () => anvil(innerWidth < innerHeight)]; LISTS.forge += ' lanterns miners';
 const kept = new THREE.Group(), done = new Map();
 export function* needs(app, id) {
   app.spares = kept; // whoever changes the quality looks after them too
