@@ -83,7 +83,7 @@ export class Model extends THREE.Group {
     const { btc, core, nevm, zk } = this.rows, num = this.num = first + core.n, L = -this.R + PLATE[0] / 2 + (port ? 0.02 : 0.1); core.list.forEach(b => b.number(S.num(num - b.at))); core.onShift = b => { b.number(S.num(num + core.made)); this._ring(); };
     for (const p in ROW) { const q = this.plates[p] = plate(ROW[p], NAMES, PLATE), F = FLOORS[p]; if (F && p !== 'btc') q.position.set(L, F.y - F.size / 2 - 0.05 - PLATE[1] / 2, F.z + F.size * 0.30 + 0.03); else q.position.set(L, p === 'btc' ? 0.125 : TOP - 0.06 - PLATE[1] / 2, p === 'btc' ? 1.17 : BACK + 1.01); this.add(q); }
     // the chains between the floors. Each one follows its blocks
-    for (let i = 0; i <= core.n; i++) this.tie('nevm', () => this.edge(core, i, 1), () => this.edge(nevm, i, -1), { size: 0.5, gone: () => Math.max(clamp(i + core.slide - core.n + 1.2), clamp(-(i + core.slide) * 1.4)) });
+    for (let i = 0; i <= core.n; i++) this.tie('nevm', () => this.edge(core, i, 1, 0, -0.30), () => this.edge(nevm, i, -1, 0, -0.16) /* behind the plate of the row, never across its name */, { size: 0.5, gone: () => Math.max(clamp(i + core.slide - core.n + 1.2), clamp(-(i + core.slide) * 1.4)) });
     this.tie('btc', () => this.edge(btc, 1, 1, -0.10), () => this.edge(core, 1, -1, 0.16), { size: 0.62 });
     this.tie('zk', () => this.edge(zk, port ? 2 : 4, -1), () => this.edge(core, port ? 1 : 2, 1, port ? 0.24 : 0.2), { size: 0.5 });
     this.tie('zk', () => this.edge(zk, port ? 4 : 7, -1), () => this.edge(nevm, port ? 2 : 4, 1, 0), { size: 0.5 });
@@ -98,7 +98,7 @@ export class Model extends THREE.Group {
     for (const p of know) this.know(p, 1); if (know.includes('zk')) for (const l of this.ties) if (l.part === 'zk') l.real = 0; /* whoever knows zkSYS already knows that its links are still being prepared on the real network */ this._ring(); this.lay(); this.add(this.steel = new Steel(this)); S.ctx.on(dt => this.update(dt));
   }
   /** a point on the top (s = 1) or under (s = -1) the block at place i of a floor */
-  edge(r, i, s, dx = 0) { return r.place(i).add(V(dx, s * r.F.size * 0.5, 0)); }
+  edge(r, i, s, dx = 0, dz = 0) { return r.place(i).add(V(dx, s * r.F.size * 0.5, dz)); }
   /** a chain between two floors. a, b = its two ends (functions). on 0..1: is it hooked on ? real 0..1: steel, or dots for what is still being prepared */
   tie(part, a, b, { size = 0.5, gone = () => 0, real = 1 } = {}) { const l = new Links({ size, cut: () => [], far: true }), d = l.dots = new Thread([a(), b()], { color: '#1f5fe6', width: 0.062, dots: 0.20 }); l.a = a; l.b = b; l.part = part; l.gone = gone; l.on = 1; l.real = real; this.add(l, d); this.ties.push(l); return l; }
   known(p) { return this.rows[p] ? this.rows[p].known : this.has[p] || 0; }
