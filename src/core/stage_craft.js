@@ -10,7 +10,7 @@ import { noise3 } from './noise.js';
 import { current } from './quality.js';
 import { once } from './stage_base.js';
 
-export const MADE = { silver: 0, steel: 1, brass: 2, wood: 3, dark: 4, china: 5 };
+export const MADE = { silver: 0, steel: 1, brass: 2, bronze: 2.3, /* brass with more copper: for what mirrors nothing but the sky, and would look green */ wood: 3, dark: 4, china: 5 };
 /** a weak device takes the coarse copies */
 export const plainly = () => current().veg < 0.5;
 
@@ -43,22 +43,23 @@ export function forged(rows, { axis = 'y', n = 40, steps = 3, dent = 0.004, seed
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
+/** GLSL: what a polished metal shows of the world around: the sky, a dark band of land at the horizon, brighter on the side of the sun */
+export const ROOM_GLSL = `float roomOf(vec3 r){ float hz = exp(-pow(abs(r.y + 0.05)*4.2, 2.0)), side = dot(normalize(r.xz + 1e-4), normalize(uKeyDir.xz + 1e-4))*0.5 + 0.5; return mix(1.18, 0.20, hz*(1.0 - 0.55*side))*mix(0.62, 1.22, side)*mix(1.0, 0.72, smoothstep(-0.2, -0.9, r.y)); }`;
 /** GLSL: the matters above, seen from very near. made(): colour, roughness, metal and normal of the point in hand */
 export const MADE_GLSL = /* glsl */`
 varying vec3 vRaw;
 ${MATTER_GLSL}
 /** a normal pushed by a slope told along two axes that lie on the surface ; dx, dy = how these axes move from one pixel to the next */
 vec3 bend(vec3 N, vec2 dx, vec2 dy, vec2 s){ vec3 q0 = dFdx(vWP), q1 = dFdy(vWP), a1 = cross(q1, N), a0 = cross(N, q0), T = a1*dx.x + a0*dy.x, B = a1*dx.y + a0*dy.y; float d = max(dot(T, T), dot(B, B)); return d > 1e-20 ? normalize(N + (T*s.x + B*s.y)*inversesqrt(d)) : N; }
-/** what a polished metal shows of the world around: the sky, a dark band of land at the horizon, brighter on the side of the sun */
-float roomOf(vec3 r){ float hz = exp(-pow(abs(r.y + 0.05)*4.2, 2.0)), side = dot(normalize(r.xz + 1e-4), normalize(uKeyDir.xz + 1e-4))*0.5 + 0.5; return mix(1.18, 0.20, hz*(1.0 - 0.55*side))*mix(0.62, 1.22, side)*mix(1.0, 0.72, smoothstep(-0.2, -0.9, r.y)); }
+${ROOM_GLSL}
 void made(vec3 what, vec3 on, vec3 v, inout vec3 c, inout float ro, inout float me, inout vec3 N){
   float id = floor(what.r*8.0 + 0.5), cv = (what.g - 0.5)*2.0, rub = what.b, low = smoothstep(0.06, 0.50, cv), edge = smoothstep(0.05, 0.42, -cv); vec3 a = abs(on), X = dFdx(vRaw), Y = dFdy(vRaw); bool wood = id > 2.5 && id < 3.5; vec2 u, dx, dy;
   if (wood) { bool z = a.y > a.z; u = z ? vRaw.xz : vRaw.xy; dx = z ? X.xz : X.xy; dy = z ? Y.xz : Y.xy; } else if (a.y > a.x && a.y > a.z) { u = vRaw.xz; dx = X.xz; dy = Y.xz; } else if (a.x*1.08 > a.z) { u = vRaw.zy; dx = X.zy; dy = Y.zy; } else { u = vRaw.xy; dx = X.xy; dy = Y.xy; }
   low *= mix(1.0, 0.42, smoothstep(0.004, 0.012, length(dx) + length(dy))); /* seen small, a thing keeps its own colour */ vec2 k = wood ? vec2(0.40, 1.5) : vec2(0.85); Mat m = matG(wood ? M_oak : M_metal, u*k + 0.37, dx*k, dy*k); float h = m.h - 0.5, wide = texture2D(tNoise, vRaw.xy*0.23 + vRaw.z*0.31 + 0.2).r - 0.5; me = 1.0;
   if (id < 0.5) { c = vec3(0.90, 0.83, 0.735)*(0.86 + 0.5*h); float t = clamp(low*0.95 + smoothstep(0.10, -0.30, h + wide*0.8)*0.35*(1.0 - edge), 0.0, 1.0); c = mix(c, mix(vec3(0.20, 0.165, 0.13), vec3(0.030, 0.030, 0.036), low), t); ro = mix(0.23, 0.62, t) + 0.10*m.r - 0.08*edge; N = bend(N, dx, dy, m.n*0.30); }
   else if (id < 1.5) { float w = clamp(max(edge*0.95, rub) + (h + wide*0.5)*0.5*step(0.02, max(edge, rub)), 0.0, 1.0); c = mix(mix(vec3(0.215, 0.187, 0.162), vec3(0.37, 0.33, 0.285), smoothstep(-0.2, 0.35, h + wide)), vec3(0.68, 0.605, 0.515)*(0.86 + 0.5*h), w); c = mix(c, vec3(0.150, 0.075, 0.040), clamp(low*0.7 + smoothstep(-0.12, -0.34, h)*0.5, 0.0, 1.0)*(1.0 - w)); ro = mix(0.52, 0.24, w) + 0.12*(m.r - 0.5) + low*0.2; N = bend(N, dx, dy, m.n*mix(0.75, 0.35, w)); }
-  else if (id < 2.5) { c = mix(vec3(0.62, 0.40, 0.135), vec3(0.82, 0.59, 0.255), clamp(edge*0.9 + rub + h*0.6, 0.0, 1.0)); float t = clamp(low*0.92 + smoothstep(0.06, -0.34, h + wide*0.9)*0.55*(1.0 - edge), 0.0, 1.0); c = mix(c, mix(vec3(0.17, 0.088, 0.030), vec3(0.060, 0.072, 0.045), low*0.6), t); ro = mix(0.26, 0.60, t) + 0.10*(m.r - 0.5); me = 1.0 - 0.3*t; N = bend(N, dx, dy, m.n*0.40); }
-  else if (wood) { c = m.c/matFar(M_oak)*mix(vec3(0.46, 0.285, 0.135), vec3(0.30, 0.150, 0.060), clamp(rub*0.75 + low*0.6, 0.0, 1.0)); c *= 0.90 + 0.35*wide; ro = mix(0.62, 0.36, rub); me = 0.0; N = bend(N, dx, dy, m.n*mix(0.55, 0.25, rub)); c *= mix(1.0, m.o, 0.7); }
+  else if (id < 2.5) { c = mix(vec3(0.62, 0.40, 0.135), vec3(0.82, 0.59, 0.255), clamp(edge*0.9 + rub + h*0.6, 0.0, 1.0)); float t = clamp(low*0.92 + smoothstep(0.06, -0.34, h + wide*0.9)*0.55*(1.0 - edge), 0.0, 1.0); c = mix(c, mix(vec3(0.17, 0.088, 0.030), vec3(0.060, 0.072, 0.045), low*0.6), t); ro = mix(0.26, 0.60, t) + 0.10*(m.r - 0.5); me = 1.0 - 0.3*t; N = bend(N, dx, dy, m.n*0.40); c *= mix(vec3(1.12, 0.90, 0.74), vec3(1.0), smoothstep(-0.25, 0.55, dot(N, uKeyDir))); if (what.r*8.0 > 2.2) c *= vec3(1.10, 0.83, 0.68); }
+  else if (wood) { c = m.c/matFar(M_oak)*mix(vec3(0.46, 0.285, 0.135), vec3(0.30, 0.150, 0.060), clamp(rub*0.75 + low*0.6, 0.0, 1.0)); c *= (0.90 + 0.35*wide)*(1.0 + 0.55*(texture2D(tNoise, vec2(u.x*0.6, u.y*17.0) + 0.5).g - 0.5))*(1.0 + 0.30*edge); /* fine fibres along the board, edges that wear has made pale */ ro = mix(0.62, 0.36, rub); me = 0.0; N = bend(N, dx, dy, m.n*mix(0.55, 0.25, rub)); c *= mix(1.0, m.o, 0.7); }
   else if (id < 4.5) { c = vec3(0.012); ro = 0.85; me = 0.0; }
   else { c = vec3(0.86, 0.85, 0.82)*(0.97 + 0.10*wide); c = mix(c, vec3(0.42, 0.37, 0.30), low*0.7); ro = 0.16 + 0.10*h; me = 0.0; }
   if (me > 0.5) { float w = roomOf(reflect(v, N)); c *= id < 0.5 ? mix(1.22, w*1.12, 0.62) : mix(1.0, w, 0.86) + 0.06; }
