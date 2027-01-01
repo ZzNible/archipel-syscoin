@@ -21,7 +21,7 @@ const text = {
 function round(g, S, n) {
   const names = Object.keys(FORM); S.n = n; S.at = -9; S.multi = 0; S.goal = null;
   S.round({
-    height: 3006 + n * 5, T: [17, 15, 14, 13, 12, 11.5][n] ?? Math.max(9.5, 11.5 - (n - 5) * 0.5), still: !n && !g.live,
+    height: 3015 + n * 5, /* only one block in five gets a lock, the multiples of five; the lesson ends on 3010 */ T: [17, 15, 14, 13, 12, 11.5][n] ?? Math.max(9.5, 11.5 - (n - 5) * 0.5), still: !n && !g.live,
     groups: [0, 1, 2, 3].map(() => ({ form: n ? g.any(names) : 'ring', a: g.range(0, 6.28), w: (n ? g.range(0.12, 0.30) + Math.min(n, 9) * 0.02 : 0.08) * (g.chance(0.5) ? 1 : -1), amp: Math.min(0.9, n * 0.2), ph: g.range(0, 6), k: g.range(0.9, 1.02) })),
     twin: n >= 2 ? { t: -g.range(0.6, 1.8), dir: g.chance(0.5) ? 1 : -1, guard: n >= 5 && g.chance(0.6), dur: g.range(9.5, 11) - Math.min(3, n * 0.3), v: Math.max(g.range(0.2, 0.8), n > 2 ? 0 : 0.74), hot: 0, cool: 0, sx: -999 } : null,
     wind: n >= 3 && (n % 2 || g.chance(0.4)) ? { t: -g.range(2.6, 4), dir: g.chance(0.5) ? 1 : -1, dur: 4.6 } : null,
