@@ -2,6 +2,7 @@
 //   needs(app, id)     a work (works.js): what the lesson of this island asks of the graphics card. 'express' = the first move of the short version, at the forge ; 'guard' = the two others, at the lighthouses ; 'plan' = the whole network, on its stand
 // This is not the lesson: it makes its own things when it begins, out of the same moulds.
 import { THREE, glow } from './core/kit.js';
+import { patch } from './core/env.js';
 import { Block, Pearl, Links, Thread, Print, Lanterns, Key, Hammer, Lock, Basin } from './core/stage.js';
 import { Shade } from './core/stage_glass.js';
 import { Aim, Dial, Finger } from './core/stage_pieces.js';
@@ -40,7 +41,7 @@ const by = f => { const g = new THREE.Group(); Promise.resolve(f(g)).catch(() =>
 const { person, sewn } = people, who = role => function* () { if (sewn) yield* sewn(role, { lantern: true }); return person(CAST[role].cloak, { role }); };
 
 /** the signs over the places that can receive what is dragged, and its ghost */
-const marks = () => by(g => { const o = new THREE.Mesh(new THREE.BoxGeometry()); Ctx.prototype._marks.call({ ...still, offs: [], app: { scene: { add: q => g.add(q), remove() {} } } }, new THREE.Group().add(o), [{ obj: o }]); });
+const marks = () => by(g => { const o = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); /* a thing that has no light of its own has no ghost */ Ctx.prototype._marks.call({ ...still, offs: [], app: { scene: { add: q => g.add(q), remove() {} } } }, new THREE.Group().add(o), [{ obj: o }]); });
 /** a wave and a beam of light that open and fade: the boat touches the water, something is won */
 const flash = () => by(g => { const f = Object.assign(Object.create(FX.prototype), { scene: g, items: [] }); f.ring(V()); f.beam(V(), V(1, 0, 0)); });
 
@@ -62,7 +63,7 @@ const PARTS = {
   anchor: [() => new Anchor(), () => new Line(V(), V(1, 0, 0)), () => water(1), () => new Clip(), () => new Gleam()],
   door: [() => new Case(), stand, () => new Padlock(), () => new Crystal(), () => new Beam(1, 1), () => new Door(), () => new Address('1'), () => new Gate(S), () => new Stack(20), () => new Sheet(['1', '2']), () => new Label('1'), () => strung(1, 1), () => new Missing(new Key(), new Pearl(S)), () => new Cryostat(), () => new Page(), () => new Porter(), brush, inkstone, () => petals(1, 1, 3)],
   sky: [() => new Slot(1), () => new Knot(), () => new Halo()],
-  tour: [() => computer(1, 1), () => sign('en', 0), () => plaque(contract(), 1, 1)],
+  tour: [() => computer(1, 1), () => sign('en', 0), () => plaque(contract(), 1, 1), () => new THREE.Mesh(new THREE.OctahedronGeometry(0.1), patch(new THREE.MeshStandardMaterial({ emissive: '#ffd3ee' }), { rim: 0.3 })) /* the proof */],
   ferro: [who('ferro')], vega: [who('vega')], orso: [who('orso')], noe: [who('noe')], ida: [who('ida')], zelie: [who('zelie')], maren: [who('maren')], hana: [who('hana')], astra: [who('astra')],
 };
 /** first what comes first. sea: the first flight */
