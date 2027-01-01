@@ -10,6 +10,7 @@ import { FX } from './core/fx.js';
 import * as people from './core/people.js';
 import { CAST } from './core/people_cast.js';
 import { settling } from './core/ahead.js';
+import { Node, foul } from './levels/fourches_parts.js';
 import { ring } from './express/mine.js';
 import { Shaft } from './express/props.js';
 import { Trace } from './express/cut.js';
@@ -62,6 +63,8 @@ const LISTS = {
   forge: 'ferro pearl key block chain hammer dial hand print', fourches: 'orso pearl block chain scales lanterns hand', phares: 'vega pearl block chain hammer lanterns crowd ray hook lock seal wave rain hand', jumeaux: 'ida noe pearl basin account block chain print hand',
   genesis: 'zelie pearl basin block chain batch hand', ancre: 'maren block chain hammer lanterns anchor hand', pali: 'hana pearl key door print hand', observatoire: 'astra block pearl chain hammer key hook lock ray wave lanterns sky hand',
 };
+/** the lesson of the Forks: a node with its copy, the payment of a cheater, and two hammers that fall together */
+PARTS.scales.push(() => new Node(still), () => foul(S)); LISTS.fourches += ' hammer lock';
 const kept = new THREE.Group(), done = new Map();
 export function* needs(app, id) {
   app.spares = kept; // whoever changes the quality looks after them too

@@ -33,7 +33,7 @@ function engrave(s) { const c = document.createElement('canvas'); c.width = 480;
 export class Block extends THREE.Group {
   constructor({ kind = 'sys', n = '', pays = 5, ours = false, size = 1.5, clear = kind === 'clear', heavy = 0, seed = Math.random() * 99 } = {}) {
     super(); this.size = size; this.seed = seed; this.kind = kind; this.pays = pays; this.isBlock = true; const T = GLASS[kind].map(C), P = this.P = Array.from({ length: N }, (_, i) => new THREE.Vector4(TIERS[i][0] + (rnd(seed + i) - 0.5) * 0.05, -0.25, TIERS[i][1] + (rnd(seed + i + 40) - 0.5) * 0.05, 0)); P[1].z = Math.min(P[1].z, 0.243); /* the place of our payment, larger than the others: never through the front wall */ this.R = P.map((p, i) => 0.094 + rnd(seed + i + 70) * 0.022);
-    const u = this.u = { uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uP: { value: P }, uGold: { value: 0 }, uMint: { value: 0 }, uClear: { value: 0 }, uFade: { value: 0 }, uLit: { value: 0 }, uDense: { value: 1 }, uNum: { value: noNum() }, uNumK: { value: 0 }, uNumS: { value: 1 }, uDust: { value: kind === 'old' ? 1 : 0 }, uBub: { value: [0, 1, 2].map(i => new THREE.Vector4((rnd(seed + i + 9) - 0.5) * 0.8, i < 2 ? -0.40 - rnd(seed + i) * 0.05 : 0.42, 0.18 + rnd(seed + i + 3) * 0.2, 0.0075 + rnd(seed + i + 6) * 0.009)) }, uAxis: { value: new THREE.Vector3() }, uCard: { value: new THREE.Vector4(0, 0.06, -0.16, 0) }, uCardS: { value: 1 }, uCardC: { value: new THREE.Color() } };
+    const u = this.u = { uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uP: { value: P }, uGold: { value: 0 }, uFoul: { value: 0 }, uMint: { value: 0 }, uClear: { value: 0 }, uFade: { value: 0 }, uLit: { value: 0 }, uDense: { value: 1 }, uNum: { value: noNum() }, uNumK: { value: 0 }, uNumS: { value: 1 }, uDust: { value: kind === 'old' ? 1 : 0 }, uBub: { value: [0, 1, 2].map(i => new THREE.Vector4((rnd(seed + i + 9) - 0.5) * 0.8, i < 2 ? -0.40 - rnd(seed + i) * 0.05 : 0.42, 0.18 + rnd(seed + i + 3) * 0.2, 0.0075 + rnd(seed + i + 6) * 0.009)) }, uAxis: { value: new THREE.Vector3() }, uCard: { value: new THREE.Vector4(0, 0.06, -0.16, 0) }, uCardS: { value: 1 }, uCardC: { value: new THREE.Color() } };
     this.m = glassMat(u); this.body = new THREE.Mesh(boxGeo(), this.m);  this.body.scale.setScalar(size); this.add(this.body); this.glass = kind;
     this.heavy(heavy); this.clear(clear ? 1 : 0); this.number(n); this.show(pays, ours);
   }
@@ -43,6 +43,8 @@ export class Block extends THREE.Group {
   show(pays = this.pays, ours = this.ours) { this.pays = pays; this.ours = !!ours; this.u.uGold.value = ours ? 1 : 0; for (let i = 0; i < N; i++) this.put(i, i === 1 ? (ours ? 1 : pays > 1 ? 1 : 0) : i < pays ? 1 : 0); return this; }
   /** place i, 0 = not there, 1 = resting on the floor; in between it falls */
   put(i, k) { const p = this.P[i], r = i === 1 && this.ours ? 0.150 : this.R[i], y0 = +FLOOR + r; p.w = k <= 0 ? 0 : r * Math.min(1, k * 5); p.y = y0 + (k >= 1 || k <= 0 ? 0 : Math.abs(Math.cos(k * Math.PI * 1.5)) * (1 - k) * 0.66); }
+  /** the third payment inside turns red: it belongs to somebody who cheats */
+  foul(k = 1) { this.u.uFoul.value = k; return this; }
   /** a fingerprint stands inside: kind = whose block it is, seed = its drawing, k 0..1 = how much of it is there */
   card(kind, seed, k = 1) { const u = this.u; if (kind) { u.uCardC.value.set(GLASS[kind][0]); u.uCardS.value = seed; } u.uCard.value.w = 0.215 * k; return this; }
   /** where the tile stands, in the space of the parent of this block */
