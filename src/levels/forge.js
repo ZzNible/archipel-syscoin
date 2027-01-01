@@ -4,7 +4,7 @@ import { THREE } from '../core/kit.js';
 import { drawing, rnd } from '../core/stage_base.js';
 import { landmark, crew } from './set_forge.js';
 import { text, where } from './forge_text.js';
-import { again, anvil, Book, bump, Copies, Counter, drawer, dye, io, learnt, Miner, music, out, Prize, seg, tale, Tie } from './forge_parts.js';
+import { again, anvil, Book, bump, Copies, Counter, drawer, io, learnt, Miner, music, out, Prize, seg, tale, Tie } from './forge_parts.js';
 import { welcome } from './staging.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Z = V(0, 0, 1), ID = new THREE.Quaternion(), quiet = p => p.catch(() => {}), BLUE = new THREE.Color('#1c82fa'), RED = new THREE.Color('#ff2f45');
@@ -13,7 +13,7 @@ async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, /* a phone held sideways */ front = P => { P.box.h += 0.95; P.box.at[1] -= 0.42; return P; }, /* the picture of the whole stand, with room for what stands in front of it */ kiln = ctx.isle.landmark, say = k => ctx.say(k, { who: 'ferro' }); S.steps = 5; S.calm(); ctx.turn(0.6); const { ferro } = crew(ctx, { ferro: port ? [-6.4, 0, -1.6, 0.75] : [-5.95, 0, -1.7, 0.7] }), corner = S.add(anvil(port)); corner.position.set(port ? 2.08 : -7.9, 0.02, port ? 3.35 : 0.2); corner.rotation.y = port ? -0.5 : 0.5;
 
   // 1. the whole machine, still in clear glass. One row slides forward: a book that computers all over the world copy
-  const M = S.model({ know: [] }), { core, btc } = M.rows; for (const r of Object.values(M.rows)) r.list.forEach(dye); const down = M.ties.find(l => l.part === 'btc'); down.on = 0; M.run(0.6); let P = M.frame(); welcome(ctx, S, ferro, P, P.shot); let stop = climb(ctx, M); await say('m1'); stop();
+  const M = S.model({ know: [] }), { core, btc } = M.rows; const down = M.ties.find(l => l.part === 'btc'); down.on = 0; M.run(0.6); let P = M.frame(); welcome(ctx, S, ferro, P, P.shot); let stop = climb(ctx, M); await say('m1'); stop();
   ctx.floor('core'); quiet(M.rest()); quiet(M.pull('core')); quiet(M.glint('core', 1.3)); if (!port) front(P); P.look({ dur: 1.4 }); const far = S.add(new Copies([0, 1, 2, 3].map(j => port ? [-1.05 + 0.88 * j, 0.02, 2.85] : [(j - 1.5) * 1.5, 0.02, 2.35]), { clear: 0.3 })) /* beside the plate of the base, never in front of it */, from = () => V(core.place(2).x, core.F.y, core.F.z + core.out), glow = k => core.list.forEach(b => { if (b.at) b.clear(1 - 0.5 * k).lit(0.25 * k); }); /* this row: it keeps a little of its blue while one reads */
   let T = tale(ctx, 3.0, t => { far.stand(seg(t, 0.2, 1.0)); for (let j = 0; j < 4; j++) { const k = seg(t, 0.95 + j * 0.24, 1.95 + j * 0.24); far.copy(j, k, from(), core.F.size); far.lamps.set(j, 'blue', seg(t, 1.88 + j * 0.24, 2.10 + j * 0.24)); } if (t > 1.3) glow(io(seg(t, 1.3, 2.1))); }, [0, 1, 2, 3].flatMap(j => [[0.95 + j * 0.24, () => ctx.sfx('whoosh', { d: 0.25 })], [1.9 + j * 0.24, () => ctx.sfx('ring', { pitch: j * 2 })]])); await say('m3'); await T.hurry();
 
@@ -52,7 +52,7 @@ async function play(ctx) {
   T = tale(ctx, 4.0, t => {
     all.stand(seg(t, 0, 0.75)); for (let j = 0; j < 4; j++) { all.lamps.set(j, 'blue', seg(t, 0.45 + j * 0.08, 0.8 + j * 0.08)); all.rise(j, seg(t, 0.4 + j * 0.09, 1.05 + j * 0.09)); }
     for (const p of right) { const a = spot(p.j), k = seg(t, 1.0 + p.j * 0.10, 1.35 + p.j * 0.10), g = p.goes ? io(seg(t, 1.75 + p.j * 0.12, 2.55 + p.j * 0.12)) : 0; p.visible = k > 0.01 && (!p.goes || g > 0.001 && g < 0.999); p.position.lerpVectors(a, V(goal.x, goal.y, goal.z + 0.1), g); p.position.z += 0.5 * bump(g); p.scale.setScalar(Math.max(0.01, out(k) * (1 + 0.64 * g))); p.glow(p.goes ? 0.6 : 0.5 * bump(seg(t, 1.1, 1.8)) + 0.3 * bump(seg(t, 3.2, 4.0))); }
-    const b = seg(t, 2.45, 2.8); tile.u.uInk.value.copy(RED).lerp(BLUE, b); if (t > 2.6) tile.u.uSeed.value = R.seed[bad]; tile.glow(0.9 * bump(seg(t, 2.4, 3.1))); tile.scale.setScalar(1 + 0.14 * bump(seg(t, 2.45, 2.95))); B[bad].fake(pay, 1 - seg(t, 2.6, 3.0)); const m = io(seg(t, 2.75, 3.2)); if (m > 0) R.mend(bad, m); if (t > 2.7) R.join(bad, bump(seg(t, 2.75, 3.6)));
+    const b = seg(t, 2.45, 2.8); tile.u.uInk.value.copy(RED).lerp(BLUE, b); if (t > 2.6) tile.u.uSeed.value = R.seed[bad]; tile.glow(0.9 * bump(seg(t, 2.4, 3.1))); tile.scale.setScalar(1 + 0.14 * bump(seg(t, 2.45, 2.95))); B[bad].foul(1 - seg(t, 2.6, 3.0), pay); const m = io(seg(t, 2.75, 3.2)); if (m > 0) R.mend(bad, m); if (t > 2.7) R.join(bad, bump(seg(t, 2.75, 3.6)));
     const l = seg(t, 3.2, 3.95); [3, 2, 1].forEach((i, n) => { B[i].lit(0.5 * bump(seg(l, n * 0.2, n * 0.2 + 0.5))); }); all.rows.forEach(r => r.list.forEach((q, n) => q.lit(0.5 * bump(seg(l, n * 0.2, n * 0.2 + 0.5)))));
   }, [[0.05, () => ctx.sfx('dock')], [1.05, () => ctx.sfx('page')], [1.8, () => ctx.sfx('whoosh', { d: 0.4 })], [2.6, () => ctx.sfx('good')], [3.2, () => { ctx.sfx('lock'); ctx.glee?.(0.4); }]]); await say('c3'); await T.hurry();
 
@@ -73,7 +73,7 @@ async function play(ctx) {
   // the computation holds the chain: to change one block is to lose its number, and all the following ones
   S.board(port ? { at: [-0.31, 2.3, 1.14], tall: 73, beside: true } : { at: [-0.363, 2.0, 1.14], tall: 86, beside: true }).look({ dur: 1.4 }); ctx.sfx('whoosh', { d: 0.5 });
   found[0] = '6270'; let was = {}; stop = again(ctx, 5.0, 4.3, (t, n) => {
-    const i0 = [3, 2, 3, 1][n % 4]; B[i0].fake(0, seg(t, 0, 0.2) * (1 - seg(t, 3.0, 3.3))); if (n !== was.n) { was = { n }; ctx.sfx('burst'); }
+    const i0 = [3, 2, 3, 1][n % 4]; B[i0].foul(seg(t, 0, 0.2) * (1 - seg(t, 3.0, 3.3)), 0); if (n !== was.n) { was = { n }; ctx.sfx('burst'); }
     for (let i = i0; i >= 0; i--) { const d = i0 - i, a = 0.35 + d * 0.36, z = 3.0 + d * 0.16, st = t > z ? 2 : t > a ? 1 : 0; B[i].clear(0.92 * io(seg(t, a, a + 0.3)) * (1 - io(seg(t, z + 0.6, z + 0.95)))); B[i].lit((i === i0 ? 0.5 * bump(seg(t, 0, 0.4)) : 0) + 0.5 * bump(seg(t, z + 0.6, z + 1.1))); if (was[i] === st) continue; was[i] = st; const c = C[i].drums; if (st === 1) { c.light(0); c.spin(1); ctx.sfx('drop'); if (d < 3) rigs[Math.min(2, d)].run(1); } if (st === 2) { c.stop(found[i]); ctx.wait(0.7).then(() => { c.light(1); }, () => {}); if (d === i0) rigs.forEach(m => m.stop(found[0])); } }
   }, { delay: 1.4 }); await say('f8'); stop();
 
@@ -106,7 +106,7 @@ async function play(ctx) {
 /** One payment of block i is changed: its print becomes another one, the copy that the next block carries does not match any more, and the link lets go */
 function cheat(ctx, R, i, j) {
   const b = R.B[i], p = R.tiles[i], n = R.B[i - 1]; let last = -1; return tale(ctx, 2.0, t => {
-    b.fake(j, out(seg(t, 0, 0.22))); b.lit(0.6 * bump(seg(t, 0, 0.45))); const s = seg(t, 0.14, 0.78), q = Math.floor(s * 7); if (s > 0 && q !== last) { last = q; p.u.uSeed.value = q < 7 ? drawing(...[1, 2, 3].map(k => Math.floor(rnd(q * 3.7 + k + i) * 8))) : R.false[i]; if (q < 7) ctx.sfx('tick', { pitch: q }); }
+    b.foul(out(seg(t, 0, 0.22)), j); b.lit(0.6 * bump(seg(t, 0, 0.45))); const s = seg(t, 0.14, 0.78), q = Math.floor(s * 7); if (s > 0 && q !== last) { last = q; p.u.uSeed.value = q < 7 ? drawing(...[1, 2, 3].map(k => Math.floor(rnd(q * 3.7 + k + i) * 8))) : R.false[i]; if (q < 7) ctx.sfx('tick', { pitch: q }); }
     p.u.uInk.value.copy(BLUE).lerp(RED, seg(t, 0.14, 0.5)); p.glow(0.9 * bump(s) + 0.35 * seg(t, 0.8, 1.0)); p.scale.setScalar(1 + 0.14 * bump(s)); const m = bump(seg(t, 0.80, 1.35)); R.join(i, m, true); n.u.uCard.value.w = 0.27 * (1 + 0.22 * m); n.lit(0.3 * m); { const z = seg(t, 0.90, 1.32); n.position.x = R.x(i - 1) + 0.075 * Math.sin(z * Math.PI * 5) * (1 - z); } R.hurt(i, seg(t, 0.95, 1.2)); R.part(i, t < 1.2 ? 0 : out(seg(t, 1.2, 1.7)) * (1 + 0.35 * bump(seg(t, 1.3, 1.75))));
   }, [[0, () => ctx.sfx('burst')], [1.2, () => { ctx.sfx('bad'); ctx.cam.shake(0.2); }]]);
 }
