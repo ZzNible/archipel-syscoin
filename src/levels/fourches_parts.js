@@ -85,7 +85,9 @@ export class Shell extends THREE.Group {
 
 // ---------- a node ----------
 /** a small cube of the same glass, for the copy that a node keeps: too small on the screen for the real thing */
-const chip = () => once('fk-chip', () => patch(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.10, metalness: 0 }), { rim: 0.30, key: 'chip', extraFrag: `{ float up_ = clamp(vON.y*0.5 + 0.5, 0.0, 1.0), e_ = max(abs(vON.x), max(abs(vON.y), abs(vON.z))); outgoingLight = outgoingLight*0.80 + diffuseColor.rgb*(0.16 + 0.26*up_) + vec3(0.30)*smoothstep(0.93, 0.78, e_); }`, local: true })), ease = k => k * k * (3 - 2 * k), M4 = new THREE.Matrix4(), HUE = new THREE.Color();
+const chip = () => once('fk-chip', () => patch(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.10, metalness: 0 }), { rim: 0.30, key: 'chip', local: true, extraVert: 'vOP = position;', extraFrag: `{ float up_ = clamp(vON.y*0.5 + 0.5, 0.0, 1.0), e_ = max(abs(vON.x), max(abs(vON.y), abs(vON.z))), f_ = smoothstep(0.90, 0.98, vON.z), w_ = fwidth(vOP.x)*0.8 + 1e-4, in_ = f_*smoothstep(0.355 + w_, 0.355 - w_, max(abs(vOP.x), abs(vOP.y)));
+  outgoingLight = outgoingLight*0.80 + diffuseColor.rgb*(0.16 + 0.26*up_) + vec3(0.30)*smoothstep(0.93, 0.78, e_); outgoingLight = mix(outgoingLight, diffuseColor.rgb*diffuseColor.rgb*(0.30 + 0.35*(vOP.y + 0.5)) + diffuseColor.rgb*0.20, in_*0.85); // the same as a large block: a dark heart in a pale frame
+  float d_ = length(vec2(abs(abs(vOP.x) - 0.125) - 0.125, vOP.y + 0.215)); outgoingLight = mix(outgoingLight, vec3(0.84, 0.83, 0.86), f_*smoothstep(0.086 + w_*0.7, 0.086 - w_*0.7, d_)); } // and its payments` })), ease = k => k * k * (3 - 2 * k), M4 = new THREE.Matrix4(), HUE = new THREE.Color();
 /**
  * A node: a blue lantern, and above it its own copy of the chain, a short row of small cubes of glass. Its origin is the middle of its glass; its scale is its height in metres.
  *   n.light(0.6)               its flame
