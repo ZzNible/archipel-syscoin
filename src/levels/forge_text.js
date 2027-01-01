@@ -12,7 +12,7 @@ export const text = {
 
     m1: 'Moi, c’est Ferro. **Syscoin** est un réseau pour payer sans banque. Voici sa **maquette**, de la base jusqu’à toi.',
     l0: 'Toi',
-    m3: 'On commence par cette rangée : un **livre de comptes**, copié sur des ordinateurs du monde entier.',
+    m3: 'On commence par cette rangée. C’est un **livre de comptes**, copié sur des ordinateurs du monde entier.',
     m3x: 'Une banque garde son livre pour elle, et on lui fait confiance. Ici, le livre n’est à personne. Beaucoup d’ordinateurs en ont une copie et vérifient chaque ligne. Une copie truquée ne ressemble plus aux autres.',
 
     f1: 'Suivons un paiement : cette perle dorée, 80 SYS. Le SYS, c’est la monnaie de Syscoin.',
@@ -39,7 +39,7 @@ export const text = {
     o4: 'Touche l’écran quand l’aiguille est dans la cible',
     e4: 'Raté, comme presque tous les essais des machines. Attends que l’aiguille entre dans la cible.',
     f7: 'Miné. Le bloc est accroché : notre paiement est dans la chaîne.',
-    f8: 'Ce calcul protège la chaîne. Pour changer un bloc, il faudrait refaire son calcul, et celui de tous les suivants.',
+    f8: 'Ce calcul protège la chaîne. Pour changer un bloc, il faudrait refaire son calcul, puis celui des suivants.',
 
     m4: 'Cette rangée s’appelle **Core**. Un bloc s’y ajoute toutes les deux minutes et demie, en moyenne.',
     m4x: 'Sur sa plaque, L1 veut dire couche 1 : la base, celle qui garde le livre. Plus haut, une couche 2 s’appuiera dessus. Pourquoi « en moyenne » ? Tomber sur le bon nombre demande de la chance. Le réseau règle donc la difficulté du calcul, pour garder ce rythme.',
@@ -69,7 +69,7 @@ export const text = {
 
     m1: 'I’m Ferro. **Syscoin** is a network for paying without a bank. Here’s its **model**, from the base to you, at the top.',
     l0: 'You',
-    m3: 'We start with this row: an **account book**, copied onto computers all over the world.',
+    m3: 'We start with this row. It’s an **account book**, copied onto computers all over the world.',
     m3x: 'A bank keeps its customers’ book by itself, and people trust it. Here, nobody keeps it alone: many computers each have a copy and check every line. A copy that someone has changed no longer matches the others.',
 
     f1: 'Let’s follow one payment: this golden pearl, 80 SYS. SYS is Syscoin’s own currency.',
