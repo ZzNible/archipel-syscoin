@@ -307,8 +307,8 @@ export const CODEX = {
   },
   agent: {
     cat: 'base', isle: 'pali', status: 'timeless', src: DOC + 'intro/nutshell#follow-the-payment',
-    fr: { t: 'Assistant logiciel (agent)', d: 'Un programme qui agit à ta place, par exemple pour payer. Donne-lui un droit limité, pas tout ton argent.', x: 'Dans le jeu, une page menteuse lui réclame 120 au lieu de 80, et il tombe dans le piège. Le [[contract|contrat]], lui, applique ta limite de 100 : 120 ne passe pas.' },
-    en: { t: 'Assistant app (agent)', d: 'A program that acts on your behalf, for example to pay. Give it a limited right, not all your money.', x: 'In the game, a lying page asks it for 120 instead of 80, and it falls for the trick. The [[contract|contract]] enforces your limit of 100: 120 won’t fit.' },
+    fr: { t: 'Assistant logiciel (agent)', d: 'Un programme qui agit à ta place, par exemple pour payer. Donne-lui un droit limité, pas tout ton argent.', x: 'Dans le jeu, une page web menteuse lui réclame 120 au lieu de 80, et il tombe dans le piège. Le [[contract|contrat]], lui, applique ta limite de 100 : 120 ne passe pas.' },
+    en: { t: 'Assistant app (agent)', d: 'A program that acts on your behalf, for example to pay. Give it a limited right, not all your money.', x: 'In the game, a dishonest web page asks it for 120 instead of 80, and it falls for the trick. The [[contract|contract]] enforces your limit of 100: 120 won’t fit.' },
   },
   mandate: {
     cat: 'base', isle: 'pali', status: 'timeless', src: DOC + 'intro/human-and-ai',

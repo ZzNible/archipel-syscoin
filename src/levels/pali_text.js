@@ -46,7 +46,7 @@ export const text = {
     k7: 'Même adresse, nouveau cadenas à chaque paiement. Fait d’empreintes, il résiste au cristal.',
     k7x: 'Aujourd’hui, changer de clé veut souvent dire changer d’adresse, et prévenir tout le monde. Ici, l’adresse reste, et c’est le cadenas qui change. C’est comme garder le même numéro de rue, avec un cadenas neuf à l’entrée.',
 
-    k8: 'Autre piège : un logiciel paie pour toi. Une page web menteuse lui réclame 120 au lieu de 80.',
+    k8: 'Autre piège : un [[agent|assistant logiciel]] paie pour toi. Une page web menteuse lui réclame 120 au lieu de 80.',
     k9: 'Heureusement, tu as fixé ta limite dans un contrat, sur NEVM. Jamais plus de 100 par paiement.',
     o5: 'Glisse les deux demandes vers l’arche',
     l6: 'Limite : 100',
@@ -113,7 +113,7 @@ export const text = {
     k7: 'Same address, new padlock for every payment. It’s made of fingerprints, so the crystal fails.',
     k7x: 'Today, changing your key usually means changing your address and telling everyone. Here, the address stays and the padlock changes behind it. It’s like keeping the same street address while putting a new lock on the door.',
 
-    k8: 'Another trap: an app pays on your behalf. A dishonest web page asks it for 120 instead of 80.',
+    k8: 'Another trap: an [[agent|assistant app]] pays on your behalf. A dishonest web page asks it for 120 instead of 80.',
     k9: 'Luckily, you set your limit in a contract, on NEVM. Never more than 100 per payment.',
     o5: 'Push both requests toward the gate',
     l6: 'Limit: 100',
