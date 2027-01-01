@@ -18,9 +18,11 @@ export class Tour {
   constructor(app) { this.app = app; this.seen = new Set(); this.mem = null; this.job = null; }
   /** the island, with the words of the plan and nothing of its lesson */
   level(k) { const L = LEVELS[k]; return { ...L, hour: HOUR, steps: 0, hideSkiff: true, text: Object.fromEntries(Object.entries(L.text).map(([l, t]) => [l, { ...PLAN[l], _name: t._name, _title: PLAN[l].plan, _teach: PLAN[l].planD }])) }; }
+  /** whoever comes by a link has not touched anything yet: the sound waits for the first touch, else the browser complains */
+  sound() { if (navigator.userActivation?.hasBeenActive ?? true) this.app.audio.start(); }
   /** from a menu, from an address, or from the last card of the voyage */
   start() {
-    const a = this.app, F = a.flight, P = a.player; a.audio.start(); this.from = a.mode === 'fly' && a.progress.seenIntro ? { p: P.pos.clone(), yaw: P.yaw } : null; a.ui.hideTitle(); a.ui.closeCard(true); a.ui.hush(); a.story.hush(); a.stopMode(true); F.panel.closeYard(); P.autopilot(null); F.cine.end(); if (a.mode === 'level') a.endLevel(false);
+    const a = this.app, F = a.flight, P = a.player; this.sound(); this.from = a.mode === 'fly' && a.progress.seenIntro ? { p: P.pos.clone(), yaw: P.yaw } : null; a.ui.hideTitle(); a.ui.closeCard(true); a.ui.hush(); a.story.hush(); a.stopMode(true); F.panel.closeYard(); P.autopilot(null); F.cine.end(); if (a.mode === 'level') a.endLevel(false);
     this.mem = null; this.enter();
   }
   /** a page that is reloaded comes back here: the address says so for as long as the plan is open */
@@ -46,14 +48,14 @@ export class Tour {
   // ---------- the three ways ----------
   /** mode: 'part' (at = a part, or 'all'), 'pay' or 'if' (the list of the scripts) */
   go(mode, at = null, { dur = 1.4 } = {}) {
-    this.stop(); const { panel: P, m, c } = this; this.mem = { mode, at }; if (mode === 'part') { at = this.mem.at ||= 'all'; P.part(at); m.light(at === 'all' ? [] : at); if (at !== 'all') { this.seen.add(at); m.hail(at); if (dur) c.sfx('ring', { pitch: 2 * (6 - PARTS.indexOf(at)) }); } m.look(at, { dur }); }
+    this.stop(); const { panel: P, m, c } = this; this.mem = { mode, at }; if (mode === 'part') { at = this.mem.at ||= 'all'; P.part(at); m.light(at === 'all' ? [] : at); if (at !== 'all') { this.seen.add(at); m.hail(at); if (dur) c.sfx('ring', { pitch: 2 * (6 - PARTS.indexOf(at)) }); } m.look(at, { dur }); if (at === 'all') m.call(dur ? 6 : 9); else m.tell(at, w => P.lit(w)); }
     else { P.list(mode, this.seen); m.light(); m.look('all', { dur }); }
   }
   /** previous and next part, round the whole machine */
   step(d) { const at = this.mem.at, i = PARTS.indexOf(at); this.go('part', at === 'all' ? PARTS[d > 0 ? 0 : PARTS.length - 1] : PARTS[i + d] || 'all'); }
   /** a button of the panel or of the bar */
   act(w, x) {
-    const a = this.app; if (w === 'quit') this.quit(); else if (w === 'next') this.step(1); else if (w === 'prev') this.step(-1); else if (w === 'about') a.ui.plan(this.mem.at); else if (w === 'share') this.panel.share(); else if (w === 'stop') this.go(this.mem.mode); else if (w === 'go') a.goTo(x);
+    const a = this.app; this.sound(); if (w === 'quit') this.quit(); else if (w === 'next') this.step(1); else if (w === 'prev') this.step(-1); else if (w === 'about') a.ui.plan(this.mem.at); else if (w === 'share') this.panel.share(); else if (w === 'stop') this.go(this.mem.mode); else if (w === 'go') a.goTo(x);
     else if (w === 'run') this.run(x); else if (w === 'part' && !this.job && this.mem.mode === 'part') { if (this.mem.at !== 'all') this.go('part', 'all'); } else this.go(w);
   }
   /** a part of the machine was touched, at a point of its box */
@@ -62,14 +64,14 @@ export class Tour {
     if (this.job) return void this.job.touch?.(p, i); this.go('part', p);
   }
   key(k) {
-    if (this.app.ui.$('#card')) return false; if (/^[123]$/.test(k)) { this.act(['part', 'pay', 'if'][k - 1]); return true; } if (this.job || this.mem.mode !== 'part') return false;
+    if (this.app.ui.$('#card')) return false; this.sound(); if (/^[123]$/.test(k)) { this.act(['part', 'pay', 'if'][k - 1]); return true; } if (this.job || this.mem.mode !== 'part') return false;
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[k]; if (d) this.step(d); return !!d;
   }
 
   // ---------- a payment, an experiment ----------
   async run(id) {
-    this.stop(); const { c, m, panel: P } = this, mode = this.mem.mode, j = this.job = new Job(this, id); P.play(mode); this.named(id, SCRIPTS[id].st);
-    try { await m.rest(); m.hold = true; await SCRIPTS[id](j); this.seen.add(id); } catch (e) { if (e === ABORT) return; console.error(e); window.__lastError = String(e?.stack || e); }
+    this.stop(); const { c, m, panel: P } = this, mode = this.mem.mode; m.light(); const j = this.job = new Job(this, id); P.play(mode); this.named(id, SCRIPTS[id].st);
+    try { await m.rest(); m.hold = true; m.shut = 1; m.ring(); await SCRIPTS[id](j); this.seen.add(id); } catch (e) { if (e === ABORT) return; console.error(e); window.__lastError = String(e?.stack || e); }
     if (this.job === j && this.c === c) { this.go(mode); P.focus(`[data-run=${id}]`); }
   }
   /** the name of what is being played, at the top, and where it stands today */

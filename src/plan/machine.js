@@ -2,7 +2,8 @@
 // a lock that closes when it is told, a light on the part one looks at while the others step back, a place to touch for each part, and a picture for each of them.
 //
 //   const m = new Machine(S);                 on the stage of a lesson. m.M = the model
-//   m.look('zk'); m.open('zk');               the camera goes to a part, which comes out like a drawer and keeps its colours; the others grow pale
+//   m.look('zk'); m.light('zk');              the camera goes to a part, which keeps its colours; the others grow pale
+//   m.tell('zk', way => {});                  and the machine shows, in turn, what this part gets and what it gives (trade.js)
 //   m.light('core', 'node');                  these two keep their colours
 //   await m.mine();                           layer 1 adds a block: the blue one and its violet twin, in one go
 //   await m.lock(b);                          the Sentries light up one after the other, and their lock closes on this block of Core
@@ -11,6 +12,7 @@ import { THREE, Builder, G, PAL, xf, pure } from '../core/kit.js';
 import { patch } from '../core/env.js';
 import { clamp, damp } from '../core/noise.js';
 import { once, V } from '../core/stage_base.js';
+import { Trade } from './trade.js';
 
 /** the parts in the order of the visit: from the player down to layer 1, those who look after it, then the neighbor */
 export const PARTS = ['you', 'zk', 'nevm', 'core', 'sentry', 'node', 'btc'];
@@ -19,8 +21,10 @@ const ROWS = ['btc', 'core', 'nevm', 'zk'], SIDE = ['sentry', 'node'], PALE = 0.
 const BESIDE = { sentry: [0.46, 3.16, -0.10], node: [0.50, 1.90, 0.10] };
 /** height of what can be touched for each part */
 const TOUCH = { you: [5.74, 7.1], zk: [4.32, 5.74], nevm: [3.04, 4.32], core: [1.80, 3.04], btc: [-0.1, 1.80], sentry: [2.84, 4.32], node: [1.56, 2.84] };
-/** the picture of each part: height of its middle, height of what it shows, then the angle, from the side and from above */
-const VIEW = { you: [5.60, 3.0, -0.06, 0.05], zk: [4.80, 3.4, -0.17, 0.09], nevm: [3.35, 3.4, -0.13, 0.11], core: [2.50, 3.3, -0.13, 0.15], btc: [1.30, 3.0, -0.17, 0.22], sentry: [3.10, 3.0, 0.17, 0.09], node: [2.42, 3.0, 0.15, 0.15] };
+/** the picture of each part, with those it is linked to: height of its middle, height of what it shows, then the angle, from the side and from above */
+const VIEW = { you: [4.50, 5.8, -0.06, 0.05], zk: [4.30, 5.45, -0.17, 0.09], nevm: [3.35, 4.1, -0.13, 0.11], core: [2.42, 4.3, -0.13, 0.15], btc: [1.62, 3.5, -0.17, 0.20], sentry: [3.05, 3.1, 0.17, 0.09], node: [2.62, 3.3, 0.15, 0.15] };
+/** the middle and the width of these pictures, on a phone held upright, then on a wide screen: the computers and the lanterns, at the right end, are in them as soon as something goes there */
+const FLAT = { you: [1.1, 6.6], zk: [0.7, 6.6], nevm: [1.1, 6.6], core: [1.1, 6.6], btc: [0.7, 6.6], sentry: [2.1, 5.2], node: [2.1, 5.2] }, TALL = { you: [0.72, 4.3], zk: [0.02, 4.2], nevm: [0.52, 4.6], core: [0.72, 4.3], btc: [0.02, 4.2], sentry: [0.80, 4.1], node: [0.95, 3.8] };
 /** how far the row one looks at comes out, like a drawer */
 const DRAWER = { btc: 0.24, core: 0.5, nevm: 0.62, zk: 0.5 };
 
@@ -46,12 +50,14 @@ const signs = lang => once('pl-signs' + lang, () => { const W = 420, H = 124, L 
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
 export function sign(lang, row, w = 0.94, h = 0.277) { const g = G.rbox(w, h, 0.045, 0.02, 2), p = g.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = clamp(p.getX(i) / w + 0.5, 0.004, 0.996); uv[i * 2 + 1] = 1 - (row + 1 - clamp(p.getY(i) / h + 0.5, 0.01, 0.99)) / 2; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.deleteAttribute('color'); const m = new THREE.Mesh(g, enamel(signs(lang))); m.castShadow = true; m.raycast = () => {}; return m; }
 
+/** whoever opens the plan without touching anything: the light climbs, part after part, seconds after it has begun */
+const CLIMB = [['btc', 0], ['core', 0.34], ['node', 0.5], ['nevm', 0.68], ['sentry', 0.84], ['zk', 1.02], ['you', 1.36]], _o = new THREE.Vector3(), _p = new THREE.Vector3();
 const unseen = () => once('pl-unseen', () => new THREE.MeshBasicMaterial({ visible: false }));
 
 export class Machine {
   /** room: the part of the screen that is free, in fractions (see Stage.free) */
   constructor(S, { room = () => S.free() } = {}) {
-    const c = this.c = this.home = S.ctx, port = this.port = c.portrait, M = this.M = S.model({ know: ['btc', 'core', 'nevm', 'sentry', 'zk', 'you', 'mark'], first: port ? 3002 : 3000 }); this.S = S; this.room = room; this.R = M.R; this.now = {}; this.want = {}; for (const p of PARTS) this.now[p] = this.want[p] = 1; this.glow = {}; this.waves = []; this.awake = 1;
+    const c = this.c = this.home = S.ctx, port = this.port = c.portrait, M = this.M = S.model({ know: ['btc', 'core', 'nevm', 'sentry', 'zk', 'you', 'mark'], first: port ? 3002 : 3000 }); this.S = S; this.room = room; this.R = M.R; this.now = {}; this.want = {}; for (const p of PARTS) this.now[p] = this.want[p] = 1; this.glow = {}; this.veil = {}; this.waves = []; this.awake = 1;
     // what is still being prepared is dotted: everything between zkSYS and layer 1, and the landmark
     for (const l of M.ties) { if (l.part === 'zk') l.real = 0; l.way = [l.a, l.b, l.real]; if (!l.real) { l.dots.u.uNight = { value: 0 }; l.dots.u.uW.value = port ? 0.088 : 0.078; } } /* real dots of blue, even at the end of the day */
     for (const b of M.rows.core.list) b.u.uCard.value.set(0.09, -0.02, -0.16, 0); // a print stands beside the number of the block, not on it
@@ -67,7 +73,7 @@ export class Machine {
     SIDE.forEach((p, i) => { const q = sign(c.lang, i), F = M.rows[i ? 'core' : 'nevm'].F; q.position.set(M.R + 0.31, F.y - F.size / 2 - 0.05 - 0.145, F.z + F.size * 0.30 + 0.03); M.add(q); this.names[p] = q; }); c.offs.push(() => { for (const p in this.names) this.names[p].material.dispose(); });
     // the lamps of the room where it is shown: warm, from above and from the front, while the day ends behind it
     c.light('#ffd6a0', port ? 26 : 44, [-M.R - 1.4, 7.5, 4.7], 20); c.light('#ffe9cf', port ? 12 : 22, [M.R + 1.5, 4.2, 5.3], 18);
-    this.flies = c.app.reduced ? [] : Array.from({ length: port ? 3 : 4 }, () => { const p = S.pearl({ ours: false, r: 0.075 }); p.visible = false; return p; }); this.turn = 0; this.beat = 0.6; c.on((dt, t) => this.update(dt, t)); this.idle();
+    this.flies = c.app.reduced ? [] : Array.from({ length: port ? 3 : 4 }, () => { const p = S.pearl({ ours: false, r: 0.075 }); p.visible = false; return p; }); this.turn = 0; this.beat = 0.6; this.trade = new Trade(this); this.calls = -1; c.on((dt, t) => this.update(dt, t)); this.idle();
   }
 
   // ---------- numbers and places ----------
@@ -84,7 +90,7 @@ export class Machine {
 
   // ---------- the lock ----------
   ring() {
-    const core = this.M.rows.core, twin = this.M.rows.nevm, L = this.M.lock; if (this.bare) { L.visible = false; for (const r of [core, twin]) for (const q of r.list) q.mint(0); return; } if (!this.hold) while (this.last + this.every <= this.no(1)) { this.prev = this.last; this.last += this.every; this.shut = 0; }
+    const core = this.M.rows.core, twin = this.M.rows.nevm, L = this.M.lock; if (this.bare) { L.visible = false; for (const r of [core, twin]) for (const q of r.list) q.mint(0); return; } if (!this.hold && !(this.trade?.p && this.trade.locks)) /* the page of a part shows it when its turn comes */ while (this.last + this.every <= this.no(1)) { this.prev = this.last; this.last += this.every; this.shut = 0; }
     const b = this.core(this.last); if (b && b.at > 0 && b.at <= core.n) { if (L.parent !== b) b.add(L); L.visible = true; L.set(ease(clamp(this.shut / 0.7))); L.clip(clamp((this.shut - 0.72) / 0.28)); } else L.visible = false;
     const k = clamp((this.shut - 0.7) / 0.3); for (const r of [core, twin]) for (const q of r.list) { const n = this.no(q.at); q.mint(q.at < 1 || n > this.last ? 0 : n > this.prev ? k : 1); }
   }
@@ -111,36 +117,51 @@ export class Machine {
 
   /** while it works by itself, small payments go into the blocks that are being filled: from the nodes to layer 1, from the top board to zkSYS */
   flow(dt) {
-    const M = this.M; if ((this.beat -= dt) < 0 && !this.hold && M.speed > 0) { this.beat = this.port ? 1.0 : 0.7; const part = ['zk', 'core', 'zk', 'nevm'][this.turn++ % 4], r = M.rows[part], p = this.flies.find(q => !q.visible); if (p && this.want[part] && (part === 'zk' || r.c < 0.30)) { const up = part === 'zk'; p.a = up ? new THREE.Vector3(M.R * 0.99, 6.30, -0.05) : this.desk(0.2); p.b = r.block(0); p.row = r; p.t = 0; p.m = up ? new THREE.Vector3(M.R * 0.99 + 0.10, 6.75, 0.45) : p.a.clone().add(V([-0.15, part === 'core' ? 0.95 : 1.95, 0.75])); p.visible = true; } }
+    const M = this.M; if ((this.beat -= dt) < 0 && !this.hold && !this.trade.p && M.speed > 0) { this.beat = this.port ? 1.0 : 0.7; const part = ['zk', 'core', 'zk', 'nevm'][this.turn++ % 4], r = M.rows[part], p = this.flies.find(q => !q.visible); if (p && this.want[part] && (part === 'zk' || r.c < 0.30)) { const up = part === 'zk'; p.a = up ? new THREE.Vector3(M.R * 0.99, 6.30, -0.05) : this.desk(0.2); p.b = r.block(0); p.row = r; p.t = 0; p.m = up ? new THREE.Vector3(M.R * 0.99 + 0.10, 6.75, 0.45) : p.a.clone().add(V([-0.15, part === 'core' ? 0.95 : 1.95, 0.75])); p.visible = true; } }
     for (const p of this.flies) if (p.visible) { p.t += dt / 1.15; const k = Math.min(1, p.t), e = ease(k), u = 1 - e, b = p.b.position, y = p.row.position; p.position.set(p.a.x * u * u + p.m.x * 2 * u * e + (b.x + y.x) * e * e, p.a.y * u * u + p.m.y * 2 * u * e + (b.y + y.y) * e * e, p.a.z * u * u + p.m.z * 2 * u * e + (b.z + y.z) * e * e).add(M.position); p.scale.setScalar(Math.max(0.001, Math.min(1, k * 6, (1 - k) * 7))); if (k >= 1) p.visible = false; }
   }
 
   // ---------- the light: which part is meant ----------
   /** these parts keep their colours, the others step back. Nothing = all of them */
-  light(...on) { on = on.flat().filter(Boolean); for (const p of PARTS) this.want[p] = !on.length || on.includes(p) ? 1 : 0; this.drawer = null; return this; }
+  light(...on) { this.trade.stop(); this.calls = -1; on = on.flat().filter(Boolean); for (const p of PARTS) this.want[p] = !on.length || on.includes(p) ? 1 : 0; this.drawer = null; return this; }
   /** the part one looks at: it keeps its colours, and its row comes out like a drawer. 'all' = everything in its place */
   open(p) { this.light(p === 'all' ? null : p); this.drawer = p; return this; }
+  /** the page of a part: what it gets and what it gives, one thing after the other. way(w) says which line of the panel is meant */
+  tell(p, way) { this.trade.start(p, way); return this; }
+  /** the whole machine, and nobody has touched anything yet: now and then the light climbs again, from the neighbor up to the player, and runs along the names */
+  call(after = 6) { this.calls = after; return this; }
   /** a wave of light runs along a part */
   hail(p) { this.waves = [...this.waves.filter(w => w.p !== p), { p, t: 0 }]; return this; }
   /** the row under the pointer answers */
   over(p) { this.hot = p; return this; }
   update(dt, t) {
     const M = this.M, wave = p => this.waves.find(w => w.p === p), swell = p => { const w = wave(p); return w ? Math.sin(clamp(w.t) * Math.PI) : 0; }; let L = false; for (const p of PARTS) { const v = this.now[p], w = this.want[p]; if (Math.abs(v - w) > 0.002) { this.now[p] = damp(v, w, 5, dt); L = true; } else this.now[p] = w; }
-    if (L) for (const p in this.names) this.names[p].material.opacity = 0.24 + 0.76 * this.now[p];
+    for (const p in this.names) this.names[p].material.opacity = (0.44 + 0.56 * this.now[p]) * (this.veil[p] = damp(this.veil[p] ?? 1, this.now[p] < 0.6 && this.covered(this.names[p]) ? 0 : 1, 9, dt));
     for (const p of ROWS) { const r = M.rows[p], out = this.drawer === p ? DRAWER[p] : 0; if (Math.abs(r.out - out) > 0.0008) { const d = damp(r.out, out, 5.5, dt); if (p !== 'btc') this.names[p].position.z += d - r.out; r.out = d; L = true; } if (L) { r.vivid = this.now[p]; r.lay(); } const want = this.hot === p ? 0.22 : 0, g = this.glow[p] = damp(this.glow[p] || 0, want, 9, dt), run = wave(p); if (g > 0.004 || run || r.wet) { r.wet = g > 0.004 || !!run; for (const b of r.list) if (b.at) b.lit(g + (run ? 0.6 * Math.exp(-Math.pow(((r.n - b.at) / r.n * 1.2 - run.t * 1.5 + 0.2) * 4, 2)) : 0)); } }
     for (const w of this.waves) w.t += dt / 0.9; this.waves = this.waves.filter(w => w.t < 1.4);
     if (!this.hold && this.shut < 1) { this.shut = Math.min(1, this.shut + dt / 1.3); this.ring(); }
     for (const l of M.ties) { const n = this.now, k = l.part === 'nevm' ? Math.max(n.nevm, n.core) : l.part === 'zk' ? n.zk : l.part === 'btc' ? Math.max(n.btc, n.core) * 0.5 + n.btc * 0.5 : n.btc; l.on = (0.16 + 0.84 * k) * (l.off ? 0 : 1); }
     const f = this.flare = damp(this.flare || 0, 0, 3, dt), s = this.now.sentry, beat = this.want.sentry && !this.want.core || wave('sentry') ? 0.10 + 0.10 * Math.sin(t * 3.2) : 0, k = this.awake * ((0.30 + 0.70 * s) + beat + (this.hot === 'sentry' ? 0.25 : 0) + f * 0.5); if (Math.abs(k - (this._k ?? -1)) > 0.004) { this._k = k; for (const i of this.lamps) M.watch.set(i, 'mint', k); }
     screenMat().emissiveIntensity = 0.16 + 0.50 * this.now.node + (this.hot === 'node' ? 0.2 : 0) + 0.35 * swell('node'); M.key.light('#3f8dff', 0.45 + 0.5 * this.now.you + (this.hot === 'you' ? 0.5 : 0) + 0.8 * swell('you'));
+    for (const p in this.names) this.names[p].scale.setScalar(1 + 0.09 * swell(p)); this.slide(dt); this.trade.update(dt); if (this.calls >= 0 && (this.calls -= dt) < 0) { this.calls = 8; if (!this.c.app.reduced) CLIMB.forEach(([p, at]) => quiet(this.home.wait(at).then(() => { if (this.calls > 0) this.hail(p); }))); }
     this.flow(dt); const hop = this.want.you && !this.want.core && M.pearl.visible ? 1 : 0; this.hop = damp(this.hop || 0, hop, 4, dt); M.pearl.position.y = 6.42 + this.hop * (0.07 + 0.05 * Math.sin(t * 2.2));
+  }
+
+  /** does a word stand before this name? One that has stepped back then goes altogether: half a name says nothing */
+  covered(q) {
+    const { camera: cam, ui } = this.c.app, B = q.geometry.boundingBox || (q.geometry.computeBoundingBox(), q.geometry.boundingBox); q.getWorldPosition(_p); const k = cam.projectionMatrix.elements[5] * innerHeight / 2 / Math.max(0.1, -_o.copy(_p).applyMatrix4(cam.matrixWorldInverse).z), x = (_p.project(cam).x * 0.5 + 0.5) * innerWidth, y = (0.5 - _p.y * 0.5) * innerHeight;
+    for (const T of ui.tags || []) if (T.lit && Math.abs(T.hx + T.ox - x) < T.w / 2 + B.max.x * k && Math.abs(T.hy + T.oy - y) < T.h / 2 + B.max.y * k) return true; return false;
+  }
+  /** a picture that shows only one end of the rows: the name of each row slides along its rail, so that it is always whole beside the words or at the edge of a phone */
+  slide(dt) {
+    const M = this.M, cam = this.c.app.camera, x0 = 2 * (this.left ?? 0.03) - 1, o = M.worldToLocal(_o.copy(cam.position)); for (const p in M.plates) { const q = M.plates[p], home = q.home ??= q.position.x; q.getWorldPosition(_p).project(cam); M.worldToLocal(_p.set(x0, clamp(_p.y, -1, 1), 0.5).unproject(cam)).sub(o); const x = o.x + _p.x * (q.position.z - o.z) / _p.z + 0.64; q.position.x = damp(q.position.x, clamp(x, home, this.R - 0.9), 9, dt); }
   }
 
   // ---------- the pictures ----------
   /** the camera shows a part, and what is next to it: 'all', a part, or a box { x, y, w, h } */
   look(p = 'all', { dur = 1.4, yaw = VIEW[p]?.[2] ?? -0.12, pitch = VIEW[p]?.[3] ?? 0.13, soft = p === 'all' ? 0.22 : 0.4, ...o } = {}) {
-    const R = this.R, port = this.port, v = VIEW[p], side = SIDE.includes(p), at = p?.w ? p : v ? { x: port ? (side ? 1.22 : 0.02) : side ? 2.1 : 0.7, y: v[0], w: port ? (side ? 3.15 : 4.2) : side ? 5.2 : 6.6, h: v[1] } : { x: 0, y: 3.42, w: R * 2 + (port ? 1.62 : 1.75), h: 7.05 }, P = this.M.position;
-    const go = this.S.frame([{ at: [P.x + at.x, P.y + at.y, P.z], w: at.w, h: at.h }], { dur, yaw, pitch, soft, big: 9, beside: true, area: this.room, ...o }); quiet(go); return go;
+    const R = this.R, port = this.port, v = VIEW[p], [x, w] = (port ? TALL : FLAT)[p] || [], at = p?.w ? p : v ? { x, y: v[0], w, h: v[1] } : { x: 0, y: 3.42, w: R * 2 + (port ? 1.62 : 1.75), h: 7.05 }, P = this.M.position;
+    this.left = (o.area || this.room)().x0; const go = this.S.frame([{ at: [P.x + at.x, P.y + at.y, P.z], w: at.w, h: at.h }], { dur, yaw, pitch, soft, big: 9, beside: true, area: this.room, ...o }); quiet(go); return go;
   }
 
   // ---------- the places to touch ----------

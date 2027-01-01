@@ -48,7 +48,7 @@ const hello = one('#hello'), cap = one('.cap'), live = one('[role=status]'), say
 let mode = direct ? 'place' : 'doors', kind = null, keys = false, loud = save.sound !== false;
 const marks = () => { cap.innerHTML = noise(W, loud, G.snd) + tongue(W); }, keep = o => { try { localStorage.setItem(SAVE, JSON.stringify({ ...read('localStorage', SAVE), ...o })); } catch { /* private mode */ } };
 const write = (html, cls = '') => one('.lk').replaceWith(node('div', 'lk ' + cls, html));
-const place = () => { const d = S.door, isle = d === 'go' ? next : G.isles.find(i => 'isle:' + i[0] === d), line = d === 'go' || act ? W.again : W.wait; return [d === 'defi' ? W.dare : W.title, d === 'defi' ? G.dares[dare][L - 1] : d === 'plan' ? W.plan : d === 'go' && state.all ? W.sail : isle ? isle[L] : W.moves, slow && !alive ? W.slow : line]; };
+const place = () => { const d = S.door, isle = d === 'go' ? next : G.isles.find(i => 'isle:' + i[0] === d), line = d === 'plan' ? W.planW : d === 'go' || act ? W.again : W.wait; return [d === 'defi' ? W.dare : W.title, d === 'defi' ? G.dares[dare][L - 1] : d === 'plan' ? W.plan : d === 'go' && state.all ? W.sail : isle ? isle[L] : W.moves, slow && !alive ? W.slow : line]; };
 /** what went wrong. The address is written in full, so that it can be opened in another browser */
 const sorry = () => { const u = base + (location.hash || ''); return `${big(W.title, 'h1')}<p role="alert">${W[kind]}</p><button class="btn" data-retry>${W.retry}</button>${/^(webgl|crash)$/.test(kind) && /^https?:/.test(u) ? `<br><a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '')}</a>` : ''}`; };
 function draw() {

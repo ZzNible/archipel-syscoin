@@ -17,8 +17,8 @@ export class Job {
   // ---------- what the scripts share ----------
   /** a bubble, and what it tells happens at the same time. Whoever has already gone on sees the end of it quickly */
   both(key, ...f) { return Promise.all([this.c.say(key).then(() => { this.haste = 2.6; }), ...f.map(g => g())]).then(() => { this.haste = 1; }); }
-  /** one word beside the thing that carries the story, or none */
-  tag(o, key, k = {}) { this.S.unlabel(); return o && key ? this.S.label(o, key, k) : null; }
+  /** one word beside the thing that carries the story, or none. dx: pixels to the right, when the name of the row stands there */
+  tag(o, key, { dx = 0, ...k } = {}) { this.S.unlabel(); if (!o || !key) return null; const T = this.S.label(o, key, k); T.dx += dx; return T; }
   /** where all this stands today, beside the name at the top */
   status(s) { this.tour.named(this.id, s); }
   /** our payment leaves its cup on the top board: the same golden pearl, which can now travel */
@@ -41,7 +41,7 @@ export class Job {
     return c._p(ok => {
       const done = i => { this.touch = null; c.hint = idle; c.onKey = keys; G.off(); move(); see?.(null); c.sfx('tap'); c.hush(); ok(i); }, take = () => done(at);
       this.touch = (p, i) => { const r = want(p, i); if (r === true) done(i); else c.mistake(r); }; c.hint = { tap: { obj: spot, enabled: true, onTap: take }, do: take };
-      c.onKey = k => { if (k === 'Enter' || k === ' ') { take(); return true; } const d = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[k]; /* the oldest is at the left */ if (!d) return false; const n = pads.length; at = pads[(pads.indexOf(at) + d + n) % n]; see?.(at); c.sfx('tick'); return true; };
+      c.onKey = k => { if (k === 'Enter' || k === ' ') { take(); return true; } const d = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[k]; /* the oldest is at the left */ if (!d) return !!keys?.(k); /* 1, 2, 3: another way of the bar */ const n = pads.length; at = pads[(pads.indexOf(at) + d + n) % n]; see?.(at); c.sfx('tick'); return true; };
     });
   }
 }
