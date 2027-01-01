@@ -12,6 +12,7 @@ import * as people from './core/people.js';
 import { CAST } from './core/people_cast.js';
 import { settling } from './core/ahead.js';
 import { Node, foul } from './levels/fourches_parts.js';
+import { Ring as Beads, Scope as Telescope, gift, Inside } from './levels/ancre_parts.js';
 import { ring } from './express/mine.js';
 import { Shaft } from './express/props.js';
 import { Trace } from './express/cut.js';
@@ -72,6 +73,8 @@ PARTS.scales.push(() => new Node(still), () => foul(S)); LISTS.fourches += ' ham
 PARTS.miners = [() => dye(new Block({ kind: 'clear' }).thread('x')), () => dye(new Block()).fade(0.5), () => new Miner(), () => new Counter('0000'), () => new Prize(), () => anvil(innerWidth < innerHeight)]; LISTS.forge += ' lanterns miners';
 /** every lesson stands on the model of the whole network */
 PARTS.model = [sample]; for (const k in LISTS) if (!/sea|express|guard/.test(k)) LISTS[k] += ' model block pearl chain lanterns lock key';
+/** the lesson of the Anchor: beads of glass, the telescope, a gift with its ribbon, the shadow of a thing that stands in a block */
+PARTS.anchor.push(() => new Beads(), () => new Telescope(), () => gift(new Pearl(S, { ours: false })), () => new Inside(S, new THREE.Group(), () => null, { foot: [0, 0.3, '#2a1570'] }));
 const kept = new THREE.Group(), done = new Map();
 export function* needs(app, id) {
   app.spares = kept; // whoever changes the quality looks after them too
