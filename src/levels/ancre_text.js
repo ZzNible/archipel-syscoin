@@ -18,7 +18,7 @@ export const text = {
     m2x: 'Pourquoi ne pas demander à un site web ? Il faudrait lui faire confiance, et un site peut se tromper ou mentir. Ici, pas besoin de site : Syscoin garderait lui-même la trace d’un bloc Bitcoin déjà vérifié. Tous les contrats pourraient la lire.',
 
     a1: 'Syscoin a donc besoin d’un **repère** : un bloc Bitcoin vérifié, sur lequel s’appuyer.',
-    a2: 'Le mineur en propose un : il grave l’empreinte d’un bloc orange sur son bloc bleu. Quel bloc orange est-ce ?',
+    a2: 'Le mineur en propose un. Il grave l’empreinte d’un bloc orange sur son bloc bleu. Quel bloc orange est-ce ?',
     o1: 'Glisse l’ancre sur la même empreinte',
     e1: 'L’ancre dérape : ce n’est pas la même empreinte. Compare encore les deux dessins.',
     a3: 'Elle tient. Mais pour l’instant, ce n’est que la [[btcprev|proposition du mineur]].',
@@ -26,7 +26,7 @@ export const text = {
 
     a4: 'Un mineur peut mentir, et un faux repère tromperait les contrats. Chaque Sentry vérifie donc avec son propre nœud Bitcoin.',
     a5: 'À toi de jouer au Sentry. Le bloc proposé vient-il après l’ancien repère, sur la même chaîne ? Regarde avec ton nœud.',
-    o2: 'Garde le doigt sur ta lanterne pour vérifier',
+    o2: 'Vérifie : appuie longtemps sur ta lanterne',
     l1: 'Proposé',
     l2: 'Ancien repère',
     a6: 'Tout est clair : tu votes oui, et assez de Sentries aussi. Le [[btcc|repère vérifié]] avance jusqu’à ce bloc.',
@@ -41,10 +41,11 @@ export const text = {
     a8x: 'Un repère trop pressé pourrait montrer un bloc que Bitcoin va abandonner. Un contrat croirait alors à un paiement disparu. Un repère un peu ancien, lui, reste vrai. Voilà pourquoi, au moindre doute, on ne bouge pas.',
     a9: 'Et le don en bitcoins ? Avec ce repère, le contrat aurait un point de départ. Fais le chemin pour lui.',
     o4: 'Suis les pointillés, du contrat jusqu’au don',
+    e4: 'Pars du contrat, tout en haut, puis descends le long des pointillés.',
     a10: 'Trouvé ! Voilà à quoi servirait le repère : un contrat pourrait vérifier un paiement sur Bitcoin.',
     a10x: 'Le repère ne prouve pas un paiement à lui seul. Le contrat devrait encore vérifier que ce paiement est dans un bloc relié au repère, et décider combien de blocs attendre. Le repère lui donne un point de départ déjà vérifié.',
 
-    m3: 'Sur la maquette, un nouveau lien descend de Core vers un bloc orange déjà ancien. Ce bloc, c’est le repère.',
+    m3: 'Sur la maquette, un nouveau lien descend de Core vers un vieux bloc orange. Ce bloc, c’est le repère.',
     m4: 'Ce lien est en pointillés, car il n’est pas encore en service. Il est en intégration, sans date fixée.',
 
     q: 'Le nœud Bitcoin d’un Sentry ne répond plus. Que doit voter ce Sentry ?',
@@ -94,6 +95,7 @@ export const text = {
     a8x: 'A landmark chosen too quickly could point to a block that Bitcoin is about to abandon. A contract would then count on a payment that’s gone. A slightly older landmark still holds. That’s why, at the slightest doubt, nothing moves.',
     a9: 'And that bitcoin gift? With this landmark, the contract would have a starting point. Walk the path for it.',
     o4: 'Trace the dotted line from the contract to the gift',
+    e4: 'Start at the contract, at the very top, then follow the dots down.',
     a10: 'Found it! That’s the point of the landmark: a contract could check a payment on Bitcoin.',
     a10x: 'The landmark doesn’t prove a payment by itself. The contract would still have to check that the payment is in a block linked to the landmark. It would also have to decide how many blocks to wait. The landmark gives it a starting point that has been checked.',
 
