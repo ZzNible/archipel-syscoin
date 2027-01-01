@@ -14,7 +14,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a = 0, b = 1) => 
 const go = p => { p?.catch?.(() => {}); }, /** the number of the block that carries our payment. The Sentries lock every fifth block, once five others have come after it: the lock will close on 4005 when 4010 has arrived */ OURS = 4004, /** the glass enlarges what it holds: a pearl of this radius, outside, looks the same as the one inside a block of 1 m */ SEEN = 0.150 * 1.12;
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, dome = ctx.isle.landmark, say = (k, who = 'astra') => ctx.say(k, { who }); S.steps = 7; ctx.messages({ flat: 'words', wide: 'words' }); S.calm(1, { r0: 72, r1: 110 }); ctx.turn(0.3); dome.setLit?.(0); dome.reset(); ctx.offs.push(() => dome.reset());
+  const S = stage(ctx), port = ctx.portrait, dome = ctx.isle.landmark, say = (k, who = 'astra') => ctx.say(k, { who }); S.steps = 7; ctx.messages({ port: 'low', flat: 'words', wide: 'words' }); S.calm(1, { r0: 72, r1: 110 }); ctx.turn(0.3); dome.setLit?.(0); dome.reset(); ctx.offs.push(() => dome.reset());
   const sky = night(ctx); go(sky.to(0.4, 1.4)); const glim = ember(ctx, port ? V(-2.9, 2.6, 3.4) : V(-4.8, 3.0, 3.6), 17); go(glim.to(port ? 15 : 18, 2)); /* the lit windows, on the left: a warm edge on glass, wood and silver */
   const folk = crew(ctx, { astra: port ? [-4.25, 0, 0.7, 0.2] : [-4.85, 0, 1.5, 0.35], ...Object.fromEntries(['hana', 'ferro', 'ida', 'noe', 'vega', 'orso', 'zelie', 'maren'].map(n => [n, [0, 0, 6, 0]])) }); folk.all.forEach(v => { v.visible = v === folk.astra; });
   const scope = S.add(new Scope()); scope.position.set(...(port ? [-4.95, 0, 0.10] : [-5.75, 0, 0.75])); scope.rotation.y = 0.5; ctx.offs.push(() => scope.dispose());
