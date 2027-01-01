@@ -167,7 +167,7 @@ export class Sea {
   }
   /** Mirror pass. `hide` lists objects that must not be reflected (UI helpers, particles). `swap` { begin, end } changes detailed forms for coarse ones. */
   reflect(scene, camera, hide = [], swap = null) {
-    this.prepare(camera);
+    this.prepare(camera); this.before?.(camera); // whoever wants to know the eye of the picture that is about to be drawn
     this.u.uRefl.value = this.enabled ? 1 : 0;
     if (!this.enabled || camera.position.y < 0.2 || this.env.key.castShadow && !this.env.key.shadow.map) { /* the first frame must build the shadow map */ this.u.uRefl.value = 0; return; } if (this.env.rest && this.drawn) return; this.drawn = true;
     const c = this.cam;
