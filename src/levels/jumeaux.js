@@ -16,7 +16,7 @@ const TALL = { at: [0, 2.9, 1.2], beside: true }, OURS = 3005;
 
 async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, towers = ctx.isle.landmark; S.steps = 5; S.calm(); ctx.turn(port ? 0.6 : 0.15);
-  const { ida: Ida, noe: Noe } = crew(ctx, { ida: port ? [-6.2, 0, -0.9, 0.75] : [-6.7, 0, -0.5, 0.7], noe: port ? [-4.4, 0, -2.6, 0.6] : [-5.3, 0, -1.7, 0.55] }), corner = S.add(yard()); corner.position.set(port ? -5.1 : 4.7, 0.02, port ? -0.3 : -3.1); corner.rotation.y = port ? 0.3 : -0.5;
+  const { ida: Ida, noe: Noe } = crew(ctx, { ida: port ? [-6.2, 0, -0.9, 0.75] : [-5.05, 0, -1.5, 0.6], noe: port ? [-4.4, 0, -2.6, 0.6] : [-6.2, 0, -3.3, 0.7] }), corner = S.add(yard()); corner.position.set(port ? -5.1 : 4.3, 0.02, port ? -0.3 : -3.0); corner.rotation.y = port ? 0.3 : -0.5;
   const A = { ctx, S, port, Ida, Noe, ida: k => ctx.say(k, { who: 'ida' }), noe: k => ctx.say(k, { who: 'noe' }), add: o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, lamps: (a, b) => { towers.light?.(0, a); towers.light?.(1, b); } };
   A.M = S.model({ know: ['btc', 'core', 'sentry'], first: OURS - 1 - (port ? 4 : 6) });
   await arrive(A); await coins(A); await contract(A); await twins(A); await together(A); await whole(A);
@@ -30,7 +30,7 @@ const away = b => { b.out = 1; b.visible = false; }, back = b => { b.out = 0; b.
 
 // 1. where we are: Core works, and above it a row in clear glass has as many blocks
 async function arrive(A) {
-  const { ctx, S, M, Ida, ida } = A, { core, nevm } = M.rows, P = M.frame(); A.lamps(1, 0.12); ctx.floor('core'); const wait = welcome(ctx, S, Ida, P, P.shot), told = ida('m1');
+  const { ctx, S, M, Ida, ida } = A, { core, nevm } = M.rows, P = M.frame(); A.lamps(1, 0.12); ctx.floor('core'); const wait = welcome(ctx, S, Ida, P, P.shot, { yaw: A.port ? 0.35 : -0.42 }), told = ida('m1');
   // payments drop into the block that is being filled, it takes its colour, and the two rows move on in the same step
   A.ready = (async () => {
     const b = core.block(0), to = S.where(b), h = core.F.size; b.show(0, false); await ctx.wait(wait + 0.5); quiet(ctx.tween(0.35, k => b.open(k), 'out'));
@@ -63,13 +63,13 @@ async function coins(A) {
 
 // 3. on NEVM, a program keeps the money of a purchase, and money is a number in an account
 async function contract(A) {
-  const { ctx, S, port, M, Noe, noe, add } = A, { nevm } = M.rows; let P = S.board(TALL); A.lamps(0.12, 1); A.leave?.(); let wait = 0.5; if (port) wait = 0.7 + welcome(ctx, S, Noe, P, {}, { yaw: 0.2, go: 1.05, stay: 0.45 }); else { P.look({ dur: 1.2 }); quiet(ctx.wait(0.3).then(() => Noe.emote?.('wave'))); }
+  const { ctx, S, port, M, Noe, noe, add } = A, { nevm } = M.rows; let P = S.board(TALL); A.lamps(0.12, 1); A.leave?.(); const wait = 0.7 + welcome(ctx, S, Noe, P, { beside: true }, { yaw: port ? 0.2 : -0.45, go: 1.05, stay: 0.45 });
   const scope = add(new Scope(1.4)), Q = add(new Contract(S, 320)), rest = P([50, 66]); scope.position.copy(P([50, 40])); scope.visible = false; Q.position.copy(rest); Q.scale.setScalar(1.25); Q.visible = false;
   // four friends have paid, one place is empty
   const said = noe('n1'), R = 0.163, friends = [0, 1, 2, 3].map(i => { const p = S.pearl({ ours: false, r: R * 1.25 }); p.visible = false; return p; }), gap = S.thread([...Array(25).keys()].map(i => { const a = i / 24 * Math.PI * 2; return Q.spot(4).add(V(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.05)); }), { color: '#8b6ff0', width: 0.045, dots: 0.11, tail: 0, head: 0 }); gap.k(0);
   const come = (async () => {
     await ctx.wait(Math.max(0, wait - 0.1)); quiet(S.enter(scope, { dur: 0.7 })); ctx.sfx('open'); await ctx.wait(0.55); const tip = S.add(new THREE.Object3D()); tip.position.copy(P([68, 7])); tip.r = 0.1; S.label(tip, null, { text: '400 SYS', side: 'r', cls: 'num' });
-    await Promise.all(friends.map(async (p, i) => { const to = Q.spot(i), s = i < 2 ? -1 : 1; await ctx.wait((port ? 0.5 : 0) + i * 0.2); p.visible = true; p.position.copy(to).add(V(s * 2.4, 0.5, 0.6)); await p.fly(to, { dur: 0.8, arc: 0.5, ease: 'out' }); ctx.sfx('tick', { pitch: i * 2 }); })); await ctx.tween(0.4, k => gap.k(k), 'out');
+    await Promise.all(friends.map(async (p, i) => { const to = Q.spot(i), s = i < 2 ? -1 : 1; await ctx.wait(0.5 + i * 0.2); p.visible = true; p.position.copy(to).add(V(s * 2.4, 0.5, 0.6)); await p.fly(to, { dur: 0.8, arc: 0.5, ease: 'out' }); ctx.sfx('tick', { pitch: i * 2 }); })); await ctx.tween(0.4, k => gap.k(k), 'out');
   })(); quiet(come); await said;
   // the contract comes up behind them and takes them in its dishes
   const told = noe('n2'); await come; S.unlabel(); Q.visible = true; Q.run(3.2); ctx.sfx('dock'); await ctx.tween(0.85, k => { Q.position.copy(rest).y -= 1.9 * (1 - k); Q.lit(0.5 * (1 - k)); }, 'out'); for (const p of friends) Q.attach(p); quiet(ctx.tween(0.4, k => gap.k(1 - k))); quiet(ctx.wait(1.2).then(() => Q.run(1))); await told;
@@ -77,7 +77,7 @@ async function contract(A) {
   const tell = noe('n3'), i = port ? 1 : 2, host = nevm.block(i), from = Q.position.clone(); ctx.floor('nevm'); quiet(S.leave(scope)); quiet(M.rise(1.0)); M.look({ on: 'nevm', dur: 1.7 }); await ctx.wait(0.25); const dock = S.where(host).setY(nevm.F.y).add(V(0, 0, nevm.F.size / 2 + 0.10)); await ctx.tween(1.2, k => { Q.position.lerpVectors(from, dock, k); Q.scale.setScalar(1.25 - 0.89 * k); }, 'io'); ctx.sfx('lock'); quiet(M.glint('nevm', 1.2)); await tell;
 
   // 4. the number of an account, a contract that has 320
-  const mine = add(new Account(S, 100)), pay = S.pearl({ r: 0.206 }), seat = P([19.5, 64]), told2 = noe('j4'); P = S.board(TALL); mine.scale.setScalar(0.86); mine.visible = pay.visible = false; P.look({ dur: 1.6 }); quiet(ctx.wait(0.2).then(() => M.sink(0.9))); quiet(ctx.move(Q, P([67, 64]), 1.3, { scale: 0.92 })); scope.scale.setScalar(1.3 / 1.4); scope.position.copy(P([67, 42.5]));
+  const mine = add(new Account(S, 100)), pay = S.pearl({ r: 0.206 }), seat = P([19.5, 64]), told2 = noe('j4'); P = S.board(TALL); mine.scale.setScalar(0.86); mine.visible = pay.visible = false; P.look({ dur: 1.6 }); quiet(ctx.wait(0.2).then(() => M.sink(0.9))); quiet(ctx.move(Q, P([68, 64]), 1.3, { scale: 0.88 })); scope.scale.setScalar(1.3 / 1.4); scope.position.copy(P([68, 42.5]));
   const set = (async () => { await ctx.wait(0.7); quiet(S.enter(scope, { dur: 0.6 })); mine.visible = pay.visible = true; ctx.sfx('tick', { pitch: 3 }); await ctx.tween(0.75, k => { mine.position.copy(seat).y -= 1.6 * (1 - k); mine.lit(0.6 * (1 - k)); mine.gold(k); pay.position.copy(mine.spot()); }, 'out'); S.label(mine, 'l3', { side: 'b', r: mine.size * 0.43 }); S.label(Q, 'l4', { side: 'b', r: Q.size * 0.46 }); })(); quiet(set); await told2; await set;
   await S.pick([mine, Q], { key: 'o2', ok: 0, no: 'e2', delay: 1.6 });
   const y0 = seat.y, a = pay.position.clone(), z = Q.spot(4), m = a.clone().lerp(z, 0.5).setY(a.y + 2.1).setZ(a.z + 0.5), way = new THREE.QuadraticBezierCurve3(a, m, z); ctx.sfx('whoosh', { d: 0.7 }); quiet(ctx.tween(0.3, (k, t) => { mine.position.y = y0 - 0.08 * Math.sin(t * Math.PI); }, 'lin'));
@@ -107,10 +107,10 @@ async function twins(A) {
 
   // one round of work and one lock for both: the block of Bitcoin under them is struck, its light runs up through the blue one into the violet one
   const P = A.P, said = noe('j8'), work = A.work = S.block({ kind: 'btc', size: P.m(80), pays: 4, seed: 9 }), root = A.root = S.add(new Links({ size: blue.size * 0.8, color: '#ffb066', cut: () => [work, blue] })), low = P([50, 91]), seat = k => { work.position.copy(low).y -= 0.9 * (1 - k); work.fade(1 - k); root.set([work.position, blue.position]); root.k(k); }; seat(0);
-  quiet((async () => {
-    await ctx.tween(0.55, seat, 'out'); ctx.sfx('charge', { d: 0.4 }); await ctx.tween(0.42, k => work.lit(0.45 * k), 'in'); ctx.sfx('hammer'); ctx.cam.shake(0.22); ctx.burst(work.position.clone().add(V(0, 0, work.size / 2)), '#ffb066', 26, { speed: 2.4, size: 0.2, life: 0.7, up: 1.2 }); quiet(ctx.tween(0.8, k => work.lit(1 - k), 'out')); await ctx.tween(0.32, k => root.pulse(k), 'lin'); root.pulse(-1); ctx.sfx('good');
+  A.seated = ctx.tween(0.55, seat, 'out'); quiet((async () => {
+    await A.seated; ctx.sfx('charge', { d: 0.4 }); await ctx.tween(0.42, k => work.lit(0.45 * k), 'in'); ctx.sfx('hammer'); ctx.cam.shake(0.22); ctx.burst(work.position.clone().add(V(0, 0, work.size / 2)), '#ffb066', 26, { speed: 2.4, size: 0.2, life: 0.7, up: 1.2 }); quiet(ctx.tween(0.8, k => work.lit(1 - k), 'out')); await ctx.tween(0.32, k => root.pulse(k), 'lin'); root.pulse(-1); ctx.sfx('good');
     quiet(ctx.tween(0.7, k => blue.lit(1 - k), 'out')); await ctx.wait(0.08); quiet(ctx.tween(0.35, k => A.link.pulse(k), 'lin').then(() => A.link.pulse(-1))); await ctx.wait(0.24); await ctx.tween(0.8, k => twin.lit(1 - k), 'out');
-    const L = A.ring = new Lock(blue.size); blue.add(L); L.set(0); ctx.sfx('charge', { d: 0.5 }); await ctx.tween(0.7, k => L.set(k), 'io'); ctx.sfx('lock'); quiet(ctx.tween(0.35, k => L.clip(k), 'back')); await ctx.tween(0.45, k => blue.mint(k), 'io'); quiet(ctx.tween(0.4, k => A.link.pulse(k), 'lin').then(() => A.link.pulse(-1))); await ctx.tween(0.55, k => twin.mint(k), 'io');
+    const L = blue.ring = new Lock(blue.size); blue.add(L); L.set(0); ctx.sfx('charge', { d: 0.5 }); await ctx.tween(0.7, k => L.set(k), 'io'); ctx.sfx('lock'); quiet(ctx.tween(0.35, k => L.clip(k), 'back')); await ctx.tween(0.45, k => blue.mint(k), 'io'); quiet(ctx.tween(0.4, k => A.link.pulse(k), 'lin').then(() => A.link.pulse(-1))); await ctx.tween(0.55, k => twin.mint(k), 'io');
   })()); await said;
 }
 /** a tile with a drawing stands in a block: w = its width, y = its height, in parts of the block */
@@ -129,7 +129,7 @@ async function match(A, others) {
 async function together(A) {
   const { ctx, S, ida, noe, blue, twin } = A, P = S.board(TALL), size = P.m(84), gap = P.m(24), at = P([16, 70]), chain = A.chain = S.add(new Pairs(S, { size, gap, step: P.m(119), at, left: 0 })), mid = blue.position.clone().lerp(twin.position, 0.5), grow = blue.size / size;
   const bench = S.add(rails({ x0: P([-3, 0]).x, x1: P([103, 0]).x, y: at.y + chain.half(0) - size / 2, z: at.z, w: size * 0.30 })); bench.position.y = -3; const told = ida('j9'); A.link.removeFromParent(); A.link.dispose(); const first = chain.pair(OURS, {}, blue, twin); first.free = true; blue.number(S.num(OURS)); blue.u.uNumK.value = 0; const w0 = [blue.u.uCard.value.w, twin.u.uCard.value.w];
-  const set = (async () => { quiet(ctx.tween(0.45, k => { A.root.k(1 - k); A.work.fade(k); A.work.position.y -= 0.03 * k; }, 'in').then(() => { A.work.visible = false; })); quiet(ctx.tween(1.0, k => { bench.position.y = -3 * (1 - k); }, 'out')); await ctx.tween(1.15, k => { first.position.lerpVectors(mid, at, k); first.scale.setScalar(grow + (1 - grow) * k); [blue, twin].forEach((b, i) => { b.u.uCard.value.w = w0[i] * clamp(1 - k * 2); }); blue.u.uNumK.value = clamp(k * 2 - 1); }, 'io'); chain.take(first); ctx.sfx('dock'); })(); quiet(set); await told; await set;
+  const set = (async () => { quiet(A.seated.then(() => ctx.tween(0.45, k => { A.root.k(1 - k); A.work.fade(k); A.work.position.y -= 0.03 * k; }, 'in')).then(() => { A.work.visible = false; })); quiet(ctx.tween(1.0, k => { bench.position.y = -3 * (1 - k); }, 'out')); await ctx.tween(1.15, k => { first.position.lerpVectors(mid, at, k); first.scale.setScalar(grow + (1 - grow) * k); [blue, twin].forEach((b, i) => { b.u.uCard.value.w = w0[i] * clamp(1 - k * 2); }); blue.u.uNumK.value = clamp(k * 2 - 1); }, 'io'); chain.take(first); ctx.sfx('dock'); })(); quiet(set); await told; await set;
   await hang(ctx, S, chain, { key: 'o4', miss: 'e4', make: i => chain.pair(OURS + 1 + i), high: P.m(216), reach: P.m(78) }); chain.goal = 0; chain.pairs.forEach((p, i) => quiet(ctx.wait(0.25 + i * 0.13).then(() => { ctx.sfx('tick', { pitch: i * 2 }); return ctx.tween(0.5, k => { p.a.lit(0.7 * Math.sin(k * Math.PI)); p.b.lit(0.7 * Math.sin(k * Math.PI)); }, 'lin'); })));
   await noe('j10'); const { gone } = await unhook(ctx, S, chain, { key: 'o5', no: 'e5' }); quiet(gone);
   await ctx.wait(0.5); const said = ida('j11'); await gone; await ctx.wait(0.35); const next = chain.pair(OURS + 2, { seed: 88 }), to = chain.place(2), a = to.clone().add(V(1.3, 0.25, 0.5)); next.free = true; ctx.sfx('whoosh', { d: 0.4 }); await ctx.tween(0.75, k => { next.position.lerpVectors(a, to, k); chain.fade(next, 1 - k); }, 'out'); chain.take(next); ctx.sfx('lock'); quiet(ctx.tween(0.45, k => { next.a.lit(0.6 * (1 - k)); next.b.lit(0.6 * (1 - k)); }, 'out')); quiet(ctx.tween(0.9, k => chain.lines.forEach(l => l.pulse(k)), 'lin').then(() => chain.lines.forEach(l => l.pulse(-1)))); await said; A.bench = bench;
@@ -145,7 +145,10 @@ async function whole(A) {
   const check = async gap => { for (const j of [0, 2, 3, 1]) { const m = M.watch.halos[j].material, o = 0.34; ctx.sfx('tick', { pitch: j * 2 }); quiet(ctx.tween(0.7, (k, t) => { m.opacity = o + 0.6 * Math.sin(t * Math.PI); }, 'lin')); await ctx.wait(gap); } };
   // two halves, two trades: coins below, programs above
   const coin = A.add(new Coin('50', 0.40)), Q = A.Q || A.add(new Contract(S, 0)), i = port ? 1 : 2, front = (r, y) => S.where(r.block(i)).add(V(0, y, r.F.size / 2 + 0.12)); coin.scale.setScalar(0.66); Q.scale.setScalar(0.36); coin.visible = Q.visible = false;
-  const why = noe('m3b'); quiet((async () => { await ctx.wait(0.9); coin.position.copy(front(core, -0.14)); quiet(S.enter(coin)); ctx.sfx('ring', { pitch: 2 }); await ctx.wait(0.35); quiet(M.glint('core')); await check(0.07); await ctx.wait(0.9); Q.position.copy(front(nevm, -0.05)); Q.run(4); quiet(S.enter(Q)); ctx.sfx('dock'); await ctx.wait(0.4); quiet(M.glint('nevm')); await check(0.38); })()); await why; quiet(S.leave([coin, Q]));
+  const why = noe('m3b'), here = []; let open = true; quiet((async () => {
+    await ctx.wait(0.9); if (!open) return; coin.position.copy(front(core, -0.14)); here.push(coin); quiet(S.enter(coin)); ctx.sfx('ring', { pitch: 2 }); await ctx.wait(0.35); quiet(M.glint('core')); await check(0.07);
+    await ctx.wait(0.9); if (!open) return; Q.position.copy(front(nevm, -0.05)); Q.run(4); here.push(Q); quiet(S.enter(Q)); ctx.sfx('dock'); await ctx.wait(0.4); quiet(M.glint('nevm')); if (open) await check(0.38);
+  })()); await why; open = false; quiet(S.leave(here));
   // and if everybody comes at the same time?
   const full = nevm.block(0), crowd = S.add(new Crowd(S, full, { walls: [[-9, M.R, 3.10, 4.03, -0.73, 0.13], [-9, M.R, 1.90, 2.81, -0.09, 0.77], [-9, M.R, 0.25, 1.27, -0.17, 0.85], [-M.R - 0.6, M.R + 0.6, 0, 0.30, -1.6, 1.10]] })), ask = noe('m4'); M.look({ dur: 1.7 }); quiet(ctx.tween(0.4, k => full.open(k), 'out').then(() => ctx.tween(4.5, k => crowd.to(Math.ceil(k * crowd.n)), 'lin')));
   quiet(ctx.wait(1.2).then(() => check(0.35)).then(() => ctx.wait(0.5)).then(() => M.glint('zk'))); await ask;

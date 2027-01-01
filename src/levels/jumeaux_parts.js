@@ -39,7 +39,7 @@ export class Coin extends THREE.Group {
 // ---------- an account of NEVM: a plate of violet glass, one large number, and a dish where a payment can rest. dishes = [size, distance, how many on each side of the middle, height] ; sheet = where the number stands: [x, y, width, height] ----------
 const plateGeo = (w, h, d) => once(`jm-plate${w}${h}`, () => new RoundedBoxGeometry(w, h, d, 9, d / 2 - 0.002));
 export class Account extends THREE.Group {
-  constructor(S, value = 0, { w = 1.32, h = 1.5, d = 0.34, dishes = [1, 1, 0, -0.39], sheet = [0, 0.265, 1.18, 0.59] } = {}) {
+  constructor(S, value = 0, { w = 1.32, h = 1.5, d = 0.34, dishes = [0.88, 1, 0, -0.305], sheet = [0, 0.265, 1.18, 0.59] } = {}) {
     super(); this.size = h; this.w = w; this.d = d; this.v = value; this.dishes = dishes; const T = GLASS.nevm.map(C); this.dish = V(dishes[1] * dishes[2], dishes[3], d / 2 + 0.03);
     this.sheet = paper(256 * Math.round(sheet[2] / sheet[3]), 256, x => this._draw(x)); const u = this.u = { uA: { value: T[0] }, uB: { value: T[1] }, uC: { value: T[2] }, uSheet: { value: this.sheet }, uDish: { value: new THREE.Vector4(...dishes) }, uWin: { value: new THREE.Vector4(...sheet) }, uLit: { value: 0 }, uGold: { value: 0 }, uWH: { value: new THREE.Vector3(w, h, d) }, uClear: { value: 0 }, uDense: { value: 0.8 }, uFade: { value: 0 } };
     const m = this.m = patch(new THREE.MeshStandardMaterial({ color: '#8f72ff' }), { rim: 0, local: true, uni: u, key: 'jm-plate', extraVert: 'vOP = position;', pars: 'uniform vec3 uA, uB, uC, uWH; uniform vec4 uDish, uWin; uniform sampler2D uSheet; uniform float uLit, uGold;', extraFrag: /* glsl */`{
@@ -72,18 +72,18 @@ export class Account extends THREE.Group {
   dispose() { this.sheet.dispose(); this.m.dispose(); }
 }
 
-// ---------- a contract of NEVM: a larger plate of the same glass. It carries what it has and what it waits for, a dish for each payment, and a clockwork of brass: a program that runs by itself ----------
+// ---------- a contract of NEVM: a larger plate of the same glass. It carries what it has and what it waits for, a dish for each payment, and a clockwork: a program that runs by itself ----------
 const TOOTH = 0.036, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-/** a cog of brass: n teeth, five windows between its spokes. It turns around z */
+/** a cog of silver on a pin of brass: n teeth, five windows between its spokes. It turns around z */
 const cog = n => once('jm-cog' + n, () => {
   const m = TOOTH, R = n * m / 2, t = Math.PI * 2 / n, s = new THREE.Shape(), go = (r, a, f = 'lineTo') => s[f](Math.cos(a) * r, Math.sin(a) * r); for (let i = 0; i < n; i++) { const a = i * t; go(R - m * 1.1, a - t * 0.30, i ? 'lineTo' : 'moveTo'); go(R, a - t * 0.24); go(R + m * 0.9, a - t * 0.12); go(R + m * 0.9, a + t * 0.12); go(R, a + t * 0.24); go(R - m * 1.1, a + t * 0.30); }
   for (let i = 0; i < 5; i++) { const a = i * Math.PI * 0.4, w = Math.PI * 0.2, h = new THREE.Path(), r0 = R * 0.34, r1 = R * 0.70, e0 = 0.022 / r0, e1 = 0.022 / r1; h.absarc(0, 0, r1, a - w + e1, a + w - e1, false); h.absarc(0, 0, r0, a + w - e0, a - w + e0, true); h.closePath(); s.holes.push(h); }
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.044, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: plainly() ? 1 : 2, curveSegments: 8 }).translate(0, 0, -0.022), pin = turn([[0.001, 0.056], [0.020, 0.052], [0.030, 0.040], [0.034, 0.018], [0.034, 0]], { r: 0.006, n: 20 }).rotateX(Math.PI / 2);
   { const p = g.attributes.position, q = g.attributes.normal; for (let i = 0; i < p.count; i++) if (q.getZ(i) > 0.9) { const u = p.getX(i) / R * 0.42, v = p.getY(i) / R * 0.42 + 0.10, l = Math.hypot(u, v, 1); q.setXYZ(i, u / l, v / l, 1 / l); } } // its face is a little domed: it catches the sky
-  return together(piece(g, 'brass', { s: 0.012, rub: (x, y) => smooth(R - m, R + m * 0.6, Math.hypot(x, y)) }), piece(pin, 'steel', { rub: 0.5 })); });
+  return together(piece(g, 'silver', { s: 0.012, rub: (x, y) => smooth(R - m, R + m * 0.6, Math.hypot(x, y)) }), piece(pin, 'brass', { rub: 0.5 })); });
 export class Contract extends Account {
   constructor(S, value, goal = 400) {
-    super(S, value, { w: 2.1, h: 1.22, dishes: [0.60, 0.385, 2, -0.30], sheet: [0, 0.21, 1.72, 0.43] }); this.goal = goal; this.sheet.redraw(); this.speed = this.want = 0.25; this.turn = 0;
+    super(S, value, { w: 2.3, h: 1.22, dishes: [0.60, 0.385, 2, -0.245], sheet: [0, 0.225, 1.72, 0.43] }); this.goal = goal; this.sheet.redraw(); this.speed = this.want = 0.25; this.turn = 0;
     this.cogs = [[16, -0.27], [10, 0.198]].map(([n, x]) => { const q = new THREE.Mesh(cog(n), tool()); q.position.set(x, 0.595, -0.035); q.castShadow = true; q.raycast = () => {}; this.add(q); return q; }); S.ctx.on(dt => { this.speed = damp(this.speed, this.want, 4, dt); this.turn += dt * this.speed; this.cogs[0].rotation.z = this.turn; this.cogs[1].rotation.z = Math.PI / 10 - this.turn * 1.6; });
   }
   _draw(x) { const s = `/${this.goal || ''}`, f = `600 128px ${FONT}`; x.font = f; const w = x.measureText(s).width + 12, a = super._draw(x, 512, w); x.font = f; x.textAlign = 'left'; x.globalAlpha = 0.86; x.fillText(s, a + 12, 156); x.globalAlpha = 1; x.textAlign = 'center'; return a; }
@@ -105,7 +105,7 @@ export class Scope extends THREE.Group {
   constructor(size = 1) {
     super(); this.size = size * TALL; this.up = { value: -1 }; const uni = { uUp: this.up }, pars = 'uniform float uUp;'; // both share one height: under it the thing itself, above it the glass of what is only planned
     this.m = [craft(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.4 }), { key: 'jm-scope1', uni, pars, surf: 'float edge_ = uUp - vRaw.y; if (edge_ < 0.0) discard; made(vColor.rgb, vON, sysV, diffuseColor.rgb, roughnessFactor, metalnessFactor, sysN); totalEmissiveRadiance += vec3(1.0, 0.72, 0.36)*exp(-edge_*26.0)*0.9;' }),
-      craft(new THREE.MeshStandardMaterial({ color: '#dcebff', roughness: 0.12, transparent: true }), { key: 'jm-scope0', uni, pars, rim: 0, surf: 'if (vRaw.y < uUp) discard;', extraFrag: '{ float nv_ = clamp(-dot(sysN, sysV), 0.0, 1.0), fz_ = pow(1.0 - nv_, 2.2); vec3 r_ = reflect(sysV, sysN); vec3 s_ = skyBase(normalize(vec3(r_.x, abs(r_.y) + 0.05, r_.z))); float hl_ = pow(max(dot(r_, uKeyDir), 0.0), 60.0); outgoingLight = mix(vec3(0.27, 0.38, 0.66)*mix(0.7, 1.0, 1.0 - uNight), s_*vec3(0.80, 0.90, 1.06), 0.12 + 0.50*fz_) + uKeyCol*hl_*0.6; diffuseColor.a = clamp(0.34 + 0.60*fz_ + hl_, 0.0, 0.97); }' })];
+      craft(new THREE.MeshStandardMaterial({ color: '#dcebff', roughness: 0.12, transparent: true }), { key: 'jm-scope0', uni, pars, rim: 0, surf: 'if (vRaw.y < uUp) discard;', extraFrag: '{ float nv_ = clamp(-dot(sysN, sysV), 0.0, 1.0), fz_ = pow(1.0 - nv_, 2.2); vec3 r_ = reflect(sysV, sysN); vec3 s_ = skyBase(normalize(vec3(r_.x, abs(r_.y) + 0.05, r_.z))); float hl_ = pow(max(dot(r_, uKeyDir), 0.0), 60.0); outgoingLight = mix(vec3(0.055, 0.145, 0.50)*mix(0.7, 1.0, 1.0 - uNight), s_*vec3(0.70, 0.86, 1.10), 0.07 + 0.38*fz_) + uKeyCol*hl_*0.6; diffuseColor.a = clamp(0.58 + 0.38*fz_ + hl_, 0.0, 0.97); }' })];
     const [a, b] = this.m.map((m, i) => { const q = new THREE.Mesh(scopeGeo(), m); q.scale.setScalar(size); q.castShadow = !i; q.raycast = () => {}; q.renderOrder = i; this.add(q); return q; }); this.body = a; this.plan = b; this.real(0);
   }
   /** where its glass eye is, on the stage */
@@ -146,7 +146,7 @@ export class Pairs extends THREE.Group {
     const S = this.S, p = new THREE.Group(); p.a = a || S.block({ kind: 'sys', size: this.size, n: S.num(n), pays: 5, seed: n, ...o }); p.b = b || S.block({ kind: 'nevm', size: this.size, pays: 4, seed: n + 40 }); this.add(p); [p.a, p.b].forEach((q, i) => { p.add(q); q.scale.setScalar(this.size / q.size); q.position.set(0, this.half(i), 0); q.rotation.set(0, 0, 0); });
     p.link = shackle(p.a, p.b); p.link.size = this.size * BIG; p.add(p.link); return p;
   }
-  fade(p, k) { p.a.fade(k); p.b.fade(k); p.link.k(1 - k); return p; }
+  fade(p, k) { p.a.fade(k); p.b.fade(k); p.a.ring?.fade(k); p.link.k(1 - k); return p; }
   /** the pair joins the chain, at its end */
   take(p) { p.i = this.pairs.length ? this.pairs.at(-1).i + 1 : 0; p.free = false; this.pairs.push(p); for (const q of [p.a, p.b]) q.thread('x'); this.settle(); return p; }
   settle() {
