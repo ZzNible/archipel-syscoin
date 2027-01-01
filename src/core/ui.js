@@ -17,6 +17,7 @@ import { Board } from './ui_board.js';
 import { Field } from './ui_field.js';
 import { Express } from './ui_express.js';
 import { Voice } from './ui_voice.js';
+import { Plan } from './ui_plan.js';
 import { WORDS } from './ui_words.js';
 import { fit } from '../start/words.js';
 export { rich };
@@ -165,4 +166,4 @@ export class Interface {
     }
   }
 }
-for (const part of [Lesson, Tower, Tags, Menus, Book, Chart, Play, Defi, Board, Field, Express, Voice]) Object.defineProperties(Interface.prototype, Object.getOwnPropertyDescriptors(part));
+for (const part of [Lesson, Tower, Tags, Menus, Book, Chart, Play, Defi, Board, Field, Express, Voice, Plan]) Object.defineProperties(Interface.prototype, Object.getOwnPropertyDescriptors(part));
