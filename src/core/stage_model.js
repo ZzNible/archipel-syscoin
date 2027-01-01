@@ -16,7 +16,7 @@ import { patch } from './env.js';
 import { clamp } from './noise.js';
 import { GLASS, Thread, once } from './stage_base.js';
 import { Block, Pearl } from './stage.js';
-import { Links, Lock } from './stage_metal.js';
+import { eyesGeo, Links, Lock, steel } from './stage_metal.js';
 import { Key, Lanterns } from './stage_pieces.js';
 import { tier } from './stage_glass.js';
 
@@ -43,12 +43,31 @@ const enamel = () => once('md-plate', () => {
 /** front = its name, back = the question mark (row 0). The picture wraps the edge, so the edge has the colour of its enamel */
 function plate(row) { const [w, h] = PLATE, n = NAMES.length, g = G.rbox(w, h, 0.045, 0.02, 2), p = g.attributes.position, q = g.attributes.normal, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { const back = q.getZ(i) < -0.3, u = clamp(p.getX(i) / w + 0.5, 0.004, 0.996), v = clamp(p.getY(i) / h + 0.5, 0.01, 0.99), r = back ? 0 : row; uv[i * 2] = u; uv[i * 2 + 1] = 1 - (r + (back ? v : 1 - v)) / n; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.deleteAttribute('color'); const m = new THREE.Mesh(g, enamel()); m.castShadow = true; m.raycast = () => {}; m.rotation.x = Math.PI; return m; }
 
+/** The eye bolts of a whole floor in one draw. A block that leaves its row for a while takes its own back */
+const _m = new THREE.Matrix4(), plain = () => Math.max(0, tier() - 1);
+class Bolts extends THREE.InstancedMesh {
+  constructor(list, row) { super(eyesGeo(plain()), steel({ color: '#b2b6ba' }), list.length || 1); this.list = list; this.row = row; this.frustumCulled = false; this.raycast = () => {}; }
+  updateMatrixWorld(f) {
+    let n = 0, moved = false; const A = this.instanceMatrix.array; for (const b of this.list) { const e = b.eyes, home = b.parent === this.row; if (!e) continue; e.layers.set(home ? 31 : 0); if (!home || !b.visible || !e.visible) continue; b.updateMatrix(); e.updateMatrix(); const m = _m.multiplyMatrices(b.matrix, e.matrix).elements, o = n++ * 16; for (let i = 0; i < 16; i++) { const v = Math.fround(m[i]); if (A[o + i] !== v) { A[o + i] = v; moved = true; } } }
+    this.count = n; if (moved) this.instanceMatrix.needsUpdate = true; super.updateMatrixWorld(f);
+  }
+}
+
+/** All the steel chains of the model in one draw: those of the floors, then those between two floors, which cast no shadow on a phone. Each one lays its own links, here they are put together */
+class Steel extends Links {
+  constructor(M) { super({ far: tier() < 2, max: 72 * (Object.keys(M.rows).length + M.ties.length) }); this.M = M; this.onBeforeShadow = () => { if (tier() < 2) this.count = this.first; }; this.onAfterShadow = () => { this.count = this.all; }; }
+  lay() {
+    const { M } = this, A = this.instanceMatrix.array, K = this.lk.array; let n = 0; const take = (l, r) => { const home = l.parent === (r || M) && (!r || r.parent === M); l.layers.set(home ? 31 : 0); if (!home || !l.visible || r && !r.visible) return; const c = l.count, o = n * 16; A.set(l.instanceMatrix.array.subarray(0, c * 16), o); K.set(l.lk.array.subarray(0, c * 4), n * 4); if (r) { const { x, y, z } = r.position; for (let i = o + 12; i < o + c * 16; i += 16) { A[i] += x; A[i + 1] += y; A[i + 2] += z; } } n += c; };
+    for (const p in M.rows) take(M.rows[p].line, M.rows[p]); this.first = n; for (const l of M.ties) take(l); this.count = this.all = n; this.instanceMatrix.needsUpdate = this.lk.needsUpdate = true;
+  }
+}
+
 /** One floor: a row of blocks. Place 0, at the right end, is the block being filled, in clear glass. The same blocks come back again and again: nothing is made while the machine turns */
 class Row extends THREE.Group {
   constructor(M, part) {
     super(); const F = this.F = FLOORS[part], n = this.n = F.n[M.port ? 0 : 1]; this.M = M; this.part = part; this.step = F.size * (1 + F.gap); this.right = M.R - F.size / 2 - 0.03; this.slide = 0; this.known = 0; this.out = 0; this.list = []; this.made = 0; this.c = 0; this.k = 0;
     for (let i = 0; i <= n; i++) { const b = new Block({ kind: F.kind, size: F.size, pays: 3 + (i * 7 + n) % 3, seed: i * 3.17 + F.y }); b.thread('x'); b.at = i; b.full = i ? 1 : 0; b.hue = 0; this.list.push(b); this.add(b); }
-    this.line = new Links({ size: F.size, color: GLASS[F.kind][0], cut: () => this.list }); this.add(this.line); this.size = F.size; this.lay();
+    this.line = new Links({ size: F.size, color: GLASS[F.kind][0], cut: () => this.list, far: tier() < 2 }); this.bolts = new Bolts(this.list, this); this.add(this.line, this.bolts); this.size = F.size; this.lay();
   }
   /** middle of place i, in the space of the model */
   place(i, out = V(0, 0)) { return out.set(this.right - (i + this.slide) * this.step, this.F.y, this.F.z + this.out); }
@@ -81,10 +100,10 @@ export class Model extends THREE.Group {
     // the nodes, then the Sentries: four lanterns on the columns, around layer 1. Their lock closes on every fifth block of Core
     const x = this.R + SIDE + ARM[0], z = BACK + ARM[1]; this.watch = new Lanterns([[-x, LAMPS[0], z], [x, LAMPS[0], z], [-x, LAMPS[1], z], [x, LAMPS[1], z]], { size: 0.62 }); this.add(this.watch); this.lock = new Lock(core.F.size); this.lock.set(0); this.lock.visible = false;
     // you: a key and a payment, on the top board
-    this.key = new Key({ size: 0.72 }); this.key.position.set(port ? 0.05 : -0.2, TOP + 0.42, -0.1); this.add(this.key); this.pearl = new Pearl(S, { r: 0.21 }); this.pearl.position.set(port ? 1.05 : 1.0, TOP + 0.40, -0.1); this.add(this.pearl);
-    // shadows that nobody could see: the eye bolts, and on a phone the thin chains, the key and the lanterns
-    for (const p in this.rows) for (const b of this.rows[p].list) b.eyes.castShadow = false; if (tier() < 2) for (const o of [...this.ties, this.key, this.pearl, this.watch]) o.traverse(q => { q.castShadow = false; });
-    for (const p of know) this.know(p, 1); if (know.includes('zk')) for (const l of this.ties) if (l.part === 'zk') l.real = 0; /* whoever knows zkSYS already knows that its links are still being prepared on the real network */ this._ring(); this.lay(); S.ctx.on(dt => this.update(dt));
+    this.key = new Key({ size: 0.72, plain: tier() < 2 }); this.key.position.set(port ? 0.05 : -0.2, TOP + 0.42, -0.1); this.add(this.key); this.pearl = new Pearl(S, { r: 0.21 }); this.pearl.position.set(port ? 1.05 : 1.0, TOP + 0.40, -0.1); this.add(this.pearl);
+    // shadows that nobody could see: the eye bolts, and on a phone the thin chains, the plates, the key and the lanterns
+    for (const p in this.rows) for (const b of this.rows[p].list) b.eyes.castShadow = false; if (tier() < 2) for (const o of [...this.ties, ...Object.values(this.plates), this.key, this.pearl, this.watch]) o.traverse(q => { q.castShadow = false; });
+    for (const p of know) this.know(p, 1); if (know.includes('zk')) for (const l of this.ties) if (l.part === 'zk') l.real = 0; /* whoever knows zkSYS already knows that its links are still being prepared on the real network */ this._ring(); this.lay(); this.add(this.steel = new Steel(this)); S.ctx.on(dt => this.update(dt));
   }
   /** a point on the top (s = 1) or under (s = -1) the block at place i of a floor */
   edge(r, i, s, dx = 0) { return r.place(i).add(V(dx, s * r.F.size * 0.5, 0)); }
@@ -120,7 +139,7 @@ export class Model extends THREE.Group {
     if (!port) { const w = (this.R * 2 + 1.5) * s; P.box.w = F ? w * 0.74 : w; if (F) P.box.at[0] = p.x + (w - P.box.w) / 2; } /* wide: the whole stand, or the end of a row where things happen */ return P;
   }
   look({ on, ...o } = {}) { const P = this.frame(on); P.look(o); return P; }
-  dispose() { for (const p in this.rows) { this.rows[p].list.forEach(b => b.dispose()); this.rows[p].line.dispose(); } this.ties.forEach(l => { l.dispose(); l.dots.dispose(); }); this.lock.dispose(); this.watch.dispose(); this.key.dispose(); this.pearl.dispose(); }
+  dispose() { for (const p in this.rows) { this.rows[p].list.forEach(b => b.dispose()); this.rows[p].line.dispose(); this.rows[p].bolts.dispose(); } this.ties.forEach(l => { l.dispose(); l.dots.dispose(); }); this.steel.dispose(); this.lock.dispose(); this.watch.dispose(); this.key.dispose(); this.pearl.dispose(); }
 }
 
 /** the stand: a plinth of oak, two columns of brass, a pair of rails for each floor and a board on top with a rest for the key and a cup for the payment */
@@ -135,4 +154,4 @@ function stand(W, port) {
   const g = b.build(); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.raycast = () => {}; } }); return g;
 }
 /** the matter of the stand and of its plates, for what is prepared ahead (spares.js) */
-export const sample = () => new THREE.Group().add(stand(3.96, true), plate(1));
+export const sample = () => new THREE.Group().add(stand(3.96, true), plate(1), new Bolts([], null));

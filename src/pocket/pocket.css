@@ -37,7 +37,7 @@ h1{font-size:19px;font-weight:650;letter-spacing:.005em;line-height:1.2}
 .p-wait.off{opacity:0}
 [hidden]{display:none!important}
 @media(orientation:landscape) and (max-height:480px){.p-top{position:absolute;left:18px;top:14px;text-align:left;max-width:30vw}.p-beads{justify-content:flex-start;flex-wrap:wrap}.p-low{left:auto;right:64px;width:min(36vw,330px);bottom:0;top:0;min-height:0;justify-content:center}.p-num{font-size:52px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,:before{transition:none!important;animation:none!important}}
 .p-end h1{opacity:0}
 .p-end .p-low{justify-content:flex-start}
 .p-film :is(.p-top,.p-num,.p-more,.p-acts,.p-side){opacity:0;pointer-events:none}

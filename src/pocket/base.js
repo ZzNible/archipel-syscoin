@@ -26,6 +26,7 @@ export class Stage {
     this.scene.add(backdrop(this.B), lanterns({ uTime: this.U.uTime, uDim: this.U.uDim, uHour }));
     this.subs = new Set(); this.t = 0; this.yaw = 0; this.tilt = 0; this.want = { w: 4, h: 5, top: 80, bottom: 200, sky: 0.7 }; this.cap = Math.min(devicePixelRatio || 1, 2.4); let was = 0; try { was = +localStorage.getItem('pocket.dpr'); } catch { /* private window */ } this.dpr = was ? Math.min(this.cap, Math.max(1, was)) : this.cap; /* what this device could follow last time */ this.cost = 0; this.count = 0; this.size();
     addEventListener('resize', () => this.size()); this.tick = this.tick.bind(this); this.lean = { x: 0, y: 0 };
+    canvas.addEventListener('webglcontextrestored', () => { this.env.paint(); this.draw(); }); // a phone may take its graphics card back while one is away: what glass and steel mirror is painted again
     // the picture leans a little with the phone, or with the mouse
     addEventListener('deviceorientation', e => { if (e.gamma == null) return; const a = screen.orientation?.angle || 0, g = a === 90 ? e.beta : a === 270 || a === -90 ? -e.beta : e.gamma; this.zero = this.zero == null ? g : this.zero + (g - this.zero) * 0.01; this.lean.x = clamp((g - this.zero) / 22, -1, 1); });
     addEventListener('pointermove', e => { if (e.pointerType === 'mouse') this.lean.x = (e.clientX / innerWidth - 0.5) * 1.4; }, { passive: true });

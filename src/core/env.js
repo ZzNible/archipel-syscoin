@@ -32,6 +32,7 @@ import * as THREE from 'three';
 import { clamp, lerp } from './noise.js';
 import { current } from './quality.js';
 import { maps } from './render_bake.js';
+import { thrifty } from './sight.js';
 import './render_tone.js';
 
 const C = h => new THREE.Color(h);
@@ -97,7 +98,7 @@ export class Env {
     // the whole archipelago in one wide shadow map, redrawn only when the sun moves (no light of its own)
     this.far = new THREE.DirectionalLight('#fff', 0); this.far.name = 'far'; this.far.castShadow = true;
     const f = this.far.shadow; f.mapSize.set(2048, 2048); f.autoUpdate = false; f.needsUpdate = true; f.bias = -0.0012; f.normalBias = 0.55; f.radius = 2.1; f.camera.near = 10; f.camera.far = 900; f.camera.left = f.camera.bottom = -262; f.camera.right = f.camera.top = 262; f.camera.updateProjectionMatrix();
-    coarse(f.getFrustum()); scene.add(this.key, this.key.target, this.far, this.far.target, this.hemi);
+    thrifty(s, uniforms.uKeyDir.value); coarse(f.getFrustum()); scene.add(this.key, this.key.target, this.far, this.far.target, this.hemi);
     this.seaDeep = C('#1d5a86'); this.seaShal = C('#53c0b8');
     this.focus = new THREE.Vector3();
     this._a = C('#000'); this._b = C('#000'); this._x = new THREE.Vector3(); this._y = new THREE.Vector3(); this._f = new THREE.Vector3(); this._farDir = new THREE.Vector3(); this._farAge = 99;

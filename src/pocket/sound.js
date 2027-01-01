@@ -8,7 +8,10 @@ class Sound {
   constructor() { this.on = true; try { this.on = localStorage.getItem('pocket.sound') !== '0'; } catch { /* private window */ } }
   set(v) { this.on = v; try { localStorage.setItem('pocket.sound', v ? '1' : '0'); } catch { /* same */ } if (v) this.wake(); if (this.out) this.out.gain.setTargetAtTime(v ? 0.8 : 0, this.c.currentTime, 0.03); }
   wake() {
-    if (!this.on && !this.c) return; if (this.c) { if (this.c.state !== 'running') this.c.resume?.(); return; } const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; const c = this.c = new A({ latencyHint: 'interactive' });
+    if (this.none || !this.on && !this.c) return; if (this.c) { if (this.c.state !== 'running') this.c.resume?.()?.catch?.(() => {}); return; } const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return;
+    try { this.open(this.c = new A({ latencyHint: 'interactive' })); } catch { this.c = this.out = null; this.none = true; } // a browser that refuses sound never stops the game
+  }
+  open(c) {
     const o = this.out = c.createGain(), k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 5; k.attack.value = 0.004; k.release.value = 0.2; o.gain.value = this.on ? 0.8 : 0; o.connect(k).connect(c.destination);
     // the evening air: a short soft echo, darker as it dies
     const n = Math.floor(c.sampleRate * 1.7), b = c.createBuffer(2, n, c.sampleRate); for (let j = 0; j < 2; j++) { const d = b.getChannelData(j); let l = 0; for (let i = 0; i < n; i++) { const t = i / n; l += (Math.random() * 2 - 1 - l) * (0.75 - 0.6 * t); d[i] = l * (1 - t) ** 2.6; } } const v = c.createConvolver(); v.buffer = b; const w = this.wet = c.createGain(); w.gain.value = 0.42; w.connect(v).connect(o);

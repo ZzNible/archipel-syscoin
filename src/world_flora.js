@@ -12,6 +12,7 @@ import { leafMat as plainLeaf } from './world_mat.js';
 import { Builder, xf } from './core/kit.js';
 import { V as F3, sculpting } from './core/sculpt.js';
 import { Foliage, grow, leafMat, leafDepth } from './core/foliage.js';
+import { Sight } from './core/sight.js';
 
 const C = h => new THREE.Color(h), V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
 const _a = V(), _n = V(), _t = V(), _col = new THREE.Color(), _up = V(0, 1, 0);
@@ -95,15 +96,27 @@ export class Forest {
   without(plants) { this.apart = plants; this.sum = ''; }
   /** makes what has been planted since the last time. The kinds that have new trees get larger lists: their forms stay */
   *growing() {
-    const p = V(), white = new THREE.Color(1, 1, 1), last = this.level ? 3 : 2; this.sets ||= []; for (const k in this.by) { if (this.sets.find(s => s.k === k)?.n === this.by[k].length) continue; for (let q = 0; q < last; q++) { yield k; yield* making(k, q); } /* the forms first. From here to the end without a pause: another island may plant the same kind meanwhile */ const L = this.by[k], tall = SPECIES[k].h > 2, old = this.sets.find(s => s.k === k), S = old || { k, L, tall, q: [], n: 0 }, n = L.length; if (S.n === n) continue; for (let i = S.n; i < n; i++) { const e = L[i]; this.lands.add(e.land); e.land.updateWorldMatrix(true, false); e.w = e.land.matrixWorld.clone().multiply(e.m); p.setFromMatrixPosition(e.w); e.x = p.x; e.z = p.z; if (this.rides) e.w = e.m; const c = noise2(p.x * 0.31, p.z * 0.31) * 0.10 + 1.0; e.c = (e.tint ? C(e.tint) : white.clone()).multiplyScalar(c); e.c.r *= 1 + noise2(p.z * 0.7, p.x * 0.7) * 0.05; }
-      const now = []; for (let q = 0; q < 3; q++) { if (q >= last) { now.push(null); continue; } const [w, g] = cache[k + q], M = []; for (const [geo, mat] of [[w?.geometry, w?.material], [g, leafMat()]]) if (geo) { const im = new THREE.InstancedMesh(geo, mat, n); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = tall ? true : q > 0 && this.level > 1; if (geo === g) im.customDepthMaterial = leafDepth(); im.setColorAt(0, white); im.name = 'plant ' + k; M.push(im); } now.push(M); }
-      for (const M of S.q) M?.forEach(im => { this.group.remove(im); im.dispose(); }); for (const M of now) M?.forEach(im => this.group.add(im)); S.q = now; S.n = n; this.eye.set(1e9, 0, 0); if (!old) this.sets.push(S); }
+    const p = V(), white = new THREE.Color(1, 1, 1), last = this.level ? 3 : 2; this.sets ||= []; for (const k in this.by) { if (this.sets.find(s => s.k === k)?.n === this.by[k].length) continue; for (let q = 0; q < last; q++) { yield k; yield* making(k, q); } /* the forms first. From here to the end without a pause: another island may plant the same kind meanwhile */ const L = this.by[k], tall = SPECIES[k].h > 2, old = this.sets.find(s => s.k === k), S = old || { k, L, tall, q: [], n: 0 }, n = L.length; if (S.n === n) continue; for (let i = S.n; i < n; i++) { const e = L[i]; this.lands.add(e.land); e.land.updateWorldMatrix(true, false); e.w = e.land.matrixWorld.clone().multiply(e.m); p.setFromMatrixPosition(e.w); e.x = p.x; e.y = p.y; e.z = p.z; e.s = e.w.getMaxScaleOnAxis(); e.q = -1; if (this.rides) e.w = e.m; const c = noise2(p.x * 0.31, p.z * 0.31) * 0.10 + 1.0; e.c = (e.tint ? C(e.tint) : white.clone()).multiplyScalar(c); e.c.r *= 1 + noise2(p.z * 0.7, p.x * 0.7) * 0.05; }
+      const now = []; for (let q = 0; q < 3; q++) { if (q >= last) { now.push(null); continue; } const [w, g] = cache[k + q], M = []; for (const [geo, mat] of [[w?.geometry, w?.material], [g, leafMat()]]) if (geo) { const im = new THREE.InstancedMesh(geo, mat, n); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = tall ? true : q > 0 && this.level > 1; if (geo === g) im.customDepthMaterial = leafDepth(); im.near = im.all = 0; im.onBeforeShadow = (r, o, c, sun) => { im.seen = im.count; im.count = sun === this.sight?.sun ? im.near : im.all; }; im.onAfterShadow = () => { im.count = im.seen; }; im.setColorAt(0, white); im.name = 'plant ' + k; M.push(im); } now.push(M); }
+      if (!old) { S.up = S.r = 0; /* a ball round any plant of this kind */ for (const q of [0, 1]) for (const g of [cache[k + q][0]?.geometry, cache[k + q][1]]) if (g) { if (!g.boundingSphere) g.computeBoundingSphere(); const { center: c, radius: r } = g.boundingSphere; S.up ||= c.y; S.r = Math.max(S.r, r + Math.hypot(c.x, c.y - S.up, c.z)); } }
+      for (const M of S.q) M?.forEach(im => { this.group.remove(im); im.dispose(); }); for (const M of now) M?.forEach(im => this.group.add(im)); S.q = now; S.n = n; S.fresh = true; this.eye.set(1e9, 0, 0); if (!old) this.sets.push(S); }
   }
-  /** now: quality 0..2 */
+  /** now: quality 0..2. Which drawing each of them has */
   update(cam, now) {
     if (!this.sets) return; let sum = '' + now; for (const l of this.lands) sum += l.visible && l.parent.visible ? 1 : 0; if (sum === this.sum && Math.hypot(cam.x - this.eye.x, cam.z - this.eye.z) < 1.5) return; this.sum = sum; this.eye.copy(cam);
-    for (const S of this.sets) { const n = [0, 0, 0], a = S.tall ? [0, 18, 34][now] : [0, 10, 20][now], b = S.tall ? [18, 52, 105][now] : [10, 34, 66][now], end = S.tall ? 1e9 : [60, 130, 200][now]; for (let i = 0; i < S.n; i++) { const e = S.L[i]; if (!e.land.visible || !e.land.parent.visible || this.apart?.has(e)) continue; const d = Math.hypot(cam.x - e.x, cam.z - e.z); if (d > end) continue; let q = d < a ? 2 : d < b ? 1 : 0; if (!S.q[q]) q = 1; for (const im of S.q[q]) { im.setMatrixAt(n[q], e.w); im.setColorAt(n[q], e.c); } n[q]++; }
-      S.q.forEach((M, q) => M?.forEach(im => { im.count = n[q]; im.visible = n[q] > 0; if (n[q]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } })); }
+    for (const S of this.sets) { const a = S.tall ? [0, 18, 34][now] : [0, 10, 20][now], b = S.tall ? [18, 52, 105][now] : [10, 34, 66][now], end = S.tall ? 1e9 : [60, 130, 200][now]; for (let i = 0; i < S.n; i++) { const e = S.L[i]; e.q = -1; if (!e.land.visible || !e.land.parent.visible || this.apart?.has(e)) continue; const d = Math.hypot(cam.x - e.x, cam.z - e.z); if (d > end) continue; e.q = d < a ? 2 : d < b ? 1 : 0; if (!S.q[e.q]) e.q = 1; } }
+    this.write();
+  }
+  /** just before a picture (sight.js): the trees that it shows are the only ones that are drawn, and the only ones that the near shadow map draws are those whose shadow is in it. The wide one has them all */
+  face(cam, env) { if (this.sets && !this.rides && (this.sight ||= new Sight()).look(cam, env)) this.write(); }
+  /** in each list: those that are seen and throw a shadow in the picture, those that are seen, those whose shadow alone is seen, the others */
+  write() {
+    const s = this.sight; for (const S of this.sets) {
+      const T = [0, 1, 2].map(() => [0, 0, 0, 0, 0]); let fresh = S.fresh; for (let i = 0; i < S.n; i++) { const e = S.L[i]; let v = -1; if (e.q >= 0) { const y = e.y + S.up * e.s, r = S.r * e.s, a = !s || s.sees(e.x, y, e.z, r), b = !s || s.shades(e.x, y, e.z, r); e.k = a ? b ? 0 : 1 : b ? 2 : 3; T[e.q][e.k + 1]++; v = e.q * 4 + e.k; } if (e.v !== v) { e.v = v; fresh = true; } }
+      S.fresh = false; if (!fresh) continue; /* every plant of this kind is in the same list as before */
+      S.q.forEach((M, q) => { const t = T[q]; for (let i = 1; i < 5; i++) t[i] += t[i - 1]; M?.forEach(im => { im.count = t[2]; im.near = t[3] > t[2] ? t[3] : t[1]; im.all = t[4]; im.visible = t[4] > 0; if (t[4]) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }); });
+      for (let i = 0; i < S.n; i++) { const e = S.L[i]; if (e.q < 0) continue; const n = T[e.q][e.k]++; for (const im of S.q[e.q]) { im.setMatrixAt(n, e.w); im.setColorAt(n, e.c); } }
+    }
   }
 }
 /** a tuft of the meadow, drawn n times: short grass, tall dry grass, flowers */

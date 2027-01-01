@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 
 const side = (v, k) => v > k ? 2 : v < -k ? 0 : 1;
+/** the corners that the picture draws: a form may keep others behind them for its shadow (the lighthouses) */
+const corners = g => Math.min(g.index ? g.index.count : g.attributes.position.count, g.drawRange.count);
 let T = null; /* the tables serve for all the forms, one after the other: fresh memory is the dearest part of the work. The last form gives them back */
 const SLICE = 6000;
 /** corners `from` to `to` of one form. X: numbers of its points, N: its normals, ix: which point each corner takes, k: cells in one unit */
@@ -25,7 +27,7 @@ function knead(X, N, ix, k, mask, from, to) {
  * A phone does this while the game runs: tables of plain numbers, each point looked for only once, and a slice at a time (next() until done), so that no picture waits for a big form
  */
 function* melt(g, cell, keep = 0.7) {
-  const own = { ...g.attributes }, P = own.position, ix = g.index?.array, V = P.count, /* as they are now: the shape may be packed closer (ahead.js) before the end */ n = (ix ? ix.length : V) - (ix ? ix.length : V) % 3; let bits = 4; while (1 << bits < V * 2) bits++; const size = 1 << bits;
+  const own = { ...g.attributes }, P = own.position, ix = g.index?.array, V = P.count, /* as they are now: the shape may be packed closer (ahead.js) before the end */ n = corners(g) - corners(g) % 3; let bits = 4; while (1 << bits < V * 2) bits++; const size = 1 << bits;
   if (!T || T.V < V || T.n < n || T.size < size) { const v = Math.max(V, T?.V || 0), z = Math.max(size, T?.size || 0), c = Math.max(n, T?.n || 0), I = q => new Int32Array(q); T = { V: v, n: c, size: z, cells: I(z), points: I(z), at3: I(v * 3), at: I(v), first: I(v), of: I(v), dir: new Uint8Array(v), sum: new Float64Array(v * 4), tri: new Uint32Array(c) }; }
   T.cells.fill(0, 0, size); T.points.fill(0, 0, size); T.of.fill(-1, 0, V); T.sum.fill(0, 0, V * 4); T.spots = T.m = T.t = 0;
   for (let e = 0; e < n; e += SLICE) { knead(P.array, own.normal, ix, 1 / cell, size - 1, e, Math.min(n, e + SLICE)); yield; }
@@ -44,7 +46,7 @@ export class Far {
   /** everything still under root: spot { x, z, r } is where it stands and how wide it is (it may be a position that moves) */
   watch(root, spot) {
     const E = { spot, meshes: [], tiny: [], now: 0 }; root.updateWorldMatrix(true, true);
-    root.traverse(m => { if (!still(m)) return; const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; g.boundingSphere || g.computeBoundingSphere(); const s = m.getWorldScale(size).x || 1; if (m.isInstancedMesh) { if (g.boundingSphere.radius * s < 0.3) E.tiny.push(m); return; } if (n < 500) return; const e = { m, near: g, far: this.steps.map(() => undefined), s, n: n * (m.isInstancedMesh ? m.count : 1), E }; E.meshes.push(e); this.todo.push(e); });
+    root.traverse(m => { if (!still(m)) return; const g = m.geometry, n = corners(g) / 3; g.boundingSphere || g.computeBoundingSphere(); const s = m.getWorldScale(size).x || 1; if (m.isInstancedMesh) { if (g.boundingSphere.radius * s < 0.3) E.tiny.push(m); return; } if (n < 500) return; const e = { m, near: g, far: this.steps.map(() => undefined), s, n: n * (m.isInstancedMesh ? m.count : 1), E }; E.meshes.push(e); this.todo.push(e); });
     this.list.push(E); return this;
   }
   /** a mesh that already has its two forms, changed by somebody else: the mirror always takes the coarse one */
