@@ -28,13 +28,13 @@ export const CODEX = {
   },
   node: {
     cat: 'base', isle: 'fourches', status: 'timeless', src: DOC + 'architecture/core#why-core-synchronizes-headers-first',
-    fr: { t: 'Nœud', d: 'Un ordinateur qui garde sa copie du livre de comptes et vérifie tout lui-même. Dans le jeu, ton nœud est une petite lanterne.', x: 'À travail égal, un nœud garde la branche qu’il a reçue la première. Il refuse tout bloc qui viole les règles, même s’il a coûté énormément de [[work|travail]].' },
-    en: { t: 'Node', d: 'A computer that keeps its own copy of the account book and checks everything itself. In the game, your node is a small lantern.', x: 'When the work is equal, a node keeps the branch it received first. It refuses any block that breaks the rules, no matter how much [[work|work]] it cost.' },
+    fr: { t: 'Nœud', d: 'Un ordinateur qui garde sa copie du livre de comptes et vérifie les blocs lui-même. Dans le jeu, ton nœud est une petite lanterne.', x: 'Il suit les deux moitiés, Core et NEVM. À travail égal, il garde la branche qu’il a reçue la première. Il refuse tout bloc qui viole les règles, même s’il a coûté énormément de [[work|travail]].' },
+    en: { t: 'Node', d: 'A computer that keeps its own copy of the account book and checks the blocks itself. In the game, your node is a small lantern.', x: 'It follows both halves, Core and NEVM. When the work is equal, it keeps the branch it received first. It refuses any block that breaks the rules, no matter how much [[work|work]] it cost.' },
   },
   hash: {
     cat: 'base', isle: 'forge', status: 'timeless', src: DOC + 'architecture/data-availability#what-the-hash-commits-to',
     fr: { t: 'Empreinte (hash)', d: 'Un code court, calculé à partir d’un contenu, qui change complètement si on touche au contenu. Dans le jeu, c’est le petit dessin que porte chaque bloc.', x: 'Avec SHA-256, elle fait toujours 32 octets, pour un mot comme pour un film. Change un seul octet du bloc après le coup de marteau, et tout le calcul est à refaire. C’est pour cela qu’on glisse notre empreinte chez Bitcoin avant le coup, jamais après.' },
-    en: { t: 'Fingerprint (hash)', d: 'A short code computed from some content, which changes completely if the content is touched. In the game, it’s the small pattern on each block.', x: 'With SHA-256, it’s always 32 bytes, for a single word or a whole film. Change one byte of the block after the hammer falls, and the whole computation has to be redone. That’s why our fingerprint goes into Bitcoin’s block before the strike, never after.' },
+    en: { t: 'Fingerprint (hash)', d: 'A short code computed from some content, which changes completely if the content is touched. In the game, it’s the small pattern on each block.', x: 'With SHA-256, it’s always 32 bytes, for a single word or a whole movie. Change one byte of the block after the hammer falls, and the whole computation has to be redone. That’s why our fingerprint goes into Bitcoin’s block before the strike, never after.' },
   },
   merkle: {
     cat: 'base', status: 'timeless', src: DOC + 'architecture/core#what-bitcoin-merge-mining-contributes',
@@ -173,7 +173,7 @@ export const CODEX = {
   },
   gas: {
     cat: 'core', isle: 'jumeaux', status: 'mainnet', src: DOC + 'architecture/modular-alignment#who-pays-for-the-shared-infrastructure',
-    fr: { t: 'Gas, les frais de NEVM', d: 'Ce que l’on paie pour faire travailler un [[contract|contrat]] : chaque opération en consomme un peu, comme un carburant. Sur NEVM, il se paie en SYS.', x: 'Les frais de base sont détruits. Le pourboire, un petit supplément, va à l’adresse choisie par celui qui a produit le bloc.' },
+    fr: { t: 'Gas, les frais de NEVM', d: 'Ce que l’on paie pour faire travailler un [[contract|contrat]] : chaque opération en consomme un peu, comme un carburant. Sur NEVM, il se paie en SYS.', x: 'Les frais de base sont détruits. Le pourboire, un petit supplément, va à l’adresse choisie par qui a produit le bloc.' },
     en: { t: 'Gas, the NEVM fee', d: 'What you pay to put a [[contract|contract]] to work: every operation uses up a little, like fuel. On NEVM, you pay for it in SYS.', x: 'The base fee is destroyed. The tip, a small extra, goes to the address chosen by whoever produced the block.' },
   },
   zdag: {
@@ -195,7 +195,7 @@ export const CODEX = {
   },
   blob: {
     cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/data-availability#what-the-hash-commits-to',
-    fr: { t: 'Paquet de données (blob)', d: 'Un gros paquet de données publié sur Core, pour que tout le monde puisse le lire. Dans le jeu, tu glisses celles du lot dans le bloc bleu.', x: 'Un paquet pèse 2 Mio au plus, environ deux millions d’octets, et un bloc Core en accepte 32. Core ne les comprend pas : il vérifie que les octets correspondent à l’[[hash|empreinte]] annoncée.' },
+    fr: { t: 'Paquet de données (blob)', d: 'Un gros paquet de données publié sur Core, pour que tout le monde puisse le lire. Dans le jeu, tu glisses les données du lot dans le bloc bleu.', x: 'Un paquet pèse 2 Mio au plus, environ deux millions d’octets, et un bloc Core en accepte 32. Core ne les comprend pas : il vérifie que les octets correspondent à l’[[hash|empreinte]] annoncée.' },
     en: { t: 'Data package (blob)', d: 'A big package of data published on Core so that everyone can read it. In the game, you slide the batch’s data into the blue block.', x: 'A package is 2 MiB at most, about two million bytes, and a Core block accepts 32 of them. Core doesn’t try to understand them: it checks that the bytes match the announced [[hash|fingerprint]].' },
   },
   poda: {
@@ -235,8 +235,8 @@ export const CODEX = {
   },
   gkrwhir: {
     cat: 'zksys', status: 'integration', src: DOC + 'architecture/zksys#how-direct-verification-works',
-    fr: { t: 'GKR et WHIR', d: 'En intégration : les deux outils de la [[proof|preuve]] que Core devra vérifier. GKR contrôle le calcul étape par étape, WHIR contrôle les formules qui le décrivent.', x: 'Celui qui vérifie ne refait pas le calcul : il pose des questions impossibles à prévoir, et un résultat faux a très peu de chances d’y survivre. Pour 320 transferts, la preuve mesurée pesait environ 1,3 Mo.' },
-    en: { t: 'GKR and WHIR', d: 'In integration: the two tools behind the [[proof|proof]] Core will have to check. GKR checks the computation step by step, WHIR checks the formulas that describe it.', x: 'The checker doesn’t redo the computation: it asks questions nobody can predict, and a false result has very little chance of surviving them. For 320 transfers, the measured proof weighed about 1.3 MB.' },
+    fr: { t: 'GKR et WHIR', d: 'En intégration : les deux outils de la [[proof|preuve]] que Core devra vérifier. GKR contrôle le calcul étape par étape, WHIR contrôle les formules qui le décrivent.', x: 'Pour vérifier, on ne refait pas le calcul : on pose des questions impossibles à prévoir, et un résultat faux a très peu de chances d’y survivre. Pour 320 transferts, la preuve mesurée pesait environ 1,3 Mo.' },
+    en: { t: 'GKR and WHIR', d: 'In integration: the two tools behind the [[proof|proof]] Core will have to check. GKR checks the computation step by step, WHIR checks the formulas that describe it.', x: 'Checking doesn’t mean redoing the computation: it means asking questions nobody can predict, and a false result has very little chance of surviving them. For 320 transfers, the measured proof weighed about 1.3 MB.' },
   },
   settlement: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#follow-an-application-transaction',
