@@ -144,15 +144,14 @@ export class Miner extends THREE.Group {
   }
   dispose() { this.drums.dispose(); this.lm.dispose(); }
 }
-const _no = new THREE.Color(RED);
 
 // ---------- what the winner gets ----------
-const sys = () => once('fo-sys', () => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.font = `760 96px ${FONT}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SYS', 128, 134); x.strokeStyle = '#fff'; x.lineWidth = 7; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.stroke(); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; });
-/** a coin of silver with three letters in blue enamel, that turns slowly on itself. r = its radius */
+const sys = () => once('fo-sys', () => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#f4f6fb'; x.fillRect(0, 0, 256, 256); x.font = `760 96px ${FONT}`; x.fillStyle = x.strokeStyle = '#1450d8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SYS', 128, 134); x.lineWidth = 7; x.beginPath(); x.arc(128, 128, 110, 0, 7); x.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; });
+/** a coin of silver, white enamel with three blue letters on both sides, that turns slowly on itself. r = its radius */
 export class Prize extends THREE.Group {
   constructor(r = 0.22) {
-    super(); const lo = plainly(), n = lo ? 28 : 64; this.r = r; this.t = 0; this.m = new THREE.MeshStandardMaterial({ color: '#1450d8', alphaMap: sys(), transparent: true, roughness: 0.18, metalness: 0.1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); this.turn = new THREE.Group(); this.add(this.turn); const q = new THREE.Mesh(once('fo-coin' + lo, () => piece(turn([[0, -0.050], [0.86, -0.050], [0.885, -0.085], [0.985, -0.085], [1, -0.065], [1, 0.065], [0.985, 0.085], [0.885, 0.085], [0.86, 0.050], [0, 0.050]], { r: 0.016, n, bend: 2 }).rotateX(Math.PI / 2), 'silver', { s: 0.05, rub: 0.5 })), tool()); q.scale.setScalar(r); q.castShadow = true; q.raycast = () => {}; this.turn.add(q);
-    for (const s of [0, Math.PI]) { const f = new THREE.Mesh(once('fo-face', () => new THREE.CircleGeometry(0.84, 48)), this.m); f.scale.setScalar(r); f.position.z = 0.053 * r * (s ? -1 : 1); f.rotation.y = s; f.raycast = () => {}; f.renderOrder = 1; this.turn.add(f); }
+    super(); const lo = plainly(), n = lo ? 28 : 64; this.r = r; this.t = 0; this.m = new THREE.MeshStandardMaterial({ map: sys(), roughness: 0.22, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }); this.turn = new THREE.Group(); this.add(this.turn); const q = new THREE.Mesh(once('fo-coin' + lo, () => piece(turn([[0, -0.050], [0.86, -0.050], [0.885, -0.085], [0.985, -0.085], [1, -0.065], [1, 0.065], [0.985, 0.085], [0.885, 0.085], [0.86, 0.050], [0, 0.050]], { r: 0.016, n, bend: 2 }).rotateX(Math.PI / 2), 'silver', { s: 0.05, rub: 0.5 })), tool()); q.scale.setScalar(r); q.castShadow = true; q.raycast = () => {}; this.turn.add(q);
+    for (const s of [0, Math.PI]) { const f = new THREE.Mesh(once('fo-face', () => new THREE.CircleGeometry(0.84, 48)), this.m); f.scale.setScalar(r); f.position.z = 0.053 * r * (s ? -1 : 1); f.rotation.y = s; f.raycast = () => {}; this.turn.add(f); }
   }
   tick(dt) { this.t += dt; this.turn.rotation.y = 0.55 * Math.sin(this.t * 1.5); this.turn.position.y = 0.03 * Math.sin(this.t * 2.1); }
   dispose() { this.m.dispose(); }
@@ -167,12 +166,12 @@ export function learnt(M, part, k, keep) { const r = M.rows[part]; M.know(part, 
 export const music = (ctx, at, dur) => [...[0, 4, 7, 12].map((p, i) => [at + dur * i / 4, () => ctx.sfx('ring', { pitch: p })]), [at + dur * 0.62, () => ctx.sfx('lock')]];
 
 // ---------- the row of Core, taken out of the model ----------
-const TILE = 0.82;
+const TILE = 0.82, _no = new THREE.Color(RED);
 /** what the lesson tells on the row: the print of each block above it, the copy that the next block carries, the links that let go. H = the group that holds the row while the stand is away. Places: 1 = the last finished block, 4 = the oldest */
 export class Book {
-  constructor(ctx, S, M) {
-    this.ctx = ctx; this.S = S; this.M = M; this.row = M.rows.core; const c = this.row, H = this.H = S.add(new THREE.Group()); H.position.x = 1.52 - c.right; H.add(c); this.wide = c.n > 4; this.B = [0, 1, 2, 3, 4].map(i => c.block(i)); this.x = i => c.right - i * c.step; this.size = c.F.size;
-    const o = c.block(0), was = o.position.clone(); c.known = 1; c.lay(); c.line.k(0); if (o.parent !== c) o.position.copy(was); for (const b of c.list) if (b.at > 4) { b.out = 1; b.visible = false; } this.B[4].fade(this.wide ? 0.45 : 0.97); for (const i of [1, 2, 3]) this.B[i].fade(0);
+  constructor(ctx, S, M, wide = true) { /* wide: there is room for a fourth block */
+    this.ctx = ctx; this.S = S; this.M = M; this.row = M.rows.core; const c = this.row, H = this.H = S.add(new THREE.Group()); H.position.x = 1.52 - c.right; H.add(c); this.wide = wide && c.n > 4; this.B = [0, 1, 2, 3, 4].map(i => c.block(i)); this.x = i => c.right - i * c.step; this.size = c.F.size;
+    const o = c.block(0), was = o.position.clone(); c.known = 1; c.lay(); c.line.k(0); if (o.parent !== c) o.position.copy(was); for (const b of c.list) if (b.at > (this.wide ? 4 : 3)) { b.out = 1; b.visible = false; } if (this.wide) this.B[4].fade(0.45); for (const i of [1, 2, 3]) this.B[i].fade(0);
     this.ties = {}; for (const i of [4, 3, 2]) { const t = this.ties[i] = new Tie(this.B[i], this.B[i - 1], { size: this.size }); if (i === 4) t.u.uTail.value = 0.6; c.add(t); } this.dots = new Thread([[0, 0, 0], [1, 0, 0]], { color: '#2a78ff', width: this.size * 0.026, dots: this.size * 0.15, head: 0.25 }); this.dots.k(0); c.add(this.dots); this.drop = [0, 0, 0, 0, 0]; this.lean = [0, 0, 0, 0, 0];
     this.seed = { 4: drawing(6, 4, 0), 3: drawing(0, 3, 6), 2: drawing(4, 6, 1), 1: drawing(2, 0, 4) }; this.false = { 3: drawing(3, 7, 2), 2: drawing(1, 3, 5), 1: drawing(7, 5, 1) }; this.tiles = {}; this.minis = {};
     for (const i of [3, 2, 1]) { const p = this.tiles[i] = new Print({ kind: 'sys', seed: this.seed[i], size: TILE }), q = this.minis[i] = new Print({ kind: 'sys', seed: this.seed[i], size: TILE }); p.visible = q.visible = false; c.add(p, q); }
