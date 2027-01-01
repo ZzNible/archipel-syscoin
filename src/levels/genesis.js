@@ -11,6 +11,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {}
 
 async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, say = (k, who = 'zelie') => ctx.say(k, { who }); S.steps = 7; S.calm(); ctx.turn(0.3); const { zelie } = crew(ctx), corner = S.add(pots()); corner.position.set(port ? 2.7 : 6.2, 0.02, port ? 2.6 : 2.4);
+  const post = zelie.position.clone(), aside = out => { if (!port) quiet(ctx.move(zelie, post.clone().add(V(out ? -2.6 : 0, 0, 0)), 1.7)); }; // on a wide screen Zélie steps out of the close pictures, and comes back: never half of her at the edge
 
   // 1. where we are: four parts of the model are known, and the block of layer 1 is soon full
   const M = S.model({ know: ['btc', 'core', 'nevm', 'sentry'] }), { zk, nevm, core, btc } = M.rows, ties = M.ties.filter(l => l.part === 'zk'); for (const l of ties) l.on = 0; M.run(0.6); let P = M.frame(); welcome(ctx, S, zelie, P, P.shot); await say('m1');
@@ -20,11 +21,11 @@ async function play(ctx) {
   ctx.sfx('dock'); ctx.cam.shake(0.12); await say('m4');
 
   // 2. one more floor
-  S.unlabel(); P = M.look({ dur: 1.5 }); quiet(swell(ctx, full, [nevm, core], M.watch)); quiet(ctx.wait(2.2).then(() => M.glint('zk'))); await say('m5'); await S.pick([zk, nevm, core, btc], { key: 'o2', ok: 0, no: 'e1', tol: 44 }); quiet(M.pull('zk')); quiet(ctx.wait(0.35).then(() => near(S, M))); await M.learn('zk'); ctx.floor('zk'); ctx.glee?.(0.4); M.run(0.7); await say('m7'); await M.rest(); const pass = S.add(new Ticket(S, { w: 1.05 })), up = climb(ctx, S, M, pass); await say('m8'); await up;
+  S.unlabel(); P = M.look({ dur: 1.5 }); quiet(swell(ctx, full, [nevm, core], M.watch)); quiet(ctx.wait(2.2).then(() => M.glint('zk'))); await say('m5'); await S.pick([zk, nevm, core, btc], { key: 'o2', ok: 0, no: 'e1', tol: 44 }); quiet(M.pull('zk')); aside(true); quiet(ctx.wait(0.35).then(() => near(S, M))); await M.learn('zk'); ctx.floor('zk'); ctx.glee?.(0.4); M.run(0.7); await say('m7'); await M.rest(); const pass = S.add(new Ticket(S, { w: 1.05 })), up = climb(ctx, S, M, pass); await say('m8'); await up;
 
   // 3. into one of its blocks: a batch waits for three payments
   const seed = zk.block(port ? 2 : 4), from = S.where(seed); P = S.board({ at: [0, 2.9, 1.2], beside: true }); const lot = put(S, new Batch({ size: P.m(112) })).empty(0), top = P([50, 28]); lot.position.copy(from); lot.scale.setScalar(zk.F.size / lot.size); seed.visible = false; seed.out = 1;
-  P.look({ dur: 1.7 }); quiet(ctx.move(lot, top, 1.4, { scale: 1 })); quiet(ctx.move(pass, P([50, 70]), 1.4, { scale: P.m(132) / pass.w, rot: 0 })); quiet(ctx.wait(0.25).then(() => { crowd.visible = false; return M.sink(0.95); }).then(() => { M.pearl.visible = true; })); await say('g1');
+  P.look({ dur: 1.7 }); aside(false); quiet(ctx.move(lot, top, 1.4, { scale: 1 })); quiet(ctx.move(pass, P([50, 70]), 1.4, { scale: P.m(132) / pass.w, rot: 0 })); quiet(ctx.wait(0.25).then(() => { crowd.visible = false; return M.sink(0.95); }).then(() => { M.pearl.visible = true; })); await say('g1');
   const pay = [['+50', 50, 20], ['−80', -80, 50], ['+30', 30, 80]].map(([s, v, a]) => { const ours = v < 0, p = amount(S.pearl({ ours, r: P.m(ours ? 35 : 31) }), s); p.v = v; p.position.copy(P([a, 76])); return p; });
   quiet(ctx.move(pass, P([20, 76]), 0.5, { scale: 0.02 }).then(() => { pass.visible = false; })); // what the ticket is worth becomes the first payment
   pay.forEach((p, i) => { const h = p.position.clone(); p.visible = false; quiet(ctx.wait((i ? 0.5 : 0.3) + i * 0.14).then(() => { p.visible = true; ctx.sfx('tick', { pitch: i * 2 }); return ctx.tween(0.7, k => p.position.copy(h).y -= 1.1 * (1 - k), 'out'); })); }); await say('g2');
@@ -63,13 +64,13 @@ async function play(ctx) {
 
   // 7. back to the model: without its two chains, the new floor would hang in the air
   P = M.frame(); P.look({ dur: 1.7 }); ctx.floor('zk'); seed.out = 0; seed.visible = true; quiet(M.pull(null, 1, 0.1)); quiet(slip.mark(2, { quick: true })); quiet(S.leave(slip)); const l2 = lot.position.clone(), s2 = lot.scale.x; quiet(ctx.tween(0.8, k => { stand(-low * k); twin.position.y = b.y + h * 1.42; pin.position.y = rope.position.y = -low * k; }, 'in').then(() => { A.visible = N.visible = pin.visible = rope.visible = twin.visible = false; }));
-  const home = S.where(seed).setY(zk.F.y); quiet(ctx.wait(0.35).then(() => M.rise(1.1))); await ctx.tween(1.35, k => { lot.position.lerpVectors(l2, home, k); lot.scale.setScalar(s2 + (zk.F.size / lot.size - s2) * k); }, 'io'); lot.visible = false; ctx.sfx('lock'); await say('g14'); near(S, M, { dur: 1.3 });
-  await tieUp(ctx, S, M, ties, [core.block(port ? 1 : 2), nevm.block(port ? 2 : 4)]); P.look({ dur: 1.6 }); M.run(1); ctx.sfx('great'); ctx.glee?.(0.5); await say('g15'); S.unlabel(); quiet(ctx.tween(1.2, k => { for (const l of ties) l.real = 1 - k; }, 'io')); ctx.status('testnet'); quiet(beat(ctx, ties)); await say('g16', 'nova'); ctx.status(null);
+  const home = S.where(seed).setY(zk.F.y); quiet(ctx.wait(0.35).then(() => M.rise(1.1))); await ctx.tween(1.35, k => { lot.position.lerpVectors(l2, home, k); lot.scale.setScalar(s2 + (zk.F.size / lot.size - s2) * k); }, 'io'); lot.visible = false; ctx.sfx('lock'); await say('g14'); aside(true); near(S, M, { dur: 1.3 });
+  await tieUp(ctx, S, M, ties, [core.block(port ? 1 : 2), nevm.block(port ? 2 : 4)]); P.look({ dur: 1.6 }); aside(false); M.run(1); ctx.sfx('great'); ctx.glee?.(0.5); await say('g15'); S.unlabel(); quiet(ctx.tween(1.2, k => { for (const l of ties) l.real = 1 - k; }, 'io')); ctx.status('testnet'); quiet(beat(ctx, ties)); await say('g16', 'nova'); ctx.status(null);
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 0, why: 'why' }); return {};
 }
 
-/** the picture of the two upper floors, close: the new one, what is right below, and their names. x, y: another middle */
-function near(S, M, o, x = S.ctx.portrait ? -0.30 : -1.0, y = 4.12) { const p = M.position, P = S.board({ at: [p.x + x, (M.ground ?? p.y) + y, p.z], tall: 100, beside: true }); P.look({ dur: 1.5, yaw: -0.12, pitch: 0.12, soft: 0.5, ...o }); return P; }
+/** the picture of the two upper floors, close: the new one, what is right below, and their names. x, y: another middle. */
+function near(S, M, o, x = S.ctx.portrait ? -0.30 : innerHeight < 480 ? -1.0 : -0.65, y = 4.12) { const p = M.position, P = S.board({ at: [p.x + x, (M.ground ?? p.y) + y, p.z], tall: 100, beside: true }); P.look({ dur: 1.5, yaw: -0.12, pitch: 0.12, soft: 0.5, ...o }); return P; }
 
 /** layer 1: the same payment goes to every node, and each of them computes it again */
 async function redo(ctx, S, M) {
