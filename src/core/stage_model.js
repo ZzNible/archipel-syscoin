@@ -28,6 +28,8 @@ export const FLOORS = {
   zk: { y: 5.18, z: 0.0, size: 0.46, gap: 0.40, n: [6, 10], kind: 'zk', every: 0.2 },
 };
 const TOP = 6.02, BACK = -1.05, SIDE = 0.32, PLATE = [1.12, 0.29];
+/** feet of the lanterns: the four corners of layer 1, where no block passes in front of them */
+const LAMPS = [1.30, 4.12], ARM = [0.13, 0.24];
 /** what the plates say: the same words in every language */
 const NAMES = [['?', '', '#4a4f57'], ['Bitcoin', '', '#a9500c'], ['Core', 'L1', '#1546b8'], ['NEVM', 'L1', '#5636b4'], ['zkSYS', 'L2', '#ad2b7e'], ['Pali', '', '#8a5a08']], ROW = { btc: 1, core: 2, nevm: 3, zk: 4, you: 5 };
 
@@ -76,10 +78,10 @@ export class Model extends THREE.Group {
     this.tie('zk', () => this.edge(zk, port ? 4 : 7, -1), () => this.edge(nevm, port ? 2 : 4, 1, 0), { size: 0.5 });
     this.tie('mark', () => this.edge(core, port ? 1 : 2, -1, -0.2), () => this.edge(btc, port ? 2 : 3, 1, 0.1), { real: 0, gone: () => 1 - this.has.mark });
     // the nodes, then the Sentries: four lanterns on the columns, around layer 1. Their lock closes on every fifth block of Core
-    const x = this.R + SIDE + 0.13, z = BACK + 0.24; this.watch = new Lanterns([[-x, 1.92, z], [x, 1.92, z], [-x, 3.18, z], [x, 3.18, z]], { size: 0.62 }); this.add(this.watch); this.lock = new Lock(core.F.size); this.lock.set(0); this.lock.visible = false;
+    const x = this.R + SIDE + ARM[0], z = BACK + ARM[1]; this.watch = new Lanterns([[-x, LAMPS[0], z], [x, LAMPS[0], z], [-x, LAMPS[1], z], [x, LAMPS[1], z]], { size: 0.62 }); this.add(this.watch); this.lock = new Lock(core.F.size); this.lock.set(0); this.lock.visible = false;
     // you: a key and a payment, on the top board
     this.key = new Key({ size: 0.72 }); this.key.position.set(port ? 0.05 : -0.2, TOP + 0.42, -0.1); this.add(this.key); this.pearl = new Pearl(S, { r: 0.21 }); this.pearl.position.set(port ? 1.05 : 1.0, TOP + 0.40, -0.1); this.add(this.pearl);
-    for (const p of know) this.know(p, 1); this._ring(); this.lay(); S.ctx.on(dt => this.update(dt));
+    for (const p of know) this.know(p, 1); if (know.includes('zk')) for (const l of this.ties) if (l.part === 'zk') l.real = 0; /* whoever knows zkSYS already knows that its links are still being prepared on the real network */ this._ring(); this.lay(); S.ctx.on(dt => this.update(dt));
   }
   /** a point on the top (s = 1) or under (s = -1) the block at place i of a floor */
   edge(r, i, s, dx = 0) { return r.place(i).add(V(dx, s * r.F.size * 0.5, 0)); }
@@ -125,6 +127,7 @@ function stand(W, port) {
   for (const s of [-1, 1]) { const x = x1 * s; B(0.064, H, x, 0.2, BACK, 0.050); B(0.16, 0.13, x, 0.22, BACK, 0.13); B(0.12, 0.07, x, 0.35, BACK, 0.095); B(0.06, 0.10, x, H + 0.06, BACK, 0.12); }
   for (const p in FLOORS) { const F = FLOORS[p], y = F.y - F.size * 0.5 - 0.028, w = F.size * 0.30; if (p !== 'btc') for (const s of [-1, 1]) { b.add(G.cyl(0.020, 0.020, F.z + w - BACK, 10).rotateX(Math.PI / 2), brass, xf(x1 * s, y - 0.03, BACK), 'brass'); B(0.084, 0.10, x1 * s, y - 0.08, BACK); }
     for (const z of [F.z - w, F.z + w]) b.add(G.cyl(0.018, 0.018, W + SIDE * 2 + 0.04, 10).rotateZ(Math.PI / 2).translate((W + SIDE * 2 + 0.04) / 2, 0, 0), brass, xf(0, y, z), 'brass'); }
+  for (const s of [-1, 1]) for (const y of LAMPS) { b.add(G.cyl(0.020, 0.020, Math.hypot(...ARM), 10).rotateX(Math.PI / 2).rotateY(s * Math.atan2(...ARM)), brass, xf(x1 * s, y - 0.036, BACK), 'brass'); B(0.155, 0.020, (x1 + ARM[0]) * s, y - 0.022, BACK + ARM[1]); B(0.030, 0.05, (x1 + ARM[0]) * s, y - 0.066, BACK + ARM[1], 0.055); B(0.078, 0.09, x1 * s, y - 0.08, BACK); }
   const kx = port ? 0.05 : -0.2, px = port ? 1.05 : 1.0; for (const d of [-0.05, 0.27]) { B(0.030, 0.035, kx + d, TOP + 0.05, -0.1); B(0.012, 0.34, kx + d, TOP + 0.05, -0.1); } B(0.13, 0.03, px, TOP + 0.05, -0.1, 0.12); B(0.030, 0.13, px, TOP + 0.05, -0.1, 0.022); B(0.03, 0.04, px, TOP + 0.17, -0.1, 0.11);
   const g = b.build(); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.raycast = () => {}; } }); return g;
 }
