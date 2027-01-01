@@ -25,6 +25,8 @@ import { Batch, Sheet as Account2, Curtain, Lily } from './levels/genesis_parts.
 import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
 import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet, Label, strung, Missing, Cryostat, Page, Porter, brush, inkstone, petals } from './levels/pali_parts.js';
 import { Slot, Knot, Halo } from './levels/observatoire_parts.js';
+import { Comet, Wishes } from './levels/observatoire_night.js';
+import { amount, Crowd as Pour, Proof, put } from './levels/genesis_parts.js';
 import { anvil, Counter, Miner, Prize } from './levels/forge_parts.js';
 import { computer, sign } from './plan/machine.js';
 import { contract, plaque } from './plan/follow.js';
@@ -79,6 +81,12 @@ PARTS.miners = [() => new Miner(), () => new Counter('0000'), () => new Prize(),
 PARTS.model = [sample]; for (const k in LISTS) if (!/sea|express|guard/.test(k)) LISTS[k] += ' model block pearl chain lanterns lock key';
 /** the lesson of the Anchor: beads of glass, the telescope, a gift with its ribbon, the shadow of a thing that stands in a block */
 PARTS.anchor.push(() => new Beads(), () => new Telescope(), () => gift(new Pearl(S, { ours: false })), () => new Inside(S, new THREE.Group(), () => null, { foot: [0, 0.3, '#2a1570'] }));
+/** the lesson of zkSYS: payments that pour over a block, the light on the ground under a long one, a proof. With the Twins: an amount written on a pearl */
+PARTS.pour = [() => new Pour({ ...S, where: () => V() }, new Block(), { n: 1 }), () => by(g => { const shades = []; put({ shades, add: o => g.add(o), cast: b => { shades.push(new Shade(b)); g.add(shades[0]); } }, new Block()); }), () => new Proof(S)]; PARTS.sum = [() => amount(new Pearl(S), '80')]; LISTS.genesis += ' pour sum'; LISTS.jumeaux += ' pour sum'; LISTS.ancre += ' print';
+/** the last night: the comet, its road on the sea, the paper lanterns that rise */
+PARTS.night = [() => by(g => { const c = { ...still, offs: [], add: o => g.add(o), app: { sky: g, scene: g } }; new Comet(c); new Wishes(c, 1, () => [0, 0, 0, 1, 1]); })]; LISTS.observatoire += ' night';
+/** the lesson of Pali: a payment that turns into many small ones, a request that fades away (a thing one sees through has a shader of its own) */
+PARTS.crumbs = [() => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshStandardMaterial({ emissive: '#7a3a00' }), 1); m.castShadow = true; return m; }, () => new Sheet(['1', '2']).fade(0.2)]; LISTS.pali += ' crumbs';
 const kept = new THREE.Group(), done = new Map();
 export function* needs(app, id) {
   app.spares = kept; // whoever changes the quality looks after them too
