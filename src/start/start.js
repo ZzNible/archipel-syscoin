@@ -2,7 +2,7 @@
 // and what has to be read at the beginning is read here, while the world is being built behind. Kept small: tools/build.mjs writes it in the page.
 // The game finds it as window.__start:
 //   lang, sound       the language chosen here; false or true once the sound has been cut or put back here
-//   door              null, 'voyage', 'go' (a voyage that goes on), 'express', 'isle:pali' or 'defi'. The last two come from the address and need no touch
+//   door              null, 'voyage', 'go' (a voyage that goes on), 'express', 'isle:pali', 'defi' or 'plan' (the plan of the network). The last three come from the address and need no touch
 //   act               0 when the express goes on from the move where this tab left it, 1 when it starts
 //   read, due         how many sentences have been read, and how many will have been once the one on the screen has
 //   here(n)           the scene that goes on after n sentences can be shown: nothing more is read here after them. false when the reader is already further
@@ -24,7 +24,7 @@ const own = D.querySelector('meta[name=home]'), base = own ? new URL(own.content
 
 // ---------- who comes, and by which address ----------
 const ask = new URLSearchParams(location.search), tag = location.hash.slice(1), save = read('localStorage', SAVE), set = save.v2?.set || {}, left = G.isles.filter(i => !(+save.stars?.[i[0]] >= 1)), next = left[0] || G.isles[G.isles.length - 1], kept = +read('sessionStorage', XP).act;
-const embed = ask.has('embed') && ask.get('embed') !== '0', dare = (/defi=([a-z]+)/i.exec(tag) || [])[1]?.toLowerCase(), there = dare && has(G.dares, dare) ? 'defi' : G.isles.some(i => i[0] === tag) ? 'isle:' + tag : null, short = tag === 'express' || !!own && !there; // a link that has been cut on its way counts for nothing: the title of the game says it
+const embed = ask.has('embed') && ask.get('embed') !== '0', dare = (/defi=([a-z]+)/i.exec(tag) || [])[1]?.toLowerCase(), there = dare && has(G.dares, dare) ? 'defi' : G.isles.some(i => i[0] === tag) ? 'isle:' + tag : tag === 'plan' ? tag : null, short = tag === 'express' || !!own && !there; // a link that has been cut on its way counts for nothing: the title of the game says it
 const direct = there || (!embed ? null : short ? 'express' : 'isle:' + next[0]), act = (kept === 2 || kept === 3) && (!direct || direct === 'express') ? kept : 0;
 const state = { begun: !!save.seenIntro || left.length < G.isles.length, all: !left.length, act, short, known: !!save.v2?.express?.n }, wish = ask.get('lang') || (has(WORDS, save.lang) ? save.lang : /^fr/i.test(navigator.language || 'fr') ? 'fr' : 'en');
 let lang = has(WORDS, wish) ? wish : 'fr', W, L; const calm = set.motion ?? media('(prefers-reduced-motion:reduce)');
@@ -48,7 +48,7 @@ const hello = one('#hello'), cap = one('.cap'), live = one('[role=status]'), say
 let mode = direct ? 'place' : 'doors', kind = null, keys = false, loud = save.sound !== false;
 const marks = () => { cap.innerHTML = noise(W, loud, G.snd) + tongue(W); }, keep = o => { try { localStorage.setItem(SAVE, JSON.stringify({ ...read('localStorage', SAVE), ...o })); } catch { /* private mode */ } };
 const write = (html, cls = '') => one('.lk').replaceWith(node('div', 'lk ' + cls, html));
-const place = () => { const d = S.door, isle = d === 'go' ? next : G.isles.find(i => 'isle:' + i[0] === d), line = d === 'go' || act ? W.again : W.wait; return [d === 'defi' ? W.dare : W.title, d === 'defi' ? G.dares[dare][L - 1] : d === 'go' && state.all ? W.sail : isle ? isle[L] : W.moves, slow && !alive ? W.slow : line]; };
+const place = () => { const d = S.door, isle = d === 'go' ? next : G.isles.find(i => 'isle:' + i[0] === d), line = d === 'go' || act ? W.again : W.wait; return [d === 'defi' ? W.dare : W.title, d === 'defi' ? G.dares[dare][L - 1] : d === 'plan' ? W.plan : d === 'go' && state.all ? W.sail : isle ? isle[L] : W.moves, slow && !alive ? W.slow : line]; };
 /** what went wrong. The address is written in full, so that it can be opened in another browser */
 const sorry = () => { const u = base + (location.hash || ''); return `${big(W.title, 'h1')}<p role="alert">${W[kind]}</p><button class="btn" data-retry>${W.retry}</button>${/^(webgl|crash)$/.test(kind) && /^https?:/.test(u) ? `<br><a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\//, '')}</a>` : ''}`; };
 function draw() {

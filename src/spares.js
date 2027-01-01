@@ -1,10 +1,11 @@
 // What the lessons bring on their stage. One thing of each sort is made ahead, never shown, and kept: its shape is cut, its shader is known and stays known, so that a lesson begins and goes on without a stop.
-//   needs(app, id)     a work (works.js): what the lesson of this island asks of the graphics card. 'express' = the first move of the short version, at the forge ; 'guard' = the two others, at the lighthouses
+//   needs(app, id)     a work (works.js): what the lesson of this island asks of the graphics card. 'express' = the first move of the short version, at the forge ; 'guard' = the two others, at the lighthouses ; 'plan' = the whole network, on its stand
 // This is not the lesson: it makes its own things when it begins, out of the same moulds.
 import { THREE, glow } from './core/kit.js';
 import { Block, Pearl, Links, Thread, Print, Lanterns, Key, Hammer, Lock, Basin } from './core/stage.js';
 import { Shade } from './core/stage_glass.js';
 import { Aim, Dial, Finger } from './core/stage_pieces.js';
+import { Model } from './core/stage_model.js';
 import { Ctx } from './core/flow.js';
 import { FX } from './core/fx.js';
 import * as people from './core/people.js';
@@ -21,6 +22,8 @@ import { Batch, Sheet as Account2, Curtain, Lily } from './levels/genesis_parts.
 import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
 import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet } from './levels/pali_parts.js';
 import { Slot, Knot, Halo } from './levels/observatoire_parts.js';
+import { computer, sign } from './plan/machine.js';
+import { contract, plaque } from './plan/follow.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), never = () => new Promise(() => {});
 /** a lesson where nothing ever happens, for the things that live with the time of a lesson */
@@ -53,6 +56,7 @@ const PARTS = {
   anchor: [() => new Anchor(), () => new Line(V(), V(1, 0, 0)), () => water(1), () => new Clip(), () => new Gleam()],
   door: [() => new Case(), stand, () => new Padlock(), () => new Crystal(), () => new Beam(1, 1), () => new Door(), () => new Address('1'), () => new Gate(S), () => new Stack(20), () => new Sheet(['1', '2'])],
   sky: [() => new Slot(1), () => new Knot(), () => new Halo()],
+  model: [() => new Model(S, { know: ['btc', 'core', 'nevm', 'sentry', 'zk', 'you', 'mark'] }), () => computer(1, 1), () => sign('en', 0), () => plaque(contract(), 1, 1)],
   ferro: [who('ferro')], vega: [who('vega')], orso: [who('orso')], noe: [who('noe')], ida: [who('ida')], zelie: [who('zelie')], maren: [who('maren')], hana: [who('hana')], astra: [who('astra')],
 };
 /** first what comes first. sea: the first flight */
@@ -61,6 +65,7 @@ const LISTS = {
   express: 'pearl block chain print hammer dial hand ring', guard: 'vega block pearl chain shaft lock wave broken lanterns rain hook trace hand',
   forge: 'ferro pearl key block chain hammer dial hand print', fourches: 'orso pearl block chain scales lanterns hand', phares: 'vega pearl block chain hammer lanterns crowd ray hook lock seal wave rain hand', jumeaux: 'ida noe pearl basin account block chain print hand',
   genesis: 'zelie pearl basin block chain batch hand', ancre: 'maren block chain hammer lanterns anchor hand', pali: 'hana pearl key door print hand', observatoire: 'astra block pearl chain hammer key hook lock ray wave lanterns sky hand',
+  plan: 'pearl key block chain lock lanterns print model hand',
 };
 const kept = new THREE.Group(), done = new Map();
 export function* needs(app, id) {

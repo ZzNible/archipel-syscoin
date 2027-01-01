@@ -1,5 +1,5 @@
 // Robot player. It only uses what a player has: clicks, drags, the dialogue and the hint of the moment.
-// node tools/playtest.mjs <level|express|all> [--size 1280x720] [--mobile] [--lang fr|en] [--shots] [--from n --to n (only these steps are photographed)] [--out shots/x] [--dpr 2] [--max 400] [--render] [--script file.mjs] [--cover (lists what the interface hides of the lesson, step by step)]
+// node tools/playtest.mjs <level|express|plan|all> [--size 1280x720] [--mobile] [--lang fr|en] [--shots] [--from n --to n (only these steps are photographed)] [--out shots/x] [--dpr 2] [--max 400] [--render] [--script file.mjs] [--cover (lists what the interface hides of the lesson, step by step)]
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path';
 import { build } from './build.mjs'; import { slot } from './slot.mjs'; await slot();
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
@@ -14,7 +14,7 @@ const measure = () => { let last = []; window.__cover = () => {
   tags.forEach(([n, r], i) => { for (const [u, q] of [...ui, ...tags.slice(i + 1)]) { const k = area(cut(r, q)) / Math.max(1, area(r)); if (k > 0.05) out.push([`${n} under ${u}`, k]); } if (r[0] < -1 || r[2] > W + 1 || r[1] < -1 || r[3] > H + 1) out.push([`${n} out of the screen`, 1]); }); return out; }; };
 const A = process.argv.slice(2), opt = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A[i + 1]; }, has = n => A.includes('--' + n);
 const mobile = has('mobile'), [W, H] = (opt('size') || (mobile ? '390x844' : '1280x720')).split('x').map(Number), lang = opt('lang', 'fr'), shots = has('shots'), max = +opt('max', 420), tag = opt('tag', process.pid);
-const only = A[0] && !A[0].startsWith('--') ? A[0].split(',') : ['all']; const list = only[0] === 'all' ? ['express', 'forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'] : only;
+const only = A[0] && !A[0].startsWith('--') ? A[0].split(',') : ['all']; const list = only[0] === 'all' ? ['express', 'forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire', 'plan'] : only;
 const from = +opt('from', 0), to = +opt('to', 999); let k = 0; const outName = `test-${tag}.html`; await build(outName); let fail = 0;
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] });
 for (const id of list) {
@@ -28,13 +28,13 @@ for (const id of list) {
   if (has('cover')) await p.evaluate(measure); const hid = new Map(); let lines = '';
   while ((Date.now() - t0) / 1000 < max) {
     const s = await p.evaluate(() => { const g = window.__game, u = g.ui, q = s => document.querySelector(s); const err = window.__lastError; if (g.express.on && g.mode === 'cut') return { mode: 'level', err, act: 'wait', obj: 'on the way' }; if (g.mode !== 'level') return { mode: g.mode, err, stars: g.progress.stars, end: q('#card.xe')?.textContent }; const card = q('#card'), dlg = q('#dlg'); const box = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 40) }; };
-      const base = { mode: 'level', err, obj: q('#obj')?.hidden ? '' : q('#obj')?.textContent, dlg: dlg?.querySelector('p')?.textContent, mist: g.ctx?.mistakes, time: g.ctx?.time };
+      const base = { mode: 'level', err, obj: q('#obj')?.hidden ? q('#tour:not([data-at=play]) h3')?.textContent || '' : q('#obj')?.textContent, /* in the plan of the network, the name of the page that is open */ dlg: dlg?.querySelector('p')?.textContent, mist: g.ctx?.mistakes, time: g.ctx?.time };
       if (card) { const b = card.querySelector('.foot .btn'); if (b) return { ...base, act: 'click', what: card.querySelector('.stars') ? 'recap' : 'quiz-next', ...box(b) }; const a = card.querySelectorAll('.quiz button')[u.quizOk]; if (a) return { ...base, act: 'click', what: 'quiz', q: card.querySelector('h2').textContent, ...box(a) }; }
       if (dlg && !dlg.classList.contains('wait')) return { ...base, act: 'click', what: 'dlg', ...box(dlg.querySelector('.go') || dlg) };
       const h = g.getHint(); if (!h) return { ...base, act: 'none' }; if (h.wait) return { ...base, act: 'wait' }; const pt = g.hintPoint(h); if (!pt) return { ...base, act: 'none', bad: 'no point' };
       if (h.tap && !h.tap.enabled || h.drag && !h.drag.enabled) return { ...base, act: 'wait' };
       const kind = h.trace ? 'trace' : h.drag ? 'drag' : h.hold ? 'hold' : h.move ? 'move' : h.slice ? 'slice' : 'click'; return { ...base, act: kind, what: h.dom || kind, ...pt, way: h.trace?.map(q => g.hintPoint({ point: q })), to: h.drag ? g.hintPoint({ tap: h.to }) : h.slice ? g.hintPoint({ point: h.to }) : null, ms: h.ms }; });
-    if (s.err) { errs.push(s.err); break; } if (s.mode !== 'level') { done = id === 'express' ? !!s.end : s.mode === 'fly'; if (s.end) log.push(s.end.replace(/\s+/g, ' ')); stars = s.stars?.[id] || 0; break; }
+    if (s.err) { errs.push(s.err); break; } if (s.mode !== 'level') { done = id === 'express' ? !!s.end : id === 'plan' ? /^(title|fly)$/.test(s.mode) : s.mode === 'fly'; if (s.end) log.push(s.end.replace(/\s+/g, ' ')); stars = s.stars?.[id] || 0; break; }
     if (has('cover') && s.act !== 'wait' && s.act !== 'none' && lastSig !== [s.act, s.what, s.obj, s.dlg, s.q].join('|')) { await p.waitForTimeout(650); await p.evaluate('__cover()'); await p.waitForTimeout(60); } /* the words have come, the eye has settled */
     if (has('cover')) for (const [n, k] of await p.evaluate('__cover()') || []) { const w = (s.obj || s.dlg || s.q || '').slice(0, 60); if (k > (hid.get(w + ' | ' + n) || 0)) hid.set(w + ' | ' + n, k); }
     const sig = [s.act, s.what, s.obj, s.dlg, s.q].join('|'); if (sig !== lastSig) { log.push(`${s.time?.toFixed(1)}s ${s.act}${s.what ? ':' + s.what : ''} | ${s.obj || ''} | ${(s.dlg || s.q || '').slice(0, 150)}`); if (shots && s.act !== 'wait' && lastAct !== 'wait') await snap(s.what?.replace(/\W+/g, '') || s.act); /* a picture takes two seconds: never between a wait and the touch that must fall right */ lastAct = s.act; lastSig = sig; still = 0; } else still++;
