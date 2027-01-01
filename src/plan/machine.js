@@ -166,8 +166,8 @@ export class Machine {
   // ---------- the places to touch ----------
   /** one invisible box for each part, on both sides for what stands on both sides: [part, box] */
   get zones() {
-    if (this._z) return this._z; const R = this.R, L = this._z = [], box = (p, x0, x1, z = 1.7) => { const [y0, y1] = TOUCH[p], m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z), unseen()); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0); this.M.add(m); L.push([p, m]); }, out = R + 0.86;
-    for (const p of ['you', 'zk', 'btc']) box(p, -out, out); for (const p of ['nevm', 'core']) box(p, this.port ? -out : -R - 0.06, R + 0.04); for (const p of SIDE) { box(p, R + 0.05, out); if (!this.port) box(p, -out, -R - 0.07); } return L;
+    if (this._z) return this._z; const R = this.R, L = this._z = [], box = (p, x0, x1) => { const [y0, y1] = TOUCH[p], m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.4), unseen()); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0.15); this.M.add(m); L.push([p, m]); }, out = R + 0.86; // thin, in the front of the blocks: seen from the side, a thick box would hide the lantern or the computer that stands next to it
+    for (const p of ['you', 'zk', 'btc']) box(p, -out, out); for (const p of ['nevm', 'core']) box(p, this.port ? -out : -R + 0.04, R - 0.04); for (const p of SIDE) { box(p, R - 0.03, out); if (!this.port) box(p, -out, -R + 0.03); } return L;
   }
 
   // ---------- after a script ----------

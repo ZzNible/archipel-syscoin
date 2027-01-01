@@ -131,6 +131,12 @@ export function rawHeight(S, x, z, o) {
   return S.wild ? h : lerp(py - 0.05, h, smooth(S.plaza - 0.5, S.plaza + (S.blend || 7), r));
 }
 
+/** the shore of a basin in one direction: a (sine on x), its distance from the middle */
+export const brim = (x, z, r, a) => r * (1 + 0.13 * noise2(a * 1.6 + x, 2));
+/** the direction in which basin i pours into the next one of the list, or null */
+export const lipOf = (P, i) => { const a = P?.[i], b = P?.[i + 1]; if (!a || !b || a[3] - b[3] < 0.6) return null; const x = b[0] - a[0], z = b[1] - a[1], l = hyp(x, z); return l < a[2] + b[2] + 2 ? [x / l, z / l, l] : null; };
+/** 0 in front of the lip of a basin, 1 along its banks. x, z: from the middle of the basin */
+export const openAt = (lip, x, z) => lip && x * lip[0] + z * lip[1] > 0 ? smooth(1.1, 2.1, Math.abs(x * lip[1] - z * lip[0])) : 1;
 /** how deep in a crack of the cliffs a point stands, or null for an island without cracks */
 export const cleftOf = S => S.clefts ? (x, z) => { cleftAt(S, Math.atan2(x, z), hyp(x, z)); return cleftAt.k; } : null;
 /** samples the island once. Cells are `cell` metres wide, the grid is centred on the plaza. */
@@ -143,7 +149,7 @@ export function* sampling(k, cell = 0.75) {
     const f = p[1] - 0.32, pond = q.map(([x, z]) => (S.ponds || []).find(o => hyp(x - o[0], z - o[1]) < o[2] * 0.96)?.[3]); let lv = -99; for (let i = q.length - 1; i >= 0; i--) { if (pond[i] != null) lv = pond[i]; ys[i] = pond[i] != null ? lv + f : Math.max(ys[i], lv + f); } for (let i = 1; i < q.length; i++) ys[i] = Math.min(ys[i], ys[i - 1]);
     return { w: p[0], dig: p[1], q, y: ys, box: boxOf(q, p[0] + 3.2) }; });
   const pads = (S.pads || []).map(([x, z, r]) => ({ x, z, r, y: Math.max(1.3, (base(x, z) * 2 + base(x + r * 0.6, z) + base(x - r * 0.6, z) + base(x, z + r * 0.6) + base(x, z - r * 0.6)) / 6) }));
-  const cw = S.canyonW, ponds = S.ponds || [], gorge = S.canyon && boxOf(S.canyon, cw + 4.2);
+  /* from the lowest to the highest: a basin keeps its rim above the next one, with a lip where its water goes over */ const cw = S.canyonW, ponds = (S.ponds || []).map((p, i, P) => [...p, lipOf(P, i)]).sort((a, b) => a[3] - b[3]), gorge = S.canyon && boxOf(S.canyon, cw + 4.2);
   /** the point of a way that is closest to a cell, as (i, j) => square of the distance, and its number in `at0`: a way has few points and an island many cells, so every point marks the cells less than R metres from it */
   let at0 = 0; const nearest = (p, R) => {
     const q = p.q, lo = v => clamp(Math.floor((v - R + ext) / cell), 0, N - 1), hi = v => clamp(Math.ceil((v + R + ext) / cell), 0, N - 1), i0 = lo(p.box[0]), i1 = hi(p.box[1]), j0 = lo(p.box[2]), j1 = hi(p.box[3]), w = i1 - i0 + 1, D = new Float64Array(w * (j1 - j0 + 1)).fill(1e9), K = new Uint16Array(D.length);
@@ -155,8 +161,13 @@ export function* sampling(k, cell = 0.75) {
     if ((S.wild || r > S.plaza - 1) && h > -3) {
       const cut = S.clefts ? cleftAt(S, Math.atan2(x, z), r) : 0; for (const p of pads) { const d = hyp(x - p.x, z - p.z) + cut; /* a crack goes up to the rim of the flat place */ if (d < p.r + 3) calm[id] = 1; if (d < p.r + 3) h = lerp(h, p.y, smooth(p.r + 2.6, p.r - 0.2, d)); }
       for (let m = 0; m < paths.length; m++) { const p = paths[m], b = byPath[m](i, j), bi = at0; if (b < 30) { const A = p.q[Math.max(0, bi - 1)], M = p.q[bi], B = p.q[Math.min(p.q.length - 1, bi + 1)], d1 = segD(x, z, A[0], A[1], M[0], M[1]), k1 = segK, d2 = segD(x, z, M[0], M[1], B[0], B[1]), k2 = segK, f = d1 < d2 ? bi - 1 + k1 : bi + k2, d = Math.min(d1, d2), i0 = clamp(Math.floor(f), 0, p.y.length - 1), i1 = Math.min(i0 + 1, p.y.length - 1), y = lerp(p.y[i0], p.y[i1], clamp(f - i0)), w = p.w + noise2(x * 0.4, z * 0.4) * 0.3; if (h > 0.3) h = lerp(h, Math.min(y, h + 3), smooth(w + 2.4, w * 0.8, d) * smooth(S.plaza - 0.2, S.plaza + 3, r)); way[id] = Math.max(way[id], clamp(0.5 + (w - d) * 0.3)); /* a distance, not a mask: its edge stays clean between two samples */ } }
-      let wet = false;
-      for (const [px, pz, pr, lv] of ponds) { const d = hyp(x - px, z - pz); if (d > pr * 1.1301 + 3) continue; const e = pr * (1 + 0.13 * noise2(Math.atan2(x - px, z - pz) * 1.6 + px, 2)); if (d < e + 1.6) soft[id] = 0; if (d < e + 2) calm[id] = 1; if (d < e + 3) { const bowl = lv - 1.1 * (1 - (d / e) ** 2); if (d < e) wet = true; h = d < e ? bowl : lerp(Math.max(lv + 0.22, Math.min(h, lv + 0.5)), h, smooth(e + 0.4, e + 3, d)); } }
+      let wet = false, below = false;
+      for (const [px, pz, pr, lv, lip] of ponds) {
+        const X = x - px, Z = z - pz, d = hyp(X, Z); if (d > pr * 1.1301 + 3.2) continue; const e = brim(px, pz, pr, Math.atan2(X, Z)); if (d < e + 1.9) soft[id] = 0; if (d < e + 3.2) calm[id] = 1; if (d >= e + 3) continue;
+        if (d < e) { wet = true; h = lv - 1.1 * (1 - (d / e) ** 2); }
+        else { const g = openAt(lip, X, Z), a = e + (h < lv + 0.25 ? lerp(0.3, 1.35, g) : 0.4); h = lerp(lerp(lv - 0.3, Math.max(lv + 0.25, Math.min(h, lv + 0.5)), g), h, smooth(a, below ? a + 1.05 : e + 3, d)); }
+        below = true; // where the ground is lower than the water, a bank wide enough for the net of the mesh to hold it. Above a lower basin it ends in a wall
+      }
       for (let m = 0; m < streams.length; m++) {
         const p = streams[m], Q = p.q, b = Math.sqrt(byStream[m](i, j)), bi = at0; if (b >= p.w + 3) continue; if (b < p.w + 1.4) soft[id] = 0; calm[id] = 1;
         const a = Math.max(0, bi - 1), c = Math.min(Q.length - 1, bi + 1), d1 = segD(x, z, Q[a][0], Q[a][1], Q[bi][0], Q[bi][1]), k1 = segK, d2 = segD(x, z, Q[bi][0], Q[bi][1], Q[c][0], Q[c][1]), k2 = segK, first = d1 < d2, d = Math.min(d1, d2, b), y0 = p.y[first ? a : bi], y1 = p.y[first ? bi : c], drop = (p.y[a] - p.y[c]) / (hyp(Q[a][0] - Q[c][0], Q[a][1] - Q[c][1]) || 1);
