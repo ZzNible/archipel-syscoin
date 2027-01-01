@@ -12,7 +12,7 @@ import { text, where } from './pali_text.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {}), X = V(1, 0, 0), Z = V(0, 0, 1);
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, flat = innerHeight < 480, tree = ctx.isle.landmark, say = k => ctx.say(k, { who: 'hana' }); S.steps = 6; S.calm(); ctx.turn(0.6); const { hana } = crew(ctx), corner = S.add(mossy()); corner.position.set(port ? 2.6 : 5.6, 0.02, port ? 2.4 : 2.2);
+  const S = stage(ctx), port = ctx.portrait, flat = innerHeight < 480, tree = ctx.isle.landmark, say = k => ctx.say(k, { who: 'hana' }); S.steps = 6; S.calm(); ctx.messages({ port: 'low', flat: 'words', wide: 'words' }); ctx.turn(0.6); const { hana } = crew(ctx), corner = S.add(mossy()); corner.position.set(port ? 2.6 : 5.6, 0.02, port ? 2.4 : 2.2);
   const add = o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, hidden = o => { add(o).visible = false; return o; };
   /** a thing comes from below, or goes back there */
   const rise = (o, to, { dur = 0.8, by = 1.4, s = 1 } = {}) => { const p = to.clone(); o.visible = true; return ctx.tween(dur, k => { o.position.copy(p).y -= by * (1 - k); o.scale.setScalar(s * (0.6 + 0.4 * k)); }, 'out'); }, sink = (o, { dur = 0.45, by = 1.8 } = {}) => { const p = o.position.clone(), s = o.scale.x; return ctx.tween(dur, k => { o.position.copy(p).y -= by * k; o.scale.setScalar(Math.max(0.001, s * (1 - k))); }, 'in').then(() => { o.visible = false; o.scale.setScalar(s); }); };
