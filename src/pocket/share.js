@@ -36,8 +36,11 @@ export const filmKind = () => { const M = globalThis.MediaRecorder; if (!M || !H
 export function camera(S, sound, words, W = 720, H = 1280) {
   const kind = filmKind(); if (!kind) return null; const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { alpha: false }), st = c.captureStream(30), ear = sound?.tap?.(); for (const t of ear?.stream.getAudioTracks() || []) st.addTrack(t);
   const r = new MediaRecorder(st, { mimeType: kind, videoBitsPerSecond: 7e6 }), L = [], t0 = S.t; r.ondataavailable = e => { if (e.data.size) L.push(e.data); };
-  const paint = () => { const g = S.gl.domElement, k = Math.max(W / g.width, H / g.height); x.drawImage(g, (W - g.width * k) / 2, (H - g.height * k) / 2, g.width * k, g.height * k); words?.(x, S.t - t0, W, H); }; S.after = paint; paint(); r.start(500);
-  return { stop: () => new Promise(ok => { S.after = null; r.onstop = () => { ear?.off(); for (const t of st.getTracks()) t.stop(); const type = kind.split(';')[0]; ok(new Blob(L, { type })); }; r.stop(); }) };
+  const paint = () => { const g = S.gl.domElement, k = Math.max(W / g.width, H / g.height); x.drawImage(g, (W - g.width * k) / 2, (H - g.height * k) / 2, g.width * k, g.height * k); words?.(x, S.t - t0, W, H); }; S.after = paint; paint();
+  let on = true; const end = () => { if (!on) return; on = false; S.after = null; ear?.off(); for (const t of st.getTracks()) t.stop(); }; try { r.start(500); } catch (e) { end(); throw e; }
+  return { stop: () => new Promise(ok => { S.after = null; r.onstop = () => { end(); ok(new Blob(L, { type: kind.split(';')[0] })); }; r.stop(); }),
+    /** somebody leaves in the middle: the camera is put away, nothing is kept. After stop() there is nothing left to do */
+    drop() { if (on) { r.onstop = null; if (r.state !== 'inactive') r.stop(); end(); } } };
 }
 /** shows the film that has just been made, and offers to send it */
 export const screen = (ui, blob, name, text, back) => { const v = document.createElement('video'); v.src = URL.createObjectURL(blob); v.loop = v.playsInline = true; ui.show_(v, preview ? 'early2' : '', [...(preview ? [] : [['sendfilm', () => send(ui, blob, name, text), 1]]), ['back', shut => { shut(); URL.revokeObjectURL(v.src); back(); }, preview]]); v.play().catch(() => { v.muted = true; v.play().catch(() => { v.controls = true; }); }); };
