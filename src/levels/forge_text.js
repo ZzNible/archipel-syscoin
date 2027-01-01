@@ -11,6 +11,7 @@ export const text = {
     _w1: 'Signature, blocs et minage fusionné : tout tourne aujourd’hui.',
 
     m1: 'Moi, c’est Ferro. **Syscoin** est un réseau pour payer sans banque. Voici sa **maquette**, de la base jusqu’à toi.',
+    l0: 'Toi',
     m3: 'On commence par cette rangée : un **livre de comptes**, copié sur des ordinateurs du monde entier.',
     m3x: 'Une banque garde son livre pour elle, et on lui fait confiance. Ici, le livre n’est à personne. Beaucoup d’ordinateurs en ont une copie et vérifient chaque ligne. Une copie truquée ne ressemble plus aux autres.',
 
@@ -66,6 +67,7 @@ export const text = {
     _w1: 'Signatures, blocks and merged mining: all of it runs today.',
 
     m1: 'I’m Ferro. **Syscoin** is a network for paying without a bank. Here’s its **model**, from the base to you, at the top.',
+    l0: 'You',
     m3: 'We start with this row: an **account book**, copied onto computers all over the world.',
     m3x: 'A bank keeps its customers’ book by itself, and people trust it. Here, nobody keeps it alone: many computers each have a copy and check every line. A copy that someone has changed no longer matches the others.',
 

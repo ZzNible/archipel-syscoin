@@ -14,7 +14,7 @@ async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, flat = !port && innerHeight < 480, /* a phone held sideways */ front = P => { P.box.h += 0.95; P.box.at[1] -= 0.42; return P; }, /* the picture of the whole stand, with room for what stands in front of it */ kiln = ctx.isle.landmark, say = k => ctx.say(k, { who: 'ferro' }); S.steps = 5; S.calm(); ctx.turn(0.6); const { ferro } = crew(ctx, { ferro: port ? [-6.4, 0, -1.6, 0.75] : [-5.95, 0, -1.7, 0.7] }), corner = S.add(anvil(port)); corner.position.set(port ? 2.08 : -7.9, 0.02, port ? 3.35 : 0.2); corner.rotation.y = port ? -0.5 : 0.5;
 
   // 1. the whole machine, still in clear glass. One row slides forward: a book that computers all over the world copy
-  const M = S.model({ know: [] }), { core, btc } = M.rows; const down = M.ties.find(l => l.part === 'btc'); down.on = 0; M.run(0.6); let P = M.frame(); welcome(ctx, S, ferro, P, P.shot); let stop = climb(ctx, M); await say('m1'); stop();
+  const M = S.model({ know: [] }), { core, btc } = M.rows; const down = M.ties.find(l => l.part === 'btc'); down.on = 0; M.run(0.6); let P = M.frame(); welcome(ctx, S, ferro, P, P.shot); let stop = climb(ctx, M, () => S.label(M.key, 'l0', { side: 'l', r: 0.40 })); await say('m1'); stop(); S.unlabel();
   ctx.floor('core'); quiet(M.rest()); quiet(M.pull('core')); quiet(M.glint('core', 1.3)); if (!port) front(P); P.look({ dur: 1.4 }); const far = S.add(new Copies([0, 1, 2, 3].map(j => port ? [-1.05 + 0.88 * j, 0.02, 2.85] : [(j - 1.5) * 1.5, 0.02, 2.35]), { clear: 0.3 })) /* beside the plate of the base, never in front of it */, from = () => V(core.place(2).x, core.F.y, core.F.z + core.out), glow = k => core.list.forEach(b => { if (b.at) b.clear(1 - 0.5 * k).lit(0.25 * k); }); /* this row: it keeps a little of its blue while one reads */
   let T = tale(ctx, 3.0, t => { far.stand(seg(t, 0.2, 1.0)); for (let j = 0; j < 4; j++) { const k = seg(t, 0.95 + j * 0.24, 1.95 + j * 0.24); far.copy(j, k, from(), core.F.size); far.lamps.set(j, 'blue', seg(t, 1.88 + j * 0.24, 2.10 + j * 0.24)); } if (t > 1.3) glow(io(seg(t, 1.3, 2.1))); }, [0, 1, 2, 3].flatMap(j => [[0.95 + j * 0.24, () => ctx.sfx('whoosh', { d: 0.25 })], [1.9 + j * 0.24, () => ctx.sfx('ring', { pitch: j * 2 })]])); await say('m3'); await T.hurry();
 
@@ -37,13 +37,13 @@ async function play(ctx) {
   }, [[0.1, () => ctx.sfx('whoosh', { d: 0.6 })], [0.4, () => ctx.sfx('dock')], ...[0, 1, 2, 3].flatMap(j => [[1.05 + j * 0.24, () => ctx.sfx('whoosh', { d: 0.25 })], [1.80 + j * 0.24, () => ctx.sfx('ring', { pitch: j * 2 })]])]); quiet(T.end.then(() => { key.visible = false; })); await say('f2'); await T.hurry(); S.unlabel(); quiet(ctx.tween(0.6, k => { far.position.y = -1.3 * k; }, 'in').then(() => { far.dispose(); few.forEach(p => { p.removeFromParent(); p.dispose(); }); }));
 
   // 3. payments are written by bundles: ours, with those of other people. The block that waits is the empty one of the row, seen from nearer
-  P = S.board({ at: [0, 2.7, 1.14], tall: 104, beside: true }); const own = core.block(0), mid = P([50, 41]), low = P([50, 87]), others = [[0, -3.0, 0.9], [2, 3.0, 1.3], [3, -2.6, -0.6]].map(([i, x, y]) => { const p = S.pearl({ ours: false, r: own.R[i] * 1.5 }); p.visible = false; return { i, p, a: mid.clone().add(V(x, y, 1.7)) }; });
+  P = S.board({ at: [0, 2.7, 1.14], tall: 104, beside: true }); const own = core.block(0), mid = P([50, 41]), low = P([50, 87], [50, 87], 1.05), others = [[0, -3.0, 0.9], [2, 3.0, 1.3], [3, -2.6, -0.6]].map(([i, x, y]) => { const p = S.pearl({ ours: false, r: own.R[i] * 1.5 }); p.visible = false; return { i, p, a: mid.clone().add(V(x, y, 1.7)) }; });
   S.add(own); own.size = 1.5; own.heavy(own.w); own.show(4, false); for (let i = 0; i < 4; i++) own.put(i, 0); own.open(1); own.visible = false; P.look({ dur: 1.5 }); ctx.sfx('whoosh', { d: 0.6 });
   T = tale(ctx, 2.9, t => {
     const e = io(seg(t, 0.05, 1.05)), u = io(seg(t, 0, 0.95)); own.visible = true; own.position.copy(mid).add(V(0, 5.4 * (1 - e), 0)); /* from above: the pearl goes down, and never passes through it */ own.scale.setScalar(0.57 + 0.43 * e); pearl.position.lerpVectors(home, low, u); pearl.position.z += 1.6 * bump(u);
     others.forEach(({ i, p, a }, j) => { const k = seg(t, 1.05 + j * 0.42, 1.95 + j * 0.42), g = io(seg(k, 0, 0.66)), b = own.P[i], top = V(mid.x + b.x * 1.5, mid.y + 0.93, mid.z + b.z * 1.5); p.visible = k > 0 && k < 0.66; p.position.lerpVectors(a, top, g); p.position.y += 0.75 * bump(g); if (k >= 0.66) own.put(i, 0.12 + 0.88 * seg(k, 0.66, 1)); });
   }, [0, 1, 2].map(j => [1.05 + j * 0.42 + 0.60, () => ctx.sfx('drop')])); await say('f3'); await T.hurry(); own.pays = 4;
-  await S.slide(pearl, own, { key: 'o2', miss: 'e2' }); ctx.sfx('good'); ctx.glee?.(0.3); await ctx.tween(0.42, k => own.open(1 - k), 'in'); ctx.sfx('close');
+  await S.slide(pearl, own, { key: 'o2', miss: 'e2', front: 1.05 }); ctx.sfx('good'); ctx.glee?.(0.3); await ctx.tween(0.42, k => own.open(1 - k), 'in'); ctx.sfx('close');
 
   // 4. the row again: each block has a print, and carries the one of the block before
   const R = new Book(ctx, S, M, !flat), B = R.B, told = [1, 2, 3, ...(R.wide ? [4] : [])], a0 = own.position.clone(), seat = V(1.52, core.F.y, 1.14); const line = S.board({ at: [-0.363, 2.52, 1.14], tall: 72, beside: true }), near = port ? line : S.board({ at: [-0.363, 2.55, 1.14], tall: 92, beside: true }); near.look({ dur: 1.5 }); ctx.sfx('whoosh', { d: 0.6 }); P = line;
@@ -133,10 +133,10 @@ const eye = ctx => ctx.stage.worldToLocal(ctx.app.camera.position.clone());
 /** what a blow throws out of the iron */
 function sparks(ctx, p) { ctx.fx?.burst?.(ctx.stage.localToWorld(p.clone()), ['#ffd9a8', '#ff9a4a', '#ffffff'], 34, { speed: 5.2, size: 0.20, life: 0.75, grav: -9, up: 1.6, k: 2.2 }); }
 
-/** the light goes up the model, from the base to the key and the payment on the top board: that is you */
-function climb(ctx, M) {
+/** the light goes up the model, from the base to the key and the payment on the top board: that is you, and a name says it (here) */
+function climb(ctx, M, here) {
   const L = Object.values(M.rows), H = M.pearl.halo.material, h = H.opacity; let said = -1; return again(ctx, 6.4, 3.4, (t, n) => { L.forEach((r, i) => { const u = t - i * 0.42; for (const b of r.list) if (b.at) b.lit(0.62 * Math.exp(-Math.pow(((r.n - b.at) / r.n * 1.2 - u * 1.5 + 0.2) * 3.4, 2))); if (u > 0.05 && n * 5 + i > said) { said = n * 5 + i; ctx.sfx('ring', { pitch: [0, 4, 7, 12][i] }); } });
-    const k = bump(seg(t, 1.9, 3.4)); H.opacity = h + 0.55 * k; M.key.m.emissiveIntensity = 0.9 + 1.6 * k; if (t > 1.95 && n * 5 + 4 > said) { said = n * 5 + 4; ctx.sfx('star'); } }, { delay: 2.7 });
+    const k = bump(seg(t, 1.9, 3.4)); H.opacity = h + 0.55 * k; M.key.m.emissiveIntensity = 0.9 + 1.6 * k; if (t > 1.6 && n * 5 + 4 > said) { said = n * 5 + 4; ctx.sfx('star'); if (!n) here(); } }, { delay: 2.7 });
 }
 
 export const level = { id: 'forge', steps: 5, cast: { ferro: { fr: 'Ferro, maître de forge', en: 'Ferro, forge master', color: '#b4552d' } }, where, text, landmark, play };
