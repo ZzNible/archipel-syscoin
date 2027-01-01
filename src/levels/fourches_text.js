@@ -22,7 +22,7 @@ export const text = {
     r3: 'À droite ! Ces trois blocs ont demandé plus de calcul. Tout ce calcul additionné, c’est le **travail**.',
     r3x: 'Pourquoi peser, au lieu de compter ? À la Forge, plus la cible est petite, plus il faut d’essais, et plus le bloc est lourd. Pour tricher, on peut empiler des blocs faciles, mais le travail ne s’invente pas. En vrai, deux blocs voisins pèsent presque pareil : ici, l’écart est exagéré.',
 
-    r4: 'Tous les nœuds suivent la même règle : garder la branche qui a coûté le plus de travail.',
+    r4: 'Tous les nœuds suivent la même règle. Ils gardent la branche qui a coûté le plus de travail.',
     o2: 'Glisse ton nœud sur la branche à garder',
     l3: 'Ton nœud',
     e1: 'Elle a plus de blocs, mais moins de travail. Souviens-toi de la balance.',
@@ -40,7 +40,7 @@ export const text = {
     r9: 'Chaque bloc ajoute du travail à refaire. Effacer la perle devient très cher, mais jamais impossible.',
 
     m3: 'Retour à la maquette. Les nœuds gardent Core : chacun sa copie, tous la même règle.',
-    m4: 'Il manque encore un **verrou**, que même une branche plus lourde ne pourrait pas forcer.',
+    m4: 'Il manque encore un **verrou**, que même une branche plus lourde ne pourrait forcer.',
 
     q: 'Cinq blocs légers d’un côté, trois blocs lourds de l’autre. Que regarde ton nœud ?',
     q1: 'Le nombre de blocs',
@@ -75,13 +75,13 @@ export const text = {
     l3: 'Your node',
     e1: 'More blocks, but less work. Remember the scale.',
     r5: 'Shorter but heavier, so it wins. And every node gets to the same answer on its own.',
-    r6: 'And our pearl? Its branch was abandoned, so it’s back to the waiting room until the next block.',
+    r6: 'And our pearl? Its branch was abandoned. It goes back to the waiting room until the next block.',
     o3: 'Slide the pearl into the next block',
     l4: 'Waiting room',
     e2: 'That block is already closed. The next one is still open.',
     r7: 'Nothing lost, this time. Switching branches is called a [[reorg|reorganization]].',
 
-    r8: 'Someone is cheating to take back a payment in our block. If their branch becomes the heavier one, our pearl is erased too.',
+    r8: 'Someone is cheating to take back a payment in our block. If their branch becomes the heaviest, our pearl is erased too.',
     r8x: 'It’s the best-known trick: pay, get the goods, then show a branch where the same money went somewhere else. The first payment can’t get in anymore: there’s nothing left to spend. It’s called a double spend. That’s why sellers wait before they deliver.',
     o4: 'Tap to add blocks after the pearl',
     l5: 'The cheater',

@@ -10,7 +10,7 @@ export const text = {
     a3: 'Un même calcul peut servir aux deux chaînes. Mais un bloc tout neuf peut encore être remplacé.',
     five: 'Quatre blocs plus tard',
     b1: 'Un phare, c’est 400 **Sentries**, des machines de garde. Trois phares sur quatre **verrouillent** un bloc.',
-    o2: 'Garde le doigt appuyé pour réunir trois phares', more: 'Pas encore trois phares. Garde le doigt appuyé.',
+    o2: 'Appuie longtemps pour réunir trois phares', more: 'Pas encore trois phares. Continue d’appuyer.',
     b2: 'Verrouillé, et les blocs d’avant aussi : paiement **définitif** ! En vrai, 20 minutes en moyenne.',
     c1: 'Quelqu’un triche et envoie des chaînes **sans notre paiement**. Aide notre **nœud**, l’ordinateur qui vérifie !', node: 'Notre nœud',
     o3: 'Tranche les chaînes rouges', alone: 'Elle est passée, et s’est brisée sur le verrou.',

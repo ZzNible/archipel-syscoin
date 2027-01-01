@@ -17,7 +17,7 @@ export const text = {
     m2x: 'Couche 1 et couche 2, ou L1 et L2 : ces mots reviennent partout. La couche 1 est la base, qui garde le livre. Une couche 2 se pose dessus. Elle fait le gros des calculs, puis demande à la base de vérifier et de garder la trace.',
     m3: 'Sur la couche 1, chaque nœud refait chaque calcul. C’est très sûr, mais la place est comptée.',
     m3x: 'Imagine mille personnes qui recomptent chacune la caisse d’un magasin. Impossible de tricher. Mais ça ne va pas plus vite que si une seule personne comptait.',
-    o1: 'Garde le doigt appuyé pour remplir le bloc',
+    o1: 'Appuie longtemps pour remplir le bloc',
     l1: 'En attente : {n}',
     m4: 'Plein ! Le prochain bloc met deux minutes et demie à arriver, en moyenne. Et la file s’allonge.',
     m5: 'Des blocs géants ? Presque plus personne ne pourrait tout vérifier. Il y a mieux : ajouter un étage.',
@@ -42,7 +42,7 @@ export const text = {
     g4: 'Mais si zkSYS disparaissait ? Il faut que chacun puisse retrouver qui possède quoi.',
     g5: 'Alors les données du lot descendent sur Core. C’est un premier lien entre les deux couches.',
     o4: 'Glisse les données dans le bloc bleu',
-    e3: 'Le bloc qui les attend est au bout de la chaîne bleue, juste en dessous.',
+    e3: 'Le bloc qui les attend est au bout de la chaîne bleue, juste dessous.',
     g6: 'Les nœuds copient ces données, et le bloc n’en garde que l’empreinte. Ça, c’est déjà en service.',
     g6x: 'Core garde ces données quelques heures au moins : assez pour tout verrouiller, et pour que chacun les copie. Ensuite, un nœud peut les effacer. Pour les relire, il faut alors une copie gardée ailleurs. L’empreinte, elle, reste dans la chaîne : elle permet de vérifier cette copie.',
 
@@ -103,7 +103,7 @@ export const text = {
     e1: 'You already know that one. Look higher, for small blocks with no color.',
     m7: 'Meet **zkSYS**, a **layer 2** for Syscoin, or L2. Up top, it computes once, so it’s fast. Down below, layer 1 checks.',
     m7x: 'zkSYS is made of fast chains called [[edgechain|Edgechains]]. A busy application can have its own, with its own rules. They all lean on layer 1. Only one is open for now: Genesis, a test chain that anyone can try.',
-    m8: 'To pay up there, leave your SYS in a coat check, on NEVM. You go up with a ticket for that amount.',
+    m8: 'To pay up there, leave your SYS at a coat check, on NEVM. You go up with a ticket for that amount.',
     m8x: 'It’s like your coat: it stays downstairs, and the ticket shows it’s yours. To come back down, you hand in the ticket. Once layer 1 has recorded your withdrawal, you get your SYS back. A ticket only works once. Today, only test SYS make this trip.',
 
     g1: 'Let’s step in. Payments travel down in **batches**: grouped together, they share the cost of the trip.',

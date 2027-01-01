@@ -22,7 +22,7 @@ export const text = {
     j3x: 'Comme à la boulangerie : tu donnes un billet entier, et on te rend la monnaie. Sauf qu’ici, ta monnaie est une pièce toute neuve, à toi. Cette façon de compter s’appelle [[utxo|UTXO]]. Bitcoin compte pareil.',
 
     n1: 'Moi, c’est Noé. À l’observatoire, Astra réunit 400 SYS pour un télescope. S’il en manque, on rembourse tout le monde.',
-    n2: 'Qui va s’en charger ? Un **contrat** : un programme posé dans la chaîne, qui suit sa règle et rien d’autre.',
+    n2: 'Qui va s’en charger ? Un **contrat** : un programme posé dans la chaîne, qui ne suit que sa règle.',
     n2x: 'Pense à un distributeur de boissons : tu paies, il te sert, sans personne derrière. Tous les nœuds exécutent le contrat et trouvent le même résultat. Un contrat peut vendre des billets, prêter ou compter des votes. Son code est public : il dit aussi qui peut changer la règle, si quelqu’un le peut.',
     n3: 'Les contrats vivent dans cette rangée : **NEVM**. Elle marche comme Ethereum, une chaîne connue pour ses applications.',
     j4: 'Ici, pas de pièces : ton argent est un nombre sur un **compte**. Le contrat a déjà réuni 320.',
@@ -32,7 +32,7 @@ export const text = {
     e2: 'Celui-là, c’est le contrat. Ton compte est à gauche.',
     j5: '400 ! Le but est atteint. Ton paiement déclenche la règle, et le contrat verse tout à Astra.',
 
-    j7: 'Deux façons de compter, une seule histoire : chaque bloc bleu porte l’empreinte d’un bloc violet, son **jumeau**.',
+    j7: 'Deux façons de compter, une seule histoire. Chaque bloc bleu porte l’empreinte d’un bloc violet, son **jumeau**.',
     o3: 'Touche le jumeau du bloc bleu',
     e3: 'Presque. Compare les deux dessins : un trait n’est pas à sa place.',
     j8: 'Même empreinte, ce sont bien les jumeaux. Un seul minage et un seul verrou protègent les deux.',
@@ -79,7 +79,7 @@ export const text = {
     j3x: 'It’s like paying cash at a store: you hand over a whole bill and get change back. Except here, your change is a brand-new coin that belongs to you. This way of counting is called [[utxo|UTXO]]. Bitcoin counts the same way.',
 
     n1: 'I’m Noé. At the observatory, Astra is raising 400 SYS for a telescope. If the goal isn’t met, everyone gets a refund.',
-    n2: 'Who will handle it? A **contract**: a program that lives in the chain and follows its rule, nothing else.',
+    n2: 'Who will handle it? A **contract**: a program that lives in the chain and follows only its rule.',
     n2x: 'Think of a vending machine: you pay, it delivers, with no clerk. The nodes all run the contract and get the same result. It can sell tickets, make loans or count votes. Its code is public: it also says who can change the rule, if anyone can.',
     n3: 'Contracts live in this row: **NEVM**. It works like Ethereum, a chain known for its applications.',
     j4: 'No coins here: your money is a number in an **account**. The contract has already raised 320.',
