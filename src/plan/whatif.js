@@ -63,7 +63,7 @@ export const WHATIF = {
     await J.ask('xd0', { want: p => p === 'zk' || 'no_pink', hand: () => m.at('zk', 2, 0, 0, 0.25) });
     await J.both('xd1', async () => {
       c.sfx('alarm', { v: 0.6 }); for (const l of ties) l.off = true; await c.tween(1.0, k => { zk.known = 1 - k; zk.lay(); for (const q of zk.list) { if (q.at) q.lit(0); q.fade(Math.max(q.u.uFade.value, 0.55 * k)); } zk.line.k(1 - 0.85 * k); }, 'in'); m.light('core'); m.look(port ? { x: 0.86, y: 3.1, w: 4.05, h: 3.5 } : { x: 1.2, y: 3.2, w: 6.6, h: 4.0 });
-      await c.wait(0.4); for (const q of L) { c.sfx('ring', { pitch: q.at * 2 }); late(c.tween(0.8, k => q.lit(0.55 * Math.sin(k * Math.PI)), 'lin')); await c.wait(0.18); } J.tag(L.find(q => q.at === 1), 's_data', { side: 'b', cls: 'zk', dx: port ? 46 : 0 });
+      await c.wait(0.4); for (const q of L) { c.sfx('ring', { pitch: q.at * 2 }); late(c.tween(0.8, k => q.lit(0.55 * Math.sin(k * Math.PI)), 'lin')); await c.wait(0.18); } J.tag(L.find(q => q.at === 1), 's_data', { side: 'b', cls: 'zk', dx: port ? 60 : 0 });
     });
     m.light('core', 'node'); m.look(port ? { x: 0.46, y: 2.6, w: 4.7, h: 3.2 } : { x: 0.9, y: 2.7, w: 7.6, h: 3.6 });
     await J.both('xd2', async () => {
