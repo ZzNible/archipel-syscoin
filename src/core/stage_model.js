@@ -18,6 +18,7 @@ import { GLASS, Thread, once } from './stage_base.js';
 import { Block, Pearl } from './stage.js';
 import { Links, Lock } from './stage_metal.js';
 import { Key, Lanterns } from './stage_pieces.js';
+import { tier } from './stage_glass.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z), ease = k => k * k * (3 - 2 * k), quiet = p => p?.catch?.(() => {});
 /** the floors, from the ground up, in metres: height of the middle of the blocks, how far in front they run, side of a block, gap, how many on a phone and on a wide screen, and how many blocks of Core pass while one is made here */
@@ -81,12 +82,14 @@ export class Model extends THREE.Group {
     const x = this.R + SIDE + ARM[0], z = BACK + ARM[1]; this.watch = new Lanterns([[-x, LAMPS[0], z], [x, LAMPS[0], z], [-x, LAMPS[1], z], [x, LAMPS[1], z]], { size: 0.62 }); this.add(this.watch); this.lock = new Lock(core.F.size); this.lock.set(0); this.lock.visible = false;
     // you: a key and a payment, on the top board
     this.key = new Key({ size: 0.72 }); this.key.position.set(port ? 0.05 : -0.2, TOP + 0.42, -0.1); this.add(this.key); this.pearl = new Pearl(S, { r: 0.21 }); this.pearl.position.set(port ? 1.05 : 1.0, TOP + 0.40, -0.1); this.add(this.pearl);
+    // shadows that nobody could see: the eye bolts, and on a phone the thin chains, the key and the lanterns
+    for (const p in this.rows) for (const b of this.rows[p].list) b.eyes.castShadow = false; if (tier() < 2) for (const o of [...this.ties, this.key, this.pearl, this.watch]) o.traverse(q => { q.castShadow = false; });
     for (const p of know) this.know(p, 1); if (know.includes('zk')) for (const l of this.ties) if (l.part === 'zk') l.real = 0; /* whoever knows zkSYS already knows that its links are still being prepared on the real network */ this._ring(); this.lay(); S.ctx.on(dt => this.update(dt));
   }
   /** a point on the top (s = 1) or under (s = -1) the block at place i of a floor */
   edge(r, i, s, dx = 0) { return r.place(i).add(V(dx, s * r.F.size * 0.5, 0)); }
   /** a chain between two floors. a, b = its two ends (functions). on 0..1: is it hooked on ? real 0..1: steel, or dots for what is still being prepared */
-  tie(part, a, b, { size = 0.5, gone = () => 0, real = 1 } = {}) { const l = new Links({ size, cut: () => [] }), d = l.dots = new Thread([a(), b()], { color: '#1f5fe6', width: 0.062, dots: 0.20 }); l.a = a; l.b = b; l.part = part; l.gone = gone; l.on = 1; l.real = real; this.add(l, d); this.ties.push(l); return l; }
+  tie(part, a, b, { size = 0.5, gone = () => 0, real = 1 } = {}) { const l = new Links({ size, cut: () => [], far: true }), d = l.dots = new Thread([a(), b()], { color: '#1f5fe6', width: 0.062, dots: 0.20 }); l.a = a; l.b = b; l.part = part; l.gone = gone; l.on = 1; l.real = real; this.add(l, d); this.ties.push(l); return l; }
   known(p) { return this.rows[p] ? this.rows[p].known : this.has[p] || 0; }
   /** colour of a part, 0 (clear glass) to 1 */
   know(p, k = 1) { if (this.rows[p]) { this.rows[p].known = k; this.rows[p].lay(); } else { this.has[p] = k; if (p === 'node' || p === 'sentry') { const { node, sentry: s } = this.has; if (s > 0.5) this.watch.all('mint', s); else this.watch.all('blue', Math.max(node, s) * (1 - s * 1.6)); this._ring(); } } const q = this.plates[p]; if (q) q.rotation.x = Math.PI * (1 - ease(clamp(k * 2.4 - 1.2))); return this; }
