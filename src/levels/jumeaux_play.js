@@ -62,7 +62,7 @@ export async function unhook(ctx, S, chain, { key, no }) {
     ctx.hint = { tap: H[(n - 1) * 2], do: auto };
   });
   // it comes off: a click, the chain springs back. The blue block slides forward and down, in front of the rails, and a moment later its shackle draws the violet one after it
-  chain.pairs.pop(); last.free = true; const pa = last.a.position.clone(), pb = last.b.position.clone(), prev = chain.pairs.at(-1), to = V(way.x * 0.45 - 0.40, Math.min(0, way.y) * 0.25 - 0.50, 1.30), sm = u => u * u * (3 - 2 * u); ctx.sfx('lock', { pitch: -4 }); ctx.sfx('whoosh', { d: 0.8 }); ctx.cam.shake(0.10);
+  chain.pairs.pop(); last.free = true; const pa = last.a.position.clone(), pb = last.b.position.clone(), prev = chain.pairs.at(-1), to = V(way.x * 0.45 - 0.40, Math.min(0, way.y) * 0.25 - 0.36, 1.30), sm = u => u * u * (3 - 2 * u); ctx.sfx('lock', { pitch: -4 }); ctx.sfx('whoosh', { d: 0.8 }); ctx.cam.shake(0.10);
   const shy = (q, w) => calm(ctx.wait(w).then(() => ctx.tween(0.5, (k, t) => { q.position.x = -0.035 * Math.sin(t * Math.PI * 3) * (1 - t); }, 'lin'))); shy(prev.a, 0); shy(prev.b, 0.24); calm(ctx.wait(0.24).then(() => ctx.sfx('lock', { pitch: -1 })));
   const go = (q, p0, u) => { q.position.set(p0.x + to.x * sm(u), p0.y + 0.05 * Math.sin(Math.min(1, u * 2.4) * Math.PI) + to.y * sm(clamp(u * 1.35 - 0.35)), p0.z + to.z * sm(clamp(u * 1.5))); q.tint('old', clamp(u * 1.5)); q.fade(clamp(u * 2.6 - 1.6)); };
   return { gone: ctx.tween(1.9, (k, t) => { go(last.a, pa, clamp(t / 0.84)); go(last.b, pb, clamp((t - 0.16) / 0.84)); last.link.set([last.a.position, last.b.position]); last.link.k(1 - clamp(t * 2.6 - 1.55)); }, 'lin').then(() => { last.visible = false; }) };
