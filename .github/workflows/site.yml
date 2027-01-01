@@ -48,6 +48,7 @@ jobs:
       matrix:
         include:
           - { chapters: "express", screens: "title,door=voyage,door=express,express" }
+          - { chapters: "plan", screens: "plan,jeux=marque,jeux=touche" }
           - { chapters: "forge,phares", screens: "forge,phares,defi=forge,defi=phares" }
           - { chapters: "ancre,fourches", screens: "ancre,fourches,defi=ancre,defi=fourches" }
           - { chapters: "jumeaux,genesis", screens: "jumeaux,genesis,defi=jumeaux,defi=genesis" }
@@ -96,7 +97,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          test -s site/index.html && test -s site/card.jpg && test -s site/express/index.html && test -s site/start/poster-tall.webp
+          test -s site/index.html && test -s site/card.jpg && test -s site/express/index.html && test -s site/start/poster-tall.webp && test -s site/jeux/marque/index.html && test -s site/jeux/touche/index.html
           # a browser may keep the page of the version before for a few minutes: the code that this page asks for stays one version longer
           keep=$(grep -oh 'game\.[0-9a-f]*\.js' live/index.html site/index.html | sort -u)
           rsync -ac --delete --exclude=.git --filter='P game.*.js' site/ live/

@@ -102,8 +102,8 @@ npm run pages    # construit le site dans site/, à publier tel quel
 Ces commandes jouent toutes seules et signalent la moindre erreur. Elles demandent le navigateur de Playwright (`npx playwright install chromium`) :
 
 ```bash
-npm run pages && npm run check    # chaque écran, île et défi démarre et s'affiche
-npm test                          # la version express et les huit chapitres, du début à la fin
+npm run pages && npm run check    # chaque écran, île, défi et petit jeu démarre et s'affiche
+npm test                          # la version express, les huit chapitres et le plan, du début à la fin
 node tools/defi.mjs forge         # le défi d'une île, avec trois niveaux d'adresse
 node tools/voyage.mjs             # du titre à la deuxième île rallumée, avec de vrais clics
 node tools/pilot.mjs              # le pilote automatique fait tous les trajets, sans rien toucher
@@ -114,9 +114,9 @@ Les médailles des défis sont réglées avec des joueurs modélisés (`tools/pl
 
 ## Publier
 
-Chaque changement sur `main` met le jeu en ligne tout seul (`.github/workflows/site.yml`) : construction, vérification de chaque écran, puis un robot joue la version express et les huit chapitres. Si une seule vérification échoue, le jeu en ligne ne change pas. Le résultat s’affiche dans l’onglet [Actions](https://github.com/ZzNible/archipel-syscoin/actions).
+Chaque changement sur `main` met le jeu en ligne tout seul (`.github/workflows/site.yml`) : construction, vérification de chaque écran et des deux petits jeux, puis un robot joue la version express, les huit chapitres et le plan. Si une seule vérification échoue, le jeu en ligne ne change pas. Le résultat s’affiche dans l’onglet [Actions](https://github.com/ZzNible/archipel-syscoin/actions).
 
-Les versions précédentes restent sur leurs propres branches : `v2.0.1-archive`, `v3.0.2-archive`, `v3.1.1-archive` et `v3.2.1-archive`.
+Les versions précédentes restent sur leurs propres branches : `v2.0.1-archive`, `v3.0.2-archive`, `v3.1.1-archive`, `v3.2.1-archive` et `v3.3.2-archive`.
 
 La branche `gh-pages` contient le site servi : elle est écrite par le robot, ne la modifie pas à la main. Une pull request est vérifiée de la même façon, sans être mise en ligne.
 
@@ -230,8 +230,8 @@ npm run pages    # builds the site into site/, ready to publish as it is
 These commands play on their own and report any error. They need Playwright’s browser (`npx playwright install chromium`):
 
 ```bash
-npm run pages && npm run check    # every screen, island and challenge starts and is drawn
-npm test                          # the express version and the eight chapters, from start to finish
+npm run pages && npm run check    # every screen, island, challenge and small game starts and is drawn
+npm test                          # the express version, the eight chapters and the plan, from start to finish
 node tools/defi.mjs forge         # the challenge of an island, with three levels of skill
 node tools/voyage.mjs             # from the title to the second island relit, with real clicks
 node tools/pilot.mjs              # the autopilot makes every trip without touching anything
@@ -242,9 +242,9 @@ The medals of the challenges are set with modeled players (`tools/players/sim.mj
 
 ### Publishing
 
-Every change on `main` puts the game online by itself (`.github/workflows/site.yml`): it is built, every screen is checked, then a robot plays the express version and the eight chapters. If a single check fails, the game online does not change. The result shows in the [Actions](https://github.com/ZzNible/archipel-syscoin/actions) tab.
+Every change on `main` puts the game online by itself (`.github/workflows/site.yml`): it is built, every screen and the two small games are checked, then a robot plays the express version, the eight chapters and the plan. If a single check fails, the game online does not change. The result shows in the [Actions](https://github.com/ZzNible/archipel-syscoin/actions) tab.
 
-Earlier versions stay on their own branches: `v2.0.1-archive`, `v3.0.2-archive`, `v3.1.1-archive` and `v3.2.1-archive`.
+Earlier versions stay on their own branches: `v2.0.1-archive`, `v3.0.2-archive`, `v3.1.1-archive`, `v3.2.1-archive` and `v3.3.2-archive`.
 
 The `gh-pages` branch holds the site being served: a robot writes it, so don’t edit it by hand. A pull request is checked the same way, without being put online.
 

@@ -1,11 +1,11 @@
-// Opens the site exactly as it will be served (site/, made by tools/pages.mjs) and makes sure that nothing is broken: the first screen answers before the game is there, the title takes its place without a jump, both doors open, the way back of a phone opens the pause, and every island and every challenge starts and is drawn, without an error and without calling another address.
-// node tools/smoke.mjs [title,door=voyage,door=express,express,plan,forge,defi=forge,...]   Exit code 1 if anything fails.
-import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import { slot } from './slot.mjs'; import { WORDS, doors } from '../src/start/words.js'; await slot();
+// Opens the site exactly as it will be served (site/, made by tools/pages.mjs) and makes sure that nothing is broken: the first screen answers before the game is there, the title takes its place without a jump, both doors open, the way back of a phone opens the pause, and every island and every challenge starts and is drawn, without an error and without calling another address. In the small games, a link that somebody sent opens on the right challenge, and one turn is played.
+// node tools/smoke.mjs [title,door=voyage,door=express,express,plan,forge,defi=forge,...,jeux=marque,jeux=touche]   Exit code 1 if anything fails.
+import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import { slot } from './slot.mjs'; import { WORDS, doors } from '../src/start/words.js'; import * as board from '../src/pocket/touch/board.js'; import * as marks from '../src/pocket/mark/marks.js'; await slot();
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
 const root = new URL('..', import.meta.url).pathname, site = (process.env.SITE_DIR || root + 'site').replace(/\/?$/, '/'), base = new URL(JSON.parse(fs.readFileSync(root + 'package.json', 'utf8')).homepage).pathname.replace(/\/?$/, '/'), W = 480, H = 270;
-const isles = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'], list = process.argv[2]?.split(',') || ['title', 'door=voyage', 'door=express', 'express', 'plan', ...isles, ...isles.map(k => 'defi=' + k)];
+const isles = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'], list = process.argv[2]?.split(',') || ['title', 'door=voyage', 'door=express', 'express', 'plan', ...isles, ...isles.map(k => 'defi=' + k), 'jeux=marque', 'jeux=touche'];
 const type = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webp: 'image/webp', woff2: 'font/woff2', jpg: 'image/jpeg', md: 'text/markdown; charset=utf-8' };
-const server = http.createServer((q, r) => { const f = q.url.split('?')[0].replace(base, '').replace(/^$|(?<=\/)$/, 'index.html'); if (!q.url.startsWith(base) || !/^(express\/|start\/)?[\w.-]+$/.test(f) || !fs.existsSync(site + f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', type[f.split('.').pop()] || 'text/plain'); r.end(fs.readFileSync(site + f)); });
+const server = http.createServer((q, r) => { const f = q.url.split('?')[0].replace(base, '').replace(/^$|(?<=\/)$/, 'index.html'); if (!q.url.startsWith(base) || !/^(express\/|start\/|jeux\/\w+\/)?[\w.-]+$/.test(f) || !fs.existsSync(site + f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', type[f.split('.').pop()] || 'text/plain'); r.end(fs.readFileSync(site + f)); });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const home = `http://127.0.0.1:${server.address().port}`;
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'] });
 /** How much the picture varies: near 0 when the screen is one flat color. */
@@ -36,5 +36,23 @@ async function open(id, n) {
   } catch (e) { errs.push(String(e.message || e)); }
   go(); await cx.close().catch(() => {}); console.log(`${errs.length ? 'FAIL' : 'ok  '} ${id.padEnd(18)} ${lang}  picture ${v.toFixed(0).padStart(3)}  ${((Date.now() - t0) / 1000).toFixed(0)}s`); for (const e of [...new Set(errs)].slice(0, 5)) console.log('     ' + e.slice(0, 1200)); return errs.length;
 }
-let fail = 0, k = 0; await Promise.all([0, 1].map(async () => { while (k < list.length) { const i = k++; if (await open(list[i], i) && await open(list[i], i)) fail++; } })); // a second try, so that one slow start does not stop a publication
+/** a small game, on a phone: a link that somebody sent opens on their challenge, one turn is played with a finger, and the number on the screen is the one that the rules give */
+async function small(id, n) {
+  const errs = [], lang = n % 2 ? 'en' : 'fr', name = id.slice(5), cx = await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, locale: lang === 'fr' ? 'fr-FR' : 'en-US' }), p = await cx.newPage(), t0 = Date.now(); p.setDefaultTimeout(90000); let v = 0; await p.addInitScript('globalThis.TEST = 1');
+  p.on('console', m => { if (m.type() === 'error' && !/GPU stall|swiftshader|GroupMarker|favicon/i.test(m.text())) errs.push(m.text()); }); p.on('pageerror', e => errs.push(String(e.stack || e))); p.on('request', r => { const u = r.url(); if (!u.startsWith(home) && !/^(data|blob):/.test(u)) errs.push('calls another address: ' + u); });
+  const has = (sel, s) => p.waitForFunction(([sel, s]) => document.querySelector(sel)?.textContent.includes(s), [sel, s]), num = () => p.evaluate("parseInt(document.querySelector('.p-num').textContent)");
+  try {
+    if (name === 'touche') {
+      const D = [0, 1, 2, 3, 4].map(i => board.daily(1, i)), T = D.map((d, i) => [d.L.find(l => !l.safe).id, 100 + 40 * i]), want = T.reduce((a, [k, t], i) => a + board.play(D[i], k, t).n, 0); await p.goto(`${home}${base}jeux/touche/#t=${board.pack(1, T)}`); await has('.p-line', ` ${want} `); await p.waitForFunction('globalThis.__p?.pick');
+      const [x, y] = await p.evaluate(() => { const { B, S, Vector3 } = __p, l = B.D.L.find(l => !l.safe), q = B.pos(l); return S.where(new Vector3(q[0], q[1], (l.c % 2 ? -0.62 : 0.62) + l.s)); }); await p.touchscreen.tap(x, y); await p.waitForFunction('__p.B.run && __p.B.told'); const r = await p.evaluate('__p.B.run.log[0]'), real = board.play(D[0], r[1], r[0]).n; if (await num() !== real) errs.push(`the screen says ${await num()} blocks, the rules say ${real}`);
+    } else {
+      const code = marks.pack(marks.daily(1)[0]), M = marks.unpack(code); await p.goto(`${home}${base}jeux/marque/#m=${code}`); await p.waitForFunction('globalThis.__p?.pen'); const way = await p.evaluate(M => { const { cur, S } = __p, v = cur.at.clone(); return M.filter((_, i) => i % 3 === 0).map(([x, y]) => S.where(cur.g.localToWorld(v.set(x, y, 0)))); }, M);
+      await p.mouse.move(...way[0]); await p.mouse.down(); for (const q of way) await p.mouse.move(...q); await p.mouse.up(); await p.waitForFunction("parseInt(document.querySelector('.p-num').textContent) > 75").catch(() => errs.push('the mark was drawn again and the score stays low'));
+    }
+    v = await spread(p, await p.screenshot({ timeout: 60000 })); if (v < 6) errs.push(`the picture is almost one flat color (${v.toFixed(1)})`);
+  } catch (e) { errs.push(String(e.message || e)); }
+  await cx.close().catch(() => {}); console.log(`${errs.length ? 'FAIL' : 'ok  '} ${id.padEnd(18)} ${lang}  picture ${v.toFixed(0).padStart(3)}  ${((Date.now() - t0) / 1000).toFixed(0)}s`); for (const e of [...new Set(errs)].slice(0, 5)) console.log('     ' + e.slice(0, 1200)); return errs.length;
+}
+const one = (id, i) => id.startsWith('jeux=') ? small(id, i) : open(id, i);
+let fail = 0, k = 0; await Promise.all([0, 1].map(async () => { while (k < list.length) { const i = k++; if (await one(list[i], i) && await one(list[i], i)) fail++; } })); // a second try, so that one slow start does not stop a publication
 await b.close(); server.close(); console.log(fail ? `${fail} of ${list.length} FAILED` : `all ${list.length} fine`); process.exit(fail ? 1 : 0);
