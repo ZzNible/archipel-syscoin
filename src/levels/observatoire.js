@@ -38,7 +38,7 @@ async function play(ctx) {
   // 2. one strike, and the row of Core moves on by one block. The work comes from the row below
   await take(S, row, [mine], { key: 'o2', ok: T.hammer, why: { twin: 'e4', lock: 'e5' } }); used(T.hammer);
   let mined; const pull = M.ties.find(l => l.part === 'btc'), beam = async () => { ctx.sfx('charge', { d: 0.5, vol: 0.6 }); go(ctx.tween(0.7, k => btc.block(1).lit(0.7 * Math.sin(k * Math.PI)), 'lin')); await ctx.wait(0.22); await ctx.tween(0.6, k => pull.pulse(k), 'io'); pull.pulse(-1); await ctx.tween(0.7, k => mine.lit(0.65 * (1 - k)), 'out'); };
-  { const h = T.hammer.it, w = V(0, 0, 0); S.g.attach(h); w.copy(h.position); const s0 = h.scale.x, a0 = h.rotation.z, y0 = h.rotation.y, top = S.where(mine).add(V(0, core.F.size / 2 + 0.01, 0.10)), up = top.clone().add(V(-0.04, 0.62, 0)), big = 0.62, turn = -0.62; await ctx.tween(0.5, k => { h.position.lerpVectors(w, up, k); h.scale.setScalar(s0 + (big - s0) * k); h.rotation.z = a0 * (1 - k); h.rotation.y = y0 + (turn - y0) * k; stub(h, 0.36 + 0.24 * k); h.up = k; }, 'io'); h.rest = null;
+  { const h = T.hammer.it, w = V(0, 0, 0); S.g.attach(h); w.copy(h.position); const s0 = h.scale.x, a0 = h.rotation.z, y0 = h.rotation.y, top = S.where(mine).add(V(0, core.F.size / 2 + 0.01, 0.10)), up = top.clone().add(V(-0.04, 0.62, 0)), big = 0.62, turn = port ? -0.62 : 0.62 - Math.PI /* beside the words our block stands near the right edge: the handle goes the other way */; await ctx.tween(0.5, k => { h.position.lerpVectors(w, up, k); h.scale.setScalar(s0 + (big - s0) * k); h.rotation.z = a0 * (1 - k); h.rotation.y = y0 + (turn - y0) * k; stub(h, 0.36 + 0.24 * k); h.up = k; }, 'io'); h.rest = null;
     await h.strike(top, () => { ctx.sfx('hammer'); ctx.cam.shake(0.3); ctx.glee?.(0.3); mined = (async () => { await ctx.tween(0.45, k => { for (const q of [core, nevm]) q.tick(0.4 * k); mine.lit(1 - 0.6 * k); }, 'out'); ctx.sfx('whoosh', { d: 0.5, vol: 0.5 }); await ctx.tween(0.6, k => { for (const q of [core, nevm]) q.tick(0.4 + 0.6 * k); mine.lit(0.4 * (1 - k)); }, 'lin'); for (const q of [core, nevm]) { q.shift(); q.tick(0); } twins[0].on = 1; twins[1].on = 0; ctx.sfx('lock'); await beam(); })(); }, { back: false }); go(S.leave(h)); }
   await ctx.wait(0.3); await say('v3', 'ferro'); await mined;
 
@@ -93,7 +93,7 @@ function straight(ctx, list) { const a = ctx.stage.rotation.y, Y = V(0, 1, 0); c
 
 /** the picture of the work: the right end of the rows, where the blocks are made, and the oak bench in front of them */
 function bench_(S, M, port) {
-  const c = port ? 0.38 : innerHeight < 480 ? 0.16 : 0.04, P = S.board({ at: [c, 1.62, 0.6], tall: port ? 90 : 84, beside: true }); /* beside the words, the rows are seen in their whole length */ P.look = (o = {}) => S.frame([P.box, V(c, 1.5, 4.2)], { big: 9, pitch: 0.24, beside: true, soft: 0.5, area: () => S.free(), ...o }); return P;
+  const flat = !port && innerHeight < 480, c = port ? 0.38 : flat ? 0.70 : 0.08, P = S.board({ at: [c, 1.62, 0.6], tall: port ? 90 : flat ? 84 : 80, beside: true }); /* beside the words, the rows are seen in their whole length */ P.look = (o = {}) => S.frame([P.box, V(c, 1.5, 4.2)], { big: 9, pitch: 0.24, beside: true, soft: 0.5, area: () => S.free(), ...o }); return P;
 }
 
 /** The player chooses a tool and carries it to one of the places. Only one does something ; the others touch it, find nothing to do and glide back. Arrows choose, Space or Enter carries */
