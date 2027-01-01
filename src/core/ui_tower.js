@@ -4,6 +4,11 @@ import { esc } from './ui_text.js';
 /** from the top down: the floors, and the island that gives each of them its colour */
 export const TOWER = [['you', 'pali'], ['zk', 'genesis'], ['nevm', 'jumeaux'], ['core', 'forge'], ['btc', 'forge']];
 
+/** what each island is about, in the words of the plan, and the floors that are lit */
+const HERE = { forge: ['core', 'core'], fourches: ['node', 'core'], phares: ['sentry', 'nevm core'], jumeaux: ['nevm', 'nevm'], genesis: ['zk', 'zk'], ancre: ['mark', 'core btc'], pali: ['you', 'you'], observatoire: ['all', 'you zk nevm core btc'] };
+/** the same small tower on the card of arrival: which part of the machine this island is about, said before anything else. L = the words of the interface, P = those of the plan */
+export const landing = (id, L, P) => { const [k, on] = HERE[id] || []; if (!k) return ''; const [lay, name] = (L['fl_' + k] || `${P[k + '_l']}|${P[k + '_n']}`).split('|'); return `<p class="at"><i aria-hidden="true">${TOWER.map(([p]) => `<b class="${p}${on.split(' ').includes(p) ? ' on' : ''}"></b>`).join('')}</i><span><small>${esc(lay)}</small>${esc(name)}</span></p>`; };
+
 export const Tower = {
   /** on: 'btc' | 'core' | 'nevm' | 'l1' (both halves of layer 1) | 'zk' | 'you' ; null = no tower */
   floor(on = null) {

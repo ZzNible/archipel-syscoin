@@ -1,6 +1,8 @@
 // What is on screen while learning, one thing at a time: the question on arrival, the caption, the instruction, the messages, the quiz and the answer at the end. Mixed into Interface.
 import { icon, medallion, portrait, roleOf } from './ui_art.js';
 import { esc, rich, plain, fill } from './ui_text.js';
+import { landing } from './ui_tower.js';
+import { PLAN } from '../content/plan.js';
 
 /** how many gestures each island asks for, to show the way already covered: `steps` of the level, else this table */
 /** how far the payment has gone once an island is over: signed, mined, locked, arrived. `path` of the level or of what play() returns wins over this table */
@@ -106,7 +108,7 @@ export const Lesson = {
    */
   chapter(n, T, { wait = true } = {}) {
     this.$('#chap')?.remove(); const L = this.L, A = this.app, id = A.level?.id || A.order[n - 1], V = A.levels[id], s = T._status || V?.status || V?.where?.[0]?.[0], ask = T._question || T._name, line = T._line || T._teach, d = document.createElement('section');
-    d.id = 'chap'; d.className = 'arr'; d.setAttribute('aria-labelledby', 'arr-h'); d.innerHTML = `<div class="ar"><p class="over">${medallion(id)}<span>${T._question ? `${n} · ${esc(T._name)}` : fill(L.isleOf, { n, t: A.order.length })}</span>${s ? state(s, L['s_' + s]) : ''}</p><h1 id="arr-h">${rich(ask)}</h1>${line ? `<p class="sub">${rich(line)}</p>` : ''}<button class="btn" data-snd="page">${L.ashore}${icon('next')}</button></div>`; this.el.append(d); this.$('#live').textContent = `${plain(ask)} ${plain(line || '')}`; A.audio?.scene?.(id, A.env?.target ?? 0);
+    d.id = 'chap'; d.className = 'arr'; d.setAttribute('aria-labelledby', 'arr-h'); d.innerHTML = `<div class="ar"><p class="over">${medallion(id)}<span>${T._question ? `${n} · ${esc(T._name)}` : fill(L.isleOf, { n, t: A.order.length })}</span>${s ? state(s, L['s_' + s]) : ''}</p>${landing(id, L, PLAN[A.lang])}<h1 id="arr-h">${rich(ask)}</h1>${line ? `<p class="sub">${rich(line)}</p>` : ''}<button class="btn" data-snd="page">${L.ashore}${icon('next')}</button></div>`; this.el.append(d); this.$('#live').textContent = `${plain(ask)} ${plain(line || '')}`; A.audio?.scene?.(id, A.env?.target ?? 0);
     const b = d.querySelector('.btn'); if (!A.touch) b.focus({ preventScroll: true }); return new Promise(ok => { const go = () => { if (!d.id) return; d.id = ''; d.classList.add('out'); if (this.calm) d.remove(); else later(() => d.remove(), 420); ok(true); }; b.onclick = go; if (!wait) later(go, 3400); });
   },
 
