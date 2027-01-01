@@ -64,7 +64,7 @@ export class Tour {
     if (this.job) return void this.job.touch?.(p, i); this.go('part', p);
   }
   key(k) {
-    if (this.app.ui.$('#card')) return false; this.sound(); if (/^[123]$/.test(k)) { this.act(['part', 'pay', 'if'][k - 1]); return true; } if (this.job || this.mem.mode !== 'part') return false;
+    if (this.app.ui.$('#card')) return false; this.sound(); if (/^[123]$/.test(k)) { this.act(['part', 'pay', 'if'][k - 1]); return true; } if (this.job || this.mem.mode !== 'part') return false; if (k === 'ArrowDown' && this.panel.roll(1) || k === 'ArrowUp' && this.panel.roll(-1)) return true;
     const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[k]; if (d) this.step(d); return !!d;
   }
 
