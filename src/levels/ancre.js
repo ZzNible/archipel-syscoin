@@ -6,6 +6,7 @@ import { clamp, damp } from '../core/noise.js';
 import { drawing } from '../core/stage_base.js';
 import { landmark, crew } from './set_ancre.js';
 import { Anchor, Dots, Ring, Trail, Scope, gift, Inside, Gleam } from './ancre_parts.js';
+import { tick } from './genesis_parts.js';
 import { welcome, ropes } from './staging.js';
 import { text, where } from './ancre_text.js';
 
@@ -26,7 +27,7 @@ const film = (ctx, cuts) => {
 const glide = (o, to, arc = 0) => { let a; return k => { a ||= o.position.clone(); o.position.lerpVectors(a, typeof to === 'function' ? to() : to, k).y += arc * 4 * k * (1 - k); }; };
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, say = (k, who = 'maren') => ctx.say(k, { who }); S.steps = 3; S.calm(); ctx.turn(0.3); const { maren } = crew(ctx); if (!port) S.add(ropes(1)).position.set(5.3, 0.02, -2.4); /* a cask and a coil at the right edge ; a phone has the foot of the crane there */
+  const S = stage(ctx), port = ctx.portrait, say = (k, who = 'maren') => ctx.say(k, { who }); S.steps = 4; S.calm(); ctx.turn(0.3); const { maren } = crew(ctx); if (!port) S.add(ropes(1)).position.set(5.3, 0.02, -2.4); /* a cask and a coil at the right edge ; a phone has the foot of the crane there */
 
   // 1. where we are: the contract of the fundraiser lives on NEVM, high up, and a gift in bitcoin arrives far below. It cannot know
   const M = S.model({ know: ['btc', 'core', 'nevm', 'sentry', 'zk'] }), { btc, core, nevm } = M.rows, I = port ? 1 : 2, old = port ? 2 : 3, at = { deal: nevm.block(I), home: btc.block(0) };
@@ -69,10 +70,12 @@ async function play(ctx) {
     [3.6, 0, () => watch.come(corner1)], [4.2, 0, () => watch.look([mid, fresh])], [4.9, 0.4, k => false_.tint('bad', 0.999 * k)], [5.1, 0.7, hop(fresh, 0.3)], [5.2, 0.8, k => { false_.position.copy(seat).y -= 4.2 * k; false_.rotation.z = -0.7 * k; false_.fade(clamp(k * 1.6 - 0.6)); }, 'in'], [5.3, 0, () => { ctx.sfx('good'); D.color('#1f6bff'); eye.up = 0.62; }], [5.3, 0.6, k => { blue.tint('bad', 0.999 * (1 - k)); deal.tint('bad', 0.999 * (1 - k)); scope.blush(1 - k); }]]);
   await say('a4'); await F.hurry(); false_.visible = false;
 
-  // 4. the player votes: the old landmark, or the block that comes after it on the same chain ?
-  const ring = put(S, new Ring(T.size, { r: px(4.6) })); let held = old1; ring.k(0); ctx.on(dt => { if (held) ring.at.copy(held.position); ring.tick(dt); });
-  F = film(ctx, [[0, 0, () => { T.want = -3; ctx.sfx('whoosh', { d: 0.4 }); watch.look([]); }], [0.8, 0.7, k => { ring.k(k); ring.open = 1.2 * (1 - k); }, 'out'], [1.3, 0, () => ctx.sfx('lock')], [1.3, 0.7, k => old1.lit(0.6 * bell(k)), 'lin'], [2.0, 0, () => watch.look(all)], [2.2, 0, () => ctx.sfx('ring', { pitch: 2 })], [2.2, 1.2, (k, t) => { T.line.pulse(t >= 1 ? -1 : 0.2 + 0.8 * t); all.forEach((b, i) => b.lit(0.6 * Math.exp(-(((t * 1.2 - 0.1 - i / 2) * 4.5) ** 2)))); }, 'lin']]); await say('a5'); await F.hurry();
-  const low = { side: 'b', r: T.size * 0.66 }; /* under the ring, not on it */ S.unlabel(); S.label(old1, 'l2', low); S.label(fresh, 'l1', low); await vote(ctx, S, [old1, fresh], { key: 'o2', ok: 1, soft: 'e2', onNo: () => { quiet(ctx.tween(0.6, k => { ring.glow = bell(k); }, 'lin')); } });
+  // 4. the player is one of the Sentries: its lantern goes along the chain, from the old landmark to the proposed block, and each block it has seen gets a tick
+  const ring = put(S, new Ring(T.size, { r: px(4.6) })), low = { side: 'b', r: T.size * 0.66 }; /* under the ring, not on it */ let held = old1; ring.k(0); ctx.on(dt => { if (held) ring.at.copy(held.position); ring.tick(dt); }); S.unlabel();
+  F = film(ctx, [[0, 0, () => { T.want = -3; ctx.sfx('whoosh', { d: 0.4 }); watch.look([]); }], [0.8, 0.7, k => { ring.k(k); ring.open = 1.2 * (1 - k); }, 'out'], [1.3, 0, () => { ctx.sfx('lock'); S.label(old1, 'l2', low); }], [1.3, 0.7, k => old1.lit(0.6 * bell(k)), 'lin'], [2.2, 0, () => { ctx.sfx('tick'); S.label(fresh, 'l1', low); }], [2.2, 0.7, k => fresh.lit(0.6 * bell(k)), 'lin']]); await say('a5'); await F.hurry();
+  const beam = { position: old1.position.clone(), size: T.size, lit() {} }, seen = all.map(b => { const q = tick(); b.add(q); q.position.set(b.size * 0.34, b.size * 0.34, b.size * 0.57); return q; }), ticks = k => seen.forEach((q, i) => { const e = clamp((k - [0.06, 0.5, 0.9][i]) * 10); q.visible = e > 0; q.scale.setScalar(Math.max(1e-3, T.size * 0.36 * e * (1 + 0.5 * bell(e)))); }); let was = 0, n = 0; watch.look([beam]); watch.on[0] = 0.3;
+  await S.press(watch.g, { key: 'o2', time: 2.3, onTick(k) { watch.on[0] = k > was ? 1 : 0.3; was = k; beam.position.lerpVectors(old1.position, fresh.position, k); T.line.pulse(k > 0 && k < 1 ? 0.2 + 0.8 * k : -1); all.forEach((b, i) => b.lit(0.6 * Math.exp(-(((k * 2 - i) * 1.9) ** 2)))); ticks(k); const m = seen.filter(q => q.visible).length; if (m > n) ctx.sfx('ring', { pitch: [0, 4, 7][n] }); n = m; } });
+  quiet(ctx.tween(0.5, k => fresh.lit(0.6 * (1 - k)))); watch.look([]); quiet(ctx.wait(1.6).then(() => ctx.tween(0.5, k => ticks(1 - k))).then(() => seen.forEach(q => { q.removeFromParent(); q.material.dispose(); })));
   S.unlabel(); watch.agree(); const many = crowd(ctx, S, P, port); quiet(many.up()); ctx.sfx('charge', { d: 0.8 });
   F = film(ctx, [[0, 0.3, k => { ring.open = 0.9 * k; }, 'out'], [0.3, 0, () => { held = null; }], [0.3, 1.0, (() => { let a; return k => { a ||= ring.at.clone(); ring.at.lerpVectors(a, fresh.position, k); }; })()], [1.3, 0, () => { held = fresh; }], [1.3, 0.22, k => { ring.open = 0.9 * (1 - k); }, 'in'], [1.5, 0, () => { ctx.sfx('great'); ctx.cam.shake(0.12); ctx.glee?.(0.4); S.label(A, 'l6', { side: 'l', cls: 'good' }); }], [1.5, 0.8, k => { fresh.lit(0.7 * (1 - k)); ring.glow = 1 - k; }, 'out'], [1.6, 0.8, pulse()], [2.3, 0.6, k => blue.lit(0.5 * bell(k)), 'lin']]); await say('a6'); await F.hurry();
 
@@ -80,16 +83,18 @@ async function play(ctx) {
   S.unlabel(); quiet(many.down()); watch.look([]); const lane = px(53), J = T.branch(3, { lane: [0, lane, 0], pays: 4, numbers: false }), K = T.branch(3, { lane: [0, -lane, 0], pays: 4, numbers: false }); J.line.k(0); K.line.k(0); const y0 = T.at.y;
   F = film(ctx, [[0, 0, () => { T.want = -5; ctx.sfx('whoosh', { d: 0.5 }); watch.rest(); }], [0, 1.0, k => { T.at.y = y0 + px(20) * k; }], [0.2, 0.9, k => { watch.to(P([87, 88]), k); }], [0.7, 0, () => { ctx.sfx('thunder'); quiet(J.push({ pays: 4 }, { from: [1.0, 0.2, 0], sound: 'drop' })); }], [0.7, 0.6, k => { J.line.k(k); K.line.k(k); }], [0.95, 0, () => quiet(K.push({ pays: 4 }, { from: [1.0, -0.2, 0], sound: 'drop' }))], [1.7, 0.7, k => { hopJ ||= hop(J.blocks[0], 0.35); hopJ(k); }], [2.4, 0, () => { ctx.sfx('dock'); watch.doubt(J, K); }]]); await say('a7'); await F.hurry();
   const next = J.blocks[0]; let W = null, falls = false; S.label(fresh, 'l4', low); S.label(next, 'l3', { side: 'r' });
-  await vote(ctx, S, [fresh, next], { key: 'o3', ok: 0, hard: 'e3', onNo: () => { if (falls) return; falls = true; let a; // too soon: Bitcoin leaves that side, and the landmark falls with it. Then the picture goes back
+  await S.pick([fresh, next], { key: 'o3', ok: 0, no: 'e3', tol: 40, delay: 14, onNo: () => { if (falls) return; falls = true; let a; // too soon: Bitcoin leaves that side, and the landmark falls with it. Then the picture goes back
     W = film(ctx, [[0, 0, () => { held = null; }], [0, 0.6, k => { a ||= ring.at.clone(); ring.at.lerpVectors(a, next.position, k); }], [0.8, 0, () => { ctx.sfx('thunder'); D.color('#ff3b52', '#ffc2c8'); eye.up = -0.42; }], [0.8, 0.6, k => { next.tint('old', 0.999 * k); J.line.k(1 - 0.75 * k); ring.k(1 - 0.6 * k); }], [1.0, 0.8, pulse()], [1.5, 0.4, k => { deal.tint('bad', 0.999 * k); scope.blush(k); }], [3.2, 0, () => { D.color('#1f6bff'); eye.up = 0.62; }], [3.2, 0.6, k => { next.tint('old', 0.999 * (1 - k)); J.line.k(0.25 + 0.75 * k); ring.k(0.4 + 0.6 * k); deal.tint('bad', 0.999 * (1 - k)); scope.blush(1 - k); ring.at.lerpVectors(next.position, fresh.position, k); }], [3.8, 0, () => { held = fresh; falls = false; }]]); } });
   await W?.hurry(); S.unlabel(); watch.agree();
   // the landmark stays, and the blue blocks go on
   const grow = () => { const o = { from: [1.3, 0, 0], slide: false }, c = N.push({ pays: 2 }, { ...o, sound: 'drop' }), b = B.push({ pays: 4 }, o); pin(N.blocks.at(-1), B.blocks.at(-1)); return Promise.all([b, c]); };
   F = film(ctx, [[0, 0.9, k => { ring.glow = bell(k); fresh.lit(0.6 * bell(k)); }, 'lin'], [0.1, 0.7, hop(fresh, 0.35)], [0.8, 0, () => { ctx.sfx('dock'); watch.look([]); }], [1.0, 0, () => quiet(grow())], [2.2, 1.1, (k, t) => { const v = t >= 1 ? -1 : 0.35 + 0.65 * t; B.line.pulse(v); N.line.pulse(v); B.blocks.at(-1).lit(0.5 * bell(k)); N.blocks.at(-1).lit(0.5 * bell(k)); }, 'lin']]); await say('a8'); await F.hurry();
-  // once Bitcoin has decided, one side is left. From the landmark, the contract could follow the chain back to the gift
+  // once Bitcoin has decided, one side is left. What all this would be for: the player goes the way of the contract, down to the landmark, then along the chain back to the gift
   ctx.floor('nevm'); S.leave(watch.g, { dur: 0.4 }).catch(() => {}); watch.look([]);
   const ask = put(S, new Trail(8, { r: px(6.2), gap: px(13), color: '#ffffff', light: '#ffffff' })), at2 = b => b.position.clone().setZ(b.position.z + b.size * 0.62), way = () => [at2(deal), at2(blue), A.eye(), at2(fresh), at2(mid)], go = (pts, k) => { ask.way(pts).flow(k); const near = b => k >= 1 ? 0 : Math.exp(-((ask.head.distanceTo(at2(b)) / b.size * 1.3) ** 2)); for (const b of [deal, blue, fresh, mid]) b.lit(0.6 * near(b)); ring.glow = near(fresh); };
-  F = film(ctx, [[0, 0.7, k => { next.tint('old', 0.999 * k); next.gone = k; J.line.k(1 - k); K.lane.y = -lane * (1 - k); }], [0.2, 0, () => { T.want = -4; }], [1.0, 0, () => ctx.sfx('ring', { pitch: 4 })], [1.0, 1.9, (k, t) => go(way(), t)], [2.8, 0, () => ctx.sfx('star')], [2.8, 0.8, k => { mid.lit(0.6 * bell(k)); gem.scale.setScalar(1 + 0.22 * bell(k)); }, 'lin'], [3.3, 1.2, (k, t) => go(way().reverse(), t)], [4.4, 0, () => { eye.up = 0.85; ctx.sfx('good'); ctx.glee?.(0.3); }], [4.4, 0.9, k => { scope.shine(0.9 * k); deal.lit(0.5 * bell(k)); }]]); await say('a9'); await F.hurry();
+  F = film(ctx, [[0, 0.7, k => { next.tint('old', 0.999 * k); next.gone = k; J.line.k(1 - k); K.lane.y = -lane * (1 - k); }], [0.2, 0, () => { T.want = -4; }], [0.8, 0, () => { ctx.sfx('tick'); S.label(mid, 'd2', { side: 'b' }); }], [0.8, 0.8, k => { mid.lit(0.6 * bell(k)); gem.scale.setScalar(1 + 0.22 * bell(k)); }, 'lin'], [1.6, 0, () => { eye.up = 0.1; eye.seek = 0.6; S.label(deal, 'd1', { side: 't' }); }], [1.6, 0.8, k => { deal.lit(0.5 * bell(k)); ring.glow = bell(k); }, 'lin']]); await say('a9'); await F.hurry(); await ctx.until(() => Math.abs(T.want - T.shift) < 0.004);
+  const ink = await S.trace(way(), { key: 'o4', px: 20, color: '#ffffff', tol: port ? 62 : 54, onTick: k => go(way(), Math.min(0.999, k * 0.8)) }); quiet(ctx.tween(0.7, k => ink.k(1 - k)).then(() => ink.removeFromParent())); eye.seek = 0;
+  F = film(ctx, [[0, 0, () => { go(way(), 1); ctx.sfx('star'); }], [0, 0.8, k => { mid.lit(0.7 * bell(k)); gem.scale.setScalar(1 + 0.3 * bell(k)); }, 'lin'], [0.5, 1.1, (k, t) => go(way().reverse(), t)], [1.6, 0, () => { eye.up = 0.85; ctx.sfx('good'); ctx.glee?.(0.3); }], [1.6, 0.9, k => { scope.shine(0.9 * k); deal.lit(0.5 * bell(k)); }]]); await say('a10'); await F.hurry();
 
   // 6. back to the model: each block goes home, and the same beads go down from Core to an orange block that is already old
   S.unlabel(); P = near(1.7); ctx.floor('core'); const stone = btc.block(old), stay = [blue, deal, fresh, mid], more = [...B.blocks, ...N.blocks, ...J.blocks, ...K.blocks, ...T.blocks].filter(b => !stay.includes(b)), homes = [core.block(I), nevm.block(I), stone, btc.block(old + 1)]; for (const b of [...btc.list, ...core.list]) { b.out = 0; b.visible = true; } btc.lay(); core.lay(); nevm.block(I).show(0);
@@ -116,12 +121,6 @@ async function moor(ctx, S, A, blocks, ours, bite) {
     ctx.hint = { drag: h, to: list[ours], do: () => { if (h.enabled) send(ours); } };
     ctx.onKey = k => { if (ctx.ui.dlg || document.querySelector('#card') || !h.enabled || h.dragging) return false; const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[k]; if (d) { at = at < 0 ? (d > 0 ? 0 : blocks.length - 1) : clamp(at + d, 0, blocks.length - 1); lit(list[at]); ctx.sfx('tick', { pitch: at }); return true; } if (k !== ' ' && k !== 'Enter') return false; if (at < 0) { at = 0; lit(list[0]); return true; } send(at); return true; };
   });
-}
-
-/** a vote: two blocks are the two answers. soft = a careful answer that is not wrong, only slow: no red, nothing counted ; hard = a real mistake. onNo: the scene shows what it would do */
-async function vote(ctx, S, list, { key, ok, soft, hard, onNo }) {
-  const c = ctx, was = Object.getOwnPropertyDescriptor(c, 'mistake'); if (soft) c.mistake = k => { c.toast(k); c.sfx('tick'); };
-  try { await S.pick(list, { key, ok, no: soft || hard, onNo, tol: 40, delay: 14 }); } finally { if (soft) { if (was) Object.defineProperty(c, 'mistake', was); else delete c.mistake; } }
 }
 
 /** the lantern of one Sentry, and the light it throws on the blocks it looks at */
@@ -152,4 +151,4 @@ function crowd(ctx, S, P, port) {
   return { up: () => run(1.9, (o, i, s) => { const e = clamp((s - d[i]) / 0.4), k = 1 - (1 - e) ** 3; o.scale.setScalar(Math.max(0.001, one * k)); if (yes[i]) N.set(i, 'mint', clamp((s - d[i] - 0.15) / 0.35)); }), down: () => run(0.6, (o, i, s) => o.scale.setScalar(Math.max(0.001, one * (1 - clamp(s / 0.6))))).then(() => { N.visible = false; }) };
 }
 
-export const level = { id: 'ancre', steps: 3, cast: { maren: { fr: 'Maren, garde de l’ancre', en: 'Maren, anchor keeper', color: '#20707c' } }, where, text, landmark, play };
+export const level = { id: 'ancre', steps: 4, cast: { maren: { fr: 'Maren, garde de l’ancre', en: 'Maren, anchor keeper', color: '#20707c' } }, where, text, landmark, play };
