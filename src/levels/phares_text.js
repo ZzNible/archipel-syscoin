@@ -74,7 +74,7 @@ export const text = {
     m2: 'So some nodes do more than keep a copy: they stand guard. They’re called **Sentry Nodes**.',
 
     p1: 'Each Sentry sets aside 100,000 SYS. So creating a thousand fake ones to cheat would be very expensive.',
-    p1x: 'Without that reserve, one person could invent a thousand fake guards and set the locks at will. The money still belongs to its owner, but it has to stay where it is. In return, the Sentries take turns getting paid.',
+    p1x: 'Without that reserve, one person could invent a thousand fake Sentries and set the locks at will. The money still belongs to its owner, but it has to stay where it is. In return, the Sentries take turns getting paid.',
     p2: 'Sentries don’t make the blocks, they sign them. Each lighthouse stands for a group of 400 Sentries.',
     p2x: 'In reality, a lighthouse is a group of 400 Sentries, called a [[quorum|quorum]]. The protocol picks its members, not a person. Each one signs with its own key, the way you sign a payment. Its signature means: to me, this is the right block.',
     o1: 'Press and hold the lighthouse',
