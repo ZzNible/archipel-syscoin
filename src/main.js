@@ -101,7 +101,7 @@ class App {
   /** the works that are left go on after each picture, one slice at a time */
   pace() { const W = this.works, rest = W.rest; W.only(); if (this.express.on) { this.calls++; W.need(this.express.act > 1 ? 'props:guard' : 'props:express').then(() => { this.calls--; }); } W.rest = () => this.waiting ? rest() : new Promise(ok => { this.after = ok; }); W.tell = () => this.sort(); this.sort(); }
   /** how long they may take after this picture, in milliseconds. In a lesson they wait for the moments when one reads; a challenge has the device for itself */
-  spare() { return this.ctx?.defi || this.mode === 'play' ? 0 : this.calls ? 14 : this.mode === 'level' ? this.ui.dlg || this.ui.$('#card') || this.ui.$('#chap') ? 8 : 0 : 5; }
+  spare() { const c = this.ctx; return c?.defi || this.mode === 'play' ? 0 : this.calls ? 14 : this.mode === 'level' ? this.ui.dlg || this.ui.$('#card') || this.ui.$('#chap') || c?.tour && !this.tour.job ? 8 : 0 : 5; }
   /** an island is in front of the camera, or just beside the picture */
   ahead(k) { const c = this.camera, I = this.world.isles[k], v = c.getWorldDirection(this.eye ||= new THREE.Vector3()), x = I.pos.x - c.position.x, z = I.pos.z - c.position.z, a = Math.abs(Math.atan2(v.x * z - v.z * x, v.x * x + v.z * z)); return a < Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect) + Math.atan2(I.spec.r, Math.hypot(x, z)) + 0.3; }
   /** the islands come in the order in which the boat will meet them: those that one sees, then the others */
