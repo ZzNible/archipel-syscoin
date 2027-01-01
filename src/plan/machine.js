@@ -22,9 +22,9 @@ const BESIDE = { sentry: [0.46, 3.16, -0.10], node: [0.50, 1.90, 0.10] };
 /** height of what can be touched for each part */
 const TOUCH = { you: [5.74, 7.1], zk: [4.32, 5.74], nevm: [3.04, 4.32], core: [1.80, 3.04], btc: [-0.1, 1.80], sentry: [2.84, 4.32], node: [1.56, 2.84] };
 /** the picture of each part, with those it is linked to: height of its middle, height of what it shows, then the angle, from the side and from above */
-const VIEW = { you: [4.27, 5.37, -0.06, 0.05], zk: [4.10, 5.05, -0.17, 0.09], nevm: [3.35, 4.1, -0.13, 0.11], core: [2.42, 4.3, -0.13, 0.15], btc: [1.62, 3.5, -0.17, 0.20], sentry: [3.05, 3.1, 0.17, 0.09], node: [2.62, 3.3, 0.15, 0.15] };
-/** on a phone held upright, the middle and the width of these pictures: the computers and the lanterns, at the right end, are in them as soon as something goes there */
-const TALL = { you: [0.72, 4.3], zk: [0.02, 4.2], nevm: [0.52, 4.6], core: [0.72, 4.3], btc: [0.02, 4.2], sentry: [0.80, 4.1], node: [0.95, 3.8] };
+const VIEW = { you: [4.50, 5.8, -0.06, 0.05], zk: [4.30, 5.45, -0.17, 0.09], nevm: [3.35, 4.1, -0.13, 0.11], core: [2.42, 4.3, -0.13, 0.15], btc: [1.62, 3.5, -0.17, 0.20], sentry: [3.05, 3.1, 0.17, 0.09], node: [2.62, 3.3, 0.15, 0.15] };
+/** the middle and the width of these pictures, on a phone held upright, then on a wide screen: the computers and the lanterns, at the right end, are in them as soon as something goes there */
+const FLAT = { you: [1.1, 6.6], zk: [0.7, 6.6], nevm: [1.1, 6.6], core: [1.1, 6.6], btc: [0.7, 6.6], sentry: [2.1, 5.2], node: [2.1, 5.2] }, TALL = { you: [0.72, 4.3], zk: [0.02, 4.2], nevm: [0.52, 4.6], core: [0.72, 4.3], btc: [0.02, 4.2], sentry: [0.80, 4.1], node: [0.95, 3.8] };
 /** how far the row one looks at comes out, like a drawer */
 const DRAWER = { btc: 0.24, core: 0.5, nevm: 0.62, zk: 0.5 };
 
@@ -57,7 +57,7 @@ const unseen = () => once('pl-unseen', () => new THREE.MeshBasicMaterial({ visib
 export class Machine {
   /** room: the part of the screen that is free, in fractions (see Stage.free) */
   constructor(S, { room = () => S.free() } = {}) {
-    const c = this.c = this.home = S.ctx, port = this.port = c.portrait, M = this.M = S.model({ know: ['btc', 'core', 'nevm', 'sentry', 'zk', 'you', 'mark'], first: port ? 3002 : 3000 }); this.S = S; this.room = room; this.R = M.R; this.now = {}; this.want = {}; for (const p of PARTS) this.now[p] = this.want[p] = 1; this.glow = {}; this.waves = []; this.awake = 1;
+    const c = this.c = this.home = S.ctx, port = this.port = c.portrait, M = this.M = S.model({ know: ['btc', 'core', 'nevm', 'sentry', 'zk', 'you', 'mark'], first: port ? 3002 : 3000 }); this.S = S; this.room = room; this.R = M.R; this.now = {}; this.want = {}; for (const p of PARTS) this.now[p] = this.want[p] = 1; this.glow = {}; this.veil = {}; this.waves = []; this.awake = 1;
     // what is still being prepared is dotted: everything between zkSYS and layer 1, and the landmark
     for (const l of M.ties) { if (l.part === 'zk') l.real = 0; l.way = [l.a, l.b, l.real]; if (!l.real) { l.dots.u.uNight = { value: 0 }; l.dots.u.uW.value = port ? 0.088 : 0.078; } } /* real dots of blue, even at the end of the day */
     for (const b of M.rows.core.list) b.u.uCard.value.set(0.09, -0.02, -0.16, 0); // a print stands beside the number of the block, not on it
@@ -90,7 +90,7 @@ export class Machine {
 
   // ---------- the lock ----------
   ring() {
-    const core = this.M.rows.core, twin = this.M.rows.nevm, L = this.M.lock; if (this.bare) { L.visible = false; for (const r of [core, twin]) for (const q of r.list) q.mint(0); return; } if (!this.hold) while (this.last + this.every <= this.no(1)) { this.prev = this.last; this.last += this.every; this.shut = 0; }
+    const core = this.M.rows.core, twin = this.M.rows.nevm, L = this.M.lock; if (this.bare) { L.visible = false; for (const r of [core, twin]) for (const q of r.list) q.mint(0); return; } if (!this.hold && !(this.trade?.p && this.trade.locks)) /* the page of a part shows it when its turn comes */ while (this.last + this.every <= this.no(1)) { this.prev = this.last; this.last += this.every; this.shut = 0; }
     const b = this.core(this.last); if (b && b.at > 0 && b.at <= core.n) { if (L.parent !== b) b.add(L); L.visible = true; L.set(ease(clamp(this.shut / 0.7))); L.clip(clamp((this.shut - 0.72) / 0.28)); } else L.visible = false;
     const k = clamp((this.shut - 0.7) / 0.3); for (const r of [core, twin]) for (const q of r.list) { const n = this.no(q.at); q.mint(q.at < 1 || n > this.last ? 0 : n > this.prev ? k : 1); }
   }
@@ -136,7 +136,7 @@ export class Machine {
   over(p) { this.hot = p; return this; }
   update(dt, t) {
     const M = this.M, wave = p => this.waves.find(w => w.p === p), swell = p => { const w = wave(p); return w ? Math.sin(clamp(w.t) * Math.PI) : 0; }; let L = false; for (const p of PARTS) { const v = this.now[p], w = this.want[p]; if (Math.abs(v - w) > 0.002) { this.now[p] = damp(v, w, 5, dt); L = true; } else this.now[p] = w; }
-    if (L) for (const p in this.names) this.names[p].material.opacity = 0.44 + 0.56 * this.now[p];
+    const way = this.trade.now; for (const p in this.names) { const k = SIDE.includes(p) && way?.far && p !== way.far && p !== this.trade.p ? 0 : 1; this.names[p].material.opacity = (0.44 + 0.56 * this.now[p]) * (this.veil[p] = damp(this.veil[p] ?? 1, k, 7, dt)); } // something travels past the Sentries or the nodes, who have no part in it: their name goes, the word beside it needs the place
     for (const p of ROWS) { const r = M.rows[p], out = this.drawer === p ? DRAWER[p] : 0; if (Math.abs(r.out - out) > 0.0008) { const d = damp(r.out, out, 5.5, dt); if (p !== 'btc') this.names[p].position.z += d - r.out; r.out = d; L = true; } if (L) { r.vivid = this.now[p]; r.lay(); } const want = this.hot === p ? 0.22 : 0, g = this.glow[p] = damp(this.glow[p] || 0, want, 9, dt), run = wave(p); if (g > 0.004 || run || r.wet) { r.wet = g > 0.004 || !!run; for (const b of r.list) if (b.at) b.lit(g + (run ? 0.6 * Math.exp(-Math.pow(((r.n - b.at) / r.n * 1.2 - run.t * 1.5 + 0.2) * 4, 2)) : 0)); } }
     for (const w of this.waves) w.t += dt / 0.9; this.waves = this.waves.filter(w => w.t < 1.4);
     if (!this.hold && this.shut < 1) { this.shut = Math.min(1, this.shut + dt / 1.3); this.ring(); }
@@ -155,7 +155,7 @@ export class Machine {
   // ---------- the pictures ----------
   /** the camera shows a part, and what is next to it: 'all', a part, or a box { x, y, w, h } */
   look(p = 'all', { dur = 1.4, yaw = VIEW[p]?.[2] ?? -0.12, pitch = VIEW[p]?.[3] ?? 0.13, soft = p === 'all' ? 0.22 : 0.4, ...o } = {}) {
-    const R = this.R, port = this.port, v = VIEW[p], side = SIDE.includes(p), at = p?.w ? p : v ? { x: port ? TALL[p][0] : side ? 2.1 : 0.7, y: v[0], w: port ? TALL[p][1] : side ? 5.2 : 6.6, h: v[1] } : { x: 0, y: 3.42, w: R * 2 + (port ? 1.62 : 1.75), h: 7.05 }, P = this.M.position;
+    const R = this.R, port = this.port, v = VIEW[p], [x, w] = (port ? TALL : FLAT)[p] || [], at = p?.w ? p : v ? { x, y: v[0], w, h: v[1] } : { x: 0, y: 3.42, w: R * 2 + (port ? 1.62 : 1.75), h: 7.05 }, P = this.M.position;
     this.left = (o.area || this.room)().x0; const go = this.S.frame([{ at: [P.x + at.x, P.y + at.y, P.z], w: at.w, h: at.h }], { dur, yaw, pitch, soft, big: 9, beside: true, area: this.room, ...o }); quiet(go); return go;
   }
 
