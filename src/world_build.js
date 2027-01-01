@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { PAL, G as K, Builder, arch, sides, xf, villager, rng } from './core/kit.js';
 import { clamp, lerp, noise3, damp } from './core/noise.js';
-import { gridAt, brim, lipOf, openAt } from './world_shape.js';
+import { gridAt, brim, lipOf } from './world_shape.js';
 import { drain } from './core/works.js';
 import { gridOf, FINE } from './world_terrain.js';
 import { ring, surround, gate, raw } from './core/masonry.js';
@@ -56,7 +56,7 @@ export class Site {
   }
 
   // ----- water -----
-  pond(x, z, r, y, col = '#4fb0b8') { const P = this.G.S.ponds, q = lipOf(P, P?.findIndex(p => p[0] === x && p[1] === z)), w = this.water, c = C(col), n = 48, o = w.p.length / 3, pale = d => 0.78 + 0.444 * (d + 0.35); /* d metres outside the shore. A thin pale line follows it */ w.p.push(x, y, z); w.c.push(c.r, c.g, c.b); w.f.push(0, pale(-r), 0, 1); for (let i = 0; i < n; i++) { const a = i / n * TAU, X = Math.sin(a), Z = Math.cos(a), e = brim(x, z, r, Math.atan2(X, Z)), R = e + 0.02 + 0.3 * openAt(q, X * e, Z * e); /* it ends under its banks, and right at its lip */ w.p.push(x + X * R, y, z + Z * R); w.c.push(c.r, c.g, c.b); w.f.push(0, pale(R - e), 0, 1); w.i.push(o, o + 1 + i, o + 1 + (i + 1) % n); } return this; }
+  pond(x, z, r, y, col = '#4fb0b8') { const w = this.water, c = C(col), n = 48, o = w.p.length / 3, pale = d => 0.78 + 0.444 * (d + 0.35); /* d metres outside the shore. A thin pale line follows it */ w.p.push(x, y, z); w.c.push(c.r, c.g, c.b); w.f.push(0, pale(-r), 0, 1); for (let i = 0; i < n; i++) { const a = i / n * TAU, X = Math.sin(a), Z = Math.cos(a), e = brim(x, z, r, Math.atan2(X, Z)), R = e + 0.02; /* the points of the ground follow the same line */ w.p.push(x + X * R, y, z + Z * R); w.c.push(c.r, c.g, c.b); w.f.push(0, pale(R - e), 0, 1); w.i.push(o, o + 1 + i, o + 1 + (i + 1) % n); } return this; }
   /** a ribbon of water along points [x, y, z]; w: half width; kind 1 stream, 2 fall */
   ribbon(pts, w, { kind = 1, speed = 1, col = '#6fbec4', cols = 4, face = null, steep = false } = {}) { const W = this.water, c = C(col), o = W.p.length / 3; let L = 0; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[2] - a[2]; if (face) { dx = face[0]; dz = face[1]; } const l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l; if (i) L += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1], p[2] - pts[i - 1][2]); const hw = typeof w === 'function' ? w(i / (pts.length - 1)) : w; for (let j = 0; j <= cols; j++) { const v = j / cols * 2 - 1, bulge = kind === 2 ? (1 - v * v) * 0.35 : 0; W.p.push(p[0] + nx * v * hw + dx / l * bulge, p[1], p[2] + nz * v * hw + dz / l * bulge); W.c.push(c.r, c.g, c.b); W.f.push(L, j / cols, steep && Math.abs(b[1] - a[1]) > l * 0.8 ? 2 : kind, speed); if (i && j) { const q = o + i * (cols + 1) + j, r = q - cols - 1; W.i.push(r - 1, q - 1, r, r, q - 1, q); } } }); return this; }
   /** the water of basin i goes over its lip and lands in the next one */

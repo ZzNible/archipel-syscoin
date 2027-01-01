@@ -1,7 +1,7 @@
 // The relief of an island, in numbers only: the grid of its heights, its ground with the crust of its cliffs, the roof of its cave.
 // Nothing here knows how to draw, so that another thread can do this work while the first pictures are shown (relief_worker.js, world_quarry.js). world_terrain.js makes meshes of it.
 import { clamp, lerp, smooth, noise2, noise3 } from './core/noise.js';
-import { SHAPES, sampling, gridAt, wayAt, cleftOf, ISLETS } from './world_shape.js';
+import { SHAPES, sampling, gridAt, wayAt, cleftOf, ISLETS, brim, lipOf, openAt } from './world_shape.js';
 import { face, seen, creasing, crusting, falling, baring, bareAt, leanAt } from './world_rock.js';
 import { drain } from './core/works.js';
 
@@ -27,10 +27,16 @@ export function* grounding(k, step = 1) {
   const c1 = (wild ? 0.75 : large ? 1.5 : 1.08) * [1.75, 1.25, 1][FINE.level], L1 = yield* crusting(G, c1, { wild: wild ? 0.6 : 1, big: large ? 1.35 : wild ? 0.6 : 1 }), L2 = yield* crusting(G, c1 * 2.4, { wild: wild ? 0.6 : 1, big: large ? 1.35 : wild ? 0.6 : 1 }), fall = yield* falling(G, Math.round((wild ? 8 : large ? 60 : 38) * [0.35, 0.65, 1][FINE.level]), [1, 1, 2][FINE.level]);
   const rocks = []; for (const g of [L1, fall[0], L2, fall[1]]) { yield 'crease'; const q = yield* creasing(g.pos, g.idx, 0.70); q.shade = g.shade; rocks.push(q); } const total = n + rocks.reduce((a, q) => a + q.from.length, 0);
   const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), col = new Float32Array(total * 3), aM = new Float32Array(total * 4);
+  const basins = (S.ponds || []).map((p, i, P) => [...p, lipOf(P, i)]).sort((a, b) => b[3] - a[3]), runs = (x, z) => G.streams?.some(p => p.q.some(q => Math.hypot(q[0] - x, q[1] - z) < p.w + 0.7));
   const ringed = j => { for (let i = 0; i < NA; i++) {
     const id = j * NA + i, a = (i + (j % 2) * 0.5) / NA * Math.PI * 2, r = Math.max(0.01, r0 + (R1 - r0) * j / NR); let x = Math.sin(a) * r, z = Math.cos(a) * r, y = H(x, z);
     // a point close to the water line or to the edge of the turf slides onto it: both outlines stay smooth
     if (y > -1 && y < 2.2 && j && j < NR) for (const lv of [0.02, 1.30]) { const h = 0.4, gx = (H(x + h, z) - H(x - h, z)) / (2 * h), gz = (H(x, z + h) - H(x, z - h)) / (2 * h), g2 = gx * gx + gz * gz, d = (y - lv) / g2; if (g2 < 0.002 || Math.abs(d) * Math.sqrt(g2) > Math.max(dr, r * 6.283 / NA) * 0.56) continue; x -= gx * d; z -= gz * d; y = H(x, z); const d2 = clamp((y - lv) / g2, -0.3, 0.3); x -= gx * d2; z -= gz * d2; y = H(x, z); break; }
+    // the same at the shore of a basin, right at the level of its water: the grid is too coarse to draw it. Lower where water runs in or out
+    if (y > -1) for (const [px, pz, pr, lv, lip] of basins) {
+      const X = x - px, Z = z - pz, d = Math.hypot(X, Z) || 1e-3; if (d > pr * 1.1301 + 1.3) continue; const s = brim(px, pz, pr, Math.atan2(X, Z)); if (d > s + 1.3) continue; const shut = openAt(lip, X, Z) > 0.5;
+      if (Math.abs(d - s) < Math.max(dr, r * 6.283 / NA) * 0.56) { if (shut) { x = px + X / d * s; z = pz + Z / d * s; y = runs(x, z) ? Math.min(lv + 0.03, H(x, z)) : lv + 0.03; } } else if (d < s) y = Math.min(y, lv - 1.1 * (1 - (d / s) ** 2)); else if (shut && !runs(x, z)) y = Math.max(y, lv + 0.12); break;
+    }
     const dx = (H(x - e, z) - H(x + e, z)) / (2 * e), dz = (H(x, z - e) - H(x, z + e)) / (2 * e), L = 1 / Math.hypot(dx, 1, dz), b = bareAt(G, x, z), v = noise2(x * 0.11 + S.seed, z * 0.11);
     let s1 = 0, s2 = 0, held = 0; if (y < -1.2) s1 = s2 = 6 * y; else for (let q = 0; q < 6; q++) { const c = CS[q][0], s = CS[q][1]; const w = Math.max(-1, H(x + c * 1.8, z + s * 1.8)); s1 += w; if (w > y - 2) held++; s2 += Math.max(-1, H(x + c * 5.5, z + s * 5.5)); } const cav = clamp(1 - Math.max(0, s1 / 6 - y) * 0.24 - Math.max(0, s2 / 6 - y) * 0.06, 0.55, 1) + clamp((y - s1 / 6) * 0.12, 0, 0.10);
     const way = wayAt(G, x, z); edgeOf(b, L); aM[id * 4] = k === 'winter' ? clamp(edge.rock) : edge.rock; aM[id * 4 + 1] = smooth(1.55 + v * 0.2, 1.15, y); aM[id * 4 + 2] = smooth(0.25, 1.1, s1 / 6 - y + (s2 / 6 - y) * 0.18) * smooth(-0.1, 0.3, noise2(x * 0.17, z * 0.17 + 5) + 0.35) * (1 - way); aM[id * 4 + 3] = way;

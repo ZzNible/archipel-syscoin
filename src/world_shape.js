@@ -132,7 +132,7 @@ export function rawHeight(S, x, z, o) {
 }
 
 /** the shore of a basin in one direction: a (sine on x), its distance from the middle */
-export const brim = (x, z, r, a) => r * (1 + 0.13 * noise2(a * 1.6 + x, 2));
+export const brim = (x, z, r, a) => { const n = q => noise2(q * 1.6 + x, 2), s = smooth(2.5, Math.PI, Math.abs(a)); return r * (1 + 0.13 * (s ? lerp(n(a), (n(Math.PI) + n(-Math.PI)) / 2, s) : n(a))); }; /* both ends of the line meet */
 /** the direction in which basin i pours into the next one of the list, or null */
 export const lipOf = (P, i) => { const a = P?.[i], b = P?.[i + 1]; if (!a || !b || a[3] - b[3] < 0.6) return null; const x = b[0] - a[0], z = b[1] - a[1], l = hyp(x, z); return l < a[2] + b[2] + 2 ? [x / l, z / l, l] : null; };
 /** 0 in front of the lip of a basin, 1 along its banks. x, z: from the middle of the basin */
