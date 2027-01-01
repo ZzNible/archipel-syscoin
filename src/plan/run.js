@@ -31,7 +31,7 @@ export class Tour {
   /** called once the island is ready */
   async play(c) {
     const a = this.app, S = this.S = stage(c), again = !!this.mem; this.c = c; c.turn(TURN[c.portrait ? 'phone' : 'wide']); this.clear(c); S.calm(0.3, { r0: 90, r1: 420, dur: 0 });
-    const P = this.panel = new Panel(a, (w, x) => this.act(w, x), { key: k => this.key(k), out: !a.embed }), m = this.m = new Machine(S, { room: () => P.room() }); c.offs.push(() => { this.stop(true); a.onEmptyDown = null; P.off(); if (location.hash === '#plan') a.dropHash(); this.c = this.m = this.S = this.panel = null; });
+    const P = this.panel = new Panel(a, (w, x) => this.act(w, x), { key: k => this.key(k), out: !a.embed }), m = this.m = new Machine(S, { room: () => P.room() }); c.offs.push(() => { this.stop(true); P.off(); if (location.hash === '#plan') a.dropHash(); this.c = this.m = this.S = this.panel = null; });
     for (const [p, box] of m.zones) c.item(box, { onTap: inp => this.touch(p, box, inp), onHover: v => m.over(v ? p : null) }); a.onEmptyDown = () => { if (!this.job && this.mem?.mode === 'part' && this.mem.at !== 'all') this.go('part', 'all'); };
     this.keys = c.onKey = k => this.key(k); c.hint = () => this.next(); const port = c.portrait; let turned = 0; c.on(dt => { turned = c.portrait === port ? 0 : turned + dt; if (turned > 0.35 && turned < 9) { turned = 9; setTimeout(() => { if (a.ctx === c && a.mode === 'level') a.restartHint(); }); } }); // a phone that is turned gets the picture made for it
     const { mode, at } = this.mem || { mode: 'part', at: 'all' }; this.go(mode, at, { dur: 0 }); if (!again && !a.reduced && !a.test) this.arrive(); P.focus('[data-t=next]'); await c._p(() => {});

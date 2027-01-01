@@ -1,7 +1,7 @@
 // What is written around the machine: the title, the panel that speaks, the bar with the three ways to visit, and the way out. The words are in content/plan.js, the styles in css/plan.css, what a touch does in run.js.
 import { icon } from '../core/ui_art.js';
 import { esc, rich } from '../core/ui_text.js';
-import { about } from '../core/ui_plan.js';
+import { about, legend } from '../core/ui_plan.js';
 
 /** the three ways, in the order of the bar: their icon, and what each list holds, with its colour */
 const WAYS = [['part', 'tap'], ['pay', 'gem'], ['if', 'hint']];
@@ -15,7 +15,7 @@ export class Panel {
       <div class="tb" role="tablist" aria-label="${esc(P.bar)}">${WAYS.map(([w, i]) => `<button role="tab" data-t="${w}">${icon(i)}<span>${P['m_' + w]}</span></button>`).join('')}</div>${out ? `<button class="ic tq" data-t="quit" aria-label="${esc(P.leave)}" data-tip="${esc(P.leave)}">${icon('x')}</button>` : ''}`;
     d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.term) return; if (b.dataset.state) { e.stopPropagation(); return this.ui.scale(b.dataset.state, b); } if (b.dataset.go) on('go', b.dataset.go); else if (b.dataset.run) on('run', b.dataset.run); else if (b.dataset.t) on(b.dataset.t); });
     d.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || !e.target.closest('button')) return; const k = e.key, s = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[k], tab = e.target.closest('[role=tab]'), L = tab ? /^Arrow[LR]/.test(k) && [...d.querySelectorAll('[role=tab]')] : s && [...d.querySelectorAll('[data-run]')], i = L ? L.indexOf(e.target.closest('button')) : -1; if (s && i >= 0) { const b = L[(i + s + L.length) % L.length]; b.focus({ preventScroll: true }); if (tab) b.click(); else app.audio?.play('hover'); } else if (!key?.(k)) return; e.preventDefault(); e.stopPropagation(); }); // the arrows go through a list, or through the three ways; elsewhere they turn the pages
-    this.ui.$('#toast').before(d);
+    this.ui.$('#toast').before(d); this.eye = new ResizeObserver(() => { this.size(); app.rig.refit(); }); for (const s of ['.tb', '.tt']) this.eye.observe(this.$(s)); // larger text, or a window of another shape: the picture takes the place that is left
   }
   get P() { return this.ui.P; }
   $(s) { return this.el.querySelector(s); }
@@ -25,7 +25,7 @@ export class Panel {
   /** what is said about a part, or about the whole machine */
   part(p) {
     const P = this.P, all = p === 'all'; Object.assign(this.el.dataset, { at: p, on: 'part' }); this.title(P.plan); this.bar('part'); this.$('.tf').hidden = false; this.$('[data-t=prev]').hidden = all; this.more(all ? 'share' : 'about', all ? 'share' : 'plus', all && (this.app.embed || !this.ui.address()));
-    this.$('.td').innerHTML = all ? `<header><h3>${P.all_n}</h3></header><p class="do">${rich(P.all_d)}</p>` : about(this.ui, p, !this.app.embed); this.turn();
+    this.$('.td').innerHTML = all ? `<header><h3>${P.all_n}</h3></header><p class="do">${rich(P.all_d)}</p>${legend(P)}` : about(this.ui, p, !this.app.embed); this.turn();
   }
   /** the small link at the foot of the panel: everything about this part, or the address of the plan (when this page has one) */
   more(t, i, off) { const b = this.$('.mo'); b.dataset.t = t; b.dataset.snd = t === 'about' ? 'page' : ''; b.hidden = !!off; b.innerHTML = `${icon(i)}<span>${this.P[t]}</span>`; }
@@ -49,5 +49,5 @@ export class Panel {
     const { at } = this.el.dataset, low = this.$('.tb').getBoundingClientRect().top, us = parseFloat(getComputedStyle(D).getPropertyValue('--us')) || 1, p = at === 'play' ? 0 : this.$('.tp').offsetHeight, tall = at === 'list' || at === 'all' ? p : Math.max(p, 176 * us); return { x0: 0.025, x1: 0.975, y0: Math.min(0.2, (this.$('.tt').getBoundingClientRect().bottom + 6) / h), y1: Math.max(0.42, (low - 10 - tall - 8) / h) };
   }
   focus(s) { if (!this.app.touch) this.$(s)?.focus({ preventScroll: true }); }
-  off() { this.el.remove(); for (const k of ['--tb', '--tt']) document.body.style.removeProperty(k); }
+  off() { this.eye.disconnect(); this.el.remove(); for (const k of ['--tb', '--tt']) document.body.style.removeProperty(k); }
 }
