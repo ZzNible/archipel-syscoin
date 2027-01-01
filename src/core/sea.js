@@ -165,11 +165,15 @@ export class Sea {
     const R = this.ripples, w = this.u.uWake.value; if (R) { R.step(dt, this.eye, camera, t); this.u.tWake.value = R.texture; w.set(R.at.x, R.at.y, 1 / R.size, R.active ? R.n : 0); } else w.w = 0;
     this.boat.k *= Math.exp(-dt * 2); this.boat.v.w = this.boat.k;
   }
+  /** where the eye is and where it looks: numbers that change by 0.05 for 5 cm, or for a quarter of a degree */
+  spot(camera) { camera.updateMatrixWorld(); const e = camera.matrixWorld.elements, p = camera.projectionMatrix.elements; return [e[12], e[13], e[14], e[8] * 12, e[9] * 12, e[10] * 12, p[0], p[5], p[9]]; }
+  /** During a lesson the sea lies far behind and out of focus. While the eye rests, a phone draws its reflection again in one picture out of four: the one in the water keeps its place on the waves meanwhile */
+  keeps(camera) { const q = this.seen; return ++this.age < 4 && !!q && current().refl < 0.5 && !!this.env.here() && this.spot(camera).every((v, i) => Math.abs(v - q[i]) < 0.05); }
   /** Mirror pass. `hide` lists objects that must not be reflected (UI helpers, particles). `swap` { begin, end } changes detailed forms for coarse ones. */
   reflect(scene, camera, hide = [], swap = null) {
     this.prepare(camera); this.before?.(camera); // whoever wants to know the eye of the picture that is about to be drawn
     this.u.uRefl.value = this.enabled ? 1 : 0;
-    if (!this.enabled || camera.position.y < 0.2 || this.env.key.castShadow && !this.env.key.shadow.map) { /* the first frame must build the shadow map */ this.u.uRefl.value = 0; return; } if (this.env.rest && this.drawn) return; this.drawn = true;
+    if (!this.enabled || camera.position.y < 0.2 || this.env.key.castShadow && !this.env.key.shadow.map) { /* the first frame must build the shadow map */ this.u.uRefl.value = 0; return; } if (this.drawn && (this.env.rest || this.keeps(camera))) return; this.drawn = true; this.seen = this.spot(camera); this.age = 0;
     const c = this.cam;
     c.fov = camera.fov; c.aspect = camera.aspect; c.near = camera.near; c.far = camera.far; c.updateProjectionMatrix();
     camera.updateMatrixWorld();
