@@ -42,7 +42,7 @@ export const text = {
     g4: 'Mais si zkSYS disparaissait ? Il faut que chacun puisse retrouver qui possède quoi.',
     g5: 'Alors les données du lot descendent sur Core. C’est un premier lien entre les deux couches.',
     o4: 'Glisse les données dans le bloc bleu',
-    e3: 'Le bloc qui les attend est au bout de la chaîne bleue, juste en dessous.',
+    e3: 'Le bloc qui les attend est au bout de la chaîne bleue, juste dessous.',
     g6: 'Les nœuds copient ces données, et le bloc n’en garde que l’empreinte. Ça, c’est déjà en service.',
     g6x: 'Core garde ces données quelques heures au moins : assez pour tout verrouiller, et pour que chacun les copie. Ensuite, un nœud peut les effacer. Pour les relire, il faut alors une copie gardée ailleurs. L’empreinte, elle, reste dans la chaîne : elle permet de vérifier cette copie.',
 

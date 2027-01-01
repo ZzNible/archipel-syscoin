@@ -107,7 +107,7 @@ export const text = {
     o5: 'Follow the line to engrave the fingerprints',
     e5: 'Start on the left, and follow the line to the right.',
     l4: 'In integration',
-    p12: 'So a new lock is being prepared, signed with **fingerprints** like the ones on blocks. It’s designed to resist that machine.',
+    p12: 'So a new lock is being prepared, signed with **fingerprints** like those on blocks. It’s designed to resist that machine.',
 
     m3: 'The Sentries are in place, around Core. Behind their lock, nothing moves anymore.',
     m4: 'This row handles payments. For applications, like a fundraiser or a game, we need another row.',
