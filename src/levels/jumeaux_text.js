@@ -44,10 +44,11 @@ export const text = {
     e5: 'Celui-ci est au milieu de la chaîne. Le dernier est tout au bout.',
     j11: 'Son jumeau part avec lui. Les deux moitiés avancent et reculent toujours ensemble.',
 
+    l5: 'Couche 1',
     m3: 'Core et NEVM sont les deux moitiés de la **couche 1**, la base de Syscoin. On dit aussi L1.',
     m3b: 'Pourquoi deux moitiés ? Core reste simple, donc facile à vérifier. NEVM est plus souple, mais plus complexe.',
     m3bx: 'Tu peux aussi payer sur NEVM, alors à quoi sert encore Core ? C’est lui qui garde la chaîne : il reçoit le travail des mineurs et les verrous des Sentries, et choisit la branche. NEVM s’appuie sur lui pour tout cela, et se consacre aux contrats.',
-    m4: 'Ici, chaque nœud vérifie tout. Et si des milliers d’applications arrivent en même temps ?',
+    m4: 'Ici, chaque nœud vérifie chaque nouveau bloc. Et si des milliers d’applications arrivent en même temps ?',
 
     q: 'Core abandonne son dernier bloc. Que fait NEVM ?',
     q1: 'NEVM continue comme si de rien n’était',
@@ -99,10 +100,11 @@ export const text = {
     e5: 'That one is in the middle of the chain. The last one is at the very end.',
     j11: 'Its twin leaves with it. The two halves always move forward and back together.',
 
+    l5: 'Layer 1',
     m3: 'Core and NEVM are the two halves of **layer 1**, the base of Syscoin. People also call it L1.',
     m3b: 'Why two halves? Core stays simple, so it’s easy to check. NEVM is more flexible, but more complex.',
     m3bx: 'You can pay on NEVM too, so why keep Core? Because Core holds the chain together: it takes in the miners’ work and the Sentries’ locks, and picks the branch. NEVM leans on it for all of that, and focuses on contracts.',
-    m4: 'Here, every node checks everything. What if thousands of applications show up at once?',
+    m4: 'Here, every node checks every new block. What if thousands of applications show up at once?',
 
     q: 'Core abandons its latest block. What does NEVM do?',
     q1: 'NEVM keeps going as if nothing happened',

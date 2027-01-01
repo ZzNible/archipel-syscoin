@@ -28,7 +28,7 @@ export const text = {
     m8: 'Pour payer là-haut, tu laisses tes SYS au vestiaire, sur NEVM. Tu montes avec un ticket du même montant.',
     m8x: 'C’est comme ton manteau : il reste en bas, et le ticket montre qu’il est à toi. Pour redescendre, tu rends le ticket. Dès que la couche 1 a noté ton retrait, tu récupères tes SYS. Un ticket ne sert qu’une fois. Aujourd’hui, seuls des SYS d’essai font ce trajet.',
 
-    g1: 'Entrons. Les paiements descendent par **lots** : un seul trajet, dont tout le monde partage le prix.',
+    g1: 'Entrons. Les paiements descendent par **lots** : groupés, ils partagent le prix du trajet.',
     g2: 'Joue au **séquenceur** : il met les paiements en ordre. Ton ticket vaut 50, on t’envoie 30, et tu paies 80.',
     g2x: 'Le séquenceur range les paiements et calcule le résultat, rien de plus. S’il inventait un résultat, cela se verrait : la suite montre comment. Mais il peut faire attendre un paiement. Qui peut le forcer ou le remplacer ? Cela dépend des règles de chaque chaîne.',
     o3: 'Glisse les perles dans le lot, sans passer sous 0',
@@ -106,7 +106,7 @@ export const text = {
     m8: 'To pay up there, leave your SYS in a coat check, on NEVM. You go up with a ticket for that amount.',
     m8x: 'It’s like your coat: it stays downstairs, and the ticket shows it’s yours. To come back down, you hand in the ticket. Once layer 1 has recorded your withdrawal, you get your SYS back. A ticket only works once. Today, only test SYS make this trip.',
 
-    g1: 'Let’s step in. Payments travel down in **batches**: a single trip, and everyone shares the cost.',
+    g1: 'Let’s step in. Payments travel down in **batches**: grouped together, they share the cost of the trip.',
     g2: 'You play the **sequencer**: it puts payments in order. Your ticket is worth 50, a friend sends 30, and you pay 80.',
     g2x: 'The sequencer puts payments in order and computes the result, nothing more. If it made up a result, it would show: you’ll soon see how. But it can keep a payment waiting. Who can force it or replace it? That depends on each chain’s rules.',
     o3: 'Slide the pearls in without going below 0',
