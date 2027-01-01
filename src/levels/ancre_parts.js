@@ -92,7 +92,7 @@ const glassy = () => once('an-bead', () => patch(new THREE.MeshPhysicalMaterial(
 class Beads extends THREE.InstancedMesh {
   constructor(n, r, color) { super(once('an-ball' + fine(), () => new THREE.SphereGeometry(1, [12, 18, 28][fine()], [8, 12, 20][fine()])), glassy(), n); this.r = r; this.max = n; this.tone = C(color); this.flash = C('#ffffff'); this.o = new THREE.Object3D(); this.c = C('#ffffff'); this.castShadow = true; this.frustumCulled = false; this.raycast = () => {}; for (let i = 0; i < n; i++) this.setColorAt(i, this.c); this.run = 0; this.beat = -1; this.glow = 0; }
   /** bead i at a point: s = its size 0..1, g = how much light goes through it */
-  bead(i, p, s, g = 0) { const o = this.o; o.position.copy(p); o.scale.setScalar(Math.max(1e-4, this.r * s * (1 + 0.45 * g))); o.updateMatrix(); this.setMatrixAt(i, o.matrix); this.setColorAt(i, this.c.copy(this.tone).lerp(this.flash, Math.min(1, g) * 0.55).multiplyScalar(1 + g * 0.9 + this.glow * 0.5)); }
+  bead(i, p, s, g = 0) { const o = this.o; o.position.copy(p); o.scale.setScalar(Math.max(1e-4, this.r * s * (1 + 0.45 * g))); o.updateMatrix(); this.setMatrixAt(i, o.matrix); this.setColorAt(i, this.c.copy(this.tone).lerp(this.flash, Math.min(1, g) * 0.9).multiplyScalar(1 + g * 0.7 + this.glow * 0.5)); }
   drawn(n) { this.count = n; this.instanceMatrix.needsUpdate = this.instanceColor.needsUpdate = true; return this; }
   /** its colour, and the colour of the light that goes through it */
   color(c, light = '#ffffff') { this.tone.set(c); this.flash.set(light); return this; }
@@ -109,6 +109,14 @@ export class Ring extends Beads {
   constructor(h = 1, { n = 28, r = 0.050, color = '#17b98a' } = {}) { super(n, r, color); this.h = h; this.at = new THREE.Vector3(); this.on = 1; this.open = 0; this.p = new THREE.Vector3(); }
   k(v) { this.on = v; this.visible = v > 0.004; return this; }
   tick(dt) { if (!this.visible) return; this.run = (this.run + dt * 0.05) % 1; const n = this.max, a = this.h * (0.565 + this.open * 0.22), c = a * 0.36, s = 2 * (a - c), q = Math.PI * c / 2, L = 4 * (s + q); for (let i = 0; i < n; i++) { let u = ((i / n + this.run) % 1) * L, d = 0; while (u >= s + q) { u -= s + q; d++; } const w = Math.max(0, (u - s) / c), x = Math.min(u, s) - s / 2 + Math.sin(w) * c, y = a - c + Math.cos(w) * c, A = -d * Math.PI / 2, X = Math.cos(A), Y = Math.sin(A), g = this.beat < 0 ? 0 : Math.exp(-((((i / n - this.beat + 1.5) % 1 - 0.5) * 7) ** 2)); this.p.set(this.at.x + x * X - y * Y, this.at.y + x * Y + y * X, this.at.z + this.h * 0.47); this.bead(i, this.p, clamp(this.on * n * 1.02 - i), g); } this.drawn(n); }
+}
+
+/** a few beads that run after each other along a way: the light that comes back into an eye, a question that goes from thing to thing. way(pts) = its corners, flow(k) = 0 nothing yet .. 1 all of them have arrived */
+export class Trail extends Beads {
+  constructor(n = 7, { r = 0.06, gap = 0.13, color = '#ffffff', light = '#ffffff' } = {}) { super(n, r, color); this.color(color, light); this.gap = gap; this.visible = false; this.p = new THREE.Vector3(); this.head = new THREE.Vector3(); }
+  way(pts) { this.pts = pts; this.len = [0]; for (let i = 1; i < pts.length; i++) this.len.push(this.len[i - 1] + pts[i].distanceTo(pts[i - 1])); return this; }
+  at(d, out) { const L = this.len; let i = 1; while (i < L.length - 1 && d > L[i]) i++; return out.lerpVectors(this.pts[i - 1], this.pts[i], clamp((d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]))); }
+  flow(k) { this.visible = k > 0 && k < 1; if (!this.visible) return this; const n = this.max, end = this.len[this.len.length - 1], d0 = k * (end + this.gap * n); let m = 0; for (let i = 0; i < n; i++) { const d = d0 - i * this.gap; if (d < 0 || d > end) continue; const e = clamp(Math.min(d, end - d) / this.gap + 0.25); this.bead(m++, this.at(d, this.p), e * (1 - 0.6 * i / n), 1 - i / n); } this.at(clamp(d0, 0, end), this.head); this.drawn(m); return this; }
 }
 
 // ---------- the telescope of the fundraiser: white enamel, rings of silver, a tripod of ash. It stands in the block where its contract lives ----------
