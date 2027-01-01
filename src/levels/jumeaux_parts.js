@@ -117,9 +117,22 @@ export class Scope extends THREE.Group {
 // ---------- the place that waits for a block: a soft square of light, drawn with one line ----------
 const frameGeo = () => once('jm-frame', () => { const s = 0.5, r = 0.115, q = (o, k) => { const a = s - k, b = Math.max(0.01, r - k); o.moveTo(-a + b, -a); o.lineTo(a - b, -a); o.absarc(a - b, -a + b, b, -Math.PI / 2, 0); o.lineTo(a, a - b); o.absarc(a - b, a - b, b, 0, Math.PI / 2); o.lineTo(-a + b, a); o.absarc(-a + b, a - b, b, Math.PI / 2, Math.PI); o.lineTo(-a, -a + b); o.absarc(-a + b, -a + b, b, Math.PI, Math.PI * 1.5); return o; }, S = q(new THREE.Shape(), 0); S.holes.push(q(new THREE.Path(), 0.028)); return new THREE.ShapeGeometry(S, 16); });
 export class Place extends THREE.Group {
-  constructor(size, gap, turn = 0) { super(); this.m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }); this.a = C('#3f7dff'); this.b = C('#12b985'); for (const s of [-1, 1]) { const q = new THREE.Mesh(frameGeo(), this.m); q.scale.setScalar(size); q.position.x = s * (size + gap) / 2; q.rotation.y = turn; q.renderOrder = 4; this.add(q); } this.k = 0; this.want = 0; this.ok = 0; }
-  tick(dt, near) { this.k = damp(this.k, this.want, 9, dt); this.ok = damp(this.ok, near, 16, dt); this.m.color.copy(this.a).lerp(this.b, this.ok); this.m.opacity = this.k * (0.62 + 0.38 * this.ok); this.visible = this.k > 0.01; }
-  dispose() { this.m.dispose(); }
+  constructor(size, gap, turn = 0) { super(); this.ms = ['#3f7dff', '#8456f2'].map(color => { const m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }); m.hue = C(color); return m; }); this.b = C('#12b985'); for (const s of [-1, 1]) { const q = new THREE.Mesh(frameGeo(), this.ms[s < 0 ? 0 : 1]); q.scale.setScalar(size); q.position.x = s * (size + gap) / 2; q.rotation.y = turn; q.renderOrder = 4; this.add(q); } this.k = 0; this.want = 0; this.ok = 0; }
+  tick(dt, near) { this.k = damp(this.k, this.want, 9, dt); this.ok = damp(this.ok, near, 16, dt); for (const m of this.ms) { m.color.copy(m.hue).lerp(this.b, this.ok); m.opacity = this.k * (0.62 + 0.38 * this.ok); } this.visible = this.k > 0.01; }
+  dispose() { this.ms.forEach(m => m.dispose()); }
+}
+
+// ---------- a layer: one sheet of pale glass behind two rows of the model, blue at its foot and violet at its head. It opens from the past to the newest block ----------
+export class Layer extends THREE.Mesh {
+  constructor(w, h, { r = 0.22, low = '#2f7dff', top = '#8456f2' } = {}) {
+    super(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, uniforms: { uS: { value: new THREE.Vector2(w, h) }, uR: { value: r }, uGo: { value: 0 }, uK: { value: 1 }, uLow: { value: C(low) }, uTop: { value: C(top) } }, vertexShader: 'varying vec2 vP; uniform vec2 uS; void main(){ vP = (uv - 0.5)*uS; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }', fragmentShader: `uniform vec2 uS; uniform float uR, uGo, uK; uniform vec3 uLow, uTop; varying vec2 vP; void main(){
+      vec2 q = abs(vP) - uS*0.5 + uR; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uR, px = fwidth(d), rim = smoothstep(-0.050 - px, -0.050, d)*smoothstep(0.0, -px, d), front = uGo*(uS.x + 0.6) - uS.x*0.5, open = smoothstep(front, front - 0.6, vP.x), edge = exp(-pow((vP.x - front + 0.3)*4.0, 2.0))*step(uGo, 0.999);
+      vec3 hue = mix(uLow, uTop, smoothstep(0.30, 0.70, vP.y/uS.y + 0.5)); float a = (0.56 + 0.42*rim + 0.25*edge)*open*uK*smoothstep(0.0, -px, d); if (a < 0.01) discard;
+      gl_FragColor = vec4(mix(mix(hue, vec3(1.0), 0.52 + 0.30*edge), hue, rim), a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); this.raycast = () => {}; this.go(0);
+  }
+  go(k) { this.material.uniforms.uGo.value = k; this.visible = k > 0 && this.material.uniforms.uK.value > 0.01; return this; }
+  k(v) { this.material.uniforms.uK.value = v; return this.go(this.material.uniforms.uGo.value); }
+  dispose() { this.geometry.dispose(); this.material.dispose(); }
 }
 
 /** an eye bolt on one side of a block, for the shackle that holds its twin. s = 1 right, -1 left ; on y: 1 top, -1 bottom */
