@@ -45,6 +45,8 @@ export class Panel {
   /** new words come with the small movement of a page */
   turn() { const e = this.$('.td'); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; this.$('.tp').scrollTop = 0; this.size(); }
   size() { const b = this.$('.tb'), s = document.body.style, r = this.$('.tt').getBoundingClientRect(); s.setProperty('--tb', `${b.offsetHeight + 20}px`); s.setProperty('--tt', `${Math.max(60, r.bottom).toFixed(0)}px`); const t = this.$('.tp'); t.classList.toggle('rolls', t.scrollHeight > t.clientHeight + 3); this.ui.stale?.(); }
+  /** words longer than their place: the arrows up and down move them first. false: nothing left to move that way */
+  roll(d) { const t = this.$('.tp'), y = t.scrollTop; if (!t.classList.contains('rolls')) return false; t.scrollTop = y + d * 72; return Math.abs(t.scrollTop - y) > 1; }
   /** the part of the screen that belongs to the machine, in fractions. Beside the words on a wide screen; between the title and the words on a phone, always the same during a script so that the picture does not jump from one bubble to the next */
   room() {
     const h = innerHeight, D = document.documentElement; if (matchMedia('(min-width:561px) and (min-aspect-ratio:1/1)').matches) { const r = h < 481 ? { x0: 0.47, x1: 0.985, y0: 0.03, y1: 0.985 } : { x0: 0.375, x1: 0.965, y0: 0.05, y1: 0.95 }; return D.dataset.hand === 'left' ? { ...r, x0: 1 - r.x1, x1: 1 - r.x0 } : r; }
