@@ -12,8 +12,8 @@ const text = {
   en: {
     _title: 'Storm on the lights', _rule: '**3 lanterns** light their lighthouse. Three [[quorum|lighthouses]] **out of 4** close the [[chainlock|lock]] on the block.', _how: 'Move the mouse, or use the arrow keys: the light follows you.', _how_touch: 'Slide your finger: the light follows you.',
     _learn: 'A lighthouse gathers 400 [[sentry|Sentries]]: 240 signatures light it. Three lighthouses out of four close the lock, or [[chainlock|ChainLock]]. Here, one lantern stands for 80.',
-    o1: 'Light 3 lanterns', o2: '3 lighthouses out of 4 needed', now: 'Close the lock here: ×3', more: '4th lighthouse: ×5', all: 'Four lighthouses: ×5!', gale: 'A squall! It puts out unfinished lighthouses', dark: 'Same number, other block: avoid it',
-    late: 'Too late: this block goes by without a lock. On to the next.', twin: 'Same number, other block: an honest Sentry does not sign it.', snuff: 'The squall put out a lantern. Finish a lighthouse before it comes.',
+    o1: 'Light 3 lanterns', o2: '3 lighthouses out of 4 needed', now: 'Close the lock here: ×3', more: '4th lighthouse: ×5', all: 'Four lighthouses: ×5!', gale: 'A squall! It puts out unfinished lighthouses', dark: 'Same number, different block: avoid it',
+    late: 'Too late: this block goes by without a lock. On to the next.', twin: 'Same number, different block: an honest Sentry won’t sign it.', snuff: 'The squall put out a lantern. Finish a lighthouse before it comes.',
   },
 };
 

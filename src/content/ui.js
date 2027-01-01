@@ -42,7 +42,7 @@ export const UI = {
   },
   en: {
     title: 'Syscoin Archipelago',
-    resume: 'Resume the journey', restart: 'Start over', langLabel: 'Passer en français',
+    resume: 'Resume the voyage', restart: 'Start over', langLabel: 'Passer en français',
     credits: 'Unofficial community game. It never asks for a real key and never connects a wallet. Facts checked against Syscoin’s public code and documentation.',
     next: 'Next', land: 'Land', menu: 'Menu', map: 'Map', sound: 'Sound', soundOff: 'Sound off', hint: 'Hint', hintDo: 'Show me', quit: 'Leave the island', close: 'Close', cont: 'Continue', autopilot: 'Autopilot', heading: 'On course', langSure: 'Changing the language restarts this island. Tap again to continue in English.',
     done: 'Done', of: 'of', wellDone: 'Island lit', where: 'Today', source: 'Source',
@@ -50,11 +50,11 @@ export const UI = {
     st_mainnet: 'Live on mainnet', st_testnet: 'On the public test network', st_integration: 'In integration', st_design: 'Reference design', st_timeless: 'General principle',
     st_mainnet_d: 'Mainnet is the main network, the one with real SYS. This already runs there today.', st_testnet_d: 'Anyone can try it on a test network (testnet), where the money is worth nothing.', st_integration_d: 'Being prepared in Syscoin’s public code. It isn’t live yet, and no date has been set.', st_design_d: 'A plan published with its code, to show how this could work. It isn’t an open service.', st_timeless_d: 'A general idea, shown with a simple example. It doesn’t depend on any network.',
     all: 'All',
-    copy: 'Copy the text', copied: 'Copied', replay: 'Keep exploring', result: 'My journey', leftShards: 'Every island is lit. Shards of knowledge still to find in flight: {n}', quality: 'Quality', q_high: 'High', q_medium: 'Medium', q_low: 'Low', settings: 'Settings',
+    copy: 'Copy the text', copied: 'Copied', replay: 'Keep exploring', result: 'My voyage', leftShards: 'Every island is lit. Shards of knowledge still to find in flight: {n}', quality: 'Quality', q_high: 'High', q_medium: 'Medium', q_low: 'Low', settings: 'Settings',
     // title, pause, settings
-    fresh: 'New journey', keep: 'Keep my journey',
+    fresh: 'New voyage', keep: 'Keep my voyage',
     challenges: 'Challenges', pause: 'Paused', back: 'Resume', backTitle: 'Back', settingsIntro: 'Every setting applies right away and stays on this device.',
-    set_lang: 'Language', set_sound: 'Sound', set_music: 'Music', set_fx: 'Effects and ambience', set_text: 'Text size', set_motion: 'Reduced motion', set_motion_d: 'Less shaking, blur and swaying.', set_easy: 'Easy flight', set_easy_d: 'The Firefly avoids the hills on its own and helps you aim for the rings in regattas.', set_hand: 'Buttons on the left', set_hand_d: 'The controls move to the left-hand side.', set_quality_d: 'If the picture stutters, pick a lighter level.', t_s: 'Normal', t_m: 'Large', t_l: 'Very large', play: 'Journey', access: 'Comfort', langHere: 'Changing the language restarts the current island.',
+    set_lang: 'Language', set_sound: 'Sound', set_music: 'Music', set_fx: 'Effects and ambience', set_text: 'Text size', set_motion: 'Reduced motion', set_motion_d: 'Less shaking, blur and swaying.', set_easy: 'Easy flight', set_easy_d: 'The Firefly avoids the hills on its own and helps you aim for the rings in regattas.', set_hand: 'Buttons on the left', set_hand_d: 'The controls move to the left-hand side.', set_quality_d: 'If the picture stutters, pick a lighter level.', t_s: 'Normal', t_m: 'Large', t_l: 'Very large', play: 'Voyage', access: 'Comfort', langHere: 'Changing the language restarts the current island.',
     // dialogue and play
     log: 'Read the last lines again', more: 'Tell me more', flAsk: 'Where am I?', fl_btc: 'The chain next door|Bitcoin', fl_core: 'Layer 1|Core', fl_nevm: 'Layer 1|NEVM', fl_l1: 'Layer 1|Core and NEVM', fl_zk: 'Layer 2|zkSYS', fl_you: 'At the very top|You', logTitle: 'Recent dialogue', logIntro: 'Latest first.', logEmpty: 'Nobody has spoken yet.', g_tap: 'Tap', g_drag: 'Drag', g_hold: 'Press and hold', g_swipe: 'Swipe', g_pick: 'Choose', g_eye: 'Watch', statusAsk: 'Is it live yet?', step: 'Step {n} of {of}',
     // arrival, end of an island: where a mechanism stands in a word or two, and how far the payment has gone
@@ -66,8 +66,8 @@ export const UI = {
     // result
     savePic: 'Save the picture', sharePic: 'Share', saved: 'Picture saved', holdPic: 'Long-press the picture to keep it', clickPic: 'Right-click the picture to keep it',
     // challenges
-    aimFor: 'Next goal: {n} points', lookAgain: 'Worth another look', turnedT: 'You turned your screen', turnedP: 'The clock is waiting. You can start over with the same draw, laid out for this direction.', turnedAgain: 'Start over', turnedGo: 'Carry on',
-    challenge: 'Challenge', dailyDefi: 'Today’s challenge', rivalSays: 'Score to beat: {n}', rival: 'To beat', rivalBeaten: 'Beaten!', ready: 'Start', streak: 'In a row', perfects: 'Perfect moves', again2: 'Play again', dare: 'Challenge a friend', learnIt: 'Learn the rule', toSea: 'Back to the sea', quitDefi: 'Leave the challenge', dareText: 'I scored {n} points in the “{t}” challenge of the Syscoin Archipelago, an unofficial community game. Your turn, with the same draw.', dareCode: 'Challenge code: {c}', code: 'Code', byHand: 'This page isn’t allowed to copy. Here is the text, to copy by hand:',
+    aimFor: 'Next goal: {n} points', lookAgain: 'Worth another look', turnedT: 'You turned your screen', turnedP: 'The clock is waiting. You can start over with the same draw, laid out for this direction.', turnedAgain: 'Start over', turnedGo: 'Continue',
+    challenge: 'Challenge', dailyDefi: 'Today’s challenge', rivalSays: 'Score to beat: {n}', rival: 'To beat', rivalBeaten: 'Beaten!', ready: 'Start', streak: 'In a row', perfects: 'Perfect moves', again2: 'Play again', dare: 'Challenge someone', learnIt: 'Learn the rule', toSea: 'Back to the sea', quitDefi: 'Leave the challenge', dareText: 'I scored {n} points in the “{t}” challenge of the Syscoin Archipelago, an unofficial community game. Your turn, with the same draw.', dareCode: 'Challenge code: {c}', code: 'Code', byHand: 'This page isn’t allowed to copy. Here is the text, to copy by hand:',
     rank0: 'No medal yet', rank1: 'Bronze medal', rank2: 'Silver medal', rank3: 'Gold medal', record: 'New best', goNow: 'Go!', boost: 'Boost', key_enter: 'Enter', key_space: 'Space',
     // the board of challenges
     boardIntro: 'Games of skill, about a minute each. Each one uses the rule of an island.', medalsOf: '{n} medals out of {t}', dailyNote: 'The same draw for everyone, until midnight.', dailyBest: 'Your score today: {n}', dailyAgain: 'Do better', playIt: 'Play', streak1: 'First day', streakN: '{n} days in a row',

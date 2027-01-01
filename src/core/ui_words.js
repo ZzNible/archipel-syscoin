@@ -9,3 +9,5 @@ export const WORDS = {
     scoreIs: 'Tricks earn **glimmers**, to decorate your boat.', firstIsle: 'Island to discover first: {isle}', allSettings: 'All settings', soon: 'Wait for the right moment',
   },
 };
+// French typography: a line never breaks before : ; ! ? » nor after «
+for (const k in WORDS.fr) WORDS.fr[k] = WORDS.fr[k].replace(/ (?=[:;!?»])/g, '\u00a0').replace(/« /g, '«\u00a0');

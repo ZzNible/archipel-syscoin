@@ -26,6 +26,8 @@ export const VOICE = {
     thanks: 'Thank you!', shared: 'Feedback like yours is how the game gets better.', copied: 'The text is copied. Paste it where you found the game, or send it to the person who told you about it.',
     head: 'My feedback on the game Syscoin Archipelago', issue: 'Feedback on the game', version: 'Version {v}, in English', noVersion: 'Game in English',
     device: '{d}, {w} × {h} window, {q} picture quality', phone: 'Phone', tablet: 'Tablet', computer: 'Computer',
-    isle: '{n} island finished out of {t}', isles: '{n} islands finished out of {t}', express: 'two-minute version finished', noExpress: 'two-minute version not finished', start: 'Start: welcome screen after {a} s, world ready {b} s after the choice',
+    isle: '{n} island finished out of {t}', isles: '{n} islands finished out of {t}', express: 'express version finished', noExpress: 'express version not finished', start: 'Start: welcome screen after {a} s, world ready {b} s after the choice',
   },
 };
+// French typography: a line never breaks before : ; ! ?
+for (const k in VOICE.fr) if (typeof VOICE.fr[k] === 'string') VOICE.fr[k] = VOICE.fr[k].replace(/ (?=[:;!?])/g, '\u00a0');

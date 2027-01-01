@@ -8,7 +8,7 @@ const gestureOf = d => { const s = fold(plain(d.how || '')).split(/\.\s/)[0]; re
 /** one third of the ring, a little gap on each side */
 const ARC = [0, 1, 2].map(i => { const p = a => { const r = (a - 90) * Math.PI / 180; return `${(24 + 20 * Math.cos(r)).toFixed(2)} ${(24 + 20 * Math.sin(r)).toFixed(2)}`; }; return `M${p(i * 120 + 13)}A20 20 0 0 1 ${p(i * 120 + 107)}`; });
 /** short words of these cards */
-const W = { fr: { goal: 'Bronze {a}, argent {b}, or {c}', best: 'Ton record : {n}' }, en: { goal: 'Bronze {a}, silver {b}, gold {c}', best: 'Your best: {n}' } };
+const W = { fr: { goal: 'Bronze {a}, argent {b}, or {c}', best: 'Ton record\u00a0: {n}' }, en: { goal: 'Bronze {a}, silver {b}, gold {c}', best: 'Your best: {n}' } };
 
 export const Defi = {
   num(n) { return Math.round(n).toLocaleString(this.app.lang === 'fr' ? 'fr-FR' : 'en-US'); },

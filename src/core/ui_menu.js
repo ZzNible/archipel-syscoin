@@ -20,7 +20,7 @@ const M = {
   },
   en: {
     quick: 'Shortcuts', more: 'Menu', book: 'Notebook',
-    mapD: '{n} of {t} done', mapD0: 'Eight islands, one path', bookD: 'Every word, explained', defisD: 'One-minute games of skill', setD: 'Sound, language, text, comfort', shareD: 'Your journey in one picture', freshD: 'Start from the beginning', logD: 'What was just said', sailD: 'Races, mail, photos, boatyard', mapT: 'Choose an island', share: 'Share', leave: 'Leave', image: 'Picture',
+    mapD: '{n} of {t} done', mapD0: 'Eight islands, one path', bookD: 'Every word, explained', defisD: 'One-minute games of skill', setD: 'Sound, language, text, comfort', shareD: 'Your voyage in one picture', freshD: 'Start from the beginning', logD: 'What was just said', sailD: 'Regattas, mail, photos, boatyard', mapT: 'Choose an island', share: 'Share', leave: 'Leave', image: 'Picture',
     fact: 'I followed a payment of 80 SYS all the way to the comet.', factSome: 'I am following a payment of 80 SYS from island to island.', isles: '{n} islands out of {t}', isle1: '{n} island out of {t}', arrived: 'The payment has arrived', say: 'Give feedback', sayD: 'A few taps are enough',
     freshT: 'Your finished islands, your medals and your logbook will be erased from this device. Your settings stay.', freshY: 'Erase everything and start again',
   },
