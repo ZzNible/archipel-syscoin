@@ -35,7 +35,7 @@ class Board {
     const W = [], e = S.look(innerWidth / 2, -30), sky = z => Math.max(D.h / 2 + 3.6, e.o.y + e.d.y * (z - e.o.z) / e.d.z), tops = [sky(0.62), sky(-0.62)]; for (const c of D.C) for (let j = 0; j < c.n; j++) { const i = c.from + j, b = D.L[i], p = P[i], z0 = deep(b.c), g = this.gone(b), s = Math.sin(roll[i]), k = Math.cos(roll[i]), top = [p[0] - s * b.s * 0.98, p[1] + k * b.s * 0.98]; if (!g) { if (!j) W.push([top[0], top[1], z0, top[0] * 0.985, Math.max(tops[z0 > 0 ? 0 : 1], top[1] + 0.5), z0, 0, i]); else { const a = D.L[i - 1], q = P[i - 1], held = !this.gone(a), z = Math.sin(roll[i - 1]), w = Math.cos(roll[i - 1]); if (held) W.push([top[0], top[1], z0, q[0] + z * a.s * 0.98, q[1] - w * a.s * 0.98, z0, 0, i]); else W.push([top[0], top[1], z0, top[0] - s * 0.3 + 0.1 * Math.sin(S.t * 9 + i), top[1] + 0.34, z0 + 0.06, 0, i]); } } const nb = D.L[i + 1]; if (!g && j + 1 < c.n && this.gone(nb)) { const low = [p[0] + s * b.s * 0.98, p[1] - k * b.s * 0.98], sw = 0.22 * Math.sin(S.t * 5 + i) * Math.exp(-(this.clock - R.gone[nb.id]) / 60); W.push([low[0], low[1], z0, low[0] + sw, low[1] - 0.46, z0, 0, i + 50]); } }
     chains.lay(W, S.t);
     D.C.forEach((c, i) => { const b = D.L[c.from + c.lock - 1], p = P[b.id]; rings.put(i, p[0], p[1], deep(b.c), b.s * 1.62, roll[b.id] + 0.10 * Math.sin(S.t * 0.9 + i), 1.22 + 0.10 * Math.sin(S.t * 0.7 + i * 2)); }); this.ring = damp(this.ring, 0, 4, dt); rings.material.uniforms.uHit.value = this.ring;
-    flashes.begin(); let gl = 0, gx = 0, gy = 0; for (const f of this.live) { const a = this.clock - f.t; if (a > LIFE) continue; const r = D.r * (a < GROW ? out(a / GROW) : a < GROW + STAY ? 1 : 1 - (a - GROW - STAY) / SHRINK), k = Math.exp(-a / 15) * 1.25 + 0.16 * clamp(1 - a / LIFE); flashes.put(f.x, f.y, f.z + 0.3, Math.max(0.05, r), k, f.c); gl += k; gx += f.x * k; gy += f.y * k; } if (this.aim) flashes.put(this.aim.x, this.aim.y, 0.8, 0.9 + 0.08 * Math.sin(S.t * 6), 0.5, [1, 1, 1]); flashes.end(); if (gl > 0.01) U.uGlowP.value.set(gx / gl, gy / gl, 1.2); U.uGlowK.value = Math.min(1.4, gl * 0.5);
+    flashes.begin(); let gl = 0, gx = 0, gy = 0; for (const f of this.live) { const a = this.clock - f.t; if (a > LIFE) continue; const r = D.r * (a < GROW ? out(a / GROW) : a < GROW + STAY ? 1 : 1 - (a - GROW - STAY) / SHRINK), k = Math.exp(-a / 15) * 1.25 + 0.16 * clamp(1 - a / LIFE); flashes.put(f.x, f.y, f.z + 0.3, Math.max(0.05, r), k, f.c); gl += k; gx += f.x * k; gy += f.y * k; } if (this.aim && !R) { const p = P[this.aim.id]; flashes.put(p[0], p[1], deep(this.aim.c) + 0.8, this.aim.s * 2.4 + 0.08 * Math.sin(S.t * 6), 0.5, [1, 1, 1]); } flashes.end(); if (gl > 0.01) U.uGlowP.value.set(gx / gl, gy / gl, 1.2); U.uGlowK.value = Math.min(1.4, gl * 0.5);
   }
   event([t, i, kind]) {
     const b = this.D.L[i], [x, y] = this.pos(b, t); if (kind === 'crack') { this.crack[i] = 0.05; this.shook = t; this.heat[i] = 0.5; if (!this.mute) { sound.crack(0.5); buzz(4); } return; }
@@ -55,9 +55,15 @@ const toFrame = (f, s) => { shape = f; const A = { ...S.want }, Z = f(); let t =
 S.touch({
   down(x, y) {
     sound.wake(); if (skipper) { skipper(); return false; } if (!pick || !B || B.run) return false; const { o, d } = S.look(x, y); let b = null, m = 0.42; for (const l of B.D.L) { const p = B.pos(l), z = deep(l.c), t = (z + l.s - o.z) / d.z, e = Math.max(Math.abs(p[0] - o.x - d.x * t), Math.abs(p[1] - o.y - d.y * t)) - l.s, f = e < 0 ? -1 - z : e; if (f < m) { m = f; b = l; } } /* under the finger, the one in front wins */ if (!b) return false;
-    if (b.safe) { B.ring = 1; B.heat[b.id] = 0.25; sound.lock(); buzz([8, 30, 8]); ui.show({ ...ui._o, line: 'safe', more: '' }); return false; }
-    const f = pick; pick = null; f([b.id, Math.floor(B.clock)]); return false;
+    B.aim = null; hit(b); return false;
   },
+});
+/** the one touch: the block breaks, or its lock holds it */
+const hit = b => { if (b.safe) { B.ring = 1; B.heat[b.id] = 0.25; sound.lock(); buzz([8, 30, 8]); return ui.show({ ...ui._o, line: 'safe', more: '' }); } const f = pick; pick = null; f([b.id, Math.floor(B.clock)]); };
+/** without a finger: the arrows light a block and go from one to the other, Space or Enter touches it */
+addEventListener('keydown', e => {
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], ' ': [0, 0], Enter: [0, 0] }[e.key]; if (!d || ui.card || ui.shut || e.repeat && !d[0] && !d[1] || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('button,a')) return;
+  e.preventDefault(); sound.wake(); if (skipper) return skipper(); if (!pick || !B || B.run) return; const { L, C } = B.D, a = B.aim; if (a && !d[0] && !d[1]) return hit(a); const c = a ? clamp(a.c + d[0], 0, C.length - 1) : 0, i = a ? a.i + d[1] : C[0].lock; B.aim = L[C[c].from + clamp(i, 0, C[c].n - 1)];
 });
 
 const num = (n, m) => `${n}<small>/ ${m}</small>`, words = (p, k) => { const q = p >= 1 ? 'v100' : p >= 0.9 ? 'v90' : p >= 0.7 ? 'v70' : p >= 0.45 ? 'v45' : 'v0'; return q === 'v90' ? [q, { k }] : q; };
