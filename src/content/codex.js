@@ -240,8 +240,8 @@ export const CODEX = {
   },
   settlement: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#follow-an-application-transaction',
-    fr: { t: 'Règlement', d: 'Le moment où NEVM note le résultat d’un [[batch|lot]], une fois sa [[proof|preuve]] vérifiée. Avant cela, tu as un reçu rapide, rien de plus.', x: 'Un lot réglé n’est définitif que lorsqu’un [[chainlock|verrou]] couvre ce règlement. Aujourd’hui, cela se passe sur un réseau d’essai, avec des preuves factices. La vérification des preuves par Core est en intégration, sans date.' },
-    en: { t: 'Settlement', d: 'The moment NEVM records the result of a [[batch|batch]], once its [[proof|proof]] has been checked. Until then, you have a fast receipt, nothing more.', x: 'A settled batch is only final once a [[chainlock|lock]] covers that settlement. Today, this happens on a test network, with placeholder proofs. Proof checking by Core is in integration, with no date.' },
+    fr: { t: 'Règlement', d: 'Le moment où NEVM note le résultat d’un [[batch|lot]], une fois sa [[proof|preuve]] vérifiée. Avant cela, tu as un reçu rapide, rien de plus.', x: 'Un lot réglé n’est définitif que lorsqu’un [[chainlock|verrou]] couvre ce règlement. Aujourd’hui, cela se passe sur un réseau d’essai, avec des preuves factices. Le règlement direct, avec des preuves vérifiées par Core, est en intégration, sans date.' },
+    en: { t: 'Settlement', d: 'The moment NEVM records the result of a [[batch|batch]], once its [[proof|proof]] has been checked. Until then, you have a fast receipt, nothing more.', x: 'A settled batch is only final once a [[chainlock|lock]] covers that settlement. Today, this happens on a test network, with placeholder proofs. Direct settlement, with proofs checked by Core, is in integration, with no date.' },
   },
   receipt67: {
     cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/native-proofs#what-nevm-verifies',
