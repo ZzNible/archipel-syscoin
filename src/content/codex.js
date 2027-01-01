@@ -143,8 +143,8 @@ export const CODEX = {
   // ---------- Core and NEVM ----------
   core: {
     cat: 'core', isle: 'forge', status: 'mainnet', src: DOC + 'architecture/core#proof-of-work-and-finality',
-    fr: { t: 'Core', d: 'La moitié bleue de la [[layers|couche 1]]. Elle garde le livre de comptes, et reçoit le travail des [[miner|mineurs]] et les verrous des [[sentry|Sentries]].', x: 'Un bloc s’y ajoute toutes les deux minutes et demie, en moyenne. Core choisit la branche, et [[nevm|NEVM]] suit. Il reste simple, donc facile à vérifier : l’argent y est compté en [[utxo|pièces]], et de gros [[blob|paquets de données]] peuvent y être publiés.' },
-    en: { t: 'Core', d: 'The blue half of [[layers|layer 1]]. It keeps the account book, and takes in the [[miner|miners]]’ work and the [[sentry|Sentries]]’ locks.', x: 'A new block joins it every two and a half minutes, on average. Core picks the branch, and [[nevm|NEVM]] follows. It stays simple, so it’s easy to check: money is counted in [[utxo|coins]], and big [[blob|data packages]] can be published there.' },
+    fr: { t: 'Core', d: 'La moitié bleue de la [[layers|couche 1]]. Elle garde le livre de comptes, et reçoit le travail des [[miner|mineurs]] et les verrous des [[sentry|Sentries]].', x: 'Un bloc s’y ajoute toutes les deux minutes et demie, en moyenne. Core choisit la branche, et [[nevm|NEVM]] suit. Core reste simple, donc facile à vérifier : l’argent y est compté en [[utxo|pièces]], et de gros [[blob|paquets de données]] peuvent y être publiés.' },
+    en: { t: 'Core', d: 'The blue half of [[layers|layer 1]]. It keeps the account book, and takes in the [[miner|miners]]’ work and the [[sentry|Sentries]]’ locks.', x: 'A new block joins it every two and a half minutes, on average. Core picks the branch, and [[nevm|NEVM]] follows. Core stays simple, so it’s easy to check: money is counted in [[utxo|coins]], and big [[blob|data packages]] can be published there.' },
   },
   utxo: {
     cat: 'core', isle: 'jumeaux', status: 'mainnet', src: DOC + 'tech/tokens#why-put-an-asset-in-an-output',
@@ -216,7 +216,7 @@ export const CODEX = {
   sequencer: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#sequencing-proving-and-recovery',
     fr: { t: 'Séquenceur', d: 'La machine qui met les paiements d’un [[batch|lot]] dans l’ordre et les exécute. Dans le jeu, tu prends sa place quand tu ranges les perles.', x: 'Elle te répond vite, mais le trajet n’est pas fini : le lot doit encore être réglé sur Syscoin, puis couvert par un [[chainlock|verrou]]. Si elle laisse ton paiement de côté, il attend.' },
-    en: { t: 'Sequencer', d: 'The machine that puts the payments of a [[batch|batch]] in order and runs them. In the game, you take its place when you arrange the pearls.', x: 'It answers quickly, but the trip isn’t over: the batch still has to be settled on Syscoin, then covered by a [[chainlock|lock]]. If it leaves your payment aside, the payment waits.' },
+    en: { t: 'Sequencer', d: 'The machine that puts the payments of a [[batch|batch]] in order and runs them. In the game, you take its place when you arrange the pearls.', x: 'It answers quickly, but the trip isn’t over: the batch still has to be settled on Syscoin, then covered by a [[chainlock|lock]]. If it skips your payment, the payment waits.' },
   },
   batch: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#follow-an-application-transaction',
@@ -312,7 +312,7 @@ export const CODEX = {
   },
   mandate: {
     cat: 'base', isle: 'pali', status: 'timeless', src: DOC + 'intro/human-and-ai',
-    fr: { t: 'Limite ou budget', d: 'Une limite de 100 SYS par paiement n’est pas un budget : dix paiements peuvent coûter 1 000 SYS. Pour un vrai budget, le [[contract|contrat]] doit garder le total.', x: 'Cette limite est une règle de contrat, pas un réglage de Pali. Une autorisation bien faite peut aussi expirer, et se retirer.' },
+    fr: { t: 'Limite ou budget', d: 'Une limite de 100 SYS par paiement n’est pas un budget : dix paiements peuvent coûter 1 000 SYS. Pour un vrai budget, le [[contract|contrat]] doit suivre le total.', x: 'Cette limite est une règle de contrat, pas un réglage de Pali. Une autorisation bien faite peut aussi expirer, et se retirer.' },
     en: { t: 'Limit or budget', d: 'A limit of 100 SYS per payment isn’t a budget: ten payments can cost 1,000 SYS. For a real budget, the [[contract|contract]] must keep track of the total.', x: 'This limit is a contract rule, not a Pali setting. A well-made permission can also expire, and be withdrawn.' },
   },
 
@@ -341,7 +341,7 @@ export const CODEX = {
   },
   interop: {
     cat: 'zksys', status: 'integration', src: DOC + 'architecture/zksys#sequencing-proving-and-recovery',
-    fr: { t: 'Message entre chaînes', d: 'En intégration : une [[edgechain|Edgechain]] qui parle à une autre, par exemple un marché qui demande à un coffre de s’ouvrir.', x: 'Le coffre vérifie d’abord d’où vient le message, et si le lot qui le contient est réglé. Un reçu au départ ne prouve pas l’arrivée, comme le ticket d’une lettre postée.' },
+    fr: { t: 'Message entre chaînes', d: 'En intégration : une [[edgechain|Edgechain]] qui parle à une autre, par exemple un marché qui demande à un coffre de s’ouvrir.', x: 'Le coffre vérifie d’abord d’où vient le message, et si le lot qui le contient est réglé. Un reçu au départ ne prouve pas l’arrivée, comme celui d’une lettre postée.' },
     en: { t: 'Message between chains', d: 'In integration: one [[edgechain|Edgechain]] talking to another, for example a market asking a vault to open.', x: 'The vault first checks where the message comes from, and whether the batch that holds it is settled. A receipt on departure doesn’t prove arrival, like the stub for a letter you mailed.' },
   },
   zktoken: {
