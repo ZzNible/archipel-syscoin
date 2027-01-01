@@ -88,7 +88,7 @@ const clean = slab => { slab.ink.clear(); slab.want = [0, 0, 0, 0]; slab.line = 
 /** shows the mark, puts the light out, lets the player draw */
 async function round(slab, mark, o = {}) {
   ui.num.classList.remove('good'); ui.show({ num: '', line: o.line || 'look', more: o.more }); await wait(o.first ? 0.15 : 0.1); await write(slab, mark); await wait(o.first ? 0.75 : 0.5); slab.want[0] = 0; slab.tip = null; await wait(0.42); slab.ink.clear(); slab.tip = [mark[0][0], mark[0][1]]; ui.show({ num: '', line: o.first ? 'turn1' : 'turn', more: o.first ? 'turn1m' : '' });
-  const P = await draw(slab); const res = await judge(slab, mark, P, o.after || {}); return { ...res, P };
+  let P = await draw(slab); const code = o.sent ? pack(P) : ''; if (code) P = unpack(code) || P; /* what will be sent back is what is judged: both read the same number */ const res = await judge(slab, mark, P, o.after || {}); return { ...res, P, code };
 }
 /** the old slab goes up, a new one falls */
 async function change() { const old = cur; if (old) { old.tip = null; old.held = true; const y0 = old.y.x; sound.chain(0.35); over_(0.42, k => { old.y.x = y0 + 9.5 * k * k; }).then(() => { if (old.keep) old.off = true; else old.dispose(); }, () => { }); await wait(0.16); } cur = new Slab(); cur.drop(); await wait(0.62); return cur; }
@@ -124,8 +124,8 @@ async function invent() {
 }
 async function dared(code) {
   ui.root.classList.remove('p-end'); S.hour(0.3);   const M = unpack(code); if (!M) { ui.toast('bad'); return run(); } sweep(); cur = null; shape = near; S.frame(near()); const L = []; let best = null; beads(L, 0, 3); ui.show({ num: '', line: 'dared', more: 'dared2' }); const s = await change(); await wait(0.9, true);
-  for (let i = 0; i < 3; i++) { beads(L, i, 3); if (i) clean(s); const known = i || store.get('pocket.mark.known'), r = await round(s, M, { first: !known, line: i ? 'again' : 'look', more: i ? ['try_', { i: i + 1 }] : '' }); store.put('pocket.mark.known', '1'); L.push(r.n); beads(L, i, 3); if (!best || r.n > best.n) best = r; if (r.n >= PASS) break; if (i < 2) await wait(1.5, true); }
-  await wait(0.9); ui.show({ num: pct(best.n), line: best.n >= PASS ? 'got' : ['best3', { n: best.n }], acts: [['reply', () => give(ui, { text: ui.t('msg_reply', { n: best.n }), url: `${base()}#r=${code}.${pack(best.P)}` }), 1], ['mine', () => go(invent)]] });
+  for (let i = 0; i < 3; i++) { beads(L, i, 3); if (i) clean(s); const known = i || store.get('pocket.mark.known'), r = await round(s, M, { sent: true, first: !known, line: i ? 'again' : 'look', more: i ? ['try_', { i: i + 1 }] : '' }); store.put('pocket.mark.known', '1'); L.push(r.n); beads(L, i, 3); if (!best || r.n > best.n) best = r; if (r.n >= PASS) break; if (i < 2) await wait(1.5, true); }
+  await wait(0.9); ui.show({ num: pct(best.n), line: best.n >= PASS ? 'got' : ['best3', { n: best.n }], acts: [['reply', () => give(ui, { text: ui.t('msg_reply', { n: best.n }), url: `${base()}#r=${code}.${best.code}` }), 1], ['mine', () => go(invent)]] });
 }
 async function answered(code) {
   ui.root.classList.remove('p-end'); S.hour(0.6);   const [a, b] = code.split('.'), M = unpack(a), P = unpack(b); if (!M || !P) { ui.toast('bad'); return run(); } sweep(); cur = null; shape = near; S.frame(near()); ui.row([]); ui.show({ num: '', line: 'answer2' }); const s = await change(); await write(s, M); s.tip = null; s.want[0] = 0.5; await wait(0.2); await write(s, P, { ch: 1, w: 0.026 }); s.tip = null; await wait(0.2); const r = await judge(s, M, P); await wait(0.8); ui.show({ num: pct(r.n), line: ['answer', { n: r.n }], acts: [['other', () => go(invent), 1], ['five', () => { plain(); go(run); }]] });
