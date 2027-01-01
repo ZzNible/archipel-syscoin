@@ -91,7 +91,7 @@ export const text = {
     o3: 'Tap the blue block’s twin',
     e3: 'Almost. Compare the two patterns: one line is out of place.',
     j8: 'Same fingerprint, so these are the twins. One round of mining and one lock protect them both.',
-    j9: 'The chain always grows in pairs. Stack the next two, nice and straight.',
+    j9: 'The chain always grows in pairs. Set the next two down, nice and straight.',
     o4: 'Tap when the pair lines up',
     e4: 'A little off. The pair will swing back, so take your time.',
     j10: 'And if Core abandons a block, like at the Forks? Try it, and watch.',

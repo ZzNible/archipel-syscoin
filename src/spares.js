@@ -17,7 +17,7 @@ import { Trace } from './express/cut.js';
 import { warm as glass } from './express/shatter.js';
 import { Balance, Bowl, Shell } from './levels/fourches_parts.js';
 import { Crowd, Ray, Eyelet, Lead, Rain, Seal, wave } from './levels/phares_parts.js';
-import { Coin, Account, Place, bolt } from './levels/jumeaux_parts.js';
+import { Coin, Account, Contract, Scope, Place, bolt } from './levels/jumeaux_parts.js';
 import { Batch, Sheet as Account2, Curtain, Lily } from './levels/genesis_parts.js';
 import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
 import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet, Label, strung, Missing, Cryostat, Page, Porter, brush, inkstone, petals } from './levels/pali_parts.js';
@@ -49,7 +49,7 @@ const PARTS = {
   shaft: [() => new Shaft(V(), V(1, 0, 0))], broken: [() => by(g => glass(still, g))], trace: [() => new Trace()], rain: [() => new Rain()],
   hook: [() => new Eyelet(), () => new Lead([[0, 0, 0], [1, 0, 0]])], ray: [() => new Ray(V(), V(1, 0, 0))], crowd: [() => new Crowd([[0, 0, 0, 0, 0]])], seal: [() => new Seal()],
   scales: [() => new Balance(still), () => new Bowl(), () => new Shell(1)],
-  account: [() => new Coin('1'), () => new Account(S, 1), () => new Place(1, 0.3), () => bolt(new Block(), 1)],
+  account: [() => new Coin('1'), () => new Account(S, 1), () => new Contract(S, 1), () => new Scope().real(0.5), () => new Place(1, 0.3), () => bolt(new Block(), 1)],
   batch: [() => new Batch({ n: '1' }), () => new Account2(S), () => new Curtain(S), () => new Lily(S)],
   anchor: [() => new Anchor(), () => new Line(V(), V(1, 0, 0)), () => water(1), () => new Clip(), () => new Gleam()],
   door: [() => new Case(), stand, () => new Padlock(), () => new Crystal(), () => new Beam(1, 1), () => new Door(), () => new Address('1'), () => new Gate(S), () => new Stack(20), () => new Sheet(['1', '2']), () => new Label('1'), () => strung(1, 1), () => new Missing(new Key(), new Pearl(S)), () => new Cryostat(), () => new Page(), () => new Porter(), brush, inkstone, () => petals(1, 1, 3)],
