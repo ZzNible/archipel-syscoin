@@ -8,6 +8,7 @@ export const text = {
 
     _points: ['Tu as fait les quatre gestes dans le bon ordre.', 'Tu as attendu le verrou, pas seulement des blocs.', 'La branche plus lourde est arrivée trop tard.'],
     _next: 'Le ciel est ouvert, l’archipel aussi. Reviens quand tu veux.',
+    _plan: 'Envie d’essayer ? Sur le plan, suis un paiement, éteins les Sentries, et regarde ce qui se passe.',
     _w1: 'Signer, miner, relier, verrouiller : tout cela tourne aujourd’hui.',
 
     m1: 'Moi, c’est Astra, et la comète arrive. La maquette a toutes ses couleurs : place au vrai paiement.',
@@ -25,7 +26,7 @@ export const text = {
 
     o3: 'Et maintenant, lequel ? Pose-le près du bloc',
     e6: 'Bientôt. Les Sentries attendent d’abord que d’autres blocs arrivent.',
-    v4: 'Voici le jumeau violet de notre bloc. Il était déjà relié avant le minage : tu viens de le retrouver.',
+    v4: 'Voici son jumeau, sur NEVM. Notre bloc portait déjà son empreinte : un seul coup de marteau pour les deux.',
     v5: 'Et zkSYS ? Et le repère Bitcoin ? Ils servent à autre chose : un simple paiement s’en passe.',
 
     v6: 'Un bloc est déjà arrivé après ton paiement. J’ouvre la coupole ?',
@@ -48,7 +49,7 @@ export const text = {
     o7: 'Glisse vers le haut pour ouvrir',
     v12: 'La voilà.',
     m3: 'Regarde ta machine. Core garde les paiements, des mineurs de Bitcoin l’aident, les Sentries verrouillent.',
-    m4: 'NEVM fait tourner les contrats, zkSYS calcule vite, et toi, tu signes. Tu sais lire la machine, maintenant.',
+    m4: 'NEVM fait tourner les contrats. zkSYS, à l’essai, calcule par lots. Et toi, tu signes. Tu sais lire la machine, maintenant.',
 
     q: 'Imagine : les Sentries restent muets toute la nuit. Que devrait faire Astra ?',
     q1: 'Ouvrir tout de suite : un bloc suffit',
@@ -64,6 +65,7 @@ export const text = {
 
     _points: ['You made the four moves in the right order.', 'You waited for the lock, not just for blocks.', 'The heavier branch came too late.'],
     _next: 'The sky is open, and so is the archipelago. Come back anytime.',
+    _plan: 'Want to play with it? On the plan, follow a payment, switch off the Sentries, and see what happens.',
     _w1: 'Signing, mining, linking, locking: all of it runs today.',
 
     m1: 'I’m Astra, and here comes the comet. The whole model is in color: time for the real payment.',
@@ -79,9 +81,9 @@ export const text = {
     e5: 'You can only lock what is already in the chain.',
     v3: 'Mined, with the same work Bitcoin miners already do. Our pearl is in the chain.',
 
-    o3: 'And now, which tool? Set it beside the block',
+    o3: 'And now, which tool? Put it beside the block',
     e6: 'Soon. The Sentries are waiting for more blocks to arrive first.',
-    v4: 'Here’s our block’s violet twin. They were linked before the hammer fell: you’ve just found it again.',
+    v4: 'Here’s its twin, on NEVM. Our block already carried its fingerprint: one strike was enough for both.',
     v5: 'What about zkSYS? And the Bitcoin landmark? They do other jobs. A simple payment doesn’t need them.',
 
     v6: 'One block has already come after your payment. Should I open the dome?',
@@ -104,9 +106,9 @@ export const text = {
     o7: 'Swipe up to open the dome',
     v12: 'There it is.',
     m3: 'Look at your machine. Core keeps the payments, Bitcoin miners help it, and the Sentries lock it.',
-    m4: 'NEVM runs the contracts, zkSYS computes fast, and you do the signing. Now you know how to read the machine.',
+    m4: 'NEVM runs the contracts. zkSYS, still in testing, handles batches, and you do the signing. Now you can read the machine.',
 
-    q: 'If the Sentries had stayed silent all night, what should Astra have done?',
+    q: 'Imagine the Sentries stay silent all night. What should Astra do?',
     q1: 'Open right away: one block is enough',
     q2: 'Wait for many more blocks, or for the locks to return',
     q3: 'Ask for another 80 SYS, just in case',

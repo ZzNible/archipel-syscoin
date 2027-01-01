@@ -8,8 +8,13 @@ export const CODEX = {
   // ---------- the basics ----------
   syscoin: {
     cat: 'base', isle: 'forge', status: 'mainnet', src: DOC + 'intro/nutshell',
-    fr: { t: 'Syscoin', d: 'Un grand livre de comptes, copié dans le monde entier. Il n’est à personne, et chacun peut le vérifier.', x: 'Les [[miner|mineurs]] y ajoutent des blocs, les [[sentry|Sentries]] les verrouillent. Le livre a deux moitiés : Core pour les pièces et les données, NEVM pour les applications.' },
-    en: { t: 'Syscoin', d: 'One big account book, copied all over the world. Nobody owns it, and anyone can check it.', x: '[[miner|Miners]] add blocks to it, and [[sentry|Sentries]] lock them. The book has two halves: Core for coins and data, NEVM for applications.' },
+    fr: { t: 'Syscoin', d: 'Un grand livre de comptes, copié dans le monde entier. Il n’est à personne, et chacun peut le vérifier.', x: 'Les [[miner|mineurs]] y ajoutent des blocs, les [[sentry|Sentries]] les verrouillent. La base de Syscoin, la [[layers|couche 1]], a deux moitiés : [[core|Core]] pour les pièces et les données, [[nevm|NEVM]] pour les applications. Au-dessus, la couche 2, [[zksys|zkSYS]], est encore à l’essai.' },
+    en: { t: 'Syscoin', d: 'One big account book, copied all over the world. Nobody owns it, and anyone can check it.', x: '[[miner|Miners]] add blocks to it, and [[sentry|Sentries]] lock them. The base of Syscoin, [[layers|layer 1]], has two halves: [[core|Core]] for coins and data, [[nevm|NEVM]] for applications. On top, layer 2, [[zksys|zkSYS]], is still being tested.' },
+  },
+  layers: {
+    cat: 'base', isle: 'genesis', status: 'timeless', src: DOC + 'architecture/overview',
+    fr: { t: 'Couche 1, couche 2 (L1, L2)', d: 'La couche 1 est la base, qui garde le livre. Une couche 2 se pose dessus : elle fait le gros des calculs, puis demande à la base de vérifier et de garder la trace.', x: 'Chez Syscoin, la couche 1 a deux moitiés, [[core|Core]] et [[nevm|NEVM]], et la couche 2 est [[zksys|zkSYS]]. [[bitcoin|Bitcoin]] n’est pas une couche de Syscoin : c’est une autre chaîne, à côté.' },
+    en: { t: 'Layer 1, layer 2 (L1, L2)', d: 'Layer 1 is the base, which keeps the book. A layer 2 sits on top: it does most of the computing, then asks the base to check it and keep the record.', x: 'In Syscoin, layer 1 has two halves, [[core|Core]] and [[nevm|NEVM]], and layer 2 is [[zksys|zkSYS]]. [[bitcoin|Bitcoin]] isn’t a layer of Syscoin: it’s another chain, next door.' },
   },
   sys: {
     cat: 'base', isle: 'forge', status: 'mainnet', src: DOC + 'architecture/modular-alignment#who-pays-for-the-shared-infrastructure',
@@ -23,13 +28,13 @@ export const CODEX = {
   },
   node: {
     cat: 'base', isle: 'fourches', status: 'timeless', src: DOC + 'architecture/core#why-core-synchronizes-headers-first',
-    fr: { t: 'Nœud', d: 'Une machine qui garde sa copie du livre de comptes et vérifie tout elle-même. Dans le jeu, ton nœud est une petite lanterne.', x: 'À travail égal, un nœud garde la branche qu’il a reçue la première. Il refuse tout bloc qui viole les règles, même s’il a coûté énormément de [[work|travail]].' },
-    en: { t: 'Node', d: 'A machine that keeps its own copy of the account book and checks everything itself. In the game, your node is a small lantern.', x: 'When the work is equal, a node keeps the branch it received first. It refuses any block that breaks the rules, no matter how much [[work|work]] it cost.' },
+    fr: { t: 'Nœud', d: 'Un ordinateur qui garde sa copie du livre de comptes et vérifie les blocs lui-même. Dans le jeu, ton nœud est une petite lanterne.', x: 'Il suit les deux moitiés, Core et NEVM. À travail égal, il garde la branche qu’il a reçue la première. Il refuse tout bloc qui viole les règles, même s’il a coûté énormément de [[work|travail]].' },
+    en: { t: 'Node', d: 'A computer that keeps its own copy of the account book and checks the blocks itself. In the game, your node is a small lantern.', x: 'It follows both halves, Core and NEVM. When the work is equal, it keeps the branch it received first. It refuses any block that breaks the rules, no matter how much [[work|work]] it cost.' },
   },
   hash: {
     cat: 'base', isle: 'forge', status: 'timeless', src: DOC + 'architecture/data-availability#what-the-hash-commits-to',
     fr: { t: 'Empreinte (hash)', d: 'Un code court, calculé à partir d’un contenu, qui change complètement si on touche au contenu. Dans le jeu, c’est le petit dessin que porte chaque bloc.', x: 'Avec SHA-256, elle fait toujours 32 octets, pour un mot comme pour un film. Change un seul octet du bloc après le coup de marteau, et tout le calcul est à refaire. C’est pour cela qu’on glisse notre empreinte chez Bitcoin avant le coup, jamais après.' },
-    en: { t: 'Fingerprint (hash)', d: 'A short code computed from some content, which changes completely if the content is touched. In the game, it’s the small pattern on each block.', x: 'With SHA-256, it’s always 32 bytes, for a single word or a whole film. Change one byte of the block after the hammer falls, and the whole computation has to be redone. That’s why our fingerprint goes into Bitcoin’s block before the strike, never after.' },
+    en: { t: 'Fingerprint (hash)', d: 'A short code computed from some content, which changes completely if the content is touched. In the game, it’s the small pattern on each block.', x: 'With SHA-256, it’s always 32 bytes, for a single word or a whole movie. Change one byte of the block after the hammer falls, and the whole computation has to be redone. That’s why our fingerprint goes into Bitcoin’s block before the strike, never after.' },
   },
   merkle: {
     cat: 'base', status: 'timeless', src: DOC + 'architecture/core#what-bitcoin-merge-mining-contributes',
@@ -109,8 +114,8 @@ export const CODEX = {
   },
   finality: {
     cat: 'sentries', isle: 'phares', status: 'mainnet', src: DOC + 'tech/finality',
-    fr: { t: 'Finalité', d: 'Le moment où ton nœud ne reviendra plus sur un paiement, parce qu’un [[chainlock|verrou]] le couvre. C’est ce qu’Astra attend pour ouvrir.', x: 'Il faut pour cela 5 à 9 blocs de plus, environ 12 à 23 minutes quand tout va bien. À l’Observatoire, le verrou du bloc 4 005 couvre le vrai paiement, dans le 4 001. Sans verrou, des blocs empilés rendent l’effacement de moins en moins probable, sans garantie.' },
-    en: { t: 'Finality', d: 'The moment your node will no longer go back on a payment, because a [[chainlock|lock]] covers it. That’s what Astra waits for before opening.', x: 'It takes 5 to 9 more blocks, about 12 to 23 minutes when all is well. At the Observatory, the lock on block 4,005 covers the real payment, in block 4,001. Without a lock, blocks piled on top make erasing less and less likely, with no guarantee.' },
+    fr: { t: 'Finalité', d: 'Le moment où ton nœud ne reviendra plus sur un paiement, parce qu’un [[chainlock|verrou]] le couvre. C’est ce qu’Astra attend pour ouvrir.', x: 'Il faut pour cela 5 à 9 blocs de plus, environ 12 à 23 minutes quand tout va bien. À l’Observatoire, le verrou du bloc 4 005 couvre le vrai paiement, dans le 4 004. Sans verrou, des blocs empilés rendent l’effacement de moins en moins probable, sans garantie.' },
+    en: { t: 'Finality', d: 'The moment your node will no longer go back on a payment, because a [[chainlock|lock]] covers it. That’s what Astra waits for before opening.', x: 'It takes 5 to 9 more blocks, about 12 to 23 minutes when all is well. At the Observatory, the lock on block 4,005 covers the real payment, in block 4,004. Without a lock, blocks piled on top make erasing less and less likely, with no guarantee.' },
   },
   pqchainlock: {
     cat: 'sentries', isle: 'phares', status: 'integration', src: DOC + 'architecture/post-quantum#what-a-full-node-verifies',
@@ -119,8 +124,8 @@ export const CODEX = {
   },
   governance: {
     cat: 'sentries', status: 'mainnet', src: DOC + 'guides/governance#inspect-proposals-and-the-schedule',
-    fr: { t: 'Gouvernance', d: 'Les [[sentry|Sentries]] votent pour choisir les projets à financer. Environ une fois par mois, un bloc spécial crée les SYS qui les paient.', x: 'Ce bloc, le superbloc, revient tous les 17 520 blocs. Tout le monde peut proposer un projet : cela coûte 150 SYS, détruits aussitôt.' },
-    en: { t: 'Governance', d: '[[sentry|Sentries]] vote to choose which projects get funded. About once a month, a special block creates the SYS that pay for them.', x: 'That block, the superblock, comes every 17,520 blocks. Anyone can propose a project: it costs 150 SYS, destroyed right away.' },
+    fr: { t: 'Gouvernance', d: 'Les personnes qui tiennent les [[sentry|Sentries]] votent pour choisir les projets à financer. Environ une fois par mois, un bloc spécial crée les SYS qui les paient.', x: 'Ce bloc, le superbloc, revient tous les 17 520 blocs. Tout le monde peut proposer un projet : cela coûte 150 SYS, détruits aussitôt.' },
+    en: { t: 'Governance', d: 'The people who run the [[sentry|Sentries]] vote to choose which projects get funded. About once a month, a special block creates the SYS that pay for them.', x: 'That block, the superblock, comes every 17,520 blocks. Anyone can propose a project: it costs 150 SYS, destroyed right away.' },
   },
 
   // ---------- the Bitcoin landmark ----------
@@ -136,10 +141,15 @@ export const CODEX = {
   },
 
   // ---------- Core and NEVM ----------
+  core: {
+    cat: 'core', isle: 'forge', status: 'mainnet', src: DOC + 'architecture/core#proof-of-work-and-finality',
+    fr: { t: 'Core', d: 'La moitié bleue de la [[layers|couche 1]]. Elle garde le livre de comptes, et reçoit le travail des [[miner|mineurs]] et les verrous des [[sentry|Sentries]].', x: 'Un bloc s’y ajoute toutes les deux minutes et demie, en moyenne. Core choisit la branche, et [[nevm|NEVM]] suit. Il reste simple, donc facile à vérifier : l’argent y est compté en [[utxo|pièces]], et de gros [[blob|paquets de données]] peuvent y être publiés.' },
+    en: { t: 'Core', d: 'The blue half of [[layers|layer 1]]. It keeps the account book, and takes in the [[miner|miners]]’ work and the [[sentry|Sentries]]’ locks.', x: 'A new block joins it every two and a half minutes, on average. Core picks the branch, and [[nevm|NEVM]] follows. It stays simple, so it’s easy to check: money is counted in [[utxo|coins]], and big [[blob|data packages]] can be published there.' },
+  },
   utxo: {
     cat: 'core', isle: 'jumeaux', status: 'mainnet', src: DOC + 'tech/tokens#why-put-an-asset-in-an-output',
-    fr: { t: 'Pièce (UTXO)', d: 'Une pièce d’argent numérique, sur Core, la moitié bleue de Syscoin. Elle se dépense toujours entière, et le reste te revient en [[change|monnaie]].', x: 'Ton solde n’est écrit nulle part : c’est la somme de tes pièces. Le nom UTXO veut dire, en anglais, « sortie de paiement pas encore dépensée ».' },
-    en: { t: 'Coin (UTXO)', d: 'A piece of digital money on Core, the blue half of Syscoin. It’s always spent whole, and what’s left comes back to you as [[change|change]].', x: 'Your balance isn’t written anywhere: it’s the sum of your coins. UTXO stands for “unspent transaction output.”' },
+    fr: { t: 'Pièce (UTXO)', d: 'Une pièce d’argent numérique, sur [[core|Core]], la moitié bleue de la couche 1. Elle se dépense toujours entière, et le reste te revient en [[change|monnaie]].', x: 'Ton solde n’est écrit nulle part : c’est la somme de tes pièces. Le nom UTXO veut dire, en anglais, « sortie de paiement pas encore dépensée ».' },
+    en: { t: 'Coin (UTXO)', d: 'A piece of digital money on [[core|Core]], the blue half of layer 1. It’s always spent whole, and what’s left comes back to you as [[change|change]].', x: 'Your balance isn’t written anywhere: it’s the sum of your coins. UTXO stands for “unspent transaction output.”' },
   },
   change: {
     cat: 'core', isle: 'jumeaux', status: 'mainnet', src: CORE + 'src/consensus/tx_verify.cpp',
@@ -148,8 +158,8 @@ export const CODEX = {
   },
   nevm: {
     cat: 'core', isle: 'jumeaux', status: 'mainnet', src: DOC + 'reference/nevm#endpoints-and-wallet-settings',
-    fr: { t: 'NEVM', d: 'La moitié violette de Syscoin : elle fait tourner des applications, comme la chaîne Ethereum. Ici, l’argent est un nombre sur un compte.', x: 'Core présente chaque bloc à NEVM et attend une réponse exacte : « connected ». Sans elle, il n’ajoute pas le bloc. Les jumeaux existent depuis le bloc Core 1 317 500 : les numéros du jeu sont inventés. Dans un portefeuille, le réseau NEVM porte le numéro 57.' },
-    en: { t: 'NEVM', d: 'The violet half of Syscoin: it runs applications, like the Ethereum chain does. Here, money is a number in an account.', x: 'Core shows each block to NEVM and expects one exact answer: “connected”. Without it, Core doesn’t add the block. Twins have existed since Core block 1,317,500: the numbers in the game are made up. In a wallet, the NEVM network is number 57.' },
+    fr: { t: 'NEVM', d: 'La moitié violette de la [[layers|couche 1]] : elle fait tourner des applications, comme la chaîne Ethereum. Ici, l’argent est un nombre sur un compte.', x: 'Core présente chaque bloc à NEVM et attend une réponse exacte : « connected ». Sans elle, il n’ajoute pas le bloc. Les jumeaux existent depuis le bloc Core 1 317 500 : les numéros du jeu sont inventés. Dans un portefeuille, le réseau NEVM porte le numéro 57.' },
+    en: { t: 'NEVM', d: 'The violet half of [[layers|layer 1]]: it runs applications, like the Ethereum chain does. Here, money is a number in an account.', x: 'Core shows each block to NEVM and expects one exact answer: “connected”. Without it, Core doesn’t add the block. Twins have existed since Core block 1,317,500: the numbers in the game are made up. In a wallet, the NEVM network is number 57.' },
   },
   contract: {
     cat: 'base', isle: 'jumeaux', status: 'timeless', src: DOC + 'intro/nutshell',
@@ -163,7 +173,7 @@ export const CODEX = {
   },
   gas: {
     cat: 'core', isle: 'jumeaux', status: 'mainnet', src: DOC + 'architecture/modular-alignment#who-pays-for-the-shared-infrastructure',
-    fr: { t: 'Gas, les frais de NEVM', d: 'Ce que l’on paie pour faire travailler un [[contract|contrat]] : chaque opération en consomme un peu, comme un carburant. Sur NEVM, il se paie en SYS.', x: 'Les frais de base sont détruits. Le pourboire, un petit supplément, va à l’adresse choisie par celui qui a produit le bloc.' },
+    fr: { t: 'Gas, les frais de NEVM', d: 'Ce que l’on paie pour faire travailler un [[contract|contrat]] : chaque opération en consomme un peu, comme un carburant. Sur NEVM, il se paie en SYS.', x: 'Les frais de base sont détruits. Le pourboire, un petit supplément, va à l’adresse choisie par qui a produit le bloc.' },
     en: { t: 'Gas, the NEVM fee', d: 'What you pay to put a [[contract|contract]] to work: every operation uses up a little, like fuel. On NEVM, you pay for it in SYS.', x: 'The base fee is destroyed. The tip, a small extra, goes to the address chosen by whoever produced the block.' },
   },
   zdag: {
@@ -173,50 +183,50 @@ export const CODEX = {
   },
   tanenbaum: {
     cat: 'core', status: 'testnet', src: DOC + 'intro/status#released-networks-and-public-records',
-    fr: { t: 'Tanenbaum', d: 'Le réseau d’essai public de Syscoin. On y essaie un portefeuille ou un contrat avec des SYS de test, qui ne valent rien.', x: 'Il a son propre Core et sa propre NEVM, le réseau numéro 5700. Ne le confonds pas avec [[genesis|Genesis]], le réseau d’essai de zkSYS.' },
-    en: { t: 'Tanenbaum', d: 'Syscoin’s public test network. It’s the place to try out a wallet or a contract with test SYS, which are worth nothing.', x: 'It has its own Core and its own NEVM, network number 5700. Don’t mix it up with [[genesis|Genesis]], the test network of zkSYS.' },
+    fr: { t: 'Tanenbaum', d: 'Le réseau d’essai public de la couche 1 de Syscoin. On y essaie un portefeuille ou un contrat avec des SYS d’essai, qui ne valent rien.', x: 'Il a son propre Core et sa propre NEVM, le réseau numéro 5700. [[genesis|Genesis]], le réseau d’essai de zkSYS, est posé dessus.' },
+    en: { t: 'Tanenbaum', d: 'The public test network for Syscoin’s layer 1. It’s the place to try out a wallet or a contract with test SYS, which are worth nothing.', x: 'It has its own Core and its own NEVM, network number 5700. [[genesis|Genesis]], the test network of zkSYS, sits on top of it.' },
   },
 
   // ---------- zkSYS and published data ----------
   zksys: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys',
-    fr: { t: 'zkSYS', d: 'Un réseau relié à Syscoin, encore à l’essai, qui calcule à côté de la chaîne pour ne pas la ralentir. Dans le jeu, c’est la serre.', x: 'Un simple paiement en SYS n’a besoin ni de zkSYS, ni du repère Bitcoin : notre perle y fait un tour pour l’essai. Et « zk » ne veut pas dire secret : les données de chaque [[batch|lot]] sont publiées.' },
-    en: { t: 'zkSYS', d: 'A network connected to Syscoin, still being tested, that computes next to the chain to avoid slowing it down. In the game, it’s the greenhouse.', x: 'A plain payment in SYS needs neither zkSYS nor the Bitcoin landmark: our pearl only takes a ride there to try it out. And “zk” doesn’t mean secret: the data of every [[batch|batch]] is published.' },
+    fr: { t: 'zkSYS', d: 'Une [[layers|couche 2]] de Syscoin : des chaînes rapides, qui calculent à la place de la couche 1 et s’appuient sur elle. Encore à l’essai. Dans le jeu, c’est la rangée rose.', x: 'Une seule de ces chaînes est ouverte aujourd’hui : [[genesis|Genesis]], un réseau d’essai. Un simple paiement en SYS n’a besoin ni de zkSYS, ni du repère Bitcoin. Et « zk » ne veut pas dire secret : les données de chaque [[batch|lot]] sont publiées.' },
+    en: { t: 'zkSYS', d: 'A [[layers|layer 2]] for Syscoin: fast chains that do the computing for layer 1, and lean on it. Still being tested. In the game, it’s the pink row.', x: 'Only one of these chains is open today: [[genesis|Genesis]], a test network. A plain payment in SYS needs neither zkSYS nor the Bitcoin landmark. And “zk” doesn’t mean secret: the data of every [[batch|batch]] is published.' },
   },
   blob: {
     cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/data-availability#what-the-hash-commits-to',
-    fr: { t: 'Paquet de données (blob)', d: 'Un gros paquet de données publié sur Core, pour que tout le monde puisse le lire. Dans le jeu, tu verses celles du lot dans le bassin bleu.', x: 'Un paquet pèse 2 Mio au plus, environ deux millions d’octets, et un bloc Core en accepte 32. Core ne les comprend pas : il vérifie que les octets correspondent à l’[[hash|empreinte]] annoncée.' },
-    en: { t: 'Data package (blob)', d: 'A big package of data published on Core so that everyone can read it. In the game, you drop the batch’s data into the blue basin.', x: 'A package is 2 MiB at most, about two million bytes, and a Core block accepts 32 of them. Core doesn’t try to understand them: it checks that the bytes match the announced [[hash|fingerprint]].' },
+    fr: { t: 'Paquet de données (blob)', d: 'Un gros paquet de données publié sur Core, pour que tout le monde puisse le lire. Dans le jeu, tu glisses les données du lot dans le bloc bleu.', x: 'Un paquet pèse 2 Mio au plus, environ deux millions d’octets, et un bloc Core en accepte 32. Core ne les comprend pas : il vérifie que les octets correspondent à l’[[hash|empreinte]] annoncée.' },
+    en: { t: 'Data package (blob)', d: 'A big package of data published on Core so that everyone can read it. In the game, you slide the batch’s data into the blue block.', x: 'A package is 2 MiB at most, about two million bytes, and a Core block accepts 32 of them. Core doesn’t try to understand them: it checks that the bytes match the announced [[hash|fingerprint]].' },
   },
   poda: {
     cat: 'core', isle: 'genesis', status: 'mainnet', src: DOC + 'architecture/data-availability#retention-and-replay',
-    fr: { t: 'PoDA, publier des données', d: 'La règle de Core pour les gros [[blob|paquets de données]] : pendant 2 heures, chaque nœud exige les octets complets et vérifie leur empreinte.', x: 'Il les efface ensuite tout seul, dès qu’un bloc verrouillé est plus récent de plus de 6 heures. L’empreinte, elle, reste : elle permet de vérifier une copie, pas de la recréer. Pour relire plus tard, il faut une archive.' },
-    en: { t: 'PoDA, publishing data', d: 'Core’s rule for big [[blob|data packages]]: for 2 hours, every node requires the full bytes and checks their fingerprint.', x: 'It then deletes them automatically, once a locked block is more than 6 hours newer. The fingerprint stays: it lets you check a copy, not recreate one. To read the data again later, you need an archive.' },
+    fr: { t: 'PoDA, publier des données', d: 'La règle de Core pour les gros [[blob|paquets de données]] : pendant 2 heures, chaque nœud exige les octets complets et vérifie leur empreinte.', x: 'Il les efface ensuite tout seul, dès qu’un bloc verrouillé est plus récent de plus de 6 heures. L’empreinte, elle, reste : elle permet de vérifier une copie, pas de la recréer. Pour relire plus tard, il faut une copie gardée ailleurs.' },
+    en: { t: 'PoDA, publishing data', d: 'Core’s rule for big [[blob|data packages]]: for 2 hours, every node requires the full bytes and checks their fingerprint.', x: 'It then deletes them automatically, once a locked block is more than 6 hours newer. The fingerprint stays: it lets you check a copy, not recreate one. To read the data again later, you need a copy kept elsewhere.' },
   },
   edgechain: {
-    cat: 'zksys', status: 'testnet', src: DOC + 'architecture/zksys',
-    fr: { t: 'Edgechain', d: 'Une des chaînes de [[zksys|zkSYS]], avec ses propres applications. Elle traite les paiements par lots et publie les données de chaque lot sur Core.', x: 'Le réseau d’essai Genesis en est une. Dans la version en intégration, une Edgechain réglera ses [[batch|lots]] directement sur NEVM.' },
-    en: { t: 'Edgechain', d: 'One of the chains of [[zksys|zkSYS]], with its own applications. It handles payments in batches and publishes each batch’s data on Core.', x: 'The Genesis test network is one of them. In the version in integration, an Edgechain will settle its [[batch|batches]] directly on NEVM.' },
+    cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys',
+    fr: { t: 'Edgechain', d: 'Une des chaînes rapides de [[zksys|zkSYS]], avec ses propres applications et ses propres règles. Elle traite les paiements par lots et publie les données de chaque lot sur Core.', x: 'Une seule est ouverte aujourd’hui : [[genesis|Genesis]], un réseau d’essai. Dans la version en intégration, une Edgechain réglera ses [[batch|lots]] directement sur NEVM.' },
+    en: { t: 'Edgechain', d: 'One of the fast chains of [[zksys|zkSYS]], with its own applications and its own rules. It handles payments in batches and publishes each batch’s data on Core.', x: 'Only one is open today: [[genesis|Genesis]], a test network. In the version in integration, an Edgechain will settle its [[batch|batches]] directly on NEVM.' },
   },
   genesis: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'reference/zksys#start-on-zksys-genesis',
-    fr: { t: 'Genesis', d: 'Le réseau d’essai public de [[zksys|zkSYS]]. On y essaie des applications avec des jetons qui ne valent rien.', x: 'Dans un portefeuille, c’est le réseau numéro 57057. Il montre que les applications tournent. Il ne montre pas encore un lot vérifié pour de bon : ses [[proof|preuves]] sont factices.' },
-    en: { t: 'Genesis', d: 'The public test network of [[zksys|zkSYS]]. It’s the place to try out applications with tokens that are worth nothing.', x: 'In a wallet, it’s network number 57057. It shows that the applications run. It doesn’t show a batch checked for real yet: its [[proof|proofs]] are placeholders.' },
+    fr: { t: 'Genesis', d: 'Le réseau d’essai public de [[zksys|zkSYS]], posé sur sa propre couche 1 d’essai, [[tanenbaum|Tanenbaum]]. On y essaie des applications avec des jetons qui ne valent rien.', x: 'Dans un portefeuille, c’est le réseau numéro 57057. Il montre que les applications tournent. Il ne montre pas encore un lot vérifié pour de bon : ses [[proof|preuves]] sont factices.' },
+    en: { t: 'Genesis', d: 'The public test network of [[zksys|zkSYS]], on a test layer 1 of its own, [[tanenbaum|Tanenbaum]]. It’s the place to try out applications with tokens that are worth nothing.', x: 'In a wallet, it’s network number 57057. It shows that the applications run. It doesn’t show a batch checked for real yet: its [[proof|proofs]] are placeholders.' },
   },
   sequencer: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#sequencing-proving-and-recovery',
-    fr: { t: 'Séquenceur', d: 'La machine qui met les paiements d’un [[batch|lot]] dans l’ordre et les exécute. Dans le jeu, tu prends sa place quand tu ranges les perles.', x: 'Elle te répond vite, mais le voyage n’est pas fini : le lot doit encore être réglé sur Syscoin, puis couvert par un [[chainlock|verrou]]. Si elle laisse ton paiement de côté, il attend.' },
-    en: { t: 'Sequencer', d: 'The machine that puts the payments of a [[batch|batch]] in order and runs them. In the game, you take its place when you arrange the pearls.', x: 'It answers quickly, but the journey isn’t over: the batch still has to be settled on Syscoin, then covered by a [[chainlock|lock]]. If it leaves your payment aside, the payment waits.' },
+    fr: { t: 'Séquenceur', d: 'La machine qui met les paiements d’un [[batch|lot]] dans l’ordre et les exécute. Dans le jeu, tu prends sa place quand tu ranges les perles.', x: 'Elle te répond vite, mais le trajet n’est pas fini : le lot doit encore être réglé sur Syscoin, puis couvert par un [[chainlock|verrou]]. Si elle laisse ton paiement de côté, il attend.' },
+    en: { t: 'Sequencer', d: 'The machine that puts the payments of a [[batch|batch]] in order and runs them. In the game, you take its place when you arrange the pearls.', x: 'It answers quickly, but the trip isn’t over: the batch still has to be settled on Syscoin, then covered by a [[chainlock|lock]]. If it leaves your payment aside, the payment waits.' },
   },
   batch: {
     cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#follow-an-application-transaction',
-    fr: { t: 'Lot (batch)', d: 'Un groupe de paiements calculés ensemble, à côté de la chaîne. Dans le jeu, c’est le plateau violet où tu ranges trois perles.', x: 'Un lot est réglé quand son résultat est inscrit sur Syscoin. Une [[proof|preuve]] ne sert qu’à son lot : celle du lot 25, même parfaite, ne règle pas le lot 24. Et le reçu d’une application ne dit pas si le lot est réglé.' },
-    en: { t: 'Batch', d: 'A group of payments computed together, next to the chain. In the game, it’s the violet tray where you arrange three pearls.', x: 'A batch is settled once its result is recorded on Syscoin. A [[proof|proof]] only works for its own batch: the proof for batch 25, however perfect, doesn’t settle batch 24. And an app’s receipt doesn’t say whether the batch is settled.' },
+    fr: { t: 'Lot (batch)', d: 'Un groupe de paiements calculés ensemble, sur la couche 2. Dans le jeu, c’est le long bloc rose où tu ranges trois perles.', x: 'Un lot est [[settlement|réglé]] quand son résultat est inscrit sur Syscoin. Une [[proof|preuve]] ne sert qu’à son lot : celle du lot 25, même parfaite, ne règle pas le lot 24. Et le reçu d’une application ne dit pas si le lot est réglé.' },
+    en: { t: 'Batch', d: 'A group of payments computed together, on layer 2. In the game, it’s the long pink block where you arrange three pearls.', x: 'A batch is [[settlement|settled]] once its result is recorded on Syscoin. A [[proof|proof]] only works for its own batch: the proof for batch 25, however perfect, doesn’t settle batch 24. And an app’s receipt doesn’t say whether the batch is settled.' },
   },
   proof: {
     cat: 'zksys', isle: 'genesis', status: 'timeless', src: DOC + 'reference/glossary',
-    fr: { t: 'Preuve', d: 'Un fichier qui permet de vérifier qu’un calcul est juste, sans le refaire. Dans le jeu, c’est l’étincelle violette au cœur du nénuphar.', x: 'Étirer le calcul, c’est la même idée que les codes qui réparent les disques rayés : 16 étapes deviennent 256 points, et un seul mensonge en fausse au moins 240. Une vraie preuve teste plusieurs points et ajoute d’autres contrôles.' },
-    en: { t: 'Proof', d: 'A file that lets you check that a computation is right, without redoing it. In the game, it’s the violet spark at the heart of the water lily.', x: 'Stretching the computation is the same idea as the codes that repair scratched discs: 16 steps become 256 dots, and a single lie makes at least 240 of them wrong. A real proof tests several dots and adds other checks.' },
+    fr: { t: 'Preuve', d: 'Un fichier qui permet de vérifier qu’un calcul est juste, sans le refaire. Dans le jeu, c’est le cristal rose au cœur de la fleur.', x: 'Étirer le calcul, c’est la même idée que les codes qui réparent les disques rayés : 16 étapes deviennent 256 points, et un seul mensonge en fausse au moins 240. Une vraie preuve teste plusieurs points et ajoute d’autres contrôles.' },
+    en: { t: 'Proof', d: 'A file that lets you check that a computation is right, without redoing it. In the game, it’s the pink crystal at the heart of the flower.', x: 'Stretching the computation is the same idea as the codes that repair scratched discs: 16 steps become 256 dots, and a single lie makes at least 240 of them wrong. A real proof tests several dots and adds other checks.' },
   },
   prover: {
     cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/zksys#sequencing-proving-and-recovery',
@@ -225,8 +235,13 @@ export const CODEX = {
   },
   gkrwhir: {
     cat: 'zksys', status: 'integration', src: DOC + 'architecture/zksys#how-direct-verification-works',
-    fr: { t: 'GKR et WHIR', d: 'En intégration : les deux outils de la [[proof|preuve]] que Core devra vérifier. GKR contrôle le calcul couche par couche, WHIR contrôle les formules qui le décrivent.', x: 'Celui qui vérifie ne refait pas le calcul : il pose des questions impossibles à prévoir, et un résultat faux a très peu de chances d’y survivre. Pour 320 transferts, la preuve mesurée pesait environ 1,3 Mo.' },
-    en: { t: 'GKR and WHIR', d: 'In integration: the two tools behind the [[proof|proof]] Core will have to check. GKR checks the computation layer by layer, WHIR checks the formulas that describe it.', x: 'The checker doesn’t redo the computation: it asks questions nobody can predict, and a false result has very little chance of surviving them. For 320 transfers, the measured proof weighed about 1.3 MB.' },
+    fr: { t: 'GKR et WHIR', d: 'En intégration : les deux outils de la [[proof|preuve]] que Core devra vérifier. GKR contrôle le calcul étape par étape, WHIR contrôle les formules qui le décrivent.', x: 'Pour vérifier, on ne refait pas le calcul : on pose des questions impossibles à prévoir, et un résultat faux a très peu de chances d’y survivre. Pour 320 transferts, la preuve mesurée pesait environ 1,3 Mo.' },
+    en: { t: 'GKR and WHIR', d: 'In integration: the two tools behind the [[proof|proof]] Core will have to check. GKR checks the computation step by step, WHIR checks the formulas that describe it.', x: 'Checking doesn’t mean redoing the computation: it means asking questions nobody can predict, and a false result has very little chance of surviving them. For 320 transfers, the measured proof weighed about 1.3 MB.' },
+  },
+  settlement: {
+    cat: 'zksys', isle: 'genesis', status: 'testnet', src: DOC + 'architecture/zksys#follow-an-application-transaction',
+    fr: { t: 'Règlement', d: 'Le moment où NEVM note le résultat d’un [[batch|lot]], une fois sa [[proof|preuve]] vérifiée. Avant cela, tu as un reçu rapide, rien de plus.', x: 'Un lot réglé n’est définitif que lorsqu’un [[chainlock|verrou]] couvre ce règlement. Aujourd’hui, cela se passe sur un réseau d’essai, avec des preuves factices. Le règlement direct, avec des preuves vérifiées par Core, est en intégration, sans date.' },
+    en: { t: 'Settlement', d: 'The moment NEVM records the result of a [[batch|batch]], once its [[proof|proof]] has been checked. Until then, you have a fast receipt, nothing more.', x: 'A settled batch is only final once a [[chainlock|lock]] covers that settlement. Today, this happens on a test network, with placeholder proofs. Direct settlement, with proofs checked by Core, is in integration, with no date.' },
   },
   receipt67: {
     cat: 'zksys', isle: 'genesis', status: 'integration', src: DOC + 'architecture/native-proofs#what-nevm-verifies',
@@ -247,8 +262,8 @@ export const CODEX = {
   },
   keys: {
     cat: 'pali', isle: 'pali', status: 'timeless', src: PALI + 'users/post-quantum-signer.md#what-changes-for-users',
-    fr: { t: 'Clé privée, clé publique', d: 'Deux nombres liés : la clé privée signe tes paiements, la clé publique sert à vérifier ta signature. Garde la clé privée pour toi, car qui l’a peut payer à ta place.', x: 'À la Forge, la clé privée est la petite clé d’argent que tu poses sur la perle. Ce jeu ne te demandera jamais une vraie clé.' },
-    en: { t: 'Private key, public key', d: 'Two linked numbers: the private key signs your payments, the public key is for checking your signature. Keep the private key to yourself: whoever has it can pay in your place.', x: 'At the Forge, the private key is the small silver key you put on the pearl. This game will never ask you for a real key.' },
+    fr: { t: 'Clé privée, clé publique', d: 'Deux nombres liés : la clé privée signe tes paiements, la clé publique sert à vérifier ta signature. Garde la clé privée pour toi, car qui l’a peut payer à ta place.', x: 'À la Forge, la clé privée est la petite clé d’argent qui signe la perle. Ce jeu ne te demandera jamais une vraie clé.' },
+    en: { t: 'Private key, public key', d: 'Two linked numbers: the private key signs your payments, the public key is for checking your signature. Keep the private key to yourself: whoever has it can pay in your place.', x: 'At the Forge, the private key is the small silver key that signs the pearl. This game will never ask you for a real key.' },
   },
   seed: {
     cat: 'pali', isle: 'pali', status: 'mainnet', src: PALI + 'users/recovery-and-backups.md#seed-phrase-backup',
@@ -292,8 +307,8 @@ export const CODEX = {
   },
   agent: {
     cat: 'base', isle: 'pali', status: 'timeless', src: DOC + 'intro/nutshell#follow-the-payment',
-    fr: { t: 'Assistant logiciel (agent)', d: 'Un programme qui agit à ta place, par exemple pour payer. Donne-lui un droit limité, pas tout ton argent.', x: 'Dans le jeu, une page menteuse lui réclame 120 au lieu de 80, et il tombe dans le piège. Le [[contract|contrat]], lui, applique ta limite de 100 : 120 ne passe pas.' },
-    en: { t: 'Assistant app (agent)', d: 'A program that acts on your behalf, for example to pay. Give it a limited right, not all your money.', x: 'In the game, a lying page asks it for 120 instead of 80, and it falls for the trick. The [[contract|contract]] enforces your limit of 100: 120 won’t fit.' },
+    fr: { t: 'Assistant logiciel (agent)', d: 'Un programme qui agit à ta place, par exemple pour payer. Donne-lui un droit limité, pas tout ton argent.', x: 'Dans le jeu, une page web menteuse lui réclame 120 au lieu de 80, et il tombe dans le piège. Le [[contract|contrat]], lui, applique ta limite de 100 : 120 ne passe pas.' },
+    en: { t: 'Assistant app (agent)', d: 'A program that acts on your behalf, for example to pay. Give it a limited right, not all your money.', x: 'In the game, a dishonest web page asks it for 120 instead of 80, and it falls for the trick. The [[contract|contract]] enforces your limit of 100: 120 won’t fit.' },
   },
   mandate: {
     cat: 'base', isle: 'pali', status: 'timeless', src: DOC + 'intro/human-and-ai',

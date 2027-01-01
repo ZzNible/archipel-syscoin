@@ -17,13 +17,13 @@ const text = {
     safe: 'Prudent : rien de perdu, le repère attend.', stub: 'Prudent. À 3 blocs ou plus, une rivale ne gêne plus.', long: 'Prudent. Jusqu’à 36 blocs de retard, tout va bien.', young: 'Prudent. Moins de 2 h, c’est encore récent.', late: 'Trop tard : cette voix ne compte pas.',
   },
   en: {
-    _title: 'Keep or advance', _rule: 'The anchor points at a Bitcoin block. Is it safe? Vote **advance**. At the slightest doubt, **keep** the old [[btcc|landmark]].', _how: 'When the ring closes, click or use the arrows: **Advance** on the left, **Keep** on the right.', _how_touch: 'When the ring closes, tap the screen: **Advance** on the left, **Keep** on the right.', _note: 'Not live yet: this vote is still in integration.', _learn: 'At the slightest doubt, [[sentry|Sentries]] keep the old landmark, and Syscoin carries on.',
+    _title: 'Keep or advance', _rule: 'The anchor points at a Bitcoin block. Is it safe? Vote **advance**. At the slightest doubt, **keep** the old [[btcc|landmark]].', _how: 'When the ring closes, click or use the arrows: **Advance** on the left, **Keep** on the right.', _how_touch: 'When the ring closes, tap the screen: **Advance** on the left, **Keep** on the right.', _note: 'Not live yet: this vote is still in integration.', _learn: 'At the slightest doubt, [[sentry|Sentries]] keep the old landmark, and Syscoin keeps going.',
     b_keep: 'Keep', b_adv: 'Advance', early: 'Vote cast early: it can no longer change.',
     l_ok: 'Healthy chain', l_orphan: 'Abandoned branch', l_rival: 'Rival too close', l_ghost: 'Made-up block, off the chain', l_far: 'Too far behind', l_back: 'Older than the landmark', l_old: 'Bitcoin has gone quiet', l_stub: 'Rival far behind', l_long: 'Behind, but not too far', l_young: 'Still recent',
     l_grow: 'The rival is catching up', l_fade: 'The rival drops back', l_news: 'A new block is coming', l_tick: 'Time is passing', l_flip: 'The rival takes the lead',
-    lag: '{n} blocks behind (max 36)', age: 'Last block: {h} h {m} ago (max 2 h)', gap: 'Gap: {n} blocks', gap1: 'Gap: 1 block', gap0: 'No gap', lead: 'It is ahead',
-    orphan: 'Abandoned branch: you had to **keep**.', ghost: 'This block is not in Bitcoin: you had to **keep**.', rival: 'Rival 2 blocks behind or less: you had to **keep**.', old: 'Over 2 h without a Bitcoin block: you had to **keep**.', far: 'More than 36 blocks behind: you had to **keep**.', back: 'A landmark never goes back: you had to **keep**.',
-    safe: 'Careful: nothing lost, the landmark waits.', stub: 'Careful. 3 blocks behind or more, a rival is no threat.', long: 'Careful. Up to 36 blocks behind is fine.', young: 'Careful. Under 2 h is still recent.', late: 'Too late: this vote does not count.',
+    lag: '{n} blocks behind (max 36)', age: 'Last block: {h} h {m} ago (max 2 h)', gap: 'Gap: {n} blocks', gap1: 'Gap: 1 block', gap0: 'No gap', lead: 'It’s ahead',
+    orphan: 'Abandoned branch: the right vote was **keep**.', ghost: 'This block isn’t in Bitcoin: the right vote was **keep**.', rival: 'Rival 2 blocks behind or less: the right vote was **keep**.', old: 'Over 2 h without a Bitcoin block: the right vote was **keep**.', far: 'More than 36 blocks behind: the right vote was **keep**.', back: 'A landmark never goes back: the right vote was **keep**.',
+    safe: 'Careful: nothing lost, the landmark waits.', stub: 'Careful. A rival 3 or more blocks behind is no threat.', long: 'Careful. Up to 36 blocks behind is fine.', young: 'Careful. Under 2 h is still recent.', late: 'Too late: this vote doesn’t count.',
   },
 };
 

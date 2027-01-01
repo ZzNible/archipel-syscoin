@@ -7,7 +7,7 @@ import { ACTS } from '../content/voyage.js';
 const ACT = Object.fromEntries(ACTS.flatMap((a, i) => a.isles.map(k => [k, i])));
 /** what is true today of what each act shows */
 const W = {
-  fr: { acts: ['En service', 'En service et en test', 'En intégration', ''], next: 'Prochaine étape', done: 'Terminée', todo: 'À faire', sure: 'Partir d’ici ? Ce chapitre recommencera du début.' },
+  fr: { acts: ['En service', 'En service et en test', 'En intégration', ''], next: 'Prochaine étape', done: 'Terminée', todo: 'À faire', sure: 'Partir d’ici\u00a0? Ce chapitre recommencera du début.' },
   en: { acts: ['Live', 'Live and in test', 'In integration', ''], next: 'Next stop', done: 'Done', todo: 'To do', sure: 'Leave from here? This chapter will start again from the beginning.' },
 };
 

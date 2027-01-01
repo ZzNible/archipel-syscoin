@@ -1,6 +1,6 @@
 # The feedback card of the game, for people who come from GitHub itself. Same questions and same words as src/content/voice.js, and nothing is required.
 name: "Donner mon avis / Give feedback"
-description: "Le jeu Archipel Syscoin : ce qui a marché, ce qui a coincé. / The game Syscoin Archipelago: what worked, what did not."
+description: "Le jeu Archipel Syscoin : ce qui a marché, ce qui a coincé. / The game Syscoin Archipelago: what worked, what didn’t."
 title: "Avis sur le jeu / Feedback on the game"
 body:
   - type: markdown
@@ -37,6 +37,7 @@ body:
       multiple: true
       options:
         - "Nulle part / Nothing"
+        - "Trop lent à démarrer / Slow to start"
         - "Trop long / Too long"
         - "Trop de texte / Too much text"
         - "Un geste pas clair / An unclear gesture"

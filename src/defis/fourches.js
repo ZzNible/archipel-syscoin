@@ -10,10 +10,10 @@ const text = {
     light: 'Trop légère : un nœud garde le plus de travail.', long: 'Plus de blocs, mais moins de travail.', lock: 'Elle oublie le bloc verrouillé : refusée.', bad: 'Un bloc invalide : toute la branche est refusée.', late: 'Trop tard : choisis avant la fourche.', seal: '{n} protégés',
   },
   en: {
-    _title: 'The branch race', _rule: 'At every fork, keep the valid branch that cost the most [[work|work]].', _how: 'Left and right arrows, or a click on either side: you catch the pearls, then you choose your branch.', _how_touch: 'Tap left or right: you catch the pearls, then you choose your branch.',
-    _note: 'A green ring: this block is [[chainlock|locked]], its branch comes first. A crooked red block: branch rejected.',
-    _learn: 'A node keeps the valid branch that cost the most [[work|work]], even if it is shorter. The weights are exaggerated for the game.',
-    light: 'Too light: a node keeps the most work.', long: 'More blocks, but less work.', lock: 'It leaves out the locked block: rejected.', bad: 'One invalid block: the whole branch is rejected.', late: 'Too late: choose before the fork.', seal: '{n} protected',
+    _title: 'The branch race', _rule: 'At every fork, keep the valid branch that took the most [[work|work]].', _how: 'Left and right arrows, or a click on either side: you catch the pearls, then you choose your branch.', _how_touch: 'Tap left or right: you catch the pearls, then you choose your branch.',
+    _note: 'A green ring: this block is [[chainlock|locked]], its branch comes first. A crooked red block: branch refused.',
+    _learn: 'A node keeps the valid branch that took the most [[work|work]], even when it’s shorter. The weights are exaggerated for the game.',
+    light: 'Too light: a node keeps the most work.', long: 'More blocks, but less work.', lock: 'It leaves out the locked block: refused.', bad: 'One invalid block: the whole branch is refused.', late: 'Too late: choose before the fork.', seal: '{n} protected',
   },
 };
 
