@@ -29,7 +29,7 @@ export const text = {
     m8x: 'C’est comme ton manteau : il reste en bas, et le ticket montre qu’il est à toi. Pour redescendre, tu rends le ticket. Dès que la couche 1 a noté ton retrait, tu récupères tes SYS. Un ticket ne sert qu’une fois. Aujourd’hui, seuls des SYS d’essai font ce trajet.',
 
     g1: 'Entrons. Les paiements descendent par **lots** : un seul trajet, dont tout le monde partage le prix.',
-    g2: 'Joue au **séquenceur** : il met les paiements en ordre. Ton ticket vaut 50, on t’envoie 30, et tu paies 80.',
+    g2: 'Joue au **séquenceur** : il met les paiements en ordre. Ton ticket vaut 50, un ami t’envoie 30, et tu paies 80.',
     g2x: 'Le séquenceur range les paiements et calcule le résultat, rien de plus. S’il inventait un résultat, cela se verrait : la suite montre comment. Mais il peut faire attendre un paiement. Qui peut le forcer ou le remplacer ? Cela dépend des règles de chaque chaîne.',
     o3: 'Glisse les perles dans le lot, sans passer sous 0',
     e2: 'Il n’y a pas encore 80 sur le compte. Il faut recevoir avant de payer.',

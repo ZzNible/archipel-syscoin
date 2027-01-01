@@ -1,10 +1,11 @@
 // What the greenhouse adds to the lesson kit: a batch (a long block of pink glass with three places), its data (a sheet of fine lines), the curtain of dots with its real
 // error-correcting code, the lotus flowers that make proofs, and the proof itself, a spark in a crystal.
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { THREE, Builder, glow } from '../core/kit.js';
 import { uniforms, patch } from '../core/env.js';
 import { clamp, damp, noise3 } from '../core/noise.js';
 import { Block, brickGeo, steel } from '../core/stage.js';
-import { once, C } from '../core/stage_base.js';
+import { once, C, rnd } from '../core/stage_base.js';
 import { ring, raw } from '../core/masonry.js';
 import { pool } from './set_ancre.js';
 
@@ -68,6 +69,48 @@ export function put(S, b) { S.add(b); S.cast(b); for (const q of S.shades) if (q
 export function amount(p, s) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.font = `680 100px ${FONT}`; x.fillStyle = p.ours ? '#5a2600' : '#22365f'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 125, 134); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
   const w = 0.80, g = once('gen-cap', () => new THREE.SphereGeometry(1.012, 32, 24, Math.PI / 2 - w, w * 2, Math.PI / 2 - w, w * 2)), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.scale.setScalar(p.r); p.S.ctx.on(() => { if (p.visible && m.visible) m.lookAt(p.S.ctx.app.camera.position); }); m.raycast = () => {}; m.renderOrder = 1; p.add(m); p.name_ = k => { m.material.opacity = k; m.visible = k > 0.01; }; const d = p.dispose; p.dispose = () => { d?.call(p); m.material.dispose(); t.dispose(); }; return p;
+}
+
+// ---------- paper: the ticket of the coat check, and the receipt with its three boxes ----------
+/** A slip of paper, a little bent, drawn on a canvas. half(v) = half of its width at the height v (0 = low edge, 1 = top), foot(i) = how far up its low edge is at column i.
+    The same enamel of colours as the plates of the model, only rough: no new shader in the middle of a lesson */
+class Paper extends THREE.Group {
+  constructor(S, { w = 1, h = 0.5, cols = 12, rows = 14, half = () => 1, foot = () => 0, bend = 0.05 } = {}) {
+    super(); S.ctx.offs?.push(() => this.dispose()); this.S = S; this.w = w; this.h = h; this.r = h / 2; const c = this.cv = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const t = this.map = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const P = [], U = [], I = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { const v = j / rows, e = (i / cols * 2 - 1) * half(v), y = j ? v : foot(i); P.push(e * w / 2, (y - 0.5) * h, bend * w * (e * e * 0.5 + Math.sin(y * 2.9 + 0.3) * 0.55)); U.push(e / 2 + 0.5, y); if (i < cols && j < rows) { const a = j * (cols + 1) + i; I.push(a, a + 1, a + cols + 1, a + 1, a + cols + 2, a + cols + 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = this.sheet = new THREE.Mesh(g, patch(new THREE.MeshStandardMaterial({ map: t, roughness: 0.86, metalness: 0 }), { rim: 0.05 })); m.castShadow = true; this.add(m);
+  }
+  /** the ground of the paper: its tone, a few fibres, a darker rim */
+  ground(tone, rim) { const x = this.cv.getContext('2d'), W = this.cv.width, H = this.cv.height, g = x.createLinearGradient(0, 0, W * 0.3, H); g.addColorStop(0, tone[0]); g.addColorStop(1, tone[1]); x.fillStyle = g; x.fillRect(0, 0, W, H); x.lineWidth = 1; for (let i = 0; i < 130; i++) { const a = rnd(i) * W, b = rnd(i + 200) * H, q = rnd(i + 400) * 6.3; x.strokeStyle = i % 3 ? '#8a6a3d12' : '#ffffff50'; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(q) * 16, b + Math.sin(q) * 16); x.stroke(); } if (rim) { x.strokeStyle = rim; x.lineWidth = 7; x.strokeRect(3, 3, W - 6, H - 6); } return x; }
+  dispose() { this.sheet.geometry.dispose(); this.sheet.material.dispose(); this.map.dispose(); this.ticks?.forEach(q => q.material?.dispose()); }
+}
+const type = (x, s, px, at, y, { w = 640, c = '#3a2b1a', al = 'left', max = 999 } = {}) => { x.font = `${w} ${px}px ${FONT}`; const q = x.measureText(s).width; if (q > max) x.font = `${w} ${px * max / q}px ${FONT}`; x.fillStyle = c; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(s, at, y); return Math.min(q, max); };
+/** what one gets for the SYS left on NEVM: a pink ticket with its two notches, a hanger on the stub, the amount on the rest */
+export class Ticket extends Paper {
+  constructor(S, { w = 0.9, text = '50 SYS' } = {}) {
+    const h = w * 0.46, n = 0.15, c = 0.08; super(S, { w, h, rows: 40, bend: 0.03, half: v => { const d = Math.abs(v - 0.5), k = h / w * 2, e = Math.max(0, d - 0.5 + c); return 1 - (d < n ? Math.sqrt(n * n - d * d) * k : 0) - (e ? (c - Math.sqrt(Math.max(0, c * c - e * e))) * k : 0); } });
+    const x = this.ground(['#ffdcee', '#f7b9da'], null), H = this.cv.height, ink = '#8c1560'; x.strokeStyle = ink; x.lineCap = x.lineJoin = 'round'; x.lineWidth = 9; x.setLineDash([1, 17]); x.beginPath(); x.moveTo(166, 16); x.lineTo(166, H - 16); x.stroke(); x.setLineDash([]); x.lineWidth = 10;
+    x.beginPath(); x.arc(92, H * 0.33, 15, Math.PI * 1.02, Math.PI * 2.35); x.quadraticCurveTo(92, H * 0.45, 92, H * 0.49); x.lineTo(140, H * 0.70); x.lineTo(44, H * 0.70); x.lineTo(92, H * 0.49); x.stroke(); type(x, text, 92, 330, H * 0.52, { c: ink, al: 'center', max: 292 }); this.map.needsUpdate = true;
+  }
+}
+/** a white tick, one metre wide: something has been checked */
+export const tick = (color = '#ffffff') => { const m = new THREE.Mesh(once('gen-tick', () => mergeGeometries([[-0.23, -0.15, 0.368, 0.785], [0.14, 0, 0.738, -0.709]].map(([x, y, l, a]) => new THREE.CapsuleGeometry(0.1, l, 6, 14).scale(1, 1, 0.5).rotateZ(a).translate(x, y, 0)))), new THREE.MeshBasicMaterial({ color })); m.raycast = () => {}; m.visible = false; return m; };
+/** The receipt: the amount, then three boxes, one for each answer the payment waits for. words = what they say, tick(i) marks one of them for good */
+export class Receipt extends Paper {
+  constructor(S, { w = 1, title = '80 SYS', words = ['', '', ''], colors = ['#d8479f', '#7a58e8', '#12a97c'] } = {}) {
+    const teeth = 22, px = w / 512; super(S, { w, h: w * 1.13, cols: teeth, rows: 14, foot: i => i % 2 ? 0 : 0.034, bend: 0.05 }); this.words = words; this.title = title; this.colors = colors; this.done = [0, 0, 0];
+    this.ticks = words.map((_, i) => { const q = tick(); q.position.copy(this.at(74, this.row(i))).z += 7 * px; q.userData.s = 54 * px; this.add(q); return q; }); this.draw();
+  }
+  row(i) { return 250 + i * 112; }
+  /** a place of the drawing, in pixels, in the space of the paper */
+  at(x, y) { const e = x / 256 - 1, v = 1 - y / this.cv.height; return new THREE.Vector3(e * this.w / 2, (v - 0.5) * this.h, 0.05 * this.w * (e * e * 0.5 + Math.sin(v * 2.9 + 0.3) * 0.55)); }
+  draw() {
+    const x = this.ground(['#fffaf0', '#f3e8d3'], null), g = x.createRadialGradient(76, 82, 4, 86, 94, 42); g.addColorStop(0, '#ffe9ae'); g.addColorStop(0.5, '#eeb950'); g.addColorStop(1, '#b67a1c'); x.fillStyle = g; x.beginPath(); x.arc(86, 94, 38, 0, 7); x.fill(); type(x, this.title, 84, 146, 98, { c: '#5a2f05', w: 680, max: 340 });
+    x.strokeStyle = '#8a6a3d88'; x.lineWidth = 5; x.lineCap = 'round'; x.setLineDash([2, 15]); x.beginPath(); x.moveTo(34, 176); x.lineTo(478, 176); x.stroke(); x.setLineDash([]);
+    this.words.forEach((s, i) => { const y = this.row(i), on = this.done[i]; x.beginPath(); x.roundRect(40, y - 34, 68, 68, 18); if (on) { x.fillStyle = this.colors[i]; x.fill(); } else { x.strokeStyle = this.colors[i]; x.lineWidth = 7; x.stroke(); } type(x, s, 62, 138, y + 3, { c: on ? '#2c2118' : '#6d5f4f', w: on ? 660 : 560, max: 350 }); }); this.map.needsUpdate = true;
+  }
+  /** the box takes its colour, a white tick jumps into it */
+  async mark(i, { quick = false } = {}) { if (this.done[i]) return; this.done[i] = 1; this.draw(); const q = this.ticks[i], s = q.userData.s; q.visible = true; if (quick) { q.scale.setScalar(s); return; } const c = this.S.ctx; c.sfx('ring', { pitch: [4, 7, 12][i] }); await c.tween(0.45, k => q.scale.setScalar(Math.max(1e-3, s * k)), 'back'); }
 }
 
 // ---------- a crowd of payments that pours over a block: the first ones fill it, the lid closes, the others bounce off and gather on the ground ----------
