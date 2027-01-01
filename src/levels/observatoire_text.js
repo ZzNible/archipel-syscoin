@@ -28,7 +28,7 @@ export const text = {
     v4: 'Voici le jumeau violet de notre bloc. Il était déjà relié avant le minage : tu viens de le retrouver.',
     v5: 'Et zkSYS ? Et le repère Bitcoin ? Ils servent à autre chose : un simple paiement s’en passe.',
 
-    v6: 'Un bloc est déjà posé sur ton paiement. J’ouvre la coupole ?',
+    v6: 'Un bloc est déjà arrivé après ton paiement. J’ouvre la coupole ?',
     o4: 'Réponds à Astra : ouvrir, ou attendre ?',
     l1: 'Ouvre',
     l2: 'Attends',

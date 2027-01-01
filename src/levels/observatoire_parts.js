@@ -41,6 +41,31 @@ export class Post extends THREE.Mesh { constructor(u, up) { super(hook(u, up), t
 /** length of the handle of a hammer, 1 = as in the Forge */
 export function stub(h, k) { const [, , , oak, cap] = h.arm.children; oak.scale.x = k; cap.position.x = -2.08 * (1 - k); return h; }
 
+/** The travelling telescope of the astronomer: a brass tube on three oak legs, shoulder high. It stands beside her, at the edge of the picture, and points where the comet will come from. aim: height of the tube above the horizon */
+export class Scope extends THREE.Group {
+  constructor({ aim = 0.60 } = {}) {
+    super(); const b = new Builder(53), hi = current().veg > 0.8, low = plainly(), n = low ? 12 : hi ? 40 : 24, H = 1.05, S = [], oak = k => raw('#8a6038', k), box = (w, h, d, r) => hi ? G.rbox(w, h, d, r, 2) : new THREE.BoxGeometry(w, h, d), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+    // each leg: two slats above, one below that slides between them, a clamp where they meet and an iron point
+    for (let i = 0; i < 3; i++) {
+      const a = i / 3 * Math.PI * 2 + 0.52, c = Math.cos(a), s = Math.sin(a), at = t => new THREE.Vector3(c * (0.46 - 0.40 * t), H * t, s * (0.46 - 0.40 * t)), dir = at(1).sub(at(0)).normalize(), L = at(1).distanceTo(at(0)), on = (t, side = 0) => { q.setFromUnitVectors(Y, dir); const y = new THREE.Quaternion().setFromAxisAngle(Y, -a); return new THREE.Matrix4().compose(at(t), q.clone().multiply(y), one).multiply(xf(0, 0, side)); };
+      for (const d of [-1, 1]) b.add(box(0.026, L * 0.60, 0.017, 0.004), oak(0.92 + 0.10 * (i % 2)), on(0.70, d * 0.026), 'wood'); b.add(box(0.024, L * 0.62, 0.030, 0.005), oak(0.80), on(0.325), 'wood');
+      S.push(piece(box(0.044, 0.036, 0.078, 0.007), 'brass', { rub: 0.3, m: on(0.44) }), piece(box(0.044, 0.030, 0.078, 0.007), 'brass', { rub: 0.3, m: on(0.965) }), piece(new THREE.ConeGeometry(0.017, 0.085, low ? 6 : 12).rotateX(Math.PI), 'dark', { m: on(0.018) }), piece(new THREE.CylinderGeometry(0.009, 0.009, 0.115, low ? 6 : 12).rotateX(Math.PI / 2), 'brass', { m: on(0.44) }));
+      S.push(piece(sweep([at(0.40).multiplyScalar(0.98).setY(H * 0.40), new THREE.Vector3(0, H * 0.36, 0)], 0.007, { sides: low ? 4 : 6, steps: 2 }), 'dark'));
+    }
+    S.push(piece(turn([[0.001, H * 0.345], [0.030, H * 0.345], [0.034, H * 0.365], [0.020, H * 0.385], [0.001, H * 0.385]], { r: 0.004, n }), 'brass'));
+    // the head turns on a cup ; a fork carries the tube by its two pins
+    const top = H + 0.265; S.push(piece(turn([[0.001, H - 0.045], [0.050, H - 0.045], [0.088, H - 0.018], [0.092, H + 0.016], [0.060, H + 0.030], [0.030, H + 0.044], [0.026, H + 0.075], [0.001, H + 0.080]], { r: 0.006, n }), 'brass', { rub: 0.2 }), piece(sweep([[0, top + 0.022, 0.098], [0, top - 0.075, 0.098], [0, H + 0.085, 0.052], [0, H + 0.070, 0], [0, H + 0.085, -0.052], [0, top - 0.075, -0.098], [0, top + 0.022, -0.098]], 0.0125, { sides: low ? 5 : 9, steps: hi ? 36 : 18, flat: 1.5 }), 'brass', { rub: 0.2 }), piece(new THREE.CylinderGeometry(0.013, 0.013, 0.25, low ? 8 : 16).rotateX(Math.PI / 2).translate(0, top, 0), 'steel'));
+    for (const d of [-1, 1]) S.push(piece(turn([[0.001, 0], [0.030, 0], [0.032, 0.012], [0.026, 0.024], [0.001, 0.026]], { r: 0.004, n: low ? 8 : 18 }).rotateX(d * Math.PI / 2).translate(0, top, d * 0.116), 'brass', { rub: 0.5 }));
+    // the tube, along x: a hood, a dark body between two bands, a drawn tube and its eyepiece, a small finder on its back
+    const T = new THREE.Matrix4().makeTranslation(0, top, 0).multiply(new THREE.Matrix4().makeRotationZ(aim)).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI / 2)), part = (P, kind, o = {}) => S.push(piece(turn(P, { r: 0.004, n }), kind, { m: T.clone().multiply(o.at || new THREE.Matrix4()), rub: o.rub || 0 }));
+    part([[0.0635, -0.34], [0.0635, 0.36]], 'dark'); part([[0.050, 0.34], [0.077, 0.34], [0.078, 0.55], [0.083, 0.555], [0.083, 0.572], [0.072, 0.575], [0.070, 0.44], [0.001, 0.44]], 'brass', { rub: 0.25 }); for (const y of [-0.052, 0.052]) part([[0.060, y - 0.014], [0.070, y - 0.014], [0.072, y], [0.070, y + 0.014], [0.060, y + 0.014]], 'brass', { rub: 0.4 });
+    part([[0.001, -0.62], [0.046, -0.62], [0.046, -0.365], [0.068, -0.362], [0.070, -0.33], [0.060, -0.325]], 'brass', { rub: 0.35 }); part([[0.012, -0.735], [0.030, -0.735], [0.034, -0.722], [0.024, -0.690], [0.026, -0.625], [0.050, -0.622], [0.050, -0.600]], 'dark');
+    { const f = new THREE.Matrix4().makeTranslation(-0.104, -0.10, 0); part([[0.001, -0.15], [0.012, -0.15], [0.016, -0.12], [0.016, 0.10], [0.022, 0.105], [0.022, 0.15], [0.015, 0.152], [0.014, 0.13], [0.001, 0.13]], 'brass', { at: f, rub: 0.3 }); for (const y of [-0.19, 0.00]) S.push(piece(box(0.044, 0.014, 0.012, 0.003), 'dark', { m: T.clone().multiply(xf(-0.080, y, 0)) })); }
+    this.add(b.build(), this.metal = new THREE.Mesh(together(...S), tool())); this.metal.castShadow = this.metal.receiveShadow = true; this.traverse(o => { o.raycast = () => {}; });
+  }
+  dispose() { this.metal.geometry.dispose(); }
+}
+
 /** the empty place of the twin: one fine violet line in the shape of a block, that breathes */
 export class Slot extends THREE.Mesh {
   constructor(size = 1) {
