@@ -13,46 +13,47 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p?.catch?.(() =>
 
 async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, say = (k, who = 'orso') => ctx.say(k, { who }); S.steps = 4; S.calm(); ctx.turn(0.3); const { bear } = crew(ctx);
+  // the scene does what the bubble says. Whoever reads faster than it sees the rest at four times the pace: a bubble never waits for a picture
+  const tick = ctx.tick; let pace = 1; ctx.tick = dt => { for (let i = 0; i < pace && !ctx.dead; i++) tick.call(ctx, dt); }; const both = async (talk, show) => { quiet(show); await talk; pace = 4; await show; pace = 1; };
 
   // 1. where we are: the blue row runs. Four nodes come and stand in front of it, each with its own copy
   const M = S.model({ know: ['btc', 'core'] }), { core } = M.rows, nodes = [0, 1, 2, 3].map(() => S.add(new Node(ctx, { size: port ? 0.76 : 0.86 }))), front = [-1.62, -0.54, 0.54, 1.62].map(x => V(x * (port ? 1 : 1.42) - (port ? 0.72 : 1.05), 0.42 * nodes[0].scale.x, port ? 6.0 : 5.5)); nodes.forEach(n => { n.visible = false; }); M.watch.visible = false; ctx.floor('core'); M.run(0.6);
   const post = S.add(signpost()), stones = S.add(mossy()); post.position.set(-7.75, 0, -2.4); post.rotation.y = 0.42; stones.position.set(port ? 2.75 : 4.45, 0.02, port ? 3.4 : 1.0);
   const far = S.add(new Lanterns(FAR(port).map(([x, z]) => [x, 0, z]), { size: 0.66 })); quiet(crowd(ctx, far));
   const whole = () => { const P = M.frame(); if (!port) { P.box.h += 0.35; P.box.at[1] -= 0.26; } return P; }; let P = M.frame(); P.box.h += port ? 1.2 : 2.6; P.box.at[1] -= port ? 0.55 : 1.34; P.shot.pitch = 0.15; welcome(ctx, S, bear, P, P.shot); /* a little wider than the stand: the ground in front of it belongs to the picture */ quiet(ctx.wait(3.4).then(() => M.glint('core'))); await say('m1');
-  const come = arrive(ctx, M, nodes, front, far); await say('m2'); await come;
+  await both(say('m2'), arrive(ctx, M, nodes, front, far));
 
   // 2. two miners win at the same time: the chain splits. Each branch grows, then a balance tells which one took more work
   await M.rest(); const seed = core.block(1), n0 = M.num + core.made - 1; P = S.board({ at: [0, 4.1, 1.2], tall: 70, beside: true }); const T = S.chain({ at: S.where(seed).toArray(), axis: 'y', first: n0, count: 0, size: 0.9, max: 4 }), root = T._make(S.block({ size: 0.9, n: seed.n, pays: seed.pays, seed: seed.seed })); T.settle(); T.line.k(0); seed.out = 1; seed.visible = false;
   P.look({ dur: 1.7 }); ctx.sfx('pick'); nodes.forEach((n, i) => { const a = n.position.clone(); quiet(ctx.wait(i * 0.05).then(() => ctx.tween(0.75, k => { n.position.copy(a).add(V((i < 2 ? -1 : 1) * 3.4 * k, 1.2 * k, 0)); n.scale.setScalar(Math.max(0.01, nodes[0].tall * (1 - 0.8 * k))); }, 'in')).then(() => { n.visible = false; })); }); quiet(T.shiftTo(P([50, 92]), 1.35)); quiet(ctx.tween(1.35, k => { root.scale.setScalar(0.956 + 0.044 * k); T.line.k(clamp(k * 3 - 2)); })); quiet(ctx.wait(0.25).then(() => M.sink(0.95)));
   const W = S.add(new Balance(ctx, { arm: 1.6 })); W.visible = false; W.position.copy(P([50, 92])).y += 0.45; const F = fork(ctx, T, W, [{ size: LIGHT.size, gap: LIGHT.gap, half: LIGHT.size * (1 + LIGHT.heavy * 0.16) / 2 }, { size: HEAVY.size, gap: HEAVY.gap, half: BIG / 2 }]), [L, R] = F.arms;
-  const split = race(ctx, S, F, W); await say('r1'); await split;
-  const grown = grow(ctx, S, F, W); await say('r2'); await grown;
-  await taps(ctx, S, () => S.where(W.pin), { key: 'o1' }); quiet(W.pop()); ctx.sfx('burst'); await ctx.wait(0.12); W.goal = Math.asin(0.36 / W.arm); ctx.sfx('whoosh', { d: 0.6 }); await ctx.wait(0.48); ctx.sfx('dock'); ctx.cam.shake(0.2); await ctx.wait(0.5);
-  quiet(add(ctx, W, R)); await say('r3');
+  await both(say('r1'), race(ctx, S, F)); await both(say('r2'), grow(ctx, S, F, W));
+  await taps(ctx, S, () => S.where(W.pin), { key: 'o1' }); quiet(W.pop()); ctx.sfx('burst'); await ctx.wait(0.12); W.goal = Math.asin(0.36 / W.arm); ctx.sfx('whoosh', { d: 0.6 }); await ctx.wait(0.48); ctx.sfx('dock'); ctx.cam.shake(0.2); await both(say('r3'), ctx.wait(0.35).then(() => add(ctx, W, R)));
 
   // 3. four nodes look at the two branches. Yours chooses first, the others find the same answer by themselves
   S.unlabel(); P = S.board({ at: [0, 3.38, 1.2], tall: 60, beside: true }); P.look({ dur: 1.5, pitch: 0.12 }); W.goal = 0; quiet(W.melt(0.7)); quiet(ctx.wait(0.35).then(() => ctx.tween(0.9, k => { F.tie = k; }, 'out')));
-  const high = [0.80, 1.18, 0.80, 0.80], line = [-2.42, -1.30, 0.98, 2.15].map((x, i) => V(x, 0.42 * high[i], 2.5)), mine = nodes[1]; quiet(ctx.wait(0.4).then(() => row(ctx, nodes, line, high))); quiet(ctx.wait(1.5).then(() => S.label(mine, 'l3', { side: 't', r: 0.62 }))); await say('r4');
+  const high = [0.80, 1.18, 0.80, 0.80], line = [-2.42, -1.30, 0.98, 2.15].map((x, i) => V(x, 0.42 * high[i], 2.5)), mine = nodes[1]; await both(say('r4'), ctx.wait(0.4).then(() => row(ctx, nodes, line, high)).then(() => S.label(mine, 'l3', { side: 't', r: 0.62 })));
   const rail = c => { const o = S.add(new THREE.Object3D()), f = () => { const y = c.blocks.map(b => b.position.y); o.position.set(c.blocks[0].position.x, clamp(mine.position.y, y[0], y.at(-1)), T.at.z); }; f(); o.off = ctx.on(f); return o; }, rails = F.arms.map(rail); let slips = ctx.mistakes, bad = 0; const off = ctx.on((dt, t) => { if (ctx.mistakes !== slips) { slips = ctx.mistakes; bad = 0.9; } if (bad > 0) { bad = Math.max(0, bad - dt); mine.light(bad > 0 ? 0.35 + 0.35 * Math.sin(t * 38) * Math.sin(t * 13) : 1); } });
   await S.slide(mine, { obj: rails[1], radius: port ? 92 : 110 }, { key: 'o2', no: [[rails[0], 'e1']], land: false, delay: 4, onOver: t => F.arms.forEach((c, i) => c.blocks.forEach(b => b.lit(t && t.obj === rails[i] ? 0.22 : 0))) }); rails.forEach(o => { o.off(); o.removeFromParent(); }); off(); mine.light(1); S.unlabel();
-  const last = R.blocks.at(-1); P = S.board({ at: [0, 4.25, 1.2], tall: 58, beside: true }); P.look({ dur: 1.4, pitch: 0.12 }); { const a = mine.position.clone(), b = last.position.clone().add(V(0, BIG / 2 + 0.42 * high[1], 0)); await ctx.tween(0.6, k => { mine.position.lerpVectors(a, b, k); mine.position.y += Math.sin(k * Math.PI) * 0.3; mine.position.z = a.z + (b.z - a.z) * k + Math.sin(Math.PI * Math.min(1, k * 1.15)) * 1.1; }, 'io'); } ctx.sfx('lock'); ctx.cam.shake(0.08); quiet(mine.keep(R.blocks)); quiet(run(ctx, [...R.blocks].reverse().concat(root), R.line)); await ctx.wait(0.5);
-  const others = follow(ctx, nodes, F).then(() => { quiet(echo(ctx, far)); }); await say('r5'); await others;
+  const last = R.blocks.at(-1); P = S.board({ at: [0, 4.25, 1.2], tall: 58, beside: true }); P.look({ dur: 1.4, pitch: 0.12 }); { const a = mine.position.clone(), b = last.position.clone().add(V(0, BIG / 2 + 0.42 * high[1], 0)); await ctx.tween(0.6, k => { mine.position.lerpVectors(a, b, k); mine.position.y += Math.sin(k * Math.PI) * 0.3; mine.position.z = a.z + (b.z - a.z) * k + Math.sin(Math.PI * Math.min(1, k * 1.15)) * 1.1; }, 'io'); } ctx.sfx('lock'); ctx.cam.shake(0.08); quiet(mine.keep(R.blocks)); quiet(run(ctx, [...R.blocks].reverse().concat(root), R.line));
+  await both(say('r5'), follow(ctx, nodes, F).then(() => { quiet(echo(ctx, far)); }));
 
   // 4. the branch that nobody keeps falls. Our payment waits outside, then goes into the next block
   P = S.board({ at: [0, 4.1, 1.2], tall: 74, beside: true }); const bed = P([24, 76]), bowl = S.add(new Bowl({ r: 0.86 })), stone = S.add(pedestal(bed.y - 0.40, 0.34)), pearl = S.pearl({ r: 0.36 }), pals = [-1, 1].map(() => S.pearl({ ours: false, r: 0.21 })); bowl.add(stone); stone.position.y = -0.40; bowl.position.copy(bed); for (const o of [bowl, ...pals]) o.visible = false;
-  const A = S.chain({ at: R.blocks[0].position.toArray(), axis: 'y', first: n0 + 1, count: 0, size: HEAVY.size, gap: HEAVY.gap, max: 5 }); let next = null; const out = (async () => {
+  const A = S.chain({ at: R.blocks[0].position.toArray(), axis: 'y', first: n0 + 1, count: 0, size: HEAVY.size, gap: HEAVY.gap, max: 5 }); let next = null; await both(say('r6', 'nova'), (async () => {
     await fall(ctx, L, pearl); quiet(S.leave(nodes, { gap: 0.06 })); for (const b of R.blocks.splice(0)) A._make(b); A.room = 4; A.want = A.shift = -(n0 + 1); A.settle(); F.on = false; R.visible = false; quiet(ctx.tween(0.6, k => { root.gone = k; T.line.k(1 - k); }, 'io').then(() => { T.visible = false; })); P.look({ dur: 1.5, pitch: 0.12 }); quiet(A.shiftTo(P([73, 87]), 1.4));
     bowl.visible = true; ctx.sfx('dock'); quiet(ctx.tween(0.8, k => { bowl.position.copy(bed).y -= 3.4 * (1 - k); }, 'out')); await ctx.wait(0.55); await pearl.fly(bed.clone().add(V(0, 0.12, 0)), { dur: 0.75, arc: 0.6 }); ctx.sfx('drop'); S.label(bowl, 'l4', { side: 'b', r: 0.5 });
     pals.forEach((p, i) => { const e = bed.clone().add([V(-0.42, -0.05, -0.12), V(0.40, -0.05, -0.16)][i]); p.position.copy(e).y += 1.5; p.visible = true; quiet(ctx.tween(0.45 + i * 0.1, k => { p.position.copy(e).y += 1.5 * (1 - k); p.scale.setScalar(Math.min(1, 0.2 + k)); }, 'in').then(() => ctx.sfx('tick', { pitch: i }))); });
-    next = S.block({ clear: true, n: S.num(n0 + 4), pays: 0, size: HEAVY.size, heavy: 1, seed: 21 }); next.open(1); next.position.copy(A.place(A.next)).y += 0.30; A.wait(1); await S.enter(next); })(); await say('r6', 'nova'); await out;
-  await S.slide(pearl, next, { key: 'o3', no: A.blocks.slice(-2).map(q => [q, 'e2']), land: false }); S.unlabel(); await into(ctx, pearl, next, 1); quiet(ctx.tween(0.7, k => { bowl.position.copy(bed).y -= 3.4 * k; }, 'in').then(() => { bowl.visible = false; })); await Promise.all(pals.map((p, i) => ctx.wait(i * 0.14).then(() => into(ctx, p, next, i ? 2 : 0)))); next.pays = 3; await shut(ctx, next); await A.hook(next, { slide: false });
-  P = S.board({ at: next.position.toArray(), tall: 150, beside: true }); P.look({ dur: 1.5, pitch: 0.10 }); const low = A.blocks.slice(0, -2); quiet(ctx.tween(0.9, k => low.forEach(b => b.fade(k))).then(() => low.forEach(b => { b.visible = false; }))); quiet(run(ctx, [...A.blocks].reverse(), A.line)); await say('r7', 'nova');
+    next = S.block({ clear: true, n: S.num(n0 + 4), pays: 0, size: HEAVY.size, heavy: 1, seed: 21 }); next.open(1); next.position.copy(A.place(A.next)).y += 0.30; A.wait(1); await S.enter(next); })());
+  await S.slide(pearl, next, { key: 'o3', no: A.blocks.slice(-2).map(q => [q, 'e2']), land: false }); S.unlabel(); const seal = (async () => {
+    await into(ctx, pearl, next, 1); quiet(ctx.tween(0.7, k => { bowl.position.copy(bed).y -= 3.4 * k; }, 'in').then(() => { bowl.visible = false; })); await Promise.all(pals.map((p, i) => ctx.wait(i * 0.14).then(() => into(ctx, p, next, i ? 2 : 0)))); next.pays = 3; await shut(ctx, next); await A.hook(next, { slide: false });
+    P = S.board({ at: next.position.toArray(), tall: 150, beside: true }); P.look({ dur: 1.5, pitch: 0.10 }); const low = A.blocks.slice(0, -2); quiet(run(ctx, [...A.blocks].reverse(), A.line)); await ctx.tween(0.9, k => low.forEach(b => b.fade(k))); low.forEach(b => { b.visible = false; }); })(); quiet(seal); await ctx.wait(0.55); await both(say('r7', 'nova'), seal);
 
   // 5. somebody wants a payment of our block back, and makes another branch in the shade. Every block above the pearl is work that he must do again
-  const D = await cheat(ctx, S, A, next, W, n0, () => say('r8')); await pile(ctx, S, D); const chase = D.chase(); await say('r9'); S.unlabel();
+  const D = cheat(ctx, S, A, next, W, n0); await both(say('r8'), D.story); await pile(ctx, S, D); const chase = D.chase(); await say('r9'); S.unlabel();
 
   // 6. back to the model: the nodes take their places on the posts, around Core
-  P = whole(); P.look({ dur: 1.7 }); await home(ctx, S, M, D, nodes, seed, n0, chase); quiet(echo(ctx, far)); await say('m3'); M.run(1); if (!port) M.look({ on: 'core', dur: 1.6 }); const ring = lack(ctx, core); await say('m4', 'nova'); ring();
+  P = whole(); P.look({ dur: 1.7 }); const back = home(ctx, S, M, D, nodes, seed, n0, chase).then(() => { quiet(echo(ctx, far)); }); quiet(back); await ctx.wait(0.5); await both(say('m3'), back); M.run(1); if (!port) M.look({ on: 'core', dur: 1.6 }); const ring = lack(ctx, core); await say('m4', 'nova'); ring();
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 1, why: 'why' }); return {};
 }
 
@@ -87,7 +88,7 @@ async function drop(ctx, c, o, h, hard, pitch = 0) {
   const b = c._make(o); b.free = true; b.gone = 0.99; b.fade(0.99); await ctx.tween(hard ? 0.34 : 0.28, (k, t) => { b.gone = 1 - Math.min(1, t * 2.4); b.position.copy(c.place(b.i)).y += h * (1 - k); b.fade(b.gone); }, 'in'); b.free = false; b.gone = 0; ctx.sfx(hard ? 'drop' : 'tick', { pitch }); if (hard) { ctx.cam.shake(0.09); quiet(ctx.tween(0.3, k => b.lit(0.3 * (1 - k)), 'out')); } return b;
 }
 /** two hammers fall at the same instant on two blocks: both hook on to the same one */
-async function race(ctx, S, F, W) {
+async function race(ctx, S, F) {
   await ctx.wait(1.0); const [L, R] = F.arms, made = [[L, { heavy: LIGHT.heavy, pays: 3, ours: true, seed: 3 }], [R, { heavy: 1, pays: 5, seed: 11 }]].map(([c, o]) => { const b = c._make({ ...o, clear: true }); b.line_ = c.line; c.line.go(0); return b; }); F.tie = 1; quiet(S.enter(made, { gap: 0, dur: 0.4 })); ctx.sfx('tick'); await ctx.wait(0.08);
   const arm = [-1, 1].map((s, i) => { const h = S.hammer({ size: 0.78 }), b = made[i].position; if (s < 0) h.scale.x *= -1; h.rotation.y = s * -0.62; h.position.set(b.x, b.y + 4.2, b.z + 0.1); return h; }), tops = made.map(b => b.position.clone().add(V(0, b.body.scale.y / 2, 0))); await Promise.all(arm.map((h, i) => ctx.move(h, tops[i].clone().add(V(0, 1.15, 0.1)), 0.75, { ease: 'out' }))); await ctx.wait(0.12);
   let hit = 0; await Promise.all(arm.map((h, i) => h.strike(tops[i].clone().add(V(0, 0, 0.05)), () => { const b = made[i]; quiet(ctx.tween(0.45, k => { b.tint('sys', k); b.clear(1 - k); b.lit(0.9 * (1 - k)); }, 'out')); if (hit++) return; ctx.sfx('ring', { pitch: 0 }); ctx.sfx('burst'); ctx.cam.shake(0.22); quiet(ctx.wait(0.22).then(() => { ctx.sfx('whoosh', { d: 0.4 }); return ctx.tween(0.65, k => F.arms.forEach(c => c.line.go(k)), 'out'); }).then(() => { ctx.sfx('lock'); F.arms.forEach(c => c.line.go(1)); })); }))); quiet(Promise.all(arm.map(h => ctx.move(h, h.position.clone().add(V(0, 4.4, 0)), 0.6, { ease: 'in' }).then(() => { h.visible = false; })))); await ctx.wait(0.35);
@@ -130,14 +131,14 @@ async function shut(ctx, b) { await ctx.tween(0.34, k => b.open(1 - k), 'in'); c
 // ---------- 5. the cheater ----------
 const FIVE = { size: 0.74, gap: 0.338, half: 0.43 };
 /** one payment of our block is red: it leaves, and lies in another block, on another branch that starts before ours. Both stand on the balance */
-async function cheat(ctx, S, A, ours, W, n0, talk) {
-  const D = { ours, W, n: n0 + 5, shells: [], done: 0 }, base = A.block(n0 + 3), story = (async () => {
+function cheat(ctx, S, A, ours, W, n0) {
+  const D = { W, shells: [] }, base = A.block(n0 + 3); D.story = (async () => {
     ctx.sfx('bad', { pitch: -4 }); await ctx.tween(0.6, k => { ours.foul(k); ours.lit(0.35 * Math.sin(k * Math.PI)); }, 'out'); await ctx.wait(0.45);
     const P = D.P = S.board({ at: [0, 4.1, 1.2], tall: 60, beside: true }); P.look({ dur: 1.5, pitch: 0.12 }); const root = P([50, 93]), T = D.T = S.chain({ at: base.position.toArray(), axis: 'y', first: n0 + 3, count: 0, size: FIVE.size, max: 9 }); for (const b of A.blocks.splice(0)) if (b === base) T._make(b); else if (b !== ours) { S.g.attach(b); b.visible = false; } A.line.k(0); A.wait(0); A.visible = false; T.settle(); T.line.k(0);
     W.goal = null; W.a = 0; W.v = 0; W.set(0); W.position.copy(root).y += 0.43; const F = D.F = fork(ctx, T, W, [FIVE, { ...FIVE, kind: 'bad', numbers: false }]), [L, R] = F.arms; L._make(ours); ours.free = true; const s = FIVE.half * 2 / BIG, a = ours.position.clone(); quiet(T.shiftTo(root, 1.2)); quiet(ctx.tween(1.2, k => { ours.position.lerpVectors(a, L.place(ours.i), k); for (const b of [ours, base]) b.scale.setScalar(1 + (s - 1) * k); T.line.k(clamp(k * 3 - 2)); }).then(() => { ours.free = false; })); quiet(ctx.wait(0.7).then(() => ctx.tween(0.6, k => { F.tie = k; }, 'out'))); await ctx.wait(1.0);
     const red = foul(S, 0.13), h = S.where(ours), g = R.place(R.first); red.position.copy(h); ctx.sfx('whoosh', { d: 0.6 }); await ctx.tween(0.75, (k, t) => { red.position.lerpVectors(h, g, k); red.position.y += Math.sin(Math.PI * t) * 1.3; red.position.z += Math.sin(Math.PI * t) * 0.6; }, 'io'); const r1 = R._make({ heavy: 1, pays: 3, seed: 23 }); r1.foul(1).fade(0.99); r1.gone = 0.99; red.visible = false; ctx.sfx('drop'); await ctx.tween(0.45, k => { r1.gone = 1 - k; }, 'out');
     quiet(ctx.tween(0.5, k => { F.tie = 1 - k; }, 'io')); quiet(drop(ctx, R, { heavy: 1, pays: 4, seed: 27 }, 1.4, true)); await W.grow(0.7, { pin: false }); lean(D); ctx.sfx('dock'); quiet(ctx.tween(0.9, k => ours.lit(0.5 * Math.sin(k * Math.PI * 3) ** 2 * (1 - k)), 'lin')); await ctx.wait(0.45);
-  })(); await talk(); await story; return D;
+  })(); return D;
 }
 /** the balance follows the number of blocks on each side */
 function lean(D) { const d = D.F.arms[0].blocks.length - D.F.arms[1].blocks.length, y = 0.42 * (1 - Math.exp(-Math.abs(d) * 0.55)) * Math.sign(d); D.y = y; D.W.goal = -Math.asin(y / D.W.arm); }
@@ -150,7 +151,7 @@ async function pile(ctx, S, D) {
   await taps(ctx, S, () => now ? now.position.clone().add(V(0, 0, 0.4)) : L.place(L.next), { key: 'o4', times: 4, on: async j => {
     await ctx.until(() => now && ctx.time - t0 > 0.36); /* a touch that comes early waits for the block */ const b = now, dx = b.position.x + W.arm, h = b.position.y, r0 = b.rotation.z; now = null; quiet(ctx.tween(0.25, k => rope.k(1 - k), 'out')); L._make(b); b.free = true; ctx.sfx('tick', { pitch: 2 }); await ctx.tween(0.27, k => { const p = L.place(b.i); b.position.set(p.x + dx, h + (p.y - h) * k, p.z); b.rotation.z = r0 * (1 - k); }, 'in');
     const good = Math.abs(dx) < 0.13; W.v -= 0.62; ctx.sfx('drop'); ctx.sfx('ring', { pitch: [0, 4, 7, 12][j] }); if (good) ctx.sfx('good', { pitch: j * 2 }); ctx.cam.shake(0.10 + j * 0.03); lean(D); quiet(squash(ctx, L)); quiet(ctx.tween(0.32, (k, t) => { const p = L.place(b.i); b.position.set(p.x + dx * (1 - k), p.y, p.z); if (t >= 1) b.free = false; }, 'back')); quiet(run(ctx, [...L.blocks].reverse(), L.line));
-    quiet(ctx.wait(0.16).then(() => { const s = S.add(new Shell(FIVE.half * 2)); D.shells.push(s); s.show(0); ctx.sfx('tick', { pitch: -4 }); return ctx.tween(0.35, k => { s.show(k); s.scale.setScalar(0.7 + 0.3 * k); }, 'back'); })); await ctx.wait(0.36); if (j < 3) hang(); else await ctx.wait(0.35); } }); swing(); rope.visible = false; D.L = L; D.R = R;
+    quiet(ctx.wait(0.16).then(() => { const s = S.add(new Shell(FIVE.half * 2)); D.shells.push(s); s.show(0); ctx.sfx('tick', { pitch: -4 }); return ctx.tween(0.35, k => { s.show(k); s.scale.setScalar(0.7 + 0.3 * k); }, 'back'); })); await ctx.wait(0.36); if (j < 3) hang(); else await ctx.wait(0.15); } }); swing(); rope.visible = false; D.L = L; D.R = R;
   D.chase = () => { ctx.sfx('charge', { d: 2.4 }); let w = 0; return ctx.on(dt => { w += dt / 9; D.shells.forEach((s, i) => s.fill(clamp(w - i))); W.goal = -Math.asin((D.y - 0.05 * Math.min(2, w)) / W.arm); }); };
 }
 /** the pile gives a little under the shock */
