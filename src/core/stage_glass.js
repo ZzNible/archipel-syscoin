@@ -22,7 +22,7 @@ vec3 nacre(vec3 n, vec3 v, vec3 key, vec3 sc, float day, float g, float l){
   vec3 base = mix(vec3(0.97, 0.935, 0.89), vec3(1.0, 0.690, 0.235), g), deep = mix(vec3(0.70, 0.66, 0.67), vec3(0.92, 0.460, 0.085), g), amb = around(n, 0.9); amb = mix(amb, vec3(dot(amb, vec3(0.3, 0.55, 0.15))), 0.50) + 0.10*(1.0 - day);
   vec3 c = mix(deep, base, smoothstep(0.05, 0.95, nv))*(amb*mix(1.12, 0.92, g) + sc*li*1.22*w*w*(0.30 + 0.70*w)); c += deep*deep*(1.0 - w)*0.30*li; // light wanders in the layers and comes out on the dark side
   float t = nv*1.55 + n.y*0.42 + n.x*0.30; vec3 ir = 0.5 + 0.5*cos(6.28318*(t + vec3(0.0, 0.33, 0.62))); c *= mix(vec3(1.0), 0.74 + 0.52*ir, mix(0.44, 0.50, g)*smoothstep(1.0, 0.35, nv));
-  vec3 far = around(rf, 0.62), near_ = around(rf, 0.17), tint = mix(vec3(1.0, 0.985, 0.97), vec3(1.16, 0.93, 0.62), g), gy = vec3(0.3, 0.55, 0.15); far = mix(far, vec3(dot(far, gy)), 0.40); near_ = mix(near_, vec3(dot(near_, gy)), 0.40)*(1.0 - 0.30*exp(-pow((rf.y + 0.16)*4.4, 2.0))); // the line of the land runs softly across it
+  vec3 far = around(rf, 0.62), near_ = around(rf, 0.17), tint = mix(vec3(1.0, 0.985, 0.97), vec3(1.16, 0.93, 0.62), g), gy = vec3(0.3, 0.55, 0.15); float hq = (rf.y + 0.16)*4.4; far = mix(far, vec3(dot(far, gy)), 0.40); near_ = mix(near_, vec3(dot(near_, gy)), 0.40)*(1.0 - 0.30*exp(-hq*hq)); // the line of the land runs softly across it
   c = mix(c, far*tint*1.25, 0.13 + 0.25*rim); c = mix(c, near_*tint*1.3, 0.17 + 0.40*rim); c *= 1.0 - 0.20*smoothstep(0.62, 0.28, nv)*smoothstep(0.0, 0.25, nv);
   c += sc*li*mix(vec3(1.0), vec3(1.0, 0.87, 0.60), g)*(pow(s, 7.0)*mix(0.24, 0.34, g) + pow(s, 60.0)*0.55) + sc*smoothstep(0.990, 0.9975, s)*1.9*li;
   return c + mix(vec3(0.5, 0.55, 0.65), vec3(1.15, 0.60, 0.14), g)*l*nv*nv*nv*0.8 + g*vec3(0.12, 0.05, 0.004)*(1.0 - day); }
@@ -60,13 +60,13 @@ void main(){
   vec3 fl = vec3(an.x >= mx ? sign(n.x) : 0.0, an.y >= mx && an.x < mx ? sign(n.y) : 0.0, an.z >= mx && an.x < mx && an.y < mx ? sign(n.z) : 0.0), r = refract(rd, normalize(mix(fl, n, 0.45)), 1.0/IOR), o = clamp(vO, vec3(-S), vec3(S)), o0 = o, r0 = r, n1, n2;
   // the way of the light. el = the worn edges of the hollow: on both sides of the line where the ray just enters it or just misses it, so that this line is smooth
   vec3 p = o, d = r, co = o, cd = r, lit = vec3(0.0); float len = 0.0, l0 = 0.0, ce = -1.0, t = 0.0, sm = 0.0, rim = 0.0, el = 0.0, ao = 0.0, wl = max(0.0095, foot*1.25); bool out_ = false; vec3 w1 = vec3(0.0, 1.0, 0.0);
-  for (int i=0;i<${[3, 4, 6][q]};i++) {
+  for (int i=0;i<${[2, 4, 6][q]};i++) {
     float a = into(p, d, n1);
     #if TIER > 0
     if (i == 0 && a > 1e2) { float k = gap/wl; el = exp(-k*k); }
     #endif
     float b = out3(p, d, n2); if (a < b) { len += a; p += d*a; vec3 x = refract(d, n1, IOR); if (dot(x, x) < 0.01) { d = reflect(d, n1); continue; }
-      float e = leave(p, x, n1); if (ce < 0.0) { float k = rimOf(p); co = p; cd = x; ce = e; w1 = -n1; l0 = len; rim = exp(-pow(abs(k*42.0), 2.0)); if (i == 0) { k /= wl; el = exp(-k*k); } p += x*e; k = rimOf(p); ao = exp(-abs(k)*8.5); rim = max(rim, exp(-pow(abs(k*34.0), 2.0))*0.7); } else { p += x*e; rim = max(rim, exp(-pow(abs(rimOf(p))*34.0, 2.0))*0.7); } d = refract(x, -n1, 1.0/IOR); continue; }
+      float e = leave(p, x, n1); if (ce < 0.0) { float k = rimOf(p); co = p; cd = x; ce = e; w1 = -n1; l0 = len; rim = exp(-k*k*1764.0); if (i == 0) { k /= wl; el = exp(-k*k); } p += x*e; k = rimOf(p); ao = exp(-abs(k)*8.5); rim = max(rim, exp(-k*k*1156.0)*0.7); } else { p += x*e; float k = rimOf(p); rim = max(rim, exp(-k*k*1156.0)*0.7); } d = refract(x, -n1, 1.0/IOR); continue; }
     len += b; p += d*b; sm = max(sm, seam(p)); vec3 x = refract(d, -n2, IOR); if (dot(x, x) < 0.01) d = reflect(d, n2); else { lit = look(x)*(0.72 + 0.28*max(dot(x, n2), 0.0))*(1.0 - 0.42*exp(-(p.y + 0.5)*1.1/max(-x.y, 0.04))*step(x.y, 0.0)); out_ = true; break; } }
   if (!out_) lit = look(d)*0.85; t = ce; o = co; r = cd; vec3 e = o + r*max(t, 0.0);
   lit = mix(lit, vec3(dot(lit, vec3(0.3, 0.55, 0.15))), 0.30); float thick = (len + 0.03)*pow(uDense, 1.7), mid = vO.y;
@@ -78,7 +78,7 @@ void main(){
   // the nearer to the edge, the deeper the glass that the eye looks through: darker, fuller. Inside the hollow the corners keep the shade
   body *= mix(vec3(1.0), uA*0.46 + 0.28, 0.72*exp(-max(sd, 0.0)*11.0))*(1.0 - 0.30*ao);
   body = mix(body, (vec3(0.84, 0.91, 0.96)*0.24 + lit*0.86)*mix(vec3(0.94, 0.99, 1.0), vec3(0.50, 0.66, 0.70), fog*0.85)*(1.0 - 0.16*ao) + sm*0.12 + rim*0.13, uClear*0.90);
-  body = mix(body, mix(mix(uA*0.50 + uB*0.25, uC*0.80 + uA*0.30, le*0.75 + 0.15*top), mix(vec3(0.42, 0.56, 0.62), vec3(0.96, 1.0, 1.04), le*0.7 + 0.3*top), uClear)*mix(0.50, 1.0, day), el*0.62);
+  body = mix(body, mix(mix(uA*0.50 + uB*0.25, uC*0.80 + uA*0.30, le*0.75 + 0.15*top), mix(vec3(0.42, 0.56, 0.62), vec3(0.96, 1.0, 1.04), le*0.7 + 0.3*top), uClear)*mix(0.50, 1.0, day), el*(0.62 + 0.30*el*el*el));
   #if TIER > 0
   if (t > 0.0) { vec3 nq; float tq = leave(e - r*0.004, K, nq), q = smoothstep(-0.02, 0.155, rimOf(e - r*0.004 + K*tq)); body *= 1.0 + (q - 0.66)*0.34*mix(0.35, 1.0, day)*(1.0 - 0.6*uClear); }
   #endif
@@ -111,7 +111,7 @@ void main(){
   for (int i=0;i<3;i++) { vec3 b = uBub[i].xyz - o0; float s = dot(b, r0), k = length(b - r0*s)/uBub[i].w; if (k < 1.0 && s > 0.0) { vec2 h = (b - r0*s).xy/uBub[i].w; body = mix(body*1.30 + 0.04, body*0.38, smoothstep(0.50, 0.88, k)*smoothstep(1.0, 0.94, k)*(0.6 + 0.4*h.y)); body += (0.8*smoothstep(0.34, 0.16, length(h + vec2(-0.30, 0.42))) + 0.25*smoothstep(0.30, 0.10, length(h - vec2(-0.25, 0.45))))*day; } } // tiny bubbles, caught when the glass was poured
   #endif
   // the polished skin: never quite flat, it mirrors the sky above, the ground below and the line between them, the clouds and the sun
-  vec3 wm = normalize(wn + (1.0 - band)*0.014*vec3(sin(vO.y*7.0 + vO.z*5.0 + uCard.x), sin(vO.x*6.0 + vO.z*4.0), sin(vO.x*5.0 - vO.y*6.0))), rf = reflect(wv, wm), pv = (vO.x*M[0] + vO.y*vec3(0.0, length(M[1]), 0.0) + vO.z*M[2])/length(M[0])*0.42; float nv = max(-dot(wv, wm), 0.0), hz_ = rf.y + pv.y*0.70 + pv.x*0.50, fz = 0.085 + 0.80*pow(1.0 - nv, 4.6);
+  vec3 wm = normalize(wn + (1.0 - band)*0.014*vec3(sin(vO.y*7.0 + vO.z*5.0 + uCard.x), sin(vO.x*6.0 + vO.z*4.0), sin(vO.x*5.0 - vO.y*6.0))), rf = reflect(wv, wm), pv = (vO.x*M[0] + vO.y*vec3(0.0, length(M[1]), 0.0) + vO.z*M[2])/length(M[0])*0.42; float iv = 1.0 - max(-dot(wv, wm), 0.0), i2 = iv*iv, hz_ = rf.y + pv.y*0.70 + pv.x*0.50, fz = 0.085 + 0.80*i2*i2*(0.4 + 0.6*iv);
   vec3 mir = mix(mix(uBounce*1.45 + uLow*0.05, uBounce*0.80 + uAnti*0.04, smoothstep(-0.10, -0.70, hz_)), skyBase(normalize(vec3(rf.x + pv.x, max(hz_, 0.0) + 0.02, rf.z + pv.z))), smoothstep(-0.03, 0.03, hz_));
   #if TIER > 0
   vec3 ab = normalize(vec3(rf.x, abs(rf.y), rf.z) + pv); float cl = texture2D(tNoise, ab.xz/(ab.y + 0.55)*0.20 + vec2(0.13, 0.31)).r, cu = smoothstep(0.47, 0.66, cl)*(1.0 - band); mir += (uHor*0.5 + 0.35*day)*cu*(1.0 - 0.7*uNight); fz += 0.055*cu/(0.4 + 0.6*uDense);
@@ -121,13 +121,21 @@ void main(){
   float gs = max(dot(rf, uKeyDir), 0.0); c += sc*(pow(gs, 900.0)*5.0 + pow(gs, 60.0)*0.16)*mix(0.45, 1.0, day);
   // the bevel, ground and polished again: the deep colour of the edge under a soft picture of the sky, of the horizon or of the ground, whichever it faces
   float dl = max(dot(wn, uKeyDir), 0.0), up = smoothstep(-0.55, 0.85, wn.y), gr = texture2D(tNoise, (an.x > an.y ? vO.zy : vO.xz)*2.3 + vO.y).b; vec3 frost = (uC*0.40 + uA*0.40 + 0.04)*(sc*dl*0.98*mix(0.5, 1.0, day) + (0.05 + 0.46*up*up)*mix(vec3(0.62, 0.72, 0.95), vec3(0.92, 0.98, 1.06), day))*(0.80 + 0.40*gr) + uA*0.07; frost += sc*pow(max(dot(wn, normalize(uKeyDir - wv)), 0.0), 26.0)*0.55*day;
-  vec3 sat = around(rf, 0.30)*mix(uC, vec3(1.0), 0.55); c = mix(c, mix(body*mix(vec3(1.0), uA*1.15 + 0.10, 0.55*(1.0 - uClear))*(0.62 + 0.38*up), frost, 0.24) + sat*(0.13 + 0.55*pow(1.0 - nv, 3.0))*(0.35 + 0.95*up), band);
+  #if TIER > 0
+  vec3 sat = around(rf, 0.30)*mix(uC, vec3(1.0), 0.55);
+  #else
+  vec3 sat = mir*mix(uC, vec3(1.0), 0.55);
+  #endif
+  c = mix(c, mix(body*mix(vec3(1.0), uA*1.15 + 0.10, 0.55*(1.0 - uClear))*(0.62 + 0.38*up), frost, 0.24) + sat*(0.13 + 0.55*i2*iv)*(0.35 + 0.95*up), band);
   // its two arrises: a hair of light that gathers the sky and flashes where the sun runs along it, and beside it the thin dark line of every thick glass
-  float al = sd > 0.0 ? sd : lo*1.414, hair = smoothstep(px*0.5, px*-0.5, al - 0.0028)*min(1.0, 0.0062/px); vec3 en = normalize(M*(sign(vO)*step(E, vec3(0.06)))), ta = normalize(M*step(vec3(hi - 1e-5), E)); float hk = dot(ta, normalize(uKeyDir - wv)), ge = max(1.0 - hk*hk, 0.0), eu = smoothstep(-0.7, 0.8, en.y);
-  c *= 1.0 - 0.30*exp(-pow((sd - 0.0125)/max(0.0062, px*0.7), 2.0))*min(1.0, 0.014/px)*(1.0 - 0.5*uClear);
-  c += (uC*0.6 + 0.4)*hair*((0.05 + 0.38*eu*mix(0.5, 1.0, day))*(0.30 + 0.95*smoothstep(-0.55, 0.60, dot(vO, K))) + sc*smoothstep(-0.05, 0.5, dot(en, uKeyDir))*(pow(ge, 12.0)*0.55 + pow(ge, 180.0)*1.8)*mix(0.45, 1.0, day))*(0.55 + 0.9*gr)*1.0;
+  float al = sd > 0.0 ? sd : lo*1.414, hw = max(0.0030, px*0.85), hair = exp(-al*al/(hw*hw))*0.0033/hw; vec3 en = normalize(M*(sign(vO)*step(E, vec3(0.06)))), hl = vec3((0.05 + 0.38*smoothstep(-0.7, 0.8, en.y)*mix(0.5, 1.0, day))*(0.30 + 0.95*smoothstep(-0.55, 0.60, dot(vO, K)))); float eu = hl.x;
+  #if TIER > 0
+  vec3 ta = normalize(M*step(vec3(hi - 1e-5), E)); float hk = dot(ta, normalize(uKeyDir - wv)), ge = max(1.0 - hk*hk, 0.0), dk = (sd - 0.0125)/max(0.0062, px*0.7);
+  hl += sc*smoothstep(-0.05, 0.5, dot(en, uKeyDir))*(pow(ge, 12.0)*0.55 + pow(ge, 180.0)*1.8)*mix(0.45, 1.0, day); c *= 1.0 - 0.30*exp(-dk*dk)*min(1.0, 0.014/px)*(1.0 - 0.5*uClear);
+  #endif
+  c += (uC*0.6 + 0.4)*hair*hl*(0.55 + 0.9*gr);
   // the lock: enamel melted along the edges, round as a bead, so that the sky and the sun run along it
-  if (uMint > 0.0) { vec3 jade = vec3(0.16, 0.95, 0.66)*1.12, bn = normalize(M*(sign(vO)*(max(0.047 - E, 0.0) + 0.006))), br = reflect(wv, bn); float bl = max(dot(bn, uKeyDir), 0.0), bu = bn.y*0.5 + 0.5; jade = jade*mix(jade, vec3(1.0), 0.36)*(0.15 + 0.56*bl + 0.38*bu*bu + 0.24*uNight)*(0.84 + 0.32*gr) + around(br, 0.42)*(0.08 + 0.50*pow(1.0 - max(-dot(wv, bn), 0.0), 4.0)) + sc*pow(max(dot(br, uKeyDir), 0.0), 50.0)*0.85*mix(0.3, 1.0, day); c = mix(c, jade + hair*(0.06 + 0.30*eu), uMint*max(band*0.97, hair*0.5)); }
+  if (uMint > 0.0) { vec3 jade = vec3(0.16, 0.95, 0.66)*1.12, bn = normalize(M*(sign(vO)*max(0.047 - E, 0.0) + clamp(vO, -0.5, 0.5)*0.012)), br = reflect(wv, bn); float bl = max(dot(bn, uKeyDir), 0.0), bu = bn.y*0.5 + 0.5; jade = jade*mix(jade, vec3(1.0), 0.36)*(0.15 + 0.56*bl + 0.38*bu*bu + 0.24*uNight)*(0.84 + 0.32*gr) + around(br, 0.42)*(0.08 + 0.50*pow(1.0 - max(-dot(wv, bn), 0.0), 4.0)) + sc*pow(max(dot(br, uKeyDir), 0.0), 50.0)*0.85*mix(0.3, 1.0, day); c = mix(c, jade + hair*(0.06 + 0.70*eu), uMint*max(band*0.97, hair*0.5)); }
   c += (uA*0.6 + 0.4)*uLit*(0.24 + 0.42*band); if (n.z > 0.9 && uNumK > 0.0) { vec2 uv = (vO.xy - vec2(-0.385, 0.215))/vec2(0.555, 0.185); uv = vec2(uv.x, uv.y - 1.0)*uNumS + vec2(0.0, 1.0); if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) { float k = clamp(texture2D(uNum, uv, -0.8).a*1.5 - 0.25, 0.0, 1.0); vec3 ink = mix(vec3(0.98), vec3(0.09, 0.20, 0.42), uClear);
     #if TIER > 0
     vec2 pu = max(vec2(0.0055, 0.0165)*uNumS, fwidth(uv)*0.6); float k1 = texture2D(uNum, uv + vec2(-pu.x, pu.y), -0.6).a, k2 = texture2D(uNum, uv - vec2(-pu.x, pu.y), -0.6).a; c = mix(c, c*(uA*0.45 + 0.12), 0.62*k1*(1.0 - k)*uNumK*(1.0 - 0.5*uClear)); c += (uC*0.5 + 0.2)*k2*(1.0 - k)*0.30*uNumK; ink *= 1.0 - 0.30*(1.0 - k1)*k; // cut into the glass: the upper edge is in the shade, the lower one catches the light
