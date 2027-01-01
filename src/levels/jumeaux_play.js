@@ -41,7 +41,7 @@ export async function hang(ctx, S, chain, { key, miss, make, count = 2, high, re
       const h = S._wide({ onDown: () => calm(drop()), at }); ctx.hint = () => live ? { ...(Math.abs(x) < tol * 0.85 && t > 0.1 ? { hold: h, ms: 40 } : { wait: true, tap: h }), do: () => { auto = true; } } : { wait: true };
     }); ctx.hint = null; if (n < count - 1) { chain.goal = chain.pairs.at(-1).i; await ctx.wait(0.35); }
   }
-  G.off(); ctx.objective(null); calm(ctx.wait(0.8).then(() => { tick(); S.g.remove(ghost, rope); ghost.dispose(); }));
+  G.off(); ctx.objective(null); calm(ctx.wait(0.8).then(() => { tick(); S.g.remove(ghost, rope); ghost.dispose(); rope.traverse(o => o.geometry?.dispose()); }));
 }
 
 /** The player pulls the last blue block, or touches it: it comes off the chain, and its violet twin leaves with it, held by the shackle. The others hold, and say why. `gone` = when both have melted */
