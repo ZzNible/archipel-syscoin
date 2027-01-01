@@ -101,9 +101,9 @@ export const text = {
     m5: 'Giant blocks? Then hardly anyone could check everything. There’s a better way: add a floor.',
     o2: 'Tap the floor with the small clear blocks',
     e1: 'You already know that one. Look higher, for small blocks with no color.',
-    m7: 'Meet **zkSYS**, a **layer 2** for Syscoin, or L2. Up top, it computes just once, so it’s fast. Down below, layer 1 checks.',
+    m7: 'Meet **zkSYS**, a **layer 2** for Syscoin, or L2. Up top, it computes once, so it’s fast. Down below, layer 1 checks.',
     m7x: 'zkSYS is made of fast chains called [[edgechain|Edgechains]]. A busy application can have its own, with its own rules. They all lean on layer 1. Only one is open for now: Genesis, a test chain that anyone can try.',
-    m8: 'To pay up there, you leave your SYS in a coat check, on NEVM. You go up with a ticket for the same amount.',
+    m8: 'To pay up there, leave your SYS in a coat check, on NEVM. You go up with a ticket for that amount.',
     m8x: 'It’s like your coat: it stays downstairs, and the ticket shows it’s yours. To come back down, you hand in the ticket. Once layer 1 has recorded your withdrawal, you get your SYS back. A ticket only works once. Today, only test SYS make this trip.',
 
     g1: 'Let’s step in. Payments travel down in **batches**: a single trip, and everyone shares the cost.',

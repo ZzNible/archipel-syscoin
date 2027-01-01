@@ -8,6 +8,7 @@ export const text = {
 
     _points: ['Tu as fait les quatre gestes dans le bon ordre.', 'Tu as attendu le verrou, pas seulement des blocs.', 'La branche plus lourde est arrivée trop tard.'],
     _next: 'Le ciel est ouvert, l’archipel aussi. Reviens quand tu veux.',
+    _plan: 'Envie d’essayer ? Sur le plan, suis un paiement, éteins les Sentries, et regarde ce qui se passe.',
     _w1: 'Signer, miner, relier, verrouiller : tout cela tourne aujourd’hui.',
 
     m1: 'Moi, c’est Astra, et la comète arrive. La maquette a toutes ses couleurs : place au vrai paiement.',
@@ -64,6 +65,7 @@ export const text = {
 
     _points: ['You made the four moves in the right order.', 'You waited for the lock, not just for blocks.', 'The heavier branch came too late.'],
     _next: 'The sky is open, and so is the archipelago. Come back anytime.',
+    _plan: 'Want to play with it? On the plan, follow a payment, switch off the Sentries, and see what happens.',
     _w1: 'Signing, mining, linking, locking: all of it runs today.',
 
     m1: 'I’m Astra, and here comes the comet. The whole model is in color: time for the real payment.',
