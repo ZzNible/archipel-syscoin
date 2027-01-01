@@ -8,7 +8,7 @@ import { craft, forged, piece, plainly, together, tool, turn } from '../core/sta
 import { sweep } from '../core/sculpt.js';
 
 export const seg = (t, a, b) => clamp((t - a) / (b - a)), io = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, bump = k => Math.sin(clamp(k) * Math.PI);
-const V = (x, y, z) => new THREE.Vector3(x, y, z), FONT = '"Google Sans Flex Rounded", sans-serif', RED = '#ff2f45';
+const V = (x, y, z) => new THREE.Vector3(x, y, z), FONT = '"Google Sans Flex Rounded", sans-serif', RED = '#ff2f45', BLUE = '#1f6bff';
 
 // ---------- time ----------
 /**
@@ -186,7 +186,12 @@ export class Book {
   /** a copy of the print of block i goes into the next block, and stays in it */
   give(i, k) { const q = this.minis[i], a = this.tiles[i].position, n = this.B[i - 1], u = n.u.uCard.value, e = io(seg(k, 0, 0.82)), b = V(n.position.x + u.x * this.size, n.position.y + u.y * this.size, this.size * 0.5 + 0.04); q.visible = k > 0.001 && k < 0.80; if (q.visible) { q.position.lerpVectors(V(a.x, a.y, a.z + 0.06), b, e); q.position.y += 0.30 * bump(e); q.position.z += 0.25 * bump(e); q.scale.setScalar(1 - (1 - 0.464 / TILE) * e); } const w = seg(k, 0.72, 1); u.w = 0.27 * (w > 0 ? 0.7 + 0.3 * w + 0.12 * bump(w) : 0); n.lit(0.25 * bump(w)); }
   /** the two drawings that are the same light up together */
-  match(i, k) { const p = this.tiles[i], n = this.B[i - 1]; p.glow(0.75 * k); p.scale.setScalar(1 + 0.10 * k); n.u.uCard.value.w = 0.27 * (1 + 0.14 * k); n.lit(0.16 * k); }
+  match(i, k) { const p = this.tiles[i], n = this.B[i - 1]; p.glow(0.9 * k); p.scale.setScalar(1 + 0.12 * k); n.u.uCard.value.w = 0.27 * (1 + 0.20 * k); n.lit(0.22 * k); this.join(i, k); }
+  /** a line of light from the print of block i to the copy that the next block carries: are they the same ? k 0..1..0 ; no: they are not */
+  join(i, k, no) {
+    const l = this.arc ||= new Thread([[0, 0, 0], [1, 0, 0], [2, 0, 0]], { color: BLUE, core: '#d8e8ff', width: 0.05 }); if (!l.parent) this.row.add(l); if (k <= 0) { if (this.last === i) l.k(0); return; } this.last = i; l.color(no ? RED : BLUE);
+    const p = this.tiles[i].position, n = this.B[i - 1], s = this.size, a = V(p.x + TILE * 0.42, p.y - TILE * 0.53, p.z + 0.06), b = V(n.position.x - 0.25 * s, n.position.y + n.u.uCard.value.y * s + 0.05, s * 0.5 + 0.07); l.set([a, V(a.x + (b.x - a.x) * 0.42, a.y - 0.03, (a.z + b.z) / 2 + 0.06), b]).go(seg(k, 0, 0.55)).k(Math.min(1, k * 2.2));
+  }
   /** the thread or the links between block i and the one after it: k 0 = whole, 1 = red */
   hurt(i, k) { if (i > 1) this.ties[i].hurt = k; else this.dots.u.uCol.value.set('#2a78ff').lerp(_no, k); }
   /** it lets go, and what comes after hangs askew. k 0..1 */
@@ -198,5 +203,5 @@ export class Book {
   /** the counter of block i */
   count(i, num) { const b = this.B[i], c = new Counter(num, this.size * 0.94); c.position.set(0, -this.size / 2 - 0.20, 0); c.k = 0; c.visible = false; b.add(c); (this.counts ||= [])[i] = c; return c; }
   /** the row goes back to the stand, as the model knows it */
-  home() { const { row: c, M } = this; this.off(); for (const t of [...Object.values(this.ties), this.dots]) { t.removeFromParent(); t.dispose(); } for (const i in this.tiles) for (const p of [this.tiles[i], this.minis[i]]) { p.removeFromParent(); p.dispose(); } for (const q of this.counts || []) if (q) { q.removeFromParent(); q.dispose(); } for (const b of c.list) { b.position.y = b.rotation.z = 0; b.u.uCard.value.set(0, 0.06, -0.16, 0); b.u.uNumK.value = 1; b.fake?.(-1, 0); b.out = 0; b.lit(0); } M.add(c); c.position.x = 0; c.line.k(1); c.lay(); this.H.removeFromParent(); }
+  home() { const { row: c, M } = this; this.off(); for (const t of [...Object.values(this.ties), this.dots, this.arc]) if (t) { t.removeFromParent(); t.dispose(); } for (const i in this.tiles) for (const p of [this.tiles[i], this.minis[i]]) { p.removeFromParent(); p.dispose(); } for (const q of this.counts || []) if (q) { q.removeFromParent(); q.dispose(); } for (const b of c.list) { b.position.y = b.rotation.z = 0; b.u.uCard.value.set(0, 0.06, -0.16, 0); b.u.uNumK.value = 1; b.fake?.(-1, 0); b.out = 0; b.lit(0); } M.add(c); c.position.x = 0; c.line.k(1); c.lay(); this.H.removeFromParent(); }
 }
