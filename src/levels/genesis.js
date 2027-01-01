@@ -11,7 +11,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {}
 
 async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, say = (k, who = 'zelie') => ctx.say(k, { who }); S.steps = 7; S.calm(); ctx.turn(0.3); const { zelie } = crew(ctx), corner = S.add(pots()); corner.position.set(port ? 2.7 : 6.2, 0.02, port ? 2.6 : 2.4);
-  const post = zelie.position.clone(), aside = out => { if (!port) quiet(ctx.move(zelie, post.clone().add(V(out ? -2.6 : 0, 0, 0)), 1.7)); }; // on a wide screen Zélie steps out of the close pictures, and comes back: never half of her at the edge
+  const post = zelie.position.clone(), aside = out => { if (!port) quiet(ctx.move(zelie, post.clone().add(V(out ? innerHeight < 480 ? -3.8 : -2.6 : 0, 0, 0)), 1.7)); }; // on a wide screen Zélie steps out of the close pictures, and comes back: never half of her at the edge
 
   // 1. where we are: four parts of the model are known, and the block of layer 1 is soon full
   const M = S.model({ know: ['btc', 'core', 'nevm', 'sentry'] }), { zk, nevm, core, btc } = M.rows, ties = M.ties.filter(l => l.part === 'zk'); for (const l of ties) l.on = 0; M.run(0.6); let P = M.frame(); welcome(ctx, S, zelie, P, P.shot); await say('m1');
