@@ -25,15 +25,6 @@ export function again(ctx, every, dur, f, { delay = 0 } = {}) {
   return () => { last = true; };
 }
 
-// ---------- a payment that somebody has changed ----------
-/** The glass of a block, with one payment that can turn red: b.fake(i, k). To be told before the block is drawn for the first time */
-export function dye(b) {
-  const fake = { value: new THREE.Vector2(-1, 0) }, add = { uFake: fake }, m = b.m; if (b.fake) return b; Object.assign(b.u, add); Object.assign(m.uniforms, add);
-  const paint = s => s.replace('uniform float uGold, uMint', 'uniform vec2 uFake; uniform float uGold, uMint').replace('float hide = ', 'if (abs(id - uFake.x) < 0.5) pc = mix(pc, pc*vec3(1.06, 0.115, 0.150) + vec3(0.10, 0.0, 0.004), uFake.y); float hide = '), first = m.userData.follow;
-  m.fragmentShader = paint(m.fragmentShader); if (!/uFake\.y/.test(m.fragmentShader)) console.warn('forge: the glass has changed');
-  m.userData.follow = () => { m.fragmentShader = ''; first(); m.fragmentShader = paint(m.fragmentShader); }; /* another level of quality writes the glass again */ b.fake = (i, k = 1) => { fake.value.set(i, k); return b; }; return b;
-}
-
 // ---------- a chain that can let go ----------
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _p = V(0, 0, 0), _q = V(0, 0, 0), G9 = 9.8;
 /** The links between two blocks of a row, the older one on the left. hurt 0..1: they turn red ; cut: seconds since the middle one gave way (0 = whole) ; mend 0..1: it comes back. ground: height of the ground in the space of the row */
@@ -55,7 +46,7 @@ export class Tie extends Links {
 export class Copies extends THREE.Group {
   constructor(places, { size = 0.60, side = 0.235, n = 3, clear = 0 } = {}) {
     super(); this.size = size; this.side = side; this.n = places.length; this.lamps = new Lanterns(places, { size }); this.add(this.lamps); this.at_ = V(0, 0, 0);
-    this.rows = places.map((_, j) => { const g = new THREE.Group(), L = g.list = []; for (let i = 0; i < n; i++) { const b = dye(new Block({ kind: 'sys', size: side, pays: 3 + (i + 1) % 2, seed: 3 + i * 5.3, clear })); b.clear(clear); b.position.x = (i - (n - 1) / 2) * side * 1.46; L.push(b); g.add(b); } const l = g.line = new Links({ size: side, cut: () => L }); l.set([L[0].position, L.at(-1).position]); l.castShadow = false; g.add(l); g.visible = false; this.add(g); return g; });
+    this.rows = places.map((_, j) => { const g = new THREE.Group(), L = g.list = []; for (let i = 0; i < n; i++) { const b = new Block({ kind: 'sys', size: side, pays: 3 + (i + 1) % 2, seed: 3 + i * 5.3, clear }); b.clear(clear); b.position.x = (i - (n - 1) / 2) * side * 1.46; L.push(b); g.add(b); } const l = g.line = new Links({ size: side, cut: () => L }); l.set([L[0].position, L.at(-1).position]); l.castShadow = false; g.add(l); g.visible = false; this.add(g); return g; });
   }
   stand(k) { this.lamps.spots.forEach((o, i) => { const q = clamp(k * (1 + 0.16 * (this.n - 1)) - i * 0.16), s = q < 1 ? out(q) * (1 + 0.10 * bump(q)) : 1; o.scale.setScalar(Math.max(0.001, this.size * s)); }); this.lamps.place(); this.lamps.visible = k > 0.002; return this; }
   /** the look of the copy j: how far it is gone in the light */
