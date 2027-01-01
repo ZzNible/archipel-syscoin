@@ -94,7 +94,7 @@ export const text = {
     m2: 'At the very bottom, Bitcoin, a separate chain. Above it, Core and NEVM: **layer 1**, the base of Syscoin.',
     m2x: 'You’ll see the words “layer 1” and “layer 2,” or L1 and L2, everywhere. Layer 1 is the base, which keeps the book. A layer 2 sits on top. It does most of the computing, then asks the base to check it and keep the record.',
     m3: 'On layer 1, every node redoes every computation. It’s very safe, but room is limited.',
-    m3x: 'Picture a thousand people who each add up every receipt in a store. Nobody can cheat. But it goes no faster than one person doing it alone.',
+    m3x: 'Picture a thousand people who each count the money in the same cash register. Nobody can cheat. But it goes no faster than one person counting alone.',
     o1: 'Press and hold to fill the block',
     l1: 'Waiting: {n}',
     m4: 'Full! The next block takes two and a half minutes to arrive, on average. And the line keeps growing.',
