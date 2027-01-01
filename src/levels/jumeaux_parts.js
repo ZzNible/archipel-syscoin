@@ -118,7 +118,7 @@ export class Scope extends THREE.Group {
 const frameGeo = () => once('jm-frame', () => { const s = 0.5, r = 0.115, q = (o, k) => { const a = s - k, b = Math.max(0.01, r - k); o.moveTo(-a + b, -a); o.lineTo(a - b, -a); o.absarc(a - b, -a + b, b, -Math.PI / 2, 0); o.lineTo(a, a - b); o.absarc(a - b, a - b, b, 0, Math.PI / 2); o.lineTo(-a + b, a); o.absarc(-a + b, a - b, b, Math.PI / 2, Math.PI); o.lineTo(-a, -a + b); o.absarc(-a + b, -a + b, b, Math.PI, Math.PI * 1.5); return o; }, S = q(new THREE.Shape(), 0); S.holes.push(q(new THREE.Path(), 0.028)); return new THREE.ShapeGeometry(S, 16); });
 export class Place extends THREE.Group {
   constructor(size, gap, turn = 0) { super(); this.m = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, toneMapped: false }); this.a = C('#3f7dff'); this.b = C('#12b985'); for (const s of [-1, 1]) { const q = new THREE.Mesh(frameGeo(), this.m); q.scale.setScalar(size); q.position.x = s * (size + gap) / 2; q.rotation.y = turn; q.renderOrder = 4; this.add(q); } this.k = 0; this.want = 0; this.ok = 0; }
-  tick(dt, near) { this.k = damp(this.k, this.want, 9, dt); this.ok = damp(this.ok, near, 16, dt); this.m.color.copy(this.a).lerp(this.b, this.ok); this.m.opacity = this.k * (0.45 + 0.55 * this.ok); this.visible = this.k > 0.01; }
+  tick(dt, near) { this.k = damp(this.k, this.want, 9, dt); this.ok = damp(this.ok, near, 16, dt); this.m.color.copy(this.a).lerp(this.b, this.ok); this.m.opacity = this.k * (0.62 + 0.38 * this.ok); this.visible = this.k > 0.01; }
   dispose() { this.m.dispose(); }
 }
 
