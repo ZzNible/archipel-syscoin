@@ -158,3 +158,5 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;margin:0 2
 /* ctx.messages({ flat: 'words', wide: 'words' }): the answer to a wrong move comes under the instruction, where the words stand, and the picture beside them stays whole */
 @media(min-width:561px) and (min-aspect-ratio:1/1){.beside #toast[data-at=words]{left:calc(74px + var(--sl));right:auto;width:min(420px,31vw);justify-items:start}[data-hand=left] .beside #toast[data-at=words]{left:auto;right:calc(74px + var(--sr));justify-items:end}}
 @media(max-height:480px) and (min-aspect-ratio:1/1){.beside #toast[data-at=words]{left:calc(66px + var(--sl));width:min(320px,37vw)}[data-hand=left] .beside #toast[data-at=words]{left:auto;right:calc(66px + var(--sr))}}
+/* a badge that says where the thing runs stands there first: the answer comes under it */
+@media(min-width:721px) and (min-aspect-ratio:1/1){.beside .tw:not([hidden])~#stat:not([hidden],.st-mainnet,.st-timeless)~#toast[data-at=words]{top:calc(164px + var(--st))}}

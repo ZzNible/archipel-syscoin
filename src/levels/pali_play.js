@@ -1,13 +1,35 @@
-// Two moments of the garden: the crystal that reads a padlock, and the two requests that are pushed against the gate.
+// Three moments of the garden: the crystal that is moved under two padlocks like a torch, the same crystal in front of the door, and the two requests that are pushed against the gate.
 import { THREE } from '../core/kit.js';
+import { clamp, damp } from '../core/noise.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), calm = p => p.catch(() => {});
 
-/** the light of the crystal goes down a drawing. If it can be used (`gives`), the ghost of a key forms inside ; else the light goes out */
-export async function read(ctx, gem, beam, lock, gives) {
-  ctx.sfx('charge', { d: 1.2 }); await ctx.tween(0.3, k => { gem.light(k); beam.k(k); }, 'out');
-  const seen = ctx.tween(1.15, k => lock.read(k, gives ? 1 : 0.7), 'lin'); if (gives) { await ctx.wait(0.75); ctx.sfx('ring', { pitch: 0 }); await ctx.tween(0.6, k => gem.dream(k), 'out'); await seen; await ctx.tween(0.35, k => { beam.k(1 - k); gem.light(1 - 0.2 * k); }, 'in'); return; }
-  await seen; ctx.sfx('drop'); const x = gem.position.x; await ctx.tween(0.75, (k, t) => { beam.k(Math.max(0, 1 - t * 2.5)); gem.light(1 - k); lock.read(1, 0.7 * (1 - k)); gem.position.x = x + 0.09 * Math.sin(t * Math.PI * 4) * (1 - t); }, 'lin'); lock.read(0, 0);
+/**
+ * The crystal is a torch: its light shines as long as it is held, leans towards the padlock above it and goes down its drawing. Nothing has to be let go anywhere ; let go under a padlock, it ends its way by itself.
+ * The one that never signed has nothing to show (`no`): a discovery, not a fault. Resolves when list[ok] has been read to the end: the crystal is under it, with the ghost of a key inside.
+ * Keyboard: left and right bring it under one padlock or the other, Space under the right one.
+ */
+export async function sweep(ctx, S, gem, beam, list, { key, ok, no }) {
+  const home = gem.position.clone(), F = list.map(q => S.where(q.mid)), B = list.map(q => { const o = S.add(new THREE.Object3D()); o.position.copy(q.position).add(V(0, -1.40, 0.30)); return o; }), T = B.map(obj => ({ obj, radius: Math.max(64, 0.75 * S.px(obj.position)) })), K = list.map(() => 0), heat = list.map(() => 0), half = Math.min(0.75, Math.abs(F[0].x - F[1].x) / 2 - 0.06), was = ctx.onKey;
+  let lamp = 0, long = 1, lean = 0, fore = 0, auto = false, won = false, told = false, last = -1, end, h; S.goal(key, 'drag'); const G = S.show('slide', [() => S.where(gem), () => B[ok].position], { delay: 1.1, trim: [0.62, 0.30] });
+  const over = () => F.findIndex(p => Math.abs(gem.position.x - p.x) < half && gem.position.y < p.y + 0.6 && gem.position.y > p.y - 2.6), back = () => { auto = false; h.enabled = false; ctx.move(gem, home, 0.5, { ease: 'io' }).then(() => { h.enabled = true; G.rest(false); }, () => {}); }, go = i => { auto = true; h.enabled = false; G.rest(true); return ctx.move(gem, B[i].position, 0.3 + 0.12 * gem.position.distanceTo(B[i].position), { ease: 'io' }); };
+  const run = ctx.on(dt => {
+    const on = won || auto || h.dragging, i = won ? ok : on ? over() : -1, x = i < 0 ? 0 : F[i].x - gem.position.x, y = i < 0 ? 0.92 : Math.max(0.3, F[i].y - 0.48 - gem.position.y); lamp = damp(lamp, !on ? 0 : i < 0 ? 0.45 : 1, 9, dt); gem.light(lamp); beam.k(lamp * (i < 0 ? 0.6 : 1)); long = damp(long, Math.hypot(x, y) / 0.92, 16, dt); lean = damp(lean, -Math.atan2(x, y), 16, dt); fore = damp(fore, on && !won ? 0.5 : 0, 10, dt); gem.arm.position.z = fore; beam.position.copy(gem.position).add(V(0, 0.52, 0.02)); if (i >= 0) beam.position.z = Math.max(beam.position.z, F[i].z + 0.06); /* the crystal and its light pass in front of a padlock */ beam.scale.y = long; beam.rotation.z = lean;
+    if (i !== last) { last = i; if (i >= 0) ctx.sfx('charge', { d: 0.9 }); } list.forEach((q, j) => { const a = K[j]; heat[j] = damp(heat[j], i === j ? (j === ok ? 1 : 0.7) : 0, 10, dt); K[j] = won ? K[j] : clamp(a + (i === j ? dt / 1.1 : -dt * 1.5)); q.read(K[j], heat[j]); if (j === ok && a < 0.62 && K[j] >= 0.62) ctx.sfx('ring', { pitch: 0 }); }); gem.dream(clamp((K[ok] - 0.62) / 0.38));
+    const bad = K.findIndex((k, j) => j !== ok && k >= 1); if (bad >= 0 && !told) { told = true; ctx.sfx('drop'); ctx.toast(no); if (auto) back(); } else if (told && K.every((k, j) => j === ok || k < 0.4)) told = false; if (!won && K[ok] >= 1) { won = true; end(); }
+  });
+  await ctx._p(done => {
+    end = done; h = ctx.drag(gem, { targets: T, lift: ctx.app.touch ? 0.35 : 0, tol: 60, onStart: () => G.rest(true), onDrop: () => { const i = over(); if (i < 0) { G.rest(false); return false; } calm(go(i)); return true; } });
+    ctx.hint = () => won || auto || !h.enabled ? { wait: true } : { drag: h, to: T[ok], do: () => calm(go(ok)) }; ctx.onKey = k => { if (ctx.ui.dlg || document.querySelector('#card')) return false; const i = k === 'ArrowLeft' ? (F[0].x < F[1].x ? 0 : 1) : k === 'ArrowRight' ? (F[0].x < F[1].x ? 1 : 0) : k === ' ' || k === 'Enter' ? ok : -1; if (i < 0) return false; if (h.enabled && !h.dragging && !auto) calm(go(i)); return true; };
+  });
+  h.dragging = false; h.off(); ctx.app.input.dom.style.cursor = ''; G.off(); ctx.hint = null; ctx.onKey = was; ctx.objective(null); ctx.ui.unsay?.();
+  await ctx.move(gem, B[ok].position, 0.3, { ease: 'io' }); run(); for (const o of B) o.removeFromParent(); gem.dream(1); list[ok].read(1, 1); calm(ctx.tween(0.35, k => { beam.k(1 - k); gem.light(1 - 0.2 * k); gem.arm.position.z = fore * (1 - k); }, 'in').then(() => { beam.scale.y = 1; beam.rotation.z = 0; }));
+}
+
+/** the light of the crystal goes down a padlock made of fingerprints: nothing forms inside, and the light goes out */
+export async function read(ctx, gem, beam, lock) {
+  ctx.sfx('charge', { d: 1.2 }); await ctx.tween(0.3, k => { gem.light(k); beam.k(k); }, 'out'); await ctx.tween(1.15, k => lock.read(k, 0.7), 'lin');
+  ctx.sfx('drop'); const x = gem.position.x; await ctx.tween(0.75, (k, t) => { beam.k(Math.max(0, 1 - t * 2.5)); gem.light(1 - k); lock.read(1, 0.7 * (1 - k)); gem.position.x = x + 0.09 * Math.sin(t * Math.PI * 4) * (1 - t); }, 'lin'); lock.read(0, 0);
 }
 
 /**
