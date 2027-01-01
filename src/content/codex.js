@@ -346,8 +346,8 @@ export const CODEX = {
   },
   zktoken: {
     cat: 'zksys', status: 'design', src: DOC + 'architecture/modular-alignment#tapering-issuance-and-optional-gas-use',
-    fr: { t: 'Le jeton zkSYS', d: 'Un jeton à part, prévu pour payer des frais sur zkSYS, à ne pas confondre avec le [[sys|SYS]]. C’est une conception de référence, pas un service ouvert sur le mainnet.', x: 'Il part de zéro et ne dépassera pas 210 millions. Une part est prévue pour qui dépose du SYS dans un coffre dédié ou fait tourner un [[sentry|Sentry]] éligible. Garder du SYS dans son portefeuille n’en donne pas.' },
-    en: { t: 'The zkSYS token', d: 'A separate token, meant for paying fees on zkSYS, not to be confused with [[sys|SYS]]. It’s a reference design, not a service open on mainnet.', x: 'It starts from zero and is capped at 210 million. A share is set aside for those who deposit SYS in a dedicated vault or run an eligible [[sentry|Sentry]]. Keeping SYS in a wallet earns none.' },
+    fr: { t: 'Le jeton zkSYS', d: 'Un jeton à part, prévu pour payer des frais sur zkSYS, à ne pas confondre avec le [[sys|SYS]]. C’est une conception de référence, pas un service ouvert sur le mainnet.', x: 'Il part de zéro, avec un plafond de 210 millions. Une part est prévue pour qui dépose du SYS dans un coffre dédié ou fait tourner un [[sentry|Sentry]] éligible. Garder du SYS dans son portefeuille n’en donne pas. Des administrateurs peuvent changer son contrat.' },
+    en: { t: 'The zkSYS token', d: 'A separate token, meant for paying fees on zkSYS, not to be confused with [[sys|SYS]]. It’s a reference design, not a service open on mainnet.', x: 'It starts from zero and is capped at 210 million. A share is set aside for those who deposit SYS in a dedicated vault or run an eligible [[sentry|Sentry]]. Keeping SYS in a wallet earns none. Administrators can change its contract.' },
   },
   service: {
     cat: 'zksys', status: 'design', src: DOC + 'architecture/modular-alignment#who-gets-paid-for-a-proved-batch',
