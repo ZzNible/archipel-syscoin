@@ -4,7 +4,7 @@ import { THREE } from '../core/kit.js';
 import { clamp } from '../core/noise.js';
 import { drawing } from '../core/stage_base.js';
 import { landmark, crew } from './set_jumeaux.js';
-import { Coin, Account, Contract, Scope, Pairs, shackle, yard, rails } from './jumeaux_parts.js';
+import { Coin, Account, Contract, Scope, Pairs, Layer, shackle, yard, rails } from './jumeaux_parts.js';
 import { amount, Crowd } from './genesis_parts.js';
 import { pour, hang, unhook } from './jumeaux_play.js';
 import { welcome, pedestal } from './staging.js';
@@ -17,6 +17,7 @@ const TALL = { at: [0, 2.9, 1.2], beside: true }, OURS = 3005;
 async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, towers = ctx.isle.landmark; S.steps = 5; S.calm(); ctx.turn(port ? 0.6 : 0.15);
   const { ida: Ida, noe: Noe } = crew(ctx, { ida: port ? [-6.2, 0, -0.9, 0.75] : [-5.05, 0, -1.5, 0.6], noe: port ? [-4.4, 0, -2.6, 0.6] : [-6.2, 0, -3.3, 0.7] }), corner = S.add(yard()); corner.position.set(port ? -5.1 : 4.3, 0.02, port ? -0.3 : -3.0); corner.rotation.y = port ? 0.3 : -0.5;
+  if (port) { const near = corner.clone(); near.position.set(1.50, 0.02, 3.2); near.rotation.y = -0.35; near.scale.setScalar(0.78); S.add(near); } // on a phone, a little of the same yard holds the corner of every picture
   const A = { ctx, S, port, Ida, Noe, ida: k => ctx.say(k, { who: 'ida' }), noe: k => ctx.say(k, { who: 'noe' }), add: o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, lamps: (a, b) => { towers.light?.(0, a); towers.light?.(1, b); } };
   A.M = S.model({ know: ['btc', 'core', 'sentry'], first: OURS - 1 - (port ? 4 : 6) });
   await arrive(A); await coins(A); await contract(A); await twins(A); await together(A); await whole(A);
@@ -25,6 +26,10 @@ async function play(ctx) {
 
 /** one more pair of blocks while nobody looks: Core and NEVM move in the same step */
 const advance = M => { for (const r of [M.rows.core, M.rows.nevm]) { r.tick(1); r.shift(); r.tick(0); } };
+/** the sheet of glass behind Core and NEVM, with their plates: two halves, one layer. `top` = where its name stands */
+function layer(A) {
+  const { core, nevm } = A.M.rows, x0 = core.place(core.n - 1).x - core.F.size / 2 - 0.06, x1 = A.M.R + 0.20, y0 = core.F.y - core.F.size / 2 - 0.50, y1 = nevm.F.y + nevm.F.size / 2 + 0.24, L = new Layer(x1 - x0, y1 - y0); L.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.93); L.top = new THREE.Object3D(); L.top.position.set(-L.position.x, (y1 - y0) / 2, 0); L.add(L.top); A.M.add(L); A.ctx.offs.push(() => L.dispose()); return L;
+}
 /** the thing leaves its place on the stand, or comes back to it */
 const away = b => { b.out = 1; b.visible = false; }, back = b => { b.out = 0; b.visible = true; };
 /** "that one": a row that is still in clear glass comes forward, a strong light runs along it (a weak one is not seen by day) and its plate hops twice */
@@ -77,7 +82,7 @@ async function contract(A) {
   // the contract comes up behind them and takes them in its dishes
   const told = noe('n2'); await come; S.unlabel(); Q.visible = true; Q.run(3.2); ctx.sfx('dock'); await ctx.tween(0.85, k => { Q.position.copy(rest).y -= 1.9 * (1 - k); Q.lit(0.5 * (1 - k)); }, 'out'); for (const p of friends) Q.attach(p); quiet(ctx.tween(0.4, k => gap.k(1 - k))); quiet(ctx.wait(1.2).then(() => Q.run(1))); await told;
   // it lives in the row above Core
-  const tell = noe('n3'), i = port ? 1 : 2, host = nevm.block(i), from = Q.position.clone(); ctx.floor('nevm'); quiet(S.leave(scope)); quiet(M.rise(1.0)); M.look({ on: 'nevm', dur: 1.7 }); await ctx.wait(0.25); const dock = S.where(host).setY(nevm.F.y).add(V(0, 0, nevm.F.size / 2 + 0.10)); await ctx.tween(1.2, k => { Q.position.lerpVectors(from, dock, k); Q.scale.setScalar(1.25 - 0.89 * k); }, 'io'); ctx.sfx('lock'); quiet(M.glint('nevm', 1.2)); await tell;
+  const tell = noe('n3'), i = port ? 1 : 2, host = nevm.block(i), from = Q.position.clone(); ctx.floor('nevm'); quiet(S.leave(scope)); quiet(M.rise(1.0)); M.look({ on: 'nevm', dur: 1.7 }); await ctx.wait(0.25); const dock = S.where(host).setY(nevm.F.y).add(V(0, 0, nevm.F.size / 2 + 0.10)); await ctx.tween(1.2, k => { Q.position.lerpVectors(from, dock, k); Q.scale.setScalar(1.25 - 0.89 * k); }, 'io'); ctx.sfx('lock'); quiet(M.glint('nevm', 1.2)); quiet(ctx.wait(0.2).then(() => { ctx.sfx('ring', { pitch: 4 }); return M.reveal('nevm'); })); await tell;
 
   // 4. the number of an account, a contract that has 320
   const mine = add(new Account(S, 100)), pay = S.pearl({ r: 0.206 }), seat = P([19.5, 64]), told2 = noe('j4'); P = S.board(TALL); mine.scale.setScalar(0.86); mine.visible = pay.visible = false; P.look({ dur: 1.6 }); quiet(ctx.wait(0.2).then(() => M.sink(0.9))); quiet(ctx.move(Q, P([68, 64]), 1.3, { scale: 0.88 })); scope.scale.setScalar(1.3 / 1.4); scope.position.copy(P([68, 42.5]));
@@ -142,8 +147,9 @@ async function together(A) {
 async function whole(A) {
   const { ctx, S, port, M, ida, noe, chain, bench } = A, { core, nevm } = M.rows; advance(M); advance(M); const home = [3, 2, 1].map(i => [core.block(i), nevm.block(i)]); core.block(3).show(5, true); nevm.block(3).show(4, true); home.flat().forEach(away);
   const told = ida('m3'); ctx.floor('l1'); quiet(M.rise(1.1)); M.look({ on: 'nevm', dur: 1.6 }); quiet(ctx.tween(0.7, k => { bench.position.y = -3.4 * k; }, 'in').then(() => { bench.visible = false; })); quiet(ctx.tween(0.5, k => chain.lines.forEach(l => l.k(1 - k)), 'in'));
-  const land = chain.pairs.slice(-3).map((p, i) => { p.free = true; S.g.attach(p.a); S.g.attach(p.b); p.link.visible = false; return Promise.all([p.a, p.b].map(async (b, j) => { const to = home[i][j], r = j ? nevm : core, a = b.position.clone(), s = b.scale.x, e = r.F.size / b.size; await ctx.wait(0.35 + i * 0.25); await ctx.tween(1.1, k => { const z = S.where(to); if (M.position.y < 0) z.y -= M.position.y; b.position.lerpVectors(a, z, k).add(V(0, 0, 0.6 * Math.sin(k * Math.PI))); b.scale.setScalar(s + (e - s) * k); }, 'io'); b.visible = false; back(to); r.lay(); if (!j) ctx.sfx('tick', { pitch: i * 2 }); })); });
-  await ctx.wait(1.15); quiet(M.pull('nevm')); await Promise.all([M.learn('nevm', 1.7), ...land]); ctx.sfx('great'); ctx.glee?.(0.5); quiet(M.glint('core', 1.2)); quiet(M.glint('nevm', 1.2)); await told; quiet(M.pull(null));
+  const land = chain.pairs.slice(-3).map((p, i) => { p.free = true; S.g.attach(p.a); S.g.attach(p.b); p.link.visible = false; return Promise.all([p.a, p.b].map(async (b, j) => { const to = home[i][j], r = j ? nevm : core, a = b.position.clone(), s = b.scale.x, e = r.F.size / b.size; await ctx.wait(0.75 + i * 0.25); await ctx.tween(1.1, k => { const z = S.where(to); if (M.position.y < 0) z.y -= M.position.y; b.position.lerpVectors(a, z, k).add(V(0, 0, 0.6 * Math.sin(k * Math.PI))); b.scale.setScalar(s + (e - s) * k); }, 'io'); b.visible = false; back(to); r.lay(); if (!j) ctx.sfx('tick', { pitch: i * 2 }); })); });
+  // the violet row takes its colour, and one sheet of glass opens behind the two rows: they are one layer
+  await ctx.wait(1.35); const sheet = layer(A); await Promise.all([M.learn('nevm', 1.5), ctx.wait(0.35).then(() => ctx.tween(1.35, k => sheet.go(k), 'sine')), ctx.wait(1.15).then(() => S.label(sheet.top, 'l5', { side: 't', r: 0.01 })), ...land]); ctx.sfx('great'); ctx.glee?.(0.5); quiet(M.glint('core', 1.2)); quiet(M.glint('nevm', 1.2)); await told;
   // each lantern looks at it in turn: at once for a coin, slowly for a program
   const check = async gap => { for (const j of [0, 2, 3, 1]) { const m = M.watch.halos[j].material, o = 0.34; ctx.sfx('tick', { pitch: j * 2 }); quiet(ctx.tween(0.7, (k, t) => { m.opacity = o + 0.6 * Math.sin(t * Math.PI); }, 'lin')); await ctx.wait(gap); } };
   // two halves, two trades: coins below, programs above
@@ -151,7 +157,7 @@ async function whole(A) {
   const why = noe('m3b'), here = []; let open = true; quiet((async () => {
     await ctx.wait(0.9); if (!open) return; coin.position.copy(front(core, -0.14)); here.push(coin); quiet(S.enter(coin)); ctx.sfx('ring', { pitch: 2 }); await ctx.wait(0.35); quiet(M.glint('core')); await check(0.07);
     await ctx.wait(0.9); if (!open) return; Q.position.copy(front(nevm, -0.05)); Q.run(4); here.push(Q); quiet(S.enter(Q)); ctx.sfx('dock'); await ctx.wait(0.4); quiet(M.glint('nevm')); if (open) await check(0.38);
-  })()); await why; open = false; quiet(S.leave(here));
+  })()); await why; open = false; S.unlabel(); quiet(S.leave(here)); quiet(ctx.tween(0.6, k => sheet.k(1 - k), 'io'));
   // and if everybody comes at the same time?
   const full = nevm.block(0), crowd = S.add(new Crowd(S, full, { walls: [[-9, M.R, 3.10, 4.03, -0.73, 0.13], [-9, M.R, 1.90, 2.81, -0.09, 0.77], [-9, M.R, 0.25, 1.27, -0.17, 0.85], [-M.R - 0.6, M.R + 0.6, 0, 0.30, -1.6, 1.10]] })), ask = noe('m4'); M.look({ dur: 1.7 }); quiet(ctx.tween(0.4, k => full.open(k), 'out').then(() => ctx.tween(4.5, k => crowd.to(Math.ceil(k * crowd.n)), 'lin')));
   quiet(ctx.wait(1.2).then(() => check(0.35)).then(() => ctx.wait(0.4)).then(() => call(A, 'zk'))); await ask; // the row above them comes forward: the answer is there
