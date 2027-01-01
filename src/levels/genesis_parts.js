@@ -97,7 +97,7 @@ export class Crowd extends THREE.Group {
 
 // ---------- a small forged hook at the end of a chain: it is pulled to the block that will hold it ----------
 export class Hook extends THREE.Group {
-  constructor(r = 0.15) { super(); this.r = r; const m = new THREE.Mesh(once('gen-hook', () => new THREE.TorusGeometry(1, 0.26, 16, 40)), steel({ color: '#d9dde1' })); m.scale.setScalar(r); m.castShadow = true; const pad = new THREE.Mesh(new THREE.SphereGeometry(r * 2.4, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); this.ball = null; this.add(m, pad); }
+  constructor(r = 0.15) { super(); this.r = r; const m = new THREE.Mesh(once('gen-hook', () => new THREE.TorusGeometry(1, 0.26, 16, 40)), steel({ color: '#d9dde1' })); m.scale.setScalar(r); m.castShadow = true; const pad = new THREE.Mesh(once('gen-pad', () => new THREE.SphereGeometry(2.4, 8, 6)), new THREE.MeshBasicMaterial({ visible: false })); pad.scale.setScalar(r); this.ball = null; this.add(m, pad); }
 }
 
 // ---------- the data of a batch: a light sheet, its lines are the payments written one under the other ----------
