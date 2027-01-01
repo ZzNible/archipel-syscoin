@@ -60,8 +60,9 @@ export class Copies extends THREE.Group {
   stand(k) { this.lamps.spots.forEach((o, i) => { const q = clamp(k * (1 + 0.16 * (this.n - 1)) - i * 0.16), s = q < 1 ? out(q) * (1 + 0.10 * bump(q)) : 1; o.scale.setScalar(Math.max(0.001, this.size * s)); }); this.lamps.place(); this.lamps.visible = k > 0.002; return this; }
   /** the look of the copy j: how far it is gone in the light */
   fade(j, k) { const g = this.rows[j]; for (const b of g.list) b.fade(k); g.line.k(1 - k); return this; }
-  copy(j, k, from, size) { const g = this.rows[j], e = io(k), to = this.lamps.at(j, this.at_), a = size / this.side, u = 1 - e; g.visible = k > 0 && k < 1; if (!g.visible) return this; g.position.set(0, 0, 0).addScaledVector(from, u * u).addScaledVector(V((from.x + to.x) / 2, from.y - 0.2, Math.max(from.z, to.z) + 0.9), 2 * u * e).addScaledVector(to, e * e); g.scale.setScalar(a * Math.pow(0.30 / a, e)); return this.fade(j, 0.35 + 0.25 * bump(k)); }
+  copy(j, k, from, size) { const g = this.rows[j], e = io(k), to = this.lamps.at(j, this.at_), a = size / this.side, u = 1 - e; g.visible = k > 0 && k < 1; if (!g.visible) return this; g.position.set(0, 0, 0).addScaledVector(from, u * u).addScaledVector(V((from.x + to.x) / 2, from.y - 0.2, Math.max(from.z, to.z) + 0.9), 2 * u * e).addScaledVector(to, e * e); g.scale.setScalar(a * Math.pow(0.42 / a, e)); for (const b of g.list) b.lit(0.45 * bump(k)); return this.fade(j, 0.5 * (1 - seg(k, 0, 0.2))); }
   rise(j, k, up = 0.95) { const g = this.rows[j], e = io(k); g.visible = k > 0.001; this.lamps.at(j, g.position); g.position.y += (up * this.size + 0.02) * e; g.scale.setScalar(0.15 + 0.85 * e); return this.fade(j, 0); }
+  dispose() { this.removeFromParent(); this.lamps.dispose(); for (const g of this.rows) { g.list.forEach(b => b.dispose()); g.line.dispose(); } }
 }
 
 // ---------- at the edge of the plaza ----------
@@ -131,19 +132,31 @@ export class Miner extends THREE.Group {
       for (const x of [-0.42, 0.42]) for (const y of [0.24, 0.40]) L.push(br(new THREE.SphereGeometry(0.017, 8, 6).translate(x, y, 0.302))); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) L.push(st(G.rbox(0.03, 0.50, 0.045, 0.012, 1).translate(0.483 * s, 0.50, -0.18 + i * 0.12), { rub: 0.35 })); // cooling ribs
       L.push(br(turn([[0.001, 0.90], [0.075, 0.90], [0.070, 0.935], [0.052, 0.945], [0.001, 0.945]], { r: 0.006, n: lo ? 10 : 20 }))); return together(...L); }), tool()); g.castShadow = g.receiveShadow = true; g.raycast = () => {};
     this.fan = new THREE.Mesh(once('fo-fan' + lo, () => { const L = [piece(new THREE.CylinderGeometry(0.030, 0.036, 0.03, 14).rotateX(Math.PI / 2), 'steel', { rub: 0.6 })]; for (let i = 0; i < 5; i++) L.push(piece(G.rbox(0.052, 0.108, 0.008, 0.003, 1).rotateY(0.55).translate(0, 0.082, 0).rotateZ(i * Math.PI * 0.4), 'steel', { rub: 0.35 })); return together(...L); }), tool()); this.fan.position.set(0, 0.315, 0.318); this.fan.raycast = () => {};
-    this.drums = new Drums(0.70 / DRUM[0], '0000'); this.drums.position.set(0, 0.655, 0.319); this.lm = lit('#f4f7ff', 0.1, { roughness: 0.15 }); this.lamp = new THREE.Mesh(once('fo-dome', () => new THREE.SphereGeometry(0.048, 20, 12)), this.lm); this.lamp.position.y = 0.955; this.lamp.raycast = () => {}; this.add(g, this.fan, this.drums, this.lamp); this.scale.setScalar(h / CASE); this.go = 0; this.v = 0; this.want = 0;
+    this.drums = new Drums(0.70 / DRUM[0], '0000'); this.drums.position.set(0, 0.655, 0.319); this.lm = lit('#eaf2ff', 0.1, { roughness: 0.15 }); this.lamp = new THREE.Mesh(once('fo-dome', () => new THREE.SphereGeometry(0.048, 20, 12)), this.lm); this.lamp.position.y = 0.955; this.lamp.raycast = () => {}; this.add(g, this.fan, this.drums, this.lamp); this.scale.setScalar(h / CASE); this.go = 0; this.v = 0; this.want = 0;
   }
   /** 1 = it works */
   run(k = 1) { this.go = k; if (k > 0) this.drums.spin(1); return this; }
   /** its number is the right one, or it gives up */
   stop(num, ok = false) { this.go = 0; this.drums.stop(num); this.done = ok; return this; }
   tick(dt) {
-    this.t += dt; this.v = damp(this.v, this.go, 3, dt); this.fan.rotation.z -= dt * this.v * 13; this.drums.tick(dt); const T = 1.15 + 0.22 * this.seed, k = this.t % T; // every try: the drums hold for a moment, the lamp says no
-    if (this.go > 0) { if (k < 0.55 && !this.held) { this.held = true; this.drums.stop(1000 + Math.floor(rnd(this.t + this.seed) * 8999)); } else if (k >= 0.86 && this.held) { this.held = false; this.drums.spin(1); } } const no = this.go > 0 && this.held ? bump(seg(k, 0.42, 0.86)) : 0; this.want = damp(this.want, this.go > 0 ? 0.25 : this.done ? 1 : 0.04, 8, dt); this.lm.emissiveIntensity = 0.10 + 1.5 * this.want * (this.done ? 1 : 0.4) + 1.1 * no; this.lm.emissive.set('#eaf2ff').lerp(_no, no); this.lm.color.copy(this.lm.emissive); this.drums.light(this.done && !this.go ? 1 : 0.25);
+    this.t += dt; this.v = damp(this.v, this.go, 3, dt); this.fan.rotation.z -= dt * this.v * 13; this.drums.tick(dt); const T = 1.15 + 0.22 * this.seed, k = this.t % T; // every try: the drums hold for a moment, and the lamp goes out: no
+    if (this.go > 0) { if (k < 0.55 && !this.held) { this.held = true; this.drums.stop(1000 + Math.floor(rnd(this.t + this.seed) * 8999)); } else if (k >= 0.86 && this.held) { this.held = false; this.drums.spin(1); } } const no = this.go > 0 && this.held ? bump(seg(k, 0.42, 0.86)) : 0; this.want = damp(this.want, this.go > 0 ? 0.25 : this.done ? 1 : 0.04, 8, dt); this.lm.emissiveIntensity = (0.10 + 1.6 * this.want) * (1 - 0.85 * no); this.drums.light(this.done && !this.go ? 1 : 0.25);
   }
   dispose() { this.drums.dispose(); this.lm.dispose(); }
 }
 const _no = new THREE.Color(RED);
+
+// ---------- what the winner gets ----------
+const sys = () => once('fo-sys', () => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.font = `760 96px ${FONT}`; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SYS', 128, 134); x.strokeStyle = '#fff'; x.lineWidth = 7; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.stroke(); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; });
+/** a coin of silver with three letters in blue enamel, that turns slowly on itself. r = its radius */
+export class Prize extends THREE.Group {
+  constructor(r = 0.22) {
+    super(); const lo = plainly(), n = lo ? 28 : 64; this.r = r; this.t = 0; this.m = new THREE.MeshStandardMaterial({ color: '#1450d8', alphaMap: sys(), transparent: true, roughness: 0.18, metalness: 0.1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); this.turn = new THREE.Group(); this.add(this.turn); const q = new THREE.Mesh(once('fo-coin' + lo, () => piece(turn([[0, -0.050], [0.86, -0.050], [0.885, -0.085], [0.985, -0.085], [1, -0.065], [1, 0.065], [0.985, 0.085], [0.885, 0.085], [0.86, 0.050], [0, 0.050]], { r: 0.016, n, bend: 2 }).rotateX(Math.PI / 2), 'silver', { s: 0.05, rub: 0.5 })), tool()); q.scale.setScalar(r); q.castShadow = true; q.raycast = () => {}; this.turn.add(q);
+    for (const s of [0, Math.PI]) { const f = new THREE.Mesh(once('fo-face', () => new THREE.CircleGeometry(0.84, 48)), this.m); f.scale.setScalar(r); f.position.z = 0.053 * r * (s ? -1 : 1); f.rotation.y = s; f.raycast = () => {}; f.renderOrder = 1; this.turn.add(f); }
+  }
+  tick(dt) { this.t += dt; this.turn.rotation.y = 0.55 * Math.sin(this.t * 1.5); this.turn.position.y = 0.03 * Math.sin(this.t * 2.1); }
+  dispose() { this.m.dispose(); }
+}
 
 // ---------- the model, told by hand ----------
 /** a row slides forward like a drawer, its plate too. k 0..1 */
