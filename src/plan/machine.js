@@ -136,7 +136,7 @@ export class Machine {
   over(p) { this.hot = p; return this; }
   update(dt, t) {
     const M = this.M, wave = p => this.waves.find(w => w.p === p), swell = p => { const w = wave(p); return w ? Math.sin(clamp(w.t) * Math.PI) : 0; }; let L = false; for (const p of PARTS) { const v = this.now[p], w = this.want[p]; if (Math.abs(v - w) > 0.002) { this.now[p] = damp(v, w, 5, dt); L = true; } else this.now[p] = w; }
-    const way = this.trade.now; for (const p in this.names) { const k = SIDE.includes(p) && way?.far && p !== way.far && p !== this.trade.p ? 0 : 1; this.names[p].material.opacity = (0.44 + 0.56 * this.now[p]) * (this.veil[p] = damp(this.veil[p] ?? 1, k, 7, dt)); } // something travels past the Sentries or the nodes, who have no part in it: their name goes, the word beside it needs the place
+    for (const p in this.names) this.names[p].material.opacity = (0.44 + 0.56 * this.now[p]) * (this.veil[p] = damp(this.veil[p] ?? 1, this.now[p] < 0.6 && this.covered(this.names[p]) ? 0 : 1, 9, dt));
     for (const p of ROWS) { const r = M.rows[p], out = this.drawer === p ? DRAWER[p] : 0; if (Math.abs(r.out - out) > 0.0008) { const d = damp(r.out, out, 5.5, dt); if (p !== 'btc') this.names[p].position.z += d - r.out; r.out = d; L = true; } if (L) { r.vivid = this.now[p]; r.lay(); } const want = this.hot === p ? 0.22 : 0, g = this.glow[p] = damp(this.glow[p] || 0, want, 9, dt), run = wave(p); if (g > 0.004 || run || r.wet) { r.wet = g > 0.004 || !!run; for (const b of r.list) if (b.at) b.lit(g + (run ? 0.6 * Math.exp(-Math.pow(((r.n - b.at) / r.n * 1.2 - run.t * 1.5 + 0.2) * 4, 2)) : 0)); } }
     for (const w of this.waves) w.t += dt / 0.9; this.waves = this.waves.filter(w => w.t < 1.4);
     if (!this.hold && this.shut < 1) { this.shut = Math.min(1, this.shut + dt / 1.3); this.ring(); }
@@ -147,6 +147,11 @@ export class Machine {
     this.flow(dt); const hop = this.want.you && !this.want.core && M.pearl.visible ? 1 : 0; this.hop = damp(this.hop || 0, hop, 4, dt); M.pearl.position.y = 6.42 + this.hop * (0.07 + 0.05 * Math.sin(t * 2.2));
   }
 
+  /** does a word stand before this name? One that has stepped back then goes altogether: half a name says nothing */
+  covered(q) {
+    const { camera: cam, ui } = this.c.app, B = q.geometry.boundingBox || (q.geometry.computeBoundingBox(), q.geometry.boundingBox); q.getWorldPosition(_p); const k = cam.projectionMatrix.elements[5] * innerHeight / 2 / Math.max(0.1, -_o.copy(_p).applyMatrix4(cam.matrixWorldInverse).z), x = (_p.project(cam).x * 0.5 + 0.5) * innerWidth, y = (0.5 - _p.y * 0.5) * innerHeight;
+    for (const T of ui.tags || []) if (T.lit && Math.abs(T.hx + T.ox - x) < T.w / 2 + B.max.x * k && Math.abs(T.hy + T.oy - y) < T.h / 2 + B.max.y * k) return true; return false;
+  }
   /** a picture that shows only one end of the rows: the name of each row slides along its rail, so that it is always whole beside the words or at the edge of a phone */
   slide(dt) {
     const M = this.M, cam = this.c.app.camera, x0 = 2 * (this.left ?? 0.03) - 1, o = M.worldToLocal(_o.copy(cam.position)); for (const p in M.plates) { const q = M.plates[p], home = q.home ??= q.position.x; q.getWorldPosition(_p).project(cam); M.worldToLocal(_p.set(x0, clamp(_p.y, -1, 1), 0.5).unproject(cam)).sub(o); const x = o.x + _p.x * (q.position.z - o.z) / _p.z + 0.64; q.position.x = damp(q.position.x, clamp(x, home, this.R - 0.9), 9, dt); }
