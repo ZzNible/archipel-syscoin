@@ -60,7 +60,7 @@ const LISTS = {
   sea: 'flash',
   express: 'pearl block chain print hammer dial hand ring', guard: 'vega block pearl chain shaft lock wave broken lanterns rain hook trace hand',
   forge: 'ferro pearl key block chain hammer dial hand print', fourches: 'orso pearl block chain scales lanterns hand', phares: 'vega pearl block chain hammer lanterns crowd ray hook lock seal wave rain hand', jumeaux: 'ida noe pearl basin account block chain print hand',
-  genesis: 'zelie pearl basin block chain batch hand', ancre: 'maren block chain hammer lanterns anchor hand', pali: 'hana pearl key door print hand', observatoire: 'astra block pearl chain hammer key hook lock ray wave lanterns sky hand',
+  genesis: 'zelie pearl basin block chain batch hand', ancre: 'maren block chain hammer lanterns anchor hand', pali: 'hana block chain lanterns pearl key door print hand', observatoire: 'astra block pearl chain hammer key hook lock ray wave lanterns sky hand',
 };
 const kept = new THREE.Group(), done = new Map();
 export function* needs(app, id) {
