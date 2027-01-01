@@ -11,6 +11,8 @@ export const text = {
     _w1: 'Le repère Bitcoin n’est actif sur aucun réseau public.',
 
     m1: 'Moi, c’est Maren. Quelqu’un donne des bitcoins pour le télescope. Le contrat de la cagnotte peut-il le savoir ?',
+    d1: 'Le contrat',
+    d2: 'Le don',
     m2: 'Pas tout seul : il ne voit que sa propre chaîne. Et Bitcoin, tout en bas, n’envoie de message à personne.',
     m2b: 'À la Forge, Syscoin glissait son empreinte dans Bitcoin. Ici, c’est l’inverse : Syscoin regarde Bitcoin.',
     m2x: 'Pourquoi ne pas demander à un site web ? Il faudrait lui faire confiance, et un site peut se tromper ou mentir. Ici, pas besoin de site : Syscoin garderait lui-même la trace d’un bloc Bitcoin déjà vérifié. Tous les contrats pourraient la lire.',
@@ -61,6 +63,8 @@ export const text = {
     _w1: 'The Bitcoin landmark is not active on any public network.',
 
     m1: 'I’m Maren. Someone gives bitcoin for the telescope. Can the fundraiser’s contract know about it?',
+    d1: 'The contract',
+    d2: 'The gift',
     m2: 'Not on its own: it only sees its own chain. And Bitcoin, way down there, doesn’t send messages to anyone.',
     m2b: 'At the Forge, Syscoin slipped its fingerprint into Bitcoin. Here it’s the reverse: Syscoin looks at Bitcoin.',
     m2x: 'Why not ask a website? You’d have to trust it, and a website can be wrong or lie. The idea here is different: Syscoin itself would keep a record of a Bitcoin block that has been checked. Any contract could read it.',
