@@ -36,7 +36,7 @@ const TRADE = {
   btc: [m => ({ way: 'g', word: 'f_print', it: 'sys', far: 'core', a: block(m, 'core', 0), b: block(m, 'btc', 0) }), m => ({ way: 'v', word: 'f_same', it: 'spark', far: 'core', side: flat(m) ? 'l' : 'r', low: m.port ? 1.58 : undefined, ...tie(m, 'btc') })],
 };
 /** the work of the miners: an ember, since a mere light is lost in front of a bright sky */
-const ember = S => { const g = S.add(new THREE.Group()), b = new THREE.Mesh(once('pl-ember', () => new THREE.SphereGeometry(0.095, 20, 14)), once('pl-ember-m', () => glowMat('#ff7a14', 1.5))); b.raycast = () => {}; g.add(b, glow('#ff8a3a', 0.66, 0.9)); g.r = 0.13; return g; };
+export const ember = S => { const g = S.add(new THREE.Group()), b = new THREE.Mesh(once('pl-ember', () => new THREE.SphereGeometry(0.095, 20, 14)), once('pl-ember-m', () => glowMat('#ff7a14', 1.5))); b.raycast = () => {}; g.add(b, glow('#ff8a3a', 0.66, 0.9)); g.r = 0.13; return g; };
 const DOT = { gold: 'pay', zk: 'zk', nevm: 'nevm', sys: 'sys', spark: 'btc' };
 
 export class Trade {
