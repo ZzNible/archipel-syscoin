@@ -341,7 +341,7 @@ export const CODEX = {
   },
   interop: {
     cat: 'zksys', status: 'integration', src: DOC + 'architecture/zksys#sequencing-proving-and-recovery',
-    fr: { t: 'Message entre chaînes', d: 'En intégration : une [[edgechain|Edgechain]] qui parle à une autre, par exemple un marché qui demande à un coffre de s’ouvrir.', x: 'Le coffre vérifie d’abord d’où vient le message, et si le lot qui le contient est réglé. Un reçu au départ ne prouve pas l’arrivée, comme le ticket d’une lettre postée.' },
+    fr: { t: 'Message entre chaînes', d: 'En intégration : une [[edgechain|Edgechain]] qui parle à une autre, par exemple un marché qui demande à un coffre de s’ouvrir.', x: 'Le coffre vérifie d’abord d’où vient le message, et si le lot qui le contient est réglé. Un reçu au départ ne prouve pas l’arrivée, comme celui d’une lettre postée.' },
     en: { t: 'Message between chains', d: 'In integration: one [[edgechain|Edgechain]] talking to another, for example a market asking a vault to open.', x: 'The vault first checks where the message comes from, and whether the batch that holds it is settled. A receipt on departure doesn’t prove arrival, like the stub for a letter you mailed.' },
   },
   zktoken: {
