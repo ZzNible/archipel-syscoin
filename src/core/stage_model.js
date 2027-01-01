@@ -128,3 +128,5 @@ function stand(W, port) {
   const kx = port ? 0.05 : -0.2, px = port ? 1.05 : 1.0; for (const d of [-0.05, 0.27]) { B(0.030, 0.035, kx + d, TOP + 0.05, -0.1); B(0.012, 0.34, kx + d, TOP + 0.05, -0.1); } B(0.13, 0.03, px, TOP + 0.05, -0.1, 0.12); B(0.030, 0.13, px, TOP + 0.05, -0.1, 0.022); B(0.03, 0.04, px, TOP + 0.17, -0.1, 0.11);
   const g = b.build(); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.raycast = () => {}; } }); return g;
 }
+/** the matter of the stand and of its plates, for what is prepared ahead (spares.js) */
+export const sample = () => new THREE.Group().add(stand(3.96, true), plate(1));

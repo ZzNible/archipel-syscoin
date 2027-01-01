@@ -5,6 +5,7 @@ import { THREE, glow } from './core/kit.js';
 import { Block, Pearl, Links, Thread, Print, Lanterns, Key, Hammer, Lock, Basin } from './core/stage.js';
 import { Shade } from './core/stage_glass.js';
 import { Aim, Dial, Finger } from './core/stage_pieces.js';
+import { sample } from './core/stage_model.js';
 import { Ctx } from './core/flow.js';
 import { FX } from './core/fx.js';
 import * as people from './core/people.js';
@@ -68,6 +69,8 @@ const LISTS = {
 PARTS.scales.push(() => new Node(still), () => foul(S)); LISTS.fourches += ' hammer lock';
 /** the lesson of the Forge: blocks where one payment can turn red, the machines of the miners and their numbers, a coin of SYS, what stands at the edge of the plaza */
 PARTS.miners = [() => dye(new Block({ kind: 'clear' }).thread('x')), () => dye(new Block()).fade(0.5), () => new Miner(), () => new Counter('0000'), () => new Prize(), () => anvil(innerWidth < innerHeight)]; LISTS.forge += ' lanterns miners';
+/** every lesson stands on the model of the whole network */
+PARTS.model = [sample]; for (const k in LISTS) if (!/sea|express|guard/.test(k)) LISTS[k] += ' model block pearl chain lanterns lock key';
 const kept = new THREE.Group(), done = new Map();
 export function* needs(app, id) {
   app.spares = kept; // whoever changes the quality looks after them too
