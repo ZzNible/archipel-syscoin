@@ -15,7 +15,9 @@ const STILL = { btc: 0.61, core: 0.61, nevm: 0.61, zk: 0.38 };
 
 // ---------- where things start and arrive: functions, since blocks move ----------
 const block = (m, p, i, dz = 0.5) => { const r = m.M.rows[p], b = r.block(i), v = V(); const f = () => v.copy(b.position).add(r.position).add(m.M.position).add({ x: 0, y: 0, z: dz * r.F.size }); f.b = b; return f; };
-const screen = m => () => m.desk(0.18), flame = m => () => m.lamp().add({ x: 0, y: 0, z: 0.2 }), board = (m, x = m.R * 0.99) => () => V(x, 6.30, -0.05).add(m.M.position), cup = m => () => m.M.pearl.position.clone().add(m.M.position);
+const screen = m => () => m.desk(0.18), flame = m => () => m.lamp().add({ x: 0, y: 0, z: 0.2 }), board = (m, x = m.R * 0.99, y = 6.30) => () => V(x, y, -0.05).add(m.M.position), cup = m => () => m.M.pearl.position.clone().add(m.M.position);
+/** a phone with the bars of its browser: no room for a word above the machine */
+const short = m => m.port && innerHeight < 700;
 /** along a chain or a line of dots, in front of it. n = which one, when there are several */
 const tie = (m, part, n = 0) => { const l = m.M.ties.filter(l => l.part === part)[n], end = f => () => f().add(m.M.position).add({ x: 0, y: 0, z: 0.36 }); return { a: end(l.a), b: end(l.b), l, still: 1 }; };
 /** the Sentries sign, and their lock closes on the newest block: the machine does the rest by itself (see ring) */
@@ -23,8 +25,8 @@ const lock = m => { const n = m.no(1), b = m.core(n); return { lock: 1, on: b, c
 
 /** for each part, what happens in turn. way: this part gets it (g) or gives it (v). far: the part at the other end. word: its key in the words of the plan. side: where this word stands beside it (above, if nothing is said). it: what travels, from a to b. still: the rows wait meanwhile. fresh: it begins with a new block. yes: from this share of the way on, the computers show that it is right */
 const TRADE = {
-  you: [m => ({ way: 'g', word: 'f_yes', on: m.M.key, tick: k => { if (!m.c.app.reduced) m.M.key.rotation.x = Math.PI * 2 * ease(k); } }), m => ({ way: 'v', word: 'f_pay', it: 'gold', far: 'node', a: cup(m), b: screen(m) })],
-  zk: [m => ({ way: 'g', word: 'f_small', it: 'few', far: 'you', a: board(m, m.port ? undefined : 2.3), b: block(m, 'zk', 0) }), m => ({ way: 'v', word: 'f_data', it: 'zk', far: 'core', side: m.port ? 'b' : 'r', ...tie(m, 'zk', 0) }), m => ({ way: 'v', word: 'f_res', it: 'zk', far: 'nevm', side: 'r', ...tie(m, 'zk', 1) })],
+  you: [m => ({ way: 'g', word: 'f_yes', on: m.M.key, side: short(m) ? 'l' : 't', tick: k => { if (!m.c.app.reduced) m.M.key.rotation.x = Math.PI * 2 * ease(k); } }), m => ({ way: 'v', word: 'f_pay', it: 'gold', far: 'node', a: cup(m), b: screen(m) })],
+  zk: [m => ({ way: 'g', word: 'f_small', it: 'few', far: 'you', side: short(m) ? 'r' : 't', a: short(m) ? board(m, m.R * 0.85, 5.75) : board(m, m.port ? undefined : 2.3), b: block(m, 'zk', 0) }), m => ({ way: 'v', word: 'f_data', it: 'zk', far: 'core', side: m.port ? 'b' : 'r', ...tie(m, 'zk', 0) }), m => ({ way: 'v', word: 'f_res', it: 'zk', far: 'nevm', side: 'r', ...tie(m, 'zk', 1) })],
   nevm: [m => ({ way: 'g', word: 's_ask', it: 'pearl', far: 'node', a: screen(m), b: block(m, 'nevm', 0) }), m => ({ way: 'v', word: 'f_print', it: 'nevm', far: 'core', a: block(m, 'nevm', 0), b: block(m, 'core', 0) }), m => ({ way: 'g', word: 'f_res', it: 'zk', far: 'zk', side: 'r', ...tie(m, 'zk', 1) })],
   core: [m => ({ way: 'g', word: 'f_pay', it: 'pearl', far: 'node', a: screen(m), b: block(m, 'core', 0) }), m => ({ way: 'g', word: 'f_work', it: 'spark', far: 'btc', side: 'r', ...tie(m, 'btc') }), m => ({ way: 'v', word: 'f_block', it: 'sys', far: 'node', still: 1, fresh: 1, a: block(m, 'core', 1), b: screen(m) }), m => ({ way: 'g', word: 'f_lock', far: 'sentry', ...lock(m) })],
   sentry: [m => ({ way: 'g', word: 'f_block', it: 'sys', far: 'core', still: 1, fresh: 1, a: block(m, 'core', 1), b: flame(m) }), m => ({ way: 'v', word: 'f_lock', far: 'core', ...lock(m) })],
