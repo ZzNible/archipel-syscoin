@@ -33,7 +33,7 @@ const VERT = /* glsl */`varying vec3 vO, vN, vWP, vC, vWN; void main(){ vO = pos
 // The long blocks of the greenhouse change a few of these lines by their exact words (see longer() in genesis_parts.js).
 const FRAG = q => /* glsl */`#define TIER ${q}
 ${SKY_GLSL}\n${HAZE_GLSL}
-varying vec3 vO, vN, vWP, vC, vWN; uniform mat4 modelMatrix; uniform vec3 uA, uB, uC, uKeyDir, uKeyCol, uAxis; uniform vec4 uP[${N}]; uniform float uGold, uFoul, uMint, uClear, uFade, uLit, uDense, uNumK, uNumS, uCardS, uDust; uniform vec4 uCard, uBub[3]; uniform vec3 uCardC; uniform sampler2D uNum, tNoise;
+varying vec3 vO, vN, vWP, vC, vWN; uniform mat4 modelMatrix; uniform vec3 uA, uB, uC, uKeyDir, uKeyCol, uAxis; uniform vec4 uP[${N}]; uniform vec2 uFoul; uniform float uGold, uMint, uClear, uFade, uLit, uDense, uNumK, uNumS, uCardS, uDust; uniform vec4 uCard, uBub[3]; uniform vec3 uCardC; uniform sampler2D uNum, tNoise;
 ${PRINT_GLSL}
 ${NACRE}
 const float S = 0.485, F = ${FLOOR}, W = 0.092, IOR = 1.5; vec3 Hc, Hh; mat3 M;
@@ -76,7 +76,7 @@ void main(){
     #endif
     if (hit >= 0) { float g = hit == 1 ? uGold : 0.0, id = float(hit); vec3 wh = normalize(M*hn), wr = normalize(M*r), pc = nacre(normalize(wh + 0.045*sin(hn.yzx*5.0 + id*2.1)), wr, uKeyDir, sc, day, g, g*(0.10 + uLit*0.7 + 0.25*uNight)); float low = clamp((o.y + r.y*best - F)*4.2, 0.0, 1.0);
       pc *= mix(0.55, 1.0, low); if (g < 0.5) pc *= mix(vec3(1.0), air, 0.72)*(0.94 + 0.12*fract(id*0.37 + uP[0].x*7.0)); else { pc = mix(pc, pc*air, 0.16); pc = signed_(pc, signOf(hn, 1.0, foot/uP[1].w), day); }
-      if (hit == 2 && uFoul > 0.0) pc = mix(pc, vec3(0.86, 0.035, 0.085)*(0.14 + 1.20*dot(pc, vec3(0.3, 0.55, 0.15))) + pc*pc*0.10 + vec3(0.40, 0.02, 0.05)*(0.20 + 0.60*uLit + 0.40*uNight), uFoul); // the payment of a cheater
+      if (uFoul.y > 0.0 && abs(id - uFoul.x) < 0.5) pc = mix(pc, vec3(0.86, 0.035, 0.085)*(0.14 + 1.20*dot(pc, vec3(0.3, 0.55, 0.15))) + pc*pc*0.10 + vec3(0.40, 0.02, 0.05)*(0.20 + 0.60*uLit + 0.40*uNight), uFoul.y); // the payment of a cheater
       float hide = (1.0 - exp(-(l0 - 0.09)*mix(3.0, 1.2, g)*uDense))*0.9*(1.0 - uClear*0.6); body = mix(pc, body, clamp(hide, 0.0, 0.92)); }
     // a tile of enamel with a fingerprint stands in the glass
     if (uCard.w > 0.001) { float s = (uCard.z - o.z)/r.z; vec2 q = (o.xy + r.xy*s - uCard.xy)/uCard.w, aq = abs(q); vec2 dq = max(aq - 0.74, 0.0); float dd = length(dq) - 0.24, fw = fwidth(q.x) + 1e-4; if (s > 0.0 && s < t && s < best) { float in_ = smoothstep(fw, -fw, dd), k_ = inkOf(q/0.80, uCardS); vec3 pc = mix(vec3(0.90, 0.91, 0.92)*mix(0.72, 1.0, day)*(0.94 + 0.08*q.y), uCardC, k_); pc *= 1.0 - 0.30*smoothstep(-0.10, 0.0, dd)*smoothstep(0.3, -0.6, q.y); pc += 0.18*smoothstep(-0.10, -0.02, dd)*smoothstep(0.2, 0.9, q.y); body = mix(body, pc, in_*0.97*smoothstep(0.955, 0.992, n.z)); } }
