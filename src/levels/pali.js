@@ -5,14 +5,14 @@ import { clamp } from '../core/noise.js';
 import { landmark, crew } from './set_pali.js';
 import { Case, stand, Padlock, Crystal, Ray, Door, Address, Gate, Stack, Sheet, Label, strung, Missing, Cryostat, Page, Porter, brush, inkstone, petals, bough } from './pali_parts.js';
 import { read, push } from './pali_play.js';
-import { slice, forward, doors, sort, lean, LAND, ROWS } from './pali_model.js';
+import { slice, forward, doors, sort, lean, guard, LAND, ROWS } from './pali_model.js';
 import { welcome, mossy, table, legs } from './staging.js';
 import { text, where } from './pali_text.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), quiet = p => p.catch(() => {}), X = V(1, 0, 0), Z = V(0, 0, 1);
 
 async function play(ctx) {
-  const S = stage(ctx), port = ctx.portrait, flat = innerHeight < 480, tree = ctx.isle.landmark, say = k => ctx.say(k, { who: 'hana' }); S.steps = 6; S.calm(); ctx.turn(0.6); const { hana } = crew(ctx), corner = S.add(mossy()); corner.position.set(port ? 2.6 : 5.6, 0.02, port ? 2.4 : 2.2);
+  const S = stage(ctx), port = ctx.portrait, flat = innerHeight < 480, tree = ctx.isle.landmark, say = k => ctx.say(k, { who: 'hana' }); S.steps = 6; S.calm(); ctx.messages({ port: 'low', flat: 'words', wide: 'words' }); ctx.turn(0.6); const { hana } = crew(ctx), corner = S.add(mossy()); corner.position.set(port ? 2.6 : 5.6, 0.02, port ? 2.4 : 2.2);
   const add = o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, hidden = o => { add(o).visible = false; return o; };
   /** a thing comes from below, or goes back there */
   const rise = (o, to, { dur = 0.8, by = 1.4, s = 1 } = {}) => { const p = to.clone(); o.visible = true; return ctx.tween(dur, k => { o.position.copy(p).y -= by * (1 - k); o.scale.setScalar(s * (0.6 + 0.4 * k)); }, 'out'); }, sink = (o, { dur = 0.45, by = 1.8 } = {}) => { const p = o.position.clone(), s = o.scale.x; return ctx.tween(dur, k => { o.position.copy(p).y -= by * k; o.scale.setScalar(Math.max(0.001, s * (1 - k))); }, 'in').then(() => { o.visible = false; o.scale.setScalar(s); }); };
@@ -82,7 +82,7 @@ async function play(ctx) {
   // 7. back to the model: the key and the signed payment take the empty place, and everything moves
   P = port || flat ? M.look({ on: 'you', dur: 1.7 }) : slice(S, M, -0.05, 8.0); if (!port && !flat) P.look({ dur: 1.7 }); ctx.floor('you'); quiet(ctx.tween(0.5, k => { yes.fade(k); yes.pen.k(1 - k); }, 'io')); quiet(sink(slab, { by: 1.4 })); M.add(box); box.scale.setScalar(small); box.position.copy(home0); box.add(lock); lock.open(0).read(0, 0).warm(0); lock.position.copy(lockAt); lock.rotation.set(0, 0, 0); key.position.copy(keyAt); turn(0); open(1); box.visible = true; quiet(ctx.wait(0.2).then(() => M.rise(1.1)));
   quiet((async () => { const to = M.pearl.position.clone().add(M.position), a = pearl.position.clone(), c = new THREE.QuadraticBezierCurve3(a, a.clone().lerp(to, 0.5).add(V(0, 1.2, 1.0)), to); await ctx.wait(0.5); await ctx.tween(1.0, k => { c.getPoint(k, pearl.position); const r = 0.18 + (M.pearl.r - 0.18) * k; pearl.ball.scale.setScalar(r); pearl.halo.scale.setScalar(r * 5.2); }, 'io'); ctx.sfx('drop'); pearl.visible = false; M.pearl.sign(1); M.pearl.visible = true;
-    const g = M.key, s = g.position.clone(), b = box.position.clone().add(keyAt.clone().multiplyScalar(small)), q0 = up.clone(), k0 = 0.62 * small; key.visible = false; g.visible = true; await ctx.tween(0.7, (k, t) => { g.position.lerpVectors(b, s, k); g.position.y += 0.55 * Math.sin(t * Math.PI); g.quaternion.copy(q0).slerp(new THREE.Quaternion(), k); g.scale.setScalar(k0 + (0.72 - k0) * k); }, 'io'); ctx.sfx('lock'); await M.learn('you'); ctx.glee?.(0.4); })()); await say('m4'); breath(); gap.k(0);
+    const g = M.key, s = g.position.clone(), b = box.position.clone().add(keyAt.clone().multiplyScalar(small)), q0 = up.clone(), k0 = 0.62 * small; key.visible = false; g.visible = true; await ctx.tween(0.7, (k, t) => { g.position.lerpVectors(b, s, k); g.position.y += 0.55 * Math.sin(t * Math.PI); g.quaternion.copy(q0).slerp(new THREE.Quaternion(), k); g.scale.setScalar(k0 + (0.72 - k0) * k); }, 'io'); ctx.sfx('lock'); await M.learn('you'); ctx.glee?.(0.4); await guard(ctx, S, M); })()); await say('m4'); breath(); gap.k(0);
   P = port ? slice(S, M, -0.15, 6.80) : slice(S, M, -0.05, 7.85); P.look({ dur: 1.7 }); quiet((async () => { await ctx.wait(0.5); for (const [i, p] of [...ROWS, 'btc'].entries()) { ctx.sfx('ring', { pitch: [12, 7, 4, 0][i] }); quiet(M.glint(p, 0.8)); await ctx.wait(0.22); } M.run(1); ctx.sfx('great'); ctx.glee?.(0.5); })()); await say('m5');
   await ctx.quiz({ q: 'q', a: ['q1', 'q2', 'q3'], ok: 1, why: 'why' }); return {};
 }

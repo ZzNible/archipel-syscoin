@@ -81,3 +81,9 @@ export const LAND = {
     beads.visible = false; b.show(10, true); ctx.sfx('lock'); wake(ctx, r);
   },
 };
+
+/** the contract that holds the limit takes its place on the row of NEVM, in front of the block that is being filled: every payment of this row goes through it */
+export async function guard(ctx, S, M) {
+  const r = M.rows.nevm, s = r.F.size * 0.40, g = new Gate(S); ctx.offs.push(() => g.dispose()); g.sill.visible = false; g.scale.setScalar(0.001); g.position.set(r.right - 0.02, -r.F.size * 0.46, r.F.size * 0.5 + 0.40); r.add(g); ctx.sfx('open');
+  await ctx.tween(0.4, k => g.scale.setScalar(Math.max(0.001, s * k)), 'back'); ctx.sfx('good'); await ctx.tween(0.45, k => g.ok(k), 'out'); await ctx.tween(1.4, k => g.ok(1 - 0.7 * k), 'io');
+}
