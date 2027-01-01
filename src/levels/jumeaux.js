@@ -17,6 +17,7 @@ const TALL = { at: [0, 2.9, 1.2], beside: true }, OURS = 3005;
 async function play(ctx) {
   const S = stage(ctx), port = ctx.portrait, towers = ctx.isle.landmark; S.steps = 5; S.calm(); ctx.turn(port ? 0.6 : 0.15);
   const { ida: Ida, noe: Noe } = crew(ctx, { ida: port ? [-6.2, 0, -0.9, 0.75] : [-5.05, 0, -1.5, 0.6], noe: port ? [-4.4, 0, -2.6, 0.6] : [-6.2, 0, -3.3, 0.7] }), corner = S.add(yard()); corner.position.set(port ? -5.1 : 4.3, 0.02, port ? -0.3 : -3.0); corner.rotation.y = port ? 0.3 : -0.5;
+  if (port) { const near = corner.clone(); near.position.set(1.50, 0.02, 3.2); near.rotation.y = -0.35; near.scale.setScalar(0.78); S.add(near); } // on a phone, a little of the same yard holds the corner of every picture
   const A = { ctx, S, port, Ida, Noe, ida: k => ctx.say(k, { who: 'ida' }), noe: k => ctx.say(k, { who: 'noe' }), add: o => { S.add(o); ctx.offs.push(() => o.dispose?.()); return o; }, lamps: (a, b) => { towers.light?.(0, a); towers.light?.(1, b); } };
   A.M = S.model({ know: ['btc', 'core', 'sentry'], first: OURS - 1 - (port ? 4 : 6) });
   await arrive(A); await coins(A); await contract(A); await twins(A); await together(A); await whole(A);
