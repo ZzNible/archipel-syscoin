@@ -25,7 +25,7 @@ Cette nuit, une comète passe. Une heure au télescope d’Astra coûte 80 SYS, 
 
 - **Deux portes, dès le premier écran** : le grand voyage ou la version express. Une partie commencée reprend là où elle en était, et la version express mène au grand voyage à tout moment.
 - **La version express** : un seul paiement, trois gestes, deux minutes environ. C’est le [lien à partager](https://zznible.github.io/archipel-syscoin/express/) avec quelqu’un qui découvre Syscoin.
-- **L’histoire** : huit îles, à ton rythme, environ cinq minutes chacune. Chaque île s’ouvre sur la même maquette, qui montre toute la machine, en explique une partie, puis y revient. Ta progression est gardée dans ton navigateur.
+- **L’histoire** : huit îles, à ton rythme, quelques minutes chacune. Chaque île s’ouvre sur la même maquette, qui montre toute la machine, en explique une partie, puis y revient. Ta progression est gardée dans ton navigateur.
 - **Le plan du réseau** : toute la machine en 3D, avec les blocs, les chaînes et ce qui relie une pièce à l’autre. On touche une pièce pour savoir à quoi elle sert, on suit un paiement, on essaie « et si… ». Il s’ouvre depuis le menu, même sans avoir joué, et il a sa propre adresse : [`#plan`](https://zznible.github.io/archipel-syscoin/#plan).
 - **Les défis** : un jeu d’adresse d’une minute environ par île, avec trois médailles, et un défi du jour au même tirage pour tout le monde. Un code ou un lien permet de défier quelqu’un.
 - **Le vol** : la barque part toute seule vers l’île suivante, ou tu prends la barre. Neuf régates, des éclats de savoir à cueillir, un atelier pour décorer la barque.
@@ -153,7 +153,7 @@ A comet passes tonight. One hour at Astra’s telescope costs 80 SYS, Syscoin’
 
 - **Two doors on the very first screen**: the full voyage or the express version. A game you have started picks up where it was, and you can switch from the express version to the full voyage at any time.
 - **The express version**: one payment, three moves, about two minutes. This is the [link to share](https://zznible.github.io/archipel-syscoin/express/) with someone who is new to Syscoin.
-- **The story**: eight islands, at your own pace, about five minutes each. Every island opens on the same model of the whole machine, explains one part of it, then comes back to it. Your progress is saved in your browser.
+- **The story**: eight islands, at your own pace, a few minutes each. Every island opens on the same model of the whole machine, explains one part of it, then comes back to it. Your progress is saved in your browser.
 - **The network plan**: the whole machine in 3D, with the blocks, the chains and everything that ties one part to another. Tap a part to see what it does, follow a payment, try a “what if…”. It opens from the menu, even if you have never played, and it has an address of its own: [`#plan`](https://zznible.github.io/archipel-syscoin/#plan).
 - **The challenges**: a game of skill of about a minute on each island, with three medals, and a daily challenge with the same draw for everyone. A code or a link lets you challenge someone.
 - **The flight**: the boat leaves for the next island by itself, or you take the helm. Nine regattas, shards of knowledge to pick up, a boatyard to decorate the boat.
