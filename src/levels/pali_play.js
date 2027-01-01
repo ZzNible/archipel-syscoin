@@ -26,7 +26,7 @@ export async function push(ctx, S, gate, list, { key, onNo }) {
       await ctx.tween(0.24, k => { s.position.z = z + (front + 0.02 - z) * k; gate.ok(won * (1 - k)); }, 'in'); ctx.sfx('hammer'); ctx.cam.shake(0.22); onNo?.(); const y = gate.position.y;
       await ctx.tween(0.55, (k, t) => { gate.no(1 - t * 0.35); s.rotation.x = 0.16 * Math.sin(t * Math.PI) * (1 - t * 0.4); s.position.z = front + 0.02 + 0.30 * k; gate.rotation.x = -0.02 * Math.sin(t * Math.PI * 4) * (1 - t); s.rotation.z = 0.05 * Math.sin(t * Math.PI * 6) * (1 - t); }, 'lin'); gate.rotation.x = 0; gate.position.y = y; s.rotation.set(0, 0, 0);
       const p = s.position.clone(), m = p.clone().lerp(s.home, 0.5).add(V(0, 0, 0.5)), c = new THREE.QuadraticBezierCurve3(p, m, s.home); await ctx.tween(0.75, k => { c.getPoint(k, s.position); s.grey(k); gate.no(0.65 * (1 - k)); gate.ok(won * k); }, 'io'); ctx.sfx('drop');
-    } else { const far = gate.position.z - 0.55; ctx.sfx('whoosh', { d: 0.6 }); let lit = false; await ctx.tween(1.0, k => { s.position.z = z + (far - z) * k; if (k > 0.55 && !lit) { lit = true; won = 1; ctx.sfx('good'); calm(ctx.tween(0.5, q => gate.ok(q), 'out')); } }, 'io'); }
+    } else { const far = gate.position.z - 0.55; for (const m of [s.discs, s.band]) m.receiveShadow = false; /* a gate of glass lets the light through: what has passed stays bright */ ctx.sfx('whoosh', { d: 0.6 }); let lit = false; await ctx.tween(1.0, k => { s.position.z = z + (far - z) * k; if (k > 0.55 && !lit) { lit = true; won = 1; ctx.sfx('good'); calm(ctx.tween(0.5, q => gate.ok(q), 'out')); } }, 'io'); }
     busy = false; if (--left) { help(); next(); } else end();
   };
   await ctx._p(done => {

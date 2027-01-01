@@ -3,6 +3,8 @@ import { THREE, Builder, glow, xf } from '../core/kit.js';
 import { uniforms, patch } from '../core/env.js';
 import { clamp, noise3 } from '../core/noise.js';
 import { raw } from '../core/masonry.js';
+import { sweep } from '../core/sculpt.js';
+import { Foliage } from '../core/foliage.js';
 import { GLASS, C, once, PRINT_GLSL } from '../core/stage_base.js';
 import { Key, soft } from '../core/stage_pieces.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -321,4 +323,12 @@ export function inkstone() {
 export function petals(w, d, n = 16, seed = 1) {
   const g = once('pl-petal', () => { const s = new THREE.Shape(); s.moveTo(0, -0.034); s.bezierCurveTo(0.040, -0.020, 0.036, 0.026, 0.010, 0.036); s.lineTo(0, 0.026); s.lineTo(-0.010, 0.036); s.bezierCurveTo(-0.036, 0.026, -0.040, -0.020, 0, -0.034); const q = new THREE.ShapeGeometry(s, 8), p = q.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 7 * (p.getX(i) ** 2 + 0.6 * p.getY(i) ** 2)); q.rotateX(-Math.PI / 2); q.computeVertexNormals(); return q; });
   const m = new THREE.InstancedMesh(g, mat('petal', { color: '#ffffff', roughness: 0.7, side: THREE.DoubleSide }, { surf: 'totalEmissiveRadiance += diffuseColor.rgb*0.16;' }), n), D = new THREE.Object3D(), r = i => { const v = Math.sin(i * 91.7 + seed * 37.3) * 43758.5453; return v - Math.floor(v); }, A = ['#f6c6d3', '#efb2c4', '#fbdde4'].map(c => C(c)); for (let i = 0; i < n; i++) { const e = r(i) < 0.5 ? -1 : 1, k = 1 - 0.42 * r(i + 40) ** 1.4; D.position.set(e * k * w * 0.47, 0.004, (r(i + 80) - 0.5) * d * 0.86); D.rotation.set((r(i + 5) - 0.5) * 0.5, r(i + 9) * TAU, (r(i + 13) - 0.5) * 0.5); D.scale.setScalar(0.85 + 0.6 * r(i + 21)); D.updateMatrix(); m.setMatrixAt(i, D.matrix); m.setColorAt(i, A[i % 3]); } m.castShadow = true; m.receiveShadow = true; m.raycast = () => {}; return m;
+}
+/** a dark glazed jar with a branch of the cherry tree, one metre and a half high. It leans to the right, and its foot is at y = 0 */
+export function bough() {
+  const g = new THREE.Group(), b = new Builder(31), F = new Foliage(17), n = low() ? 28 : 56, bark = ['#4a3a34', '#574540'].map(c => raw(c)), t = Object.assign(new THREE.Color(), { pure: true }), skin = (x, y, z) => t.copy(bark[0]).lerp(bark[1], clamp(0.5 + noise3(x * 22, y * 9, z * 22)));
+  g.add(mesh(once('pl-jar', () => soft([[0, 0.035], [0.135, 0.035], [0.205, 0.14], [0.232, 0.27], [0.200, 0.41], [0.105, 0.50], [0.088, 0.55], [0.118, 0.612], [0.098, 0.616], [0.070, 0.55], [0, 0.54]], 0.020, n)), lacquer(), { receive: true })); b.add(new THREE.CylinderGeometry(0.128, 0.134, 0.05, n), (x, y, z) => t.copy(raw('#a98a6c')).multiplyScalar(0.86 + 0.24 * noise3(x * 20, y * 20, z * 20)), xf(0, 0.025, 0), 'plaster');
+  const twig = (P, r) => b.add(sweep(P, r, { sides: 8, steps: P.length * 5 }), skin, null, 'bark'); twig([[0.01, 0.46, 0], [0.04, 0.68, 0.02], [0.00, 0.88, 0.05], [0.10, 1.07, 0.04], [0.11, 1.25, 0.00], [0.24, 1.42, -0.02]], [0.024, 0.021, 0.018, 0.014, 0.010, 0.005]); twig([[0.01, 0.84, 0.05], [0.14, 0.93, 0.10], [0.27, 0.93, 0.12], [0.42, 1.03, 0.10]], [0.014, 0.011, 0.008, 0.004]); twig([[0.06, 1.00, 0.04], [-0.06, 1.13, 0.06], [-0.10, 1.27, 0.08]], [0.011, 0.008, 0.004]); twig([[-0.02, 0.47, 0.01], [-0.08, 0.66, 0.05], [-0.18, 0.80, 0.09]], [0.013, 0.010, 0.004]);
+  for (const [x, y, z, s] of [[0.24, 1.43, -0.02, 1], [0.12, 1.24, 0.02, 0.8], [0.42, 1.04, 0.10, 1.05], [0.26, 0.95, 0.13, 0.7], [-0.10, 1.28, 0.08, 0.85], [-0.18, 0.81, 0.09, 0.75], [0.02, 1.08, 0.08, 0.6]]) F.cloud('blossom', [x, y, z], [0.115 * s, 0.085 * s, 0.10 * s], low() ? 5 : 9, 0.20 * s, { color: '#7b4b45', two: ['#f6c6d3', '#f8d3dc', '#efb2c4'][Math.round(x * 10 + 9) % 3], hollow: 0.3, rise: 0.3, flex: 0.010 });
+  g.add(b.build(), F.mesh()); return g;
 }
