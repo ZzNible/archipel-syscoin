@@ -42,6 +42,7 @@ export const text = {
     f8: 'Ce calcul protège la chaîne. Pour changer un bloc, il faudrait refaire son calcul, et celui de tous les suivants.',
 
     m4: 'Cette rangée s’appelle **Core**. Un bloc s’y ajoute toutes les deux minutes et demie, en moyenne.',
+    m4x: 'Sur sa plaque, L1 veut dire couche 1 : la base, celle qui garde le livre. Plus haut, une couche 2 s’appuiera dessus. Pourquoi « en moyenne » ? Tomber sur le bon nombre demande de la chance. Le réseau règle donc la difficulté du calcul, pour garder ce rythme.',
     m5: 'Et dessous ? Une autre chaîne, séparée de Syscoin : **Bitcoin**. Ses mineurs font déjà ce calcul.',
     m6: 'Pourquoi calculer deux fois ? Glissons plutôt l’empreinte du prochain bloc bleu dans le bloc orange de Bitcoin.',
     o5: 'Glisse l’empreinte dans le bloc orange',
@@ -98,6 +99,7 @@ export const text = {
     f8: 'This computation protects the chain. To change a block, you’d have to redo it, and every one after it.',
 
     m4: 'This row is called **Core**. A new block joins it every two and a half minutes, on average.',
+    m4x: 'On its plate, L1 means layer 1: the base, the one that keeps the book. Higher up, a layer 2 will lean on it. Why “on average”? Hitting the right number takes luck. So the network adjusts how hard the computation is, to keep this pace.',
     m5: 'And below? **Bitcoin**, another chain, separate from Syscoin. Its miners already do this computing.',
     m6: 'Why do it twice? Let’s slip the next blue block’s fingerprint into their orange block instead.',
     o5: 'Slide the fingerprint into the orange block',

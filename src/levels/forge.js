@@ -52,7 +52,7 @@ async function play(ctx) {
     B.forEach(b => { b.u.uNumK.value = 1 - seg(t, 0.9, 1.3); }); R.wait(seg(t, 1.15, 1.5)); for (const i of [3, 2, 1]) { const d = (3 - i); R.peel(i, seg(t, 1.10 + d * 0.24, 1.75 + d * 0.24)); R.give(i, seg(t, 2.05 + d * 0.32, 2.85 + d * 0.32)); } B[3].u.uCard.value.w = 0.27 * out(seg(t, 1.7, 2.1));
   }, [[1.1, () => ctx.sfx('lock')], ...[0, 1, 2].flatMap(d => [[1.15 + d * 0.24, () => ctx.sfx('ring', { pitch: d * 2 })], [2.65 + d * 0.32, () => ctx.sfx('drop')]])]);
   stop = again(ctx, 3.9, 3.2, t => { for (const i of [3, 2, 1]) R.match(i, bump(seg(t, (3 - i) * 1.05, (3 - i) * 1.05 + 1.0))); }, { delay: 3.8 }); await say('c1'); stop(); await T.hurry();
-  let hit; for (;;) { hit = await S.pick([B[3], B[2], B[1], own], { key: 'o3', keep: true, tol: 100 }); if (hit < 3) break; ctx.mistake('e3'); S._redo = true; quiet(ctx.tween(0.36, (k, t) => { own.position.x = core.right + Math.sin(t * Math.PI * 5) * 0.09 * (1 - t); }, 'lin')); } ctx.objective(null);
+  let hit; for (;;) { hit = await S.pick([B[3], B[2], B[1], own], { key: 'o3', keep: true, tol: 100 }); if (hit < 3) break; ctx.mistake('e3'); S._redo = true; quiet(ctx.tween(0.36, (k, t) => { own.position.x = core.right + Math.sin(t * Math.PI * 5) * 0.09 * (1 - t); }, 'lin')); } ctx.objective(null); ctx.ui.unsay?.('bad');
   const bad = 3 - hit, pay = bad === 2 ? 2 : 0, tile = R.tiles[bad]; T = cheat(ctx, R, bad, pay); await ctx.wait(0.45); await say('c2'); await T.hurry();
 
   // the other copies have not moved: the right version comes back from them
