@@ -82,6 +82,6 @@ PARTS.anchor.push(() => new Beads(), () => new Telescope(), () => gift(new Pearl
 const kept = new THREE.Group(), done = new Map();
 export function* needs(app, id) {
   app.spares = kept; // whoever changes the quality looks after them too
-  for (const k of (LISTS[id] || '').split(' ')) for (const f of PARTS[k] || []) { let g = done.get(f); if (!g) { try { g = f(); if (g.next) g = yield* g; } catch (e) { console.error('spare', k, e); g = new THREE.Group(); } done.set(f, g); kept.add(g); yield; } }
+  for (const k of (LISTS[id] || '').split(' ')) for (const f of PARTS[k] || []) { let g = done.get(f); if (!g) { try { g = f(); if (g[Symbol.iterator]) g = yield* g; } catch (e) { console.error('spare', k, e); g = new THREE.Group(); } done.set(f, g); kept.add(g); yield; } }
   const G = new Set((LISTS[id] || '').split(' ').flatMap(k => PARTS[k] || []).map(f => done.get(f))); if (G.size) yield* settling(app, { traverse: f => { for (const g of G) g.traverse(f); } });
 }
