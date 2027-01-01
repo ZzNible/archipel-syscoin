@@ -25,7 +25,7 @@ import { Batch, Sheet as Account2, Curtain, Lily } from './levels/genesis_parts.
 import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
 import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet, Label, strung, Missing, Cryostat, Page, Porter, brush, inkstone, petals } from './levels/pali_parts.js';
 import { Slot, Knot, Halo } from './levels/observatoire_parts.js';
-import { anvil, Counter, dye, Miner, Prize } from './levels/forge_parts.js';
+import { anvil, Counter, Miner, Prize } from './levels/forge_parts.js';
 import { computer, sign } from './plan/machine.js';
 import { contract, plaque } from './plan/follow.js';
 
@@ -73,8 +73,8 @@ const LISTS = {
 };
 /** the lesson of the Forks: a node with its copy, the payment of a cheater, and two hammers that fall together */
 PARTS.scales.push(() => new Node(still), () => foul(S)); LISTS.fourches += ' hammer lock';
-/** the lesson of the Forge: blocks where one payment can turn red, the machines of the miners and their numbers, a coin of SYS, what stands at the edge of the plaza */
-PARTS.miners = [() => dye(new Block({ kind: 'clear' }).thread('x')), () => dye(new Block()).fade(0.5), () => new Miner(), () => new Counter('0000'), () => new Prize(), () => anvil(innerWidth < innerHeight)]; LISTS.forge += ' lanterns miners';
+/** the lesson of the Forge: the machines of the miners and their numbers, a coin of SYS, what stands at the edge of the plaza */
+PARTS.miners = [() => new Miner(), () => new Counter('0000'), () => new Prize(), () => anvil(innerWidth < innerHeight)]; LISTS.forge += ' lanterns miners';
 /** every lesson stands on the model of the whole network, and so does its plan */
 PARTS.model = [sample]; for (const k in LISTS) if (!/sea|express|guard/.test(k)) LISTS[k] += ' model block pearl chain lanterns lock key';
 /** the lesson of the Anchor: beads of glass, the telescope, a gift with its ribbon, the shadow of a thing that stands in a block */
