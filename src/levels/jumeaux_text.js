@@ -36,6 +36,7 @@ export const text = {
     o3: 'Touche le jumeau du bloc bleu',
     e3: 'Presque. Compare les deux dessins : un trait n’est pas à sa place.',
     j8: 'Même empreinte, ce sont bien les jumeaux. Un seul minage et un seul verrou protègent les deux.',
+    j8x: 'Le mineur fait son calcul sur le bloc bleu. Or ce bloc contient l’empreinte du violet. Change un seul paiement sur NEVM, et l’empreinte ne correspond plus : tout le calcul serait à refaire. Pareil pour le verrou : il se ferme sur le bleu, et il tient les deux.',
     j9: 'La chaîne grandit toujours par paires. Pose les deux prochaines, bien droit.',
     o4: 'Touche l’écran quand la paire est alignée',
     e4: 'Un peu à côté. La paire repasse, prends ton temps.',
@@ -48,7 +49,7 @@ export const text = {
     m3: 'Core et NEVM sont les deux moitiés de la **couche 1**, la base de Syscoin. On dit aussi L1.',
     m3b: 'Pourquoi deux moitiés ? Core reste simple, donc facile à vérifier. NEVM est plus souple, mais plus complexe.',
     m3bx: 'Tu peux aussi payer sur NEVM, alors à quoi sert encore Core ? C’est lui qui garde la chaîne : il reçoit le travail des mineurs et les verrous des Sentries, et choisit la branche. NEVM s’appuie sur lui pour tout cela, et se consacre aux contrats.',
-    m4: 'Ici, chaque nœud vérifie tout. Et si des milliers d’applications arrivent en même temps ?',
+    m4: 'Ici, chaque nœud vérifie chaque nouveau bloc. Et si des milliers d’applications arrivent en même temps ?',
 
     q: 'Core abandonne son dernier bloc. Que fait NEVM ?',
     q1: 'NEVM continue comme si de rien n’était',
@@ -92,6 +93,7 @@ export const text = {
     o3: 'Tap the blue block’s twin',
     e3: 'Almost. Compare the two patterns: one line is out of place.',
     j8: 'Same fingerprint, so these are the twins. One round of mining and one lock protect them both.',
+    j8x: 'The miner’s computing goes into the blue block. And that block contains the violet one’s fingerprint. Change a single payment on NEVM and the fingerprint no longer matches: all that work would have to be redone. Same with the lock: it closes on the blue block and holds both.',
     j9: 'The chain always grows in pairs. Set the next two down, nice and straight.',
     o4: 'Tap when the pair lines up',
     e4: 'A little off. The pair will swing back, so take your time.',
@@ -104,7 +106,7 @@ export const text = {
     m3: 'Core and NEVM are the two halves of **layer 1**, the base of Syscoin. People also call it L1.',
     m3b: 'Why two halves? Core stays simple, so it’s easy to check. NEVM is more flexible, but more complex.',
     m3bx: 'You can pay on NEVM too, so why keep Core? Because Core holds the chain together: it takes in the miners’ work and the Sentries’ locks, and picks the branch. NEVM leans on it for all of that, and focuses on contracts.',
-    m4: 'Here, every node checks everything. What if thousands of applications show up at once?',
+    m4: 'Here, every node checks every new block. What if thousands of applications show up at once?',
 
     q: 'Core abandons its latest block. What does NEVM do?',
     q1: 'NEVM keeps going as if nothing happened',
