@@ -30,7 +30,7 @@ THE SOFTWARE.
 
 ## Google Sans Flex
 
-The rounded cut used by the game (`assets/fonts/google-sans-flex-rounded.woff2`) is an instance of the variable font Google Sans Flex, latin subset, with the ROND axis set to 100. It stays under the same license.
+The rounded cut used by the game (`assets/fonts/google-sans-flex-rounded.woff2`) is an instance of the variable font Google Sans Flex, latin subset, with the ROND axis set to 100. The small games use a lighter cut of the same font (`assets/fonts/pocket.woff2`): fewer letters, weights 400 to 700. Both stay under the same license.
 
 ```
 Copyright 2015 The Google Sans Flex Authors (https://github.com/googlefonts/googlesans-flex)
