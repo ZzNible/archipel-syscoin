@@ -1,9 +1,9 @@
 // Opens the site exactly as it will be served (site/, made by tools/pages.mjs) and makes sure that nothing is broken: the first screen answers before the game is there, the title takes its place without a jump, both doors open, the way back of a phone opens the pause, and every island and every challenge starts and is drawn, without an error and without calling another address.
-// node tools/smoke.mjs [title,door=voyage,door=express,express,forge,defi=forge,...]   Exit code 1 if anything fails.
+// node tools/smoke.mjs [title,door=voyage,door=express,express,plan,forge,defi=forge,...]   Exit code 1 if anything fails.
 import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import { slot } from './slot.mjs'; import { WORDS, doors } from '../src/start/words.js'; await slot();
 let pw; try { pw = await import('playwright'); } catch { pw = createRequire('/opt/')('playwright'); }
 const root = new URL('..', import.meta.url).pathname, site = (process.env.SITE_DIR || root + 'site').replace(/\/?$/, '/'), base = new URL(JSON.parse(fs.readFileSync(root + 'package.json', 'utf8')).homepage).pathname.replace(/\/?$/, '/'), W = 480, H = 270;
-const isles = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'], list = process.argv[2]?.split(',') || ['title', 'door=voyage', 'door=express', 'express', ...isles, ...isles.map(k => 'defi=' + k)];
+const isles = ['forge', 'phares', 'ancre', 'fourches', 'jumeaux', 'genesis', 'pali', 'observatoire'], list = process.argv[2]?.split(',') || ['title', 'door=voyage', 'door=express', 'express', 'plan', ...isles, ...isles.map(k => 'defi=' + k)];
 const type = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', webp: 'image/webp', woff2: 'font/woff2', jpg: 'image/jpeg', md: 'text/markdown; charset=utf-8' };
 const server = http.createServer((q, r) => { const f = q.url.split('?')[0].replace(base, '').replace(/^$|(?<=\/)$/, 'index.html'); if (!q.url.startsWith(base) || !/^(express\/|start\/)?[\w.-]+$/.test(f) || !fs.existsSync(site + f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', type[f.split('.').pop()] || 'text/plain'); r.end(fs.readFileSync(site + f)); });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok)); const home = `http://127.0.0.1:${server.address().port}`;

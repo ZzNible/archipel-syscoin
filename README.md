@@ -26,6 +26,7 @@ Cette nuit, une comète passe. Une heure au télescope d'Astra coûte 80 SYS, la
 - **Deux portes, dès le premier écran** : le grand voyage ou la version express. Une partie commencée reprend là où elle en était, et la version express mène au grand voyage à tout moment.
 - **La version express** : un seul paiement, trois gestes, deux minutes environ. C'est le [lien à partager](https://zznible.github.io/archipel-syscoin/express/) avec quelqu'un qui découvre Syscoin.
 - **L'histoire** : huit courtes étapes, à ton rythme. Une image et un geste par idée. Ta progression est gardée dans ton navigateur.
+- **Le plan du réseau** : toute la machine en 3D, avec les blocs, les chaînes et ce qui relie une pièce à l'autre. On touche une pièce pour savoir à quoi elle sert, on suit un paiement, on essaie « et si… ». Il s'ouvre depuis le menu, même sans avoir joué, et il a sa propre adresse : [`#plan`](https://zznible.github.io/archipel-syscoin/#plan).
 - **Les défis** : un jeu d'adresse d'une minute environ par île, avec trois médailles, et un défi du jour au même tirage pour tout le monde. Un code ou un lien permet de lancer une partie à quelqu'un.
 - **Le vol** : la barque part toute seule vers l'île suivante, ou tu prends la barre. Neuf régates, des éclats de savoir à cueillir, un chantier naval.
 - **Le carnet** : chaque mot expliqué, avec son statut réel et sa source publique. La page « Pour de vrai » propose neuf vérifications à faire hors du jeu.
@@ -59,6 +60,7 @@ Une île, un défi ou la version express peut s'ouvrir seul dans une autre page,
 | Adresse | Ce qui s'ouvre |
 | --- | --- |
 | `?embed=1#express` | la version express |
+| `?embed=1#plan` | le plan du réseau |
 | `?embed=1#forge` | le chapitre d'une île |
 | `?embed=1#defi=forge` | le défi d'une île |
 | `?embed=1#defi=forge.123.4500` | le même défi, avec le tirage 123 et 4500 points à battre |
@@ -91,7 +93,7 @@ npm run pages    # construit le site dans site/, à publier tel quel
 
 - `src/start/` : le premier écran, une image du jeu et deux portes, qui répond avant l'arrivée du code. Ses images sont dans `assets/start/` ; `tools/stills.mjs` les refait à partir du vrai jeu.
 - `src/world.js` : l'archipel. `src/core/` : ciel, mer, barque, caméra, sons, interface.
-- `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. `src/express/` : la version de deux minutes. Les textes sont dans les fichiers `*_text.js` et `src/content/`, en français et en anglais. Les pièces communes des leçons (blocs, chaînes, verrous, gestes) sont dans `src/core/stage*.js`.
+- `src/levels/` : un fichier par chapitre. `src/defis/` : un fichier par défi. `src/express/` : la version de deux minutes. `src/plan/` : le plan du réseau en 3D. Les textes sont dans les fichiers `*_text.js` et `src/content/`, en français et en anglais. Les pièces communes des leçons (blocs, chaînes, verrous, gestes) sont dans `src/core/stage*.js`.
 - `src/content/codex.js` : le glossaire. `src/content/field.js` : les vérifications à faire soi-même.
 
 ## Vérifier le jeu
@@ -151,6 +153,7 @@ A comet passes tonight. One hour at Astra's telescope costs 80 SYS, Syscoin's cu
 - **Two doors on the very first screen**: the full voyage or the two-minute version. A game you have started picks up where it was, and the two-minute version leads to the full voyage at any moment.
 - **The two-minute version**: one payment, three moves. This is the [link to share](https://zznible.github.io/archipel-syscoin/express/) with somebody who is new to Syscoin.
 - **The story**: eight short stops, at your own pace. One picture and one gesture for each idea. Your progress is saved in your browser.
+- **The network plan**: the whole machine in 3D, with the blocks, the chains and everything that ties one part to another. Tap a part to see what it does, follow a payment, try a "what if…". It opens from the menu, even if you have never played, and it has an address of its own: [`#plan`](https://zznible.github.io/archipel-syscoin/#plan).
 - **The challenges**: a game of skill of about a minute on each island, with three medals, and a daily challenge with the same draw for everyone. A code or a link lets you dare somebody.
 - **The flight**: the skiff leaves for the next island by itself, or you take the helm. Nine regattas, shards of knowledge to pick up, a shipyard.
 - **The notebook**: every word explained, with its real status and its public source. The "For real" page offers nine checks to do outside the game.
@@ -184,6 +187,7 @@ One island, one challenge or the two-minute version can open alone inside anothe
 | Address | What opens |
 | --- | --- |
 | `?embed=1#express` | the two-minute version |
+| `?embed=1#plan` | the network plan |
 | `?embed=1#forge` | the chapter of an island |
 | `?embed=1#defi=forge` | the challenge of an island |
 | `?embed=1#defi=forge.123.4500` | the same challenge, with draw 123 and 4500 points to beat |
@@ -216,7 +220,7 @@ npm run pages    # builds the site into site/, ready to publish as it is
 
 - `src/start/`: the first screen, a picture of the game and two doors, which answers before the code arrives. Its pictures are in `assets/start/`; `tools/stills.mjs` makes them again from the real game.
 - `src/world.js`: the archipelago. `src/core/`: sky, sea, skiff, camera, sounds, interface.
-- `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. `src/express/`: the two-minute version. The texts are in the `*_text.js` files and in `src/content/`, in French and in English. The pieces shared by the lessons (blocks, chains, locks, gestures) are in `src/core/stage*.js`.
+- `src/levels/`: one file per chapter. `src/defis/`: one file per challenge. `src/express/`: the two-minute version. `src/plan/`: the network plan in 3D. The texts are in the `*_text.js` files and in `src/content/`, in French and in English. The pieces shared by the lessons (blocks, chains, locks, gestures) are in `src/core/stage*.js`.
 - `src/content/codex.js`: the glossary. `src/content/field.js`: the checks to do yourself.
 
 ### Checking the game

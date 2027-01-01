@@ -1,5 +1,5 @@
 // What the lessons bring on their stage. One thing of each sort is made ahead, never shown, and kept: its shape is cut, its shader is known and stays known, so that a lesson begins and goes on without a stop.
-//   needs(app, id)     a work (works.js): what the lesson of this island asks of the graphics card. 'express' = the first move of the short version, at the forge ; 'guard' = the two others, at the lighthouses
+//   needs(app, id)     a work (works.js): what the lesson of this island asks of the graphics card. 'express' = the first move of the short version, at the forge ; 'guard' = the two others, at the lighthouses ; 'plan' = the whole network, on its stand
 // This is not the lesson: it makes its own things when it begins, out of the same moulds.
 import { THREE, glow } from './core/kit.js';
 import { Block, Pearl, Links, Thread, Print, Lanterns, Key, Hammer, Lock, Basin } from './core/stage.js';
@@ -26,6 +26,8 @@ import { Anchor, Line, water, Clip, Gleam } from './levels/ancre_parts.js';
 import { Case, stand, Padlock, Crystal, Ray as Beam, Door, Address, Gate, Stack, Sheet, Label, strung, Missing, Cryostat, Page, Porter, brush, inkstone, petals } from './levels/pali_parts.js';
 import { Slot, Knot, Halo } from './levels/observatoire_parts.js';
 import { anvil, Counter, dye, Miner, Prize } from './levels/forge_parts.js';
+import { computer, sign } from './plan/machine.js';
+import { contract, plaque } from './plan/follow.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), never = () => new Promise(() => {});
 /** a lesson where nothing ever happens, for the things that live with the time of a lesson */
@@ -58,6 +60,7 @@ const PARTS = {
   anchor: [() => new Anchor(), () => new Line(V(), V(1, 0, 0)), () => water(1), () => new Clip(), () => new Gleam()],
   door: [() => new Case(), stand, () => new Padlock(), () => new Crystal(), () => new Beam(1, 1), () => new Door(), () => new Address('1'), () => new Gate(S), () => new Stack(20), () => new Sheet(['1', '2']), () => new Label('1'), () => strung(1, 1), () => new Missing(new Key(), new Pearl(S)), () => new Cryostat(), () => new Page(), () => new Porter(), brush, inkstone, () => petals(1, 1, 3)],
   sky: [() => new Slot(1), () => new Knot(), () => new Halo()],
+  tour: [() => computer(1, 1), () => sign('en', 0), () => plaque(contract(), 1, 1)],
   ferro: [who('ferro')], vega: [who('vega')], orso: [who('orso')], noe: [who('noe')], ida: [who('ida')], zelie: [who('zelie')], maren: [who('maren')], hana: [who('hana')], astra: [who('astra')],
 };
 /** first what comes first. sea: the first flight */
@@ -66,12 +69,13 @@ const LISTS = {
   express: 'pearl block chain print hammer dial hand ring', guard: 'vega block pearl chain shaft lock wave broken lanterns rain hook trace hand',
   forge: 'ferro pearl key block chain hammer dial hand print', fourches: 'orso pearl block chain scales lanterns hand', phares: 'vega pearl block chain hammer lanterns crowd chest ray hook lock seal machine wave rain hand', jumeaux: 'ida noe pearl basin account block chain print hand',
   genesis: 'zelie pearl basin block chain batch hand', ancre: 'maren block chain hammer lanterns anchor hand', pali: 'hana block chain lanterns pearl key door print hand', observatoire: 'astra block pearl chain hammer key hook lock ray wave lanterns sky hand',
+  plan: 'pearl key block chain lock lanterns print tour hand',
 };
 /** the lesson of the Forks: a node with its copy, the payment of a cheater, and two hammers that fall together */
 PARTS.scales.push(() => new Node(still), () => foul(S)); LISTS.fourches += ' hammer lock';
 /** the lesson of the Forge: blocks where one payment can turn red, the machines of the miners and their numbers, a coin of SYS, what stands at the edge of the plaza */
 PARTS.miners = [() => dye(new Block({ kind: 'clear' }).thread('x')), () => dye(new Block()).fade(0.5), () => new Miner(), () => new Counter('0000'), () => new Prize(), () => anvil(innerWidth < innerHeight)]; LISTS.forge += ' lanterns miners';
-/** every lesson stands on the model of the whole network */
+/** every lesson stands on the model of the whole network, and so does its plan */
 PARTS.model = [sample]; for (const k in LISTS) if (!/sea|express|guard/.test(k)) LISTS[k] += ' model block pearl chain lanterns lock key';
 /** the lesson of the Anchor: beads of glass, the telescope, a gift with its ribbon, the shadow of a thing that stands in a block */
 PARTS.anchor.push(() => new Beads(), () => new Telescope(), () => gift(new Pearl(S, { ours: false })), () => new Inside(S, new THREE.Group(), () => null, { foot: [0, 0.3, '#2a1570'] }));
