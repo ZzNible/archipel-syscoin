@@ -27,22 +27,25 @@ async function play(ctx) {
 const advance = M => { for (const r of [M.rows.core, M.rows.nevm]) { r.tick(1); r.shift(); r.tick(0); } };
 /** the thing leaves its place on the stand, or comes back to it */
 const away = b => { b.out = 1; b.visible = false; }, back = b => { b.out = 0; b.visible = true; };
+/** "that one": a row that is still in clear glass comes forward, a strong light runs along it (a weak one is not seen by day) and its plate hops twice */
+const call = ({ ctx, M }, part) => { const r = M.rows[part], q = M.plates[part]; quiet(M.pull(part, 0.9)); return Promise.all([ctx.tween(1.5, k => { for (const b of r.list) if (b.at !== undefined) b.lit(2.2 * Math.exp(-Math.pow(((r.n - b.at) / r.n * 1.2 - k * 2.5 + 0.6) * 3.4, 2))); }, 'lin').then(() => r.list.forEach(b => b.lit(0))), ctx.wait(0.35).then(() => ctx.tween(0.9, (k, t) => q.scale.setScalar(1 + 0.32 * Math.abs(Math.sin(t * Math.PI * 2))), 'lin'))]); };
 
 // 1. where we are: Core works, and above it a row in clear glass has as many blocks
 async function arrive(A) {
   const { ctx, S, M, Ida, ida } = A, { core, nevm } = M.rows, P = M.frame(); A.lamps(1, 0.12); ctx.floor('core'); const wait = welcome(ctx, S, Ida, P, P.shot, { yaw: A.port ? 0.35 : -0.42 }), told = ida('m1');
   // payments drop into the block that is being filled, it takes its colour, and the two rows move on in the same step
   A.ready = (async () => {
-    const b = core.block(0), to = S.where(b), h = core.F.size; b.show(0, false); await ctx.wait(wait + 0.5); quiet(ctx.tween(0.35, k => b.open(k), 'out'));
+    const b = core.block(0), to = S.where(b), h = core.F.size; b.show(0, false); await ctx.wait(wait + 1.0); quiet(ctx.tween(0.35, k => b.open(k), 'out'));
     await Promise.all([0, 1, 2, 3].map(async i => { const p = S.pearl({ ours: false, r: 0.105 }); p.position.copy(to).add(V(1.7 + 0.3 * (i % 2), 0.5 + 0.35 * i, 1.5)); p.visible = false; await ctx.wait(i * 0.18); p.visible = true; await p.fly(to.clone().add(V(0, h * 0.72, 0)), { dur: 0.6, arc: 0.45 }); p.visible = false; ctx.sfx('tick', { pitch: i * 2 }); await ctx.tween(0.38, k => b.put(i, k), 'lin'); }));
     b.pays = 4; await ctx.tween(0.2, k => b.open(1 - k), 'in'); await ctx.tween(1.0, k => { core.tick(k); nevm.tick(k); }, 'lin'); core.shift(); nevm.shift(); ctx.sfx('lock');
   })(); quiet(A.ready); await told;
-  let on = true; M.look({ on: 'nevm', dur: 1.5 }); quiet(ctx.wait(0.7).then(() => M.glint('nevm', 1.3)).then(() => ctx.wait(0.5)).then(() => { if (on) { M.look({ on: 'core', dur: 1.5 }); return ctx.wait(0.7).then(() => M.glint('core')); } })); await ida('m2'); on = false;
+  // the row above comes forward like a drawer: that one. Then it goes back, and the lens goes down to Core
+  let on = true; M.look({ on: 'nevm', dur: 1.5 }); quiet((async () => { await ctx.wait(0.35); if (!on) return; quiet(call(A, 'nevm')); await ctx.wait(2.3); if (!on) return; quiet(M.pull(null)); M.look({ on: 'core', dur: 1.5 }); await ctx.wait(0.7); await M.glint('core'); })()); await ida('m2'); on = false; if (nevm.out > 0) quiet(M.pull(null));
 }
 
 // 2. on Core, money is made of coins: they are spent whole, new ones are made
 async function coins(A) {
-  const { ctx, S, M, ida, add } = A, { core } = M.rows, told = ida('j1'); await A.ready; const seed = core.block(0), P = S.board(TALL), size = P.m(92), top = P([50, 19]);
+  const { ctx, S, M, ida, add } = A, { core } = M.rows, told = ida('j1'); await A.ready; const seed = core.block(0), P = S.board(TALL), size = P.m(92), top = P([50, 22.5]);
   const list = [['50', 0.48, 24, 3], ['40', 0.42, 76, 1]].map(([n, r, x, i]) => { const c = add(new Coin(n, r)); c.value = +n; c.from = core.block(i); c.home = P([x, 48]); c.visible = false; return c; }), sway = ctx.on((dt, t) => list.forEach((c, i) => { c.disc.rotation.y = 0.16 * Math.sin(t * 1.1 + i * 2) + (c.spin || 0); c.disc.rotation.x = -0.08; }));
   const B = S.basin({ r: 1.2, fill: 0.86, digits: 1.5 }), low = P([50, 76]), foot = S.add(pedestal(low.y - 0.504, 0.47)); B.visible = foot.visible = false; B.glass.castShadow = false; const raise = k => { B.position.copy(low).y -= 2.2 * (1 - k); foot.position.copy(B.position).y -= 0.50; };
   M.look({ on: 'core', dur: 1.2 }); const big = S.block({ kind: 'sys', size, n: S.num(OURS), pays: 3, clear: true, seed: 5 }); big.visible = false;
@@ -63,7 +66,7 @@ async function coins(A) {
 
 // 3. on NEVM, a program keeps the money of a purchase, and money is a number in an account
 async function contract(A) {
-  const { ctx, S, port, M, Noe, noe, add } = A, { nevm } = M.rows; let P = S.board(TALL); A.lamps(0.12, 1); A.leave?.(); const wait = 0.7 + welcome(ctx, S, Noe, P, { beside: true }, { yaw: port ? 0.2 : -0.45, go: 1.05, stay: 0.45 });
+  const { ctx, S, port, M, Noe, noe, add } = A, { nevm } = M.rows; let P = S.board(TALL); A.lamps(0.12, 1); A.leave?.(); const pair = { position: Noe.position.clone().lerp(A.Ida.position, 0.40), emote: e => Noe.emote?.(e) }, wait = 0.7 + welcome(ctx, S, port ? Noe : pair, P, { beside: true }, { yaw: port ? 0.2 : -0.45, go: 1.05, stay: 0.45 }); // on a wide screen Ida stands in the picture too: whole, next to him
   const scope = add(new Scope(1.4)), Q = add(new Contract(S, 320)), rest = P([50, 66]); scope.position.copy(P([50, 40])); scope.visible = false; Q.position.copy(rest); Q.scale.setScalar(1.25); Q.visible = false;
   // four friends have paid, one place is empty
   const said = noe('n1'), R = 0.163, friends = [0, 1, 2, 3].map(i => { const p = S.pearl({ ours: false, r: R * 1.25 }); p.visible = false; return p; }), gap = S.thread([...Array(25).keys()].map(i => { const a = i / 24 * Math.PI * 2; return Q.spot(4).add(V(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.05)); }), { color: '#8b6ff0', width: 0.045, dots: 0.11, tail: 0, head: 0 }); gap.k(0);
@@ -140,7 +143,7 @@ async function whole(A) {
   const { ctx, S, port, M, ida, noe, chain, bench } = A, { core, nevm } = M.rows; advance(M); advance(M); const home = [3, 2, 1].map(i => [core.block(i), nevm.block(i)]); core.block(3).show(5, true); nevm.block(3).show(4, true); home.flat().forEach(away);
   const told = ida('m3'); ctx.floor('l1'); quiet(M.rise(1.1)); M.look({ on: 'nevm', dur: 1.6 }); quiet(ctx.tween(0.7, k => { bench.position.y = -3.4 * k; }, 'in').then(() => { bench.visible = false; })); quiet(ctx.tween(0.5, k => chain.lines.forEach(l => l.k(1 - k)), 'in'));
   const land = chain.pairs.slice(-3).map((p, i) => { p.free = true; S.g.attach(p.a); S.g.attach(p.b); p.link.visible = false; return Promise.all([p.a, p.b].map(async (b, j) => { const to = home[i][j], r = j ? nevm : core, a = b.position.clone(), s = b.scale.x, e = r.F.size / b.size; await ctx.wait(0.35 + i * 0.25); await ctx.tween(1.1, k => { const z = S.where(to); if (M.position.y < 0) z.y -= M.position.y; b.position.lerpVectors(a, z, k).add(V(0, 0, 0.6 * Math.sin(k * Math.PI))); b.scale.setScalar(s + (e - s) * k); }, 'io'); b.visible = false; back(to); r.lay(); if (!j) ctx.sfx('tick', { pitch: i * 2 }); })); });
-  await ctx.wait(1.15); quiet(M.pull('nevm')); await Promise.all([M.learn('nevm', 1.7), ...land]); ctx.sfx('great'); ctx.glee?.(0.5); await told; quiet(M.pull(null));
+  await ctx.wait(1.15); quiet(M.pull('nevm')); await Promise.all([M.learn('nevm', 1.7), ...land]); ctx.sfx('great'); ctx.glee?.(0.5); quiet(M.glint('core', 1.2)); quiet(M.glint('nevm', 1.2)); await told; quiet(M.pull(null));
   // each lantern looks at it in turn: at once for a coin, slowly for a program
   const check = async gap => { for (const j of [0, 2, 3, 1]) { const m = M.watch.halos[j].material, o = 0.34; ctx.sfx('tick', { pitch: j * 2 }); quiet(ctx.tween(0.7, (k, t) => { m.opacity = o + 0.6 * Math.sin(t * Math.PI); }, 'lin')); await ctx.wait(gap); } };
   // two halves, two trades: coins below, programs above
@@ -151,7 +154,7 @@ async function whole(A) {
   })()); await why; open = false; quiet(S.leave(here));
   // and if everybody comes at the same time?
   const full = nevm.block(0), crowd = S.add(new Crowd(S, full, { walls: [[-9, M.R, 3.10, 4.03, -0.73, 0.13], [-9, M.R, 1.90, 2.81, -0.09, 0.77], [-9, M.R, 0.25, 1.27, -0.17, 0.85], [-M.R - 0.6, M.R + 0.6, 0, 0.30, -1.6, 1.10]] })), ask = noe('m4'); M.look({ dur: 1.7 }); quiet(ctx.tween(0.4, k => full.open(k), 'out').then(() => ctx.tween(4.5, k => crowd.to(Math.ceil(k * crowd.n)), 'lin')));
-  quiet(ctx.wait(1.2).then(() => check(0.35)).then(() => ctx.wait(0.5)).then(() => M.glint('zk'))); await ask;
+  quiet(ctx.wait(1.2).then(() => check(0.35)).then(() => ctx.wait(0.4)).then(() => call(A, 'zk'))); await ask; // the row above them comes forward: the answer is there
 }
 
 export const level = { id: 'jumeaux', steps: 5, cast: { ida: { fr: 'Ida, qui veille sur Core', en: 'Ida, keeper of Core', color: '#2a55c8' }, noe: { fr: 'Noé, qui veille sur NEVM', en: 'Noé, keeper of NEVM', color: '#7a49e0' } }, where, text, landmark, play };
