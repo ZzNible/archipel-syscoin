@@ -102,7 +102,7 @@ async function film() {
 const wave = R => { const A = R.log.filter(e => e[2] === 'break').map(e => e[0]); let b = A[0], m = 0; for (const t of A) { const c = A.filter(x => x <= t && x > t - 34).length; if (c >= m) { m = c; b = t; } } return b + 5; };
 const shot = () => { const { day, L, n, m } = mine, { w, h } = B.D; return { title: ui.t('_title'), big: `${ui.t(title(n / m))} · ${n}/${m}`, small: ui.t('dayof', { d: day }), shape: () => ({ w, h }), file: `${ui.lang === 'fr' ? 'une-seule-touche' : 'one-touch'}-${day}`, text: ui.t('msg_day', { d: day, l: L.map(v => v[0]).join(' · '), n, m }), url: base() }; };
 const poster = () => card(S, ui, { ...shot(), ready: mine.ready });
-const route = () => { const h = /[#&]t=([\w-]+)/.exec(location.hash), v = h && unpack(h[1]); if (h && !v) ui.toast('bad'); go(() => run(v && v.T.length === 5 ? v : null)); }; addEventListener('hashchange', route);
+const route = () => { const h = /[#&]t=([\w-]+)/.exec(location.hash), u = h && unpack(h[1]), v = u?.T.length === 5 ? u : null; if (/[#&]t=/.test(location.hash) && !v) ui.toast('bad'); /* a link that was cut on its way says so */ go(() => run(v)); }; addEventListener('hashchange', route);
 
 // the light is on as soon as the shaders are ready
 const D0 = daily(today(), 0); { const b = new Board(D0, 0); b.held = true; b.step(0.016); debris.burst(0, 0, 0, 1, 0); flashes.begin(); flashes.put(0, 0, 0, 1, 0.001, [0, 0, 0]); flashes.end(); } S.frame({ w: D0.w, h: D0.h, ...room() });

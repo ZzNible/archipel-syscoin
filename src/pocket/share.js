@@ -9,7 +9,7 @@ const preview = !!meta('preview');
 export async function give(ui, { text, url }) {
   if (preview) { ui.toast('early'); setTimeout(() => { location.hash = url.split('#')[1] || ''; }, 2600); return true; }
   if (phone && navigator.share) { try { await navigator.share({ text, url }); return true; } catch (e) { if (e?.name === 'AbortError') return false; } }
-  try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { const a = document.createElement('textarea'); a.value = `${text} ${url}`; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); try { document.execCommand('copy'); } catch { /* nothing more to try */ } a.remove(); } ui.toast('copied'); return true;
+  try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { const a = document.createElement('textarea'); a.value = `${text} ${url}`; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch { /* refused as well */ } a.remove(); if (!ok) { prompt('', a.value); return true; } /* the browser's own box shows the link, ready to be copied by hand */ } ui.toast('copied'); return true;
 }
 /** draws the scene apart, larger than the screen, and hands it over as a canvas */
 export function picture(S, { w = 1080, h = 1350, shape, words, top = 170, bottom = 210, left = 50, right = 50, sky = 0.80 }) {

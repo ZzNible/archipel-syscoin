@@ -133,7 +133,7 @@ async function answered(code) {
 const shot = () => { const { all, d, L, sum } = mine, was = all.map(s => [s.at.clone(), s.over]), lay = () => { for (const s of all) s.g.position.set(s.at.x, s.at.y, s.at.z); const R = []; for (const s of all) s.ways(R); chains.lay(R, S.t); }; const back = () => { all.forEach((s, i) => { s.at.copy(was[i][0]); s.over = was[i][1]; }); lay(); };
   return { title: ui.t('_title'), big: `${ui.t(title(sum))} · ${sum}`, small: ui.t('dayof', { d }), file: `${ui.lang === 'fr' ? 'imite-moi' : 'copy-me'}-${d}`, text: ui.t('msg_day', { d, l: L.join(' · '), n: sum }), url: base(), shape: () => ({ ...wallShape(2), h: GY * 2 + SH + 0.5 }), before: () => { place(all, 2); lay(); }, after: back }; };
 const poster = () => { const o = shot(); return card(S, ui, { ...o, ready: mine.ready }); };
-const route = () => { const h = location.hash, m = /[#&]m=([\w-]+)/.exec(h), r = /[#&]r=([\w-]+\.[\w-]+)/.exec(h); go(m ? () => dared(m[1]) : r ? () => answered(r[1]) : /#new/.test(h) ? invent : run); };
+const route = () => { const h = location.hash, m = /[#&]m=([\w-]+)/.exec(h), r = /[#&]r=([\w-]+\.[\w-]+)/.exec(h); if (!m && !r && /[#&][mr]=/.test(h)) ui.toast('bad'); /* a link that was cut on its way says so */ go(m ? () => dared(m[1]) : r ? () => answered(r[1]) : /#new/.test(h) ? invent : run); };
 addEventListener('hashchange', route);
 
 // the light is on as soon as the shaders are ready
