@@ -30,10 +30,10 @@ export const FOLLOW = {
     const { c, m, M, port, S } = J, core = M.rows.core, p = J.pay(), desk = m.desk(), R = M.R; m.light('you'); m.look('you');
     await J.both('ra1', () => J.sign(p));
     m.light('node', 'you'); m.look(port ? { x: 0.98, y: 4.25, w: 3.7, h: 5.6 } : { x: 2.0, y: 4.2, w: 5.4, h: 5.8 });
-    await J.both('ra2', async () => { J.tag(); c.wait(0.9).then(() => m.look(port ? { x: 1.15, y: 2.75, w: 3.3, h: 3.2 } : { x: 2.3, y: 2.9, w: 4.9, h: 3.8 }, { dur: 1.5 }), () => {}); await J.glide(p, [[R + 0.35, 6.0, 0.9], [R + 0.5, 4.2, 1.15], [desk.x - 0.62, desk.y + 0.08, desk.z + 0.20]], 1.7); await c.wait(0.3); m.show(YES); c.sfx('good'); J.tag(p, 's_check', { side: 'b', cls: 'pay' }); await c.wait(1.0);
+    await J.both('ra2', async () => { J.tag(); c.wait(0.9).then(() => m.look(port ? { x: 1.15, y: 2.75, w: 3.3, h: 3.2 } : { x: 2.3, y: 2.9, w: 4.9, h: 3.8 }, { dur: 1.5 }), () => {}); await J.glide(p, [[R + 0.35, 6.0, 0.9], [R + 0.5, 4.2, 1.15], [desk.x - 0.62, desk.y + 0.08, desk.z + 0.20]], 1.7); await c.wait(0.3); m.show(YES); c.sfx('good'); J.tag(p, 's_check', { side: 'l', cls: 'pay' }); await c.wait(1.0);
       // and passes it on: to the computer at the other end, or out of the picture on a phone
       if (!port) m.look({ x: 0, y: 2.9, w: 9.6, h: 4.2 }, { dur: 1.1 }); const ways = port ? [[[0.6, 3.1, 1.9], [-2.9, 3.5, 2.6]], [[3.0, 2.7, 1.4], [4.6, 3.3, 2.4]]] : [[[2.0, 2.2, 2.3], [-2.0, 2.2, 2.3], m.desk(0.45, 0)]]; await Promise.all(ways.map(async w => { const q = S.pearl({ r: 0.10 }); q.position.copy(desk); c.sfx('pick'); await J.glide(q, w, port ? 1.0 : 1.5, 'lin'); q.visible = false; })); if (!port) { m.hail('node'); c.sfx('tick'); } });
-    const b = core.block(0), up = port ? 't' : 'b'; m.light('core'); m.look('core');
+    const b = core.block(0), up = port || innerHeight <= 480 ? 't' : 'b'; m.light('core'); m.look('core');
     await J.both('ra3', async () => { J.tag(); await p.into(b, { dur: 0.75 }); m.show(BOOK); await c.wait(0.15); await m.mine(); J.tag(b, 's_mine', { side: 'b', cls: 'pay' }); });
     await J.both('ra4', async () => { J.tag(); await m.mine(0.95); if (!port) await m.mine(0.95); J.tag(b, 's_cover', { side: up, cls: 'pay' }); });
     m.light('core', 'sentry'); m.look(port ? { x: 0.46, y: 2.95, w: 4.7, h: 3.4 } : { x: 0.75, y: 2.9, w: 7.6, h: 3.6 });
