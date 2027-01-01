@@ -17,6 +17,7 @@ export const text = {
     p1: 'Chaque Sentry met 100 000 SYS de côté. Inventer mille faux Sentries pour tricher coûterait donc très cher.',
     p1x: 'Sans cette réserve, une seule personne pourrait inventer mille faux Sentries. Elle poserait alors les verrous à sa guise. La réserve reste à son propriétaire, mais elle ne doit pas bouger. En échange, les Sentries sont payés, chacun à son tour.',
     p2: 'Les Sentries ne fabriquent pas les blocs : ils les signent. Un phare réunit 400 Sentries.',
+    p2x: 'En vrai, un phare est un groupe de 400 Sentries, qu’on appelle un [[quorum|quorum]]. C’est le protocole qui le compose, pas une personne. Chacun signe avec sa propre clé, comme toi pour un paiement. Sa signature veut dire : pour moi, ce bloc est le bon.',
     o1: 'Garde le doigt sur le phare',
     l1: '{n} sur 400',
     e1: 'Il faut 240 signatures. Garde le doigt appuyé.',
@@ -25,6 +26,7 @@ export const text = {
     l2: 'Verrou',
     p4: 'Trois phares, et le **verrou** se ferme. Son nom technique : [[chainlock|ChainLock]].',
     p5: 'Tous les blocs d’avant sont verrouillés aussi, et notre perle avec eux.',
+    p5x: 'Dans le jeu, le verrou se ferme tout de suite. En vrai, un bloc sur cinq en reçoit un. Les Sentries le signent quand cinq autres sont posés dessus. Un paiement devient définitif en 12 à 23 minutes environ, si tout va bien.',
 
     p6: 'Revoilà la branche plus lourde. Cette fois, c’est toi qui triches : essaie de l’accrocher à un bloc déjà verrouillé.',
     o3: 'Glisse la branche rouge jusqu’à l’anneau blanc',
@@ -74,6 +76,7 @@ export const text = {
     p1: 'Each Sentry sets aside 100,000 SYS. So creating a thousand fake ones to cheat would be very expensive.',
     p1x: 'Without that reserve, one person could invent a thousand fake guards and set the locks at will. The money still belongs to its owner, but it has to stay where it is. In return, the Sentries take turns getting paid.',
     p2: 'Sentries don’t make the blocks, they sign them. Each lighthouse stands for a group of 400 Sentries.',
+    p2x: 'In reality, a lighthouse is a group of 400 Sentries, called a [[quorum|quorum]]. The protocol picks its members, not a person. Each one signs with its own key, the way you sign a payment. Its signature means: to me, this is the right block.',
     o1: 'Press and hold the lighthouse',
     l1: '{n} of 400',
     e1: 'This lighthouse needs 240 signatures. Keep holding.',
@@ -82,6 +85,7 @@ export const text = {
     l2: 'Lock',
     p4: 'Three lighthouses, and the **lock** closes. Its technical name is [[chainlock|ChainLock]].',
     p5: 'Every block before it is locked too, and our pearl along with them.',
+    p5x: 'In the game, the lock closes right away. In reality, one block in five gets one. The Sentries sign it once five more sit on top. A payment is final in about 12 to 23 minutes, when all is well.',
 
     p6: 'The cheater is back, with that heavier branch. Play the part: try to hook it onto a block that’s already locked.',
     o3: 'Slide the red branch to the white ring',
